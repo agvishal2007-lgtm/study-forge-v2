@@ -352,7 +352,12 @@ test('phone layout has no sideways scrolling and keeps every destination', async
   for (const [label, heading] of [['Today', 'Today'], ['Courses', 'Courses'], ['Library', 'Library'], ['Settings', 'Settings']]) {
     // Settings lives in the account bar, not the main nav.
     const bar = page.getByRole('navigation', { name: label === 'Settings' ? 'Account' : 'Main' });
-    await bar.getByRole('link', { name: label, exact: true }).click();
+    const link = bar.getByRole('link', { name: label, exact: true }).first();
+    // Sections not on the phone's bottom bar are one tap away under More.
+    if (label !== 'Settings' && !(await link.isVisible())) {
+      await page.getByRole('button', { name: 'More', exact: true }).click();
+      await page.getByTestId('nav-more-sheet').getByRole('link', { name: label, exact: true }).click();
+    } else await link.click();
     await page.getByRole('heading', { name: heading === 'Today' ? /^Today:/ : heading, exact: heading === 'Today' ? undefined : true }).first().waitFor();
     const overflow = await page.evaluate(() => {
       const main = document.querySelector('main');

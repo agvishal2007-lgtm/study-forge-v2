@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { BulkPaste } from '../components/BulkPaste';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { parseCards } from '../data/pasteRules';
 import { useStillHere } from '../components/useStillHere';
 import {
   addCard, deleteCard, deleteDeck, getDeck, listCardProgress, listDeckCards, MAX_CARD_SIDE, updateCard, updateDeck,
@@ -167,6 +169,17 @@ export function DeckPage() {
           {failure && <p className="error" role="alert">{failure}</p>}
           <div className="session-actions"><button className="button primary" type="submit">Add card</button></div>
         </form>
+        <BulkPaste
+          noun="card"
+          plural="cards"
+          testId="paste-cards"
+          example={'Asset - something the business owns\nLiability - something the business owes\n\nor\n\nQ: What is equity?\nA: Assets minus liabilities'}
+          parse={parseCards}
+          describe={(card) => `${card.front} → ${card.back}`}
+          onAdd={async (found) => {
+            for (const card of found) await addCard(deck.id, card.front.slice(0, MAX_CARD_SIDE), card.back.slice(0, MAX_CARD_SIDE));
+          }}
+        />
       </section>
       <section aria-labelledby="cards-heading">
         <h2 id="cards-heading">Cards ({cards.length})</h2>

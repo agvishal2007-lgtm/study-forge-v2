@@ -69,6 +69,8 @@ before(async () => {
     return route.fulfill({ status: 200, headers, body: JSON.stringify({ courseWork: WORK[courseId] ?? [] }) });
   });
   page = await context.newPage();
+  // The sample work is due in early December 2026; the clock stays before then so it still counts as upcoming.
+  await page.clock.setFixedTime(new Date('2026-11-26T12:00:00-05:00'));
   page.on('pageerror', (error) => pageErrors.push(`${error.message}${error.stack ? `\n${error.stack}` : ''}`));
   await returningStudent(page);
   page.setDefaultTimeout(15000);

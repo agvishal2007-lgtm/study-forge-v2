@@ -154,7 +154,15 @@ let server;
 let context;
 let page;
 const pageErrors = [];
-const nav = (name) => page.locator('.nav-links').getByRole('link', { name, exact: true }).click();
+const nav = async (name) => {
+  const link = page.locator('.nav-links > a').filter({ hasText: new RegExp(`^${name}$`) });
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  if (!(await link.first().isVisible()) && (await more.isVisible())) {
+    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
+  }
+  return link.first().click();
+};
 const body = () => page.locator('textarea.note-body');
 const searchFor = async (words) => {
   await page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Search' }).click();

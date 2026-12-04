@@ -52,7 +52,16 @@ async function open(init = NO_PICKER, keepProfile) {
   page.on('pageerror', (error) => pageErrors.push(`${error.message}${error.stack ? `\n${error.stack}` : ''}`));
   await page.goto(URL_BASE);
 }
-const nav = (name) => page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true }).click();
+// On a phone, sections that aren't on the bottom bar are under More.
+const nav = async (name) => {
+  const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
+    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
+  }
+  return link.first().click();
+};
 const clearPanel = async () => {
   const clear = page.getByRole('button', { name: 'Clear finished' });
   if (await clear.count()) await clear.click();

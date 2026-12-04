@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { dateFormatVersion, subscribeDateFormat } from './data/dateFormat';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { AccountMenu } from './components/AccountMenu';
@@ -71,20 +71,31 @@ import { TodayPage } from './features/TodayPage';
 // The viewer loads the PDF reader, so it only downloads when a file is opened.
 const ViewerPage = lazy(() => import('./features/ViewerPage'));
 
+/* Grouped so the sidebar reads in three short blocks instead of one long list. The group names
+ * only show on a computer; the phone bar stays one sliding row. */
 const MAIN_LINKS = [
-  { to: '/', label: 'Today', end: true },
-  { to: '/courses', label: 'Courses', end: false },
-  { to: '/library', label: 'Library', end: false },
-  { to: '/planner', label: 'Planner', end: false },
-  { to: '/calendar', label: 'Calendar', end: false },
-  { to: '/cards', label: 'Flashcards', end: false },
-  { to: '/practice', label: 'Practice', end: false },
-  { to: '/exams', label: 'Exam Hall', end: false },
-  { to: '/progress', label: 'Progress', end: false },
-  { to: '/study', label: 'Study', end: false },
-  { to: '/notes', label: 'Notes', end: false },
-  { to: '/record', label: 'Record', end: false },
+  { to: '/', label: 'Today', end: true, group: 'Plan' },
+  { to: '/courses', label: 'Courses', end: false, group: 'Plan' },
+  { to: '/library', label: 'Library', end: false, group: 'Plan' },
+  { to: '/planner', label: 'Planner', end: false, group: 'Plan' },
+  { to: '/calendar', label: 'Calendar', end: false, group: 'Plan' },
+  { to: '/cards', label: 'Flashcards', end: false, group: 'Review' },
+  { to: '/practice', label: 'Practice', end: false, group: 'Review' },
+  { to: '/exams', label: 'Exam Hall', end: false, group: 'Review' },
+  { to: '/progress', label: 'Progress', end: false, group: 'Review' },
+  { to: '/study', label: 'Study', end: false, group: 'Learn and capture' },
+  { to: '/notes', label: 'Notes', end: false, group: 'Learn and capture' },
+  { to: '/record', label: 'Record', end: false, group: 'Learn and capture' },
 ];
+
+/** The sections that stay on a phone's bottom bar. Everything else is one tap away under More. */
+const PHONE_BAR = ['/', '/courses', '/planner', '/cards'];
+
+const MORE_ICON = (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" />
+  </svg>
+);
 
 function NotFound() {
   return (
@@ -127,6 +138,36 @@ export function App() {
   const school = useSchool();
   const words = useSchoolWords();
   const [updateBlocked, setUpdateBlocked] = useState(false);
+  /*
+   * On a phone the bar holds more sections than fit, so it slides. A fade on whichever edge has
+   * more sections hidden past it shows that there's more to slide to.
+   */
+  const linksRef = useRef<HTMLDivElement>(null);
+  // The phone's More sheet: closes on moving to another screen, on Escape, and on a tap outside it.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setMoreOpen(false), [pathname]);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const away = (event: PointerEvent) => { if (!moreRef.current?.contains(event.target as Node)) setMoreOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMoreOpen(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', escape); };
+  }, [moreOpen]);
+  useEffect(() => {
+    const bar = linksRef.current;
+    if (!bar) return;
+    const mark = () => {
+      const slides = bar.scrollWidth > bar.clientWidth + 1;
+      bar.dataset.moreLeft = String(slides && bar.scrollLeft > 4);
+      bar.dataset.moreRight = String(slides && bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4);
+    };
+    mark();
+    bar.addEventListener('scroll', mark, { passive: true });
+    window.addEventListener('resize', mark);
+    return () => { bar.removeEventListener('scroll', mark); window.removeEventListener('resize', mark); };
+  });
   useEffect(() => {
     // On a phone the bar slides, so the current section is kept in view.
     document.querySelector('.nav-links a.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
@@ -136,6 +177,10 @@ export function App() {
     window.addEventListener('study-forge-update-blocked', show);
     return () => window.removeEventListener('study-forge-update-blocked', show);
   }, []);
+  const shownLinks = MAIN_LINKS.filter((link) => showsExamTools(school.level) || link.to !== '/exams');
+  const extraLinks = shownLinks.filter((link) => !PHONE_BAR.includes(link.to));
+  const labelOf = (link: typeof MAIN_LINKS[number]) => (link.to === '/courses' ? words.Courses : link.label);
+  const moreActive = pathname === '/trash' || extraLinks.some((link) => pathname === link.to || pathname.startsWith(`${link.to}/`));
   // The way in is its own page. It never borrows the student dashboard's shell: no main navigation,
   // no account bar, no recording bar, no floating controls.
   if (pathname === '/welcome') return <HomePage />;
@@ -190,10 +235,26 @@ export function App() {
             <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
             Study Forge
           </NavLink>
-          <div className="nav-links">
-            {MAIN_LINKS.filter((link) => showsExamTools(school.level) || link.to !== '/exams').map((link) => (
-              <NavLink key={link.to} to={link.to} end={link.end}>{NAV_ICONS[link.to]}<span>{link.to === '/courses' ? words.Courses : link.label}</span></NavLink>
+          <div className="nav-links" ref={linksRef}>
+            {shownLinks.map((link, index) => (
+              <Fragment key={link.to}>
+                {(index === 0 || shownLinks[index - 1].group !== link.group) && <span className="nav-group" aria-hidden="true">{link.group}</span>}
+                <NavLink to={link.to} end={link.end} className={({ isActive }) => [isActive ? 'active' : '', PHONE_BAR.includes(link.to) ? '' : 'nav-extra'].filter(Boolean).join(' ') || undefined}>{NAV_ICONS[link.to]}<span>{labelOf(link)}</span></NavLink>
+              </Fragment>
             ))}
+            <div className="nav-more" ref={moreRef}>
+              <button type="button" className={moreActive ? 'nav-more-button active' : 'nav-more-button'} aria-expanded={moreOpen} aria-controls="nav-more-sheet" onClick={() => setMoreOpen(!moreOpen)}>
+                {MORE_ICON}<span>More</span>
+              </button>
+              {moreOpen && (
+                <div className="nav-more-sheet" id="nav-more-sheet" data-testid="nav-more-sheet">
+                  {extraLinks.map((link) => (
+                    <NavLink key={link.to} to={link.to} end={link.end}>{NAV_ICONS[link.to]}<span>{labelOf(link)}</span></NavLink>
+                  ))}
+                  <NavLink to="/trash">{NAV_ICONS['/trash']}<span>Trash</span></NavLink>
+                </div>
+              )}
+            </div>
           </div>
           {/* Trash is its own place, apart from the sections. On a phone it's in the account menu and Settings instead, so the bottom bar stays short. */}
           <NavLink to="/trash" className="nav-trash" data-testid="nav-trash">{NAV_ICONS['/trash']}<span>Trash</span></NavLink>

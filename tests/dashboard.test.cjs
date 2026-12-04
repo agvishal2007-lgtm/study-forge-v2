@@ -51,7 +51,16 @@ async function open(profile, viewport = { width: 1280, height: 800 }) {
   page.on('pageerror', (error) => pageErrors.push(`${error.message}${error.stack ? `\n${error.stack}` : ''}`));
   await page.goto(URL_BASE);
 }
-const nav = (name) => page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true }).click();
+// On a phone, sections that aren't on the bottom bar are under More.
+const nav = async (name) => {
+  const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
+    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
+  }
+  return link.first().click();
+};
 const tile = async (id) => (await page.getByTestId(`tile-${id}`).locator('b').innerText()).trim();
 async function addItem(name, date, type = 'Assignment', priority = 'Normal') {
   await nav('Planner');
@@ -221,6 +230,8 @@ test('the numbers change when the work changes, and every tile goes somewhere us
 
 test('the dashboard explains what its numbers mean', async () => {
   await nav('Today');
+  // It starts folded away, and opens with one tap.
+  await page.getByTestId('what-this-counts').getByText('What this counts').click();
   const text = await page.getByTestId('what-this-counts').innerText();
   assert.match(text, /never makes up assignments or dates/);
   for (const words of ['Due and overdue', 'Flashcards due', 'Weak cards', 'Lessons to review']) assert.ok(text.includes(words), words);

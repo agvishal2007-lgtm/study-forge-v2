@@ -69,7 +69,8 @@ function TodayView({ events, deadlines, courses, today }: { events: CalendarEven
                   return (
                     <tr key={event.id} data-testid="plan-row">
                       <th scope="row"><Link to={`/calendar/event/${event.id}`}>{event.title}</Link> <JoinChip event={event} />{noClasses.length > 0 && event.kind === 'Class' && <span className="plan-flag"> Check this: today is marked no classes.</span>}</th>
-                      <td>{courseName(event.courseId)}</td>
+                      {/* No course: a dash on a computer's table, nothing at all on a phone's card. */}
+                      <td data-empty={event.courseId && courses.some((course) => course.id === event.courseId) ? undefined : 'true'}>{courseName(event.courseId)}</td>
                       <td>{describeTime(event)}{event.location && <span className="muted plan-where">{event.location}</span>}</td>
                       <td data-empty={event.whatToDo ? undefined : 'true'}>{event.whatToDo || '—'}</td>
                       <td data-label="Priority" data-empty={event.priority === 'Normal' ? 'true' : undefined}>{event.priority}</td>
@@ -284,15 +285,18 @@ export function CalendarPage() {
               {/* Set up once; after that you mostly add the odd event and pull new Canvas work. */}
               <Link className="button primary" to={`/calendar/event/new?date=${selected}`}>Add to calendar</Link>
               <button className="button" onClick={getLatest} disabled={updating || !googleReady}>{updating ? 'Updating…' : 'Get the latest'}</button>
-              <Link className="button" to="/calendar/google">Google Calendar</Link>
-              <Link className="button" to="/calendar/schedule">Add class schedule</Link>
+              {/* Set-up places, visited rarely once things are connected, so they sit quietly beside the main two. */}
+              <span className="calendar-quiet">
+                <Link to="/calendar/google">Google Calendar</Link>
+                <Link to="/calendar/schedule">Add class schedule</Link>
+              </span>
             </>
           ) : (
             <>
               {/* Nothing's set up yet, so the import options come first. */}
               <Link className="button primary" to="/calendar/google">Connect Google Calendar</Link>
               <Link className="button" to="/calendar/schedule">Add class schedule</Link>
-              <Link className="button" to={`/calendar/event/new?date=${selected}`}>Add to calendar</Link>
+              <span className="calendar-quiet"><Link to={`/calendar/event/new?date=${selected}`}>Add to calendar</Link></span>
             </>
           )}
         </div>

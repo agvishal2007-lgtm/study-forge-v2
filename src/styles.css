@@ -2347,3 +2347,74 @@ input[type='checkbox'] {
  * instead of inventing a number of its own.
  */
 .settings-category > * + section { margin-top: 3rem; }
+
+/* --- Audit fixes, Dec 2026 --- */
+
+/* Sidebar groups: small labels between the three blocks of sections. */
+.nav-group { display: block; padding: .55rem .8rem .15rem; font-size: var(--fs-2xs); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.nav-group:first-child { padding-top: 0; }
+/* A touch tighter, so the labels fit without the list needing to scroll. */
+@media (min-width: 721px) { .nav-links a { padding-top: .45rem; padding-bottom: .45rem; } }
+/* On a short screen the labels would push sections out of sight, so they go. */
+@media (max-height: 760px) { .nav-group { display: none; } }
+@media (max-width: 720px) {
+  .nav-group { display: none; }
+  /* A fade on the edge that has more sections past it, so the sliding bar looks slidable. */
+  .nav-links[data-more-right='true'] { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+  .nav-links[data-more-left='true'] { mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+  .nav-links[data-more-left='true'][data-more-right='true'] { mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
+}
+
+/* The update offer can be put off. */
+.site-notice-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.notice-later { flex: none; color: var(--muted); }
+
+/* Today's numbers: even rows of four on a computer, quieter zeros. */
+@media (min-width: 900px) { .dash-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dash-tile.zero b { color: var(--muted); }
+:root:not([data-theme='dark']) .dash-tile { box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-sm); }
+
+/* "What this counts" folds away. */
+.dash-counts summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: .5rem; }
+.dash-counts summary::-webkit-details-marker { display: none; }
+.dash-counts summary::after { content: '+'; font-size: 1.3rem; color: var(--muted); }
+.dash-counts[open] summary::after { content: '−'; }
+.dash-counts[open] summary { margin-bottom: .5rem; }
+
+/* On a phone, small links in cards get a full-size tap area. */
+@media (max-width: 720px) {
+  .section-head > a, .dash-card .section-head a, .dash-what { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Phone bar: four sections and More. On a computer every section is in the sidebar, so More hides. */
+.nav-more { display: none; }
+@media (max-width: 720px) {
+  .nav-links { overflow: visible; }
+  .nav-links .nav-extra { display: none; }
+  .nav-links > a, .nav-more { flex: 1 1 0; min-width: 0; }
+  .nav-more { display: flex; position: relative; }
+  .nav-more-button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .5rem .55rem; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-weight: 540; cursor: pointer; }
+  .nav-more-button span { font-size: var(--fs-2xs); line-height: 1; }
+  .nav-more-button:hover { background: var(--raised-hover); color: var(--paper); }
+  .nav-more-button.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 650; }
+  .nav-more-sheet { position: absolute; right: 0; bottom: calc(100% + .5rem); z-index: 50; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; width: min(20rem, calc(100vw - 1rem)); padding: .5rem; background: var(--raised); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line-strong), 0 12px 32px #0000004d; }
+  .nav .nav-more-sheet a { display: flex; flex-direction: row; align-items: center; gap: .6rem; padding: .75rem .8rem; min-height: 44px; font-size: var(--fs-sm); }
+  .nav-more-sheet a span { font-size: var(--fs-sm); }
+  .nav-more-sheet svg { flex: none; width: 20px; height: 20px; }
+}
+
+/* Calendar: two buttons, and the rarely-needed set-up places as quiet links beside them. */
+.calendar-quiet { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding: 0 .35rem; font-size: var(--fs-sm); }
+.calendar-quiet a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-text); font-weight: 600; }
+@media (max-width: 720px) { .calendar-quiet { flex-basis: 100%; justify-content: center; } }
+
+/* Paste many at once. */
+.bulk-paste { margin-top: 1rem; padding: .85rem 1rem; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); background: var(--raised); }
+.bulk-paste > summary { cursor: pointer; font-weight: 650; min-height: 32px; display: flex; align-items: center; }
+.bulk-paste textarea { width: 100%; font-family: inherit; }
+.bulk-file { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.bulk-file .button { cursor: pointer; }
+.bulk-preview { margin-top: .5rem; }
+.bulk-list { max-height: 16rem; overflow: auto; margin: .25rem 0; padding-left: 1.5rem; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.bulk-skipped summary { cursor: pointer; color: var(--muted); font-size: var(--fs-sm); }
+.bulk-skipped ul { font-size: var(--fs-sm); color: var(--muted); overflow-wrap: anywhere; }

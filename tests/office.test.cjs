@@ -16,7 +16,16 @@ let server;
 let context;
 let page;
 const pageErrors = [];
-const nav = (name) => page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true }).click();
+// On a phone, sections that aren't on the bottom bar are under More.
+const nav = async (name) => {
+  const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
+    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
+  }
+  return link.first().click();
+};
 async function open(name, content) {
   await nav('Library');
   await page.getByTestId('file-input').setInputFiles(content ? { name, mimeType: 'application/octet-stream', buffer: Buffer.from(content) } : path.join(work, name));

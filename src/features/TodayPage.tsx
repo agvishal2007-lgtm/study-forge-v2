@@ -43,6 +43,8 @@ import { cleanSteps } from '../data/stepRules';
 import { loadReviewSession, REVIEW_RESUME_MS } from '../data/flashcards';
 import { totalsByDay } from '../data/progressRules';
 
+const isZero = (value: string | number) => value === 0 || value === '—' || value === '0m';
+
 const BACKUP_REMINDER_MS = 14 * 24 * 60 * 60 * 1000;
 const SHOWN_ROWS = 8;
 
@@ -285,7 +287,8 @@ export function TodayPage() {
 
       <div className="dash-tiles">
         {tiles.map((tile) => (
-          <Link key={tile.id} className="dash-tile" to={tile.to} data-testid={`tile-${tile.id}`}>
+          // A zero is shown quieter, so the numbers that need something stand out.
+          <Link key={tile.id} className={isZero(tile.value) ? 'dash-tile zero' : 'dash-tile'} to={tile.to} data-testid={`tile-${tile.id}`}>
             <b>{tile.value}</b>
             <span>{tile.label}</span>
           </Link>
@@ -438,7 +441,9 @@ export function TodayPage() {
         </section>
 
         <section className="dash-card dash-wide" aria-labelledby="counts-heading" data-testid="what-this-counts">
-          <h2 id="counts-heading">What this counts</h2>
+          {/* Folded away by default: it's reference, and the page is long without it. */}
+          <details className="dash-counts">
+          <summary><h2 id="counts-heading">What this counts</h2></summary>
           <p className="dash-note">Every number comes from what you've saved. Study Forge never makes up assignments or dates.</p>
           <dl className="dash-defs">
             <dt>Due and overdue</dt><dd>Planner items that aren't Submitted, Waiting for Grade, or Completed.</dd>
@@ -448,6 +453,7 @@ export function TodayPage() {
             <dt>Lessons to review</dt><dd>Lesson checkpoints marked Needs review from your answers.</dd>
             <dt>Study streak</dt><dd>Days in a row with a flashcard review, a practice answer, a mock exam, or lesson work.</dd>
           </dl>
+          </details>
         </section>
       </div>
     </div>

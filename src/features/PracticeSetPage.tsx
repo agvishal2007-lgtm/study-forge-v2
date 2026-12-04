@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { BulkPaste } from '../components/BulkPaste';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { parseQuestions } from '../data/pasteRules';
 import { useStillHere } from '../components/useStillHere';
 import {
   deletePracticeQuestion, deletePracticeSet, getPracticeSet, listPracticeAttempts, listPracticeQuestions, savePracticeQuestion, updatePracticeSet,
@@ -199,6 +201,31 @@ export function PracticeSetPage() {
       <section aria-labelledby="add-question-heading">
         <h2 id="add-question-heading">Add a question</h2>
         <QuestionForm key={formKey} setId={set.id} onDone={() => setFormKey((value) => value)} />
+        <BulkPaste
+          noun="question"
+          plural="questions"
+          testId="paste-questions"
+          example={'1. What does GDP measure?\nA) Prices\nB) Total output\nC) Interest rates\nAnswer: B\n\n2. Define opportunity cost.\nAnswer: The value of the next best choice given up.'}
+          parse={parseQuestions}
+          describe={(question) => (question.options.length > 0 ? `${question.prompt} (${question.options.length} choices, answer: ${question.options[question.correctOption ?? 0]})` : `${question.prompt} → ${question.modelAnswer}`)}
+          onAdd={async (found) => {
+            for (const question of found) {
+              await savePracticeQuestion({
+                id: crypto.randomUUID(),
+                setId: set.id,
+                kind: question.options.length > 0 ? 'multiple' : 'short',
+                prompt: question.prompt,
+                options: question.options,
+                correctOption: question.options.length > 0 ? question.correctOption : null,
+                accepted: [],
+                modelAnswer: question.modelAnswer,
+                explanation: question.explanation,
+                topic: '',
+                source: 'Pasted',
+              });
+            }
+          }}
+        />
       </section>
       <section aria-labelledby="questions-heading">
         <h2 id="questions-heading">Questions ({questions.length})</h2>
