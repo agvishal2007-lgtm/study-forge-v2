@@ -52,6 +52,7 @@ import { ExamResultPage } from './features/ExamResultPage';
 import { ExamRunPage } from './features/ExamRunPage';
 import { ExamStartPage } from './features/ExamStartPage';
 import { DeckPage } from './features/DeckPage';
+import { MatchCardsPage } from './features/MatchCardsPage';
 import { FlashcardsPage } from './features/FlashcardsPage';
 import { ReviewPage } from './features/ReviewPage';
 import { PracticePage } from './features/PracticePage';
@@ -305,6 +306,7 @@ export function App() {
                 <Route path="/cards" element={<FlashcardsPage />} />
                 <Route path="/cards/review" element={<ReviewPage />} />
                 <Route path="/cards/:id" element={<DeckPage />} />
+                <Route path="/cards/:id/match" element={<MatchCardsPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="/help" element={<AcademyHome />} />

@@ -396,3 +396,52 @@ test('it works on a phone, with every destination in reach', async () => {
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });
+
+test('matching rounds exclude duplicate-looking choices and keep answers out of lockstep', async () => {
+  const { makeMatchRound, matchableCards } = await import('../src/data/matchRules.ts');
+  const card = (id, front, back) => ({ id, front, back });
+  const cards = [card('a', ' Assets ', 'Resources'), card('b', 'ASSETS', 'Different'), card('c', 'Equity', ' resources '), card('d', 'Debt', 'Money owed'), card('e', 'Empty', ' ')];
+  assert.deepEqual(matchableCards(cards).map((entry) => entry.id), ['a', 'd']);
+  const round = makeMatchRound([cards[0], cards[3]], () => 0.99);
+  assert.deepEqual(round.terms.map((entry) => entry.id), ['a', 'd']);
+  assert.deepEqual(round.answers.map((entry) => entry.id), ['d', 'a']);
+  const overlapping = [card('ay', 'A', 'Y'), card('bx', 'B', 'X'), card('ax', 'A', 'X')];
+  assert.equal(makeMatchRound(overlapping, () => 0).terms.length, matchableCards(overlapping).length);
+  const capped = makeMatchRound(Array.from({ length: 12 }, (_, i) => card(String(i), `Term ${i}`, `Answer ${i}`)));
+  assert.equal(capped.terms.length, 6);
+  assert.deepEqual(capped.answers.map((entry) => entry.id).sort(), capped.terms.map((entry) => entry.id).sort());
+});
+
+test('phone-sized matching gives feedback, can be played by keyboard, and never changes card review', async () => {
+  await open('matching-only', { width: 390, height: 844 });
+  await page.goto(URL_BASE + '#/cards');
+  await page.getByLabel('New deck').fill('Market vocabulary');
+  await page.getByRole('button', { name: 'Create deck' }).click();
+  const match = page.getByRole('link', { name: 'Match cards', exact: true });
+  await addCard('Scarcity', 'Limited resources');
+  assert.equal(await match.count(), 0);
+  await addCard('Substitute', 'An alternative product');
+  await match.click();
+  const board = page.getByTestId('matching-round');
+  await board.getByText('0 of 2 pairs matched.', { exact: true }).waitFor();
+  const prompt = (name) => board.getByRole('region', { name: 'Prompts' }).getByRole('button', { name, exact: true });
+  const answer = (name) => board.getByRole('region', { name: 'Answers' }).getByRole('button', { name, exact: true });
+  await prompt('Scarcity').press('Enter');
+  assert.equal(await prompt('Scarcity').getAttribute('aria-pressed'), 'true');
+  await answer('An alternative product').press('Space');
+  await board.getByText(/Not a match/).waitFor();
+  await answer('Limited resources').press('Enter');
+  await prompt('Scarcity').press('Enter');
+  await board.getByText('1 of 2 pairs matched.', { exact: true }).waitFor();
+  assert.equal(await prompt('Substitute').evaluate((el) => el === document.activeElement), true);
+  await prompt('Substitute').press('Enter');
+  await answer('An alternative product').press('Enter');
+  await page.getByTestId('match-complete').getByText('You found all 2 matches in 3 tries.').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+  await board.getByRole('button', { name: 'Play another round' }).press('Enter');
+  await board.getByText('0 of 2 pairs matched.', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Back to deck' }).click();
+  await page.getByRole('link', { name: 'Review 2 due' }).waitFor();
+  const rows = page.getByTestId('card-row');
+  assert.equal(await rows.filter({ hasText: 'New' }).count(), 2);
+});

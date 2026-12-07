@@ -8,6 +8,7 @@ import {
   addCard, deleteCard, deleteDeck, getDeck, listCardProgress, listDeckCards, MAX_CARD_SIDE, updateCard, updateDeck,
 } from '../data/flashcards';
 import { describeCardDue, isDue, isWeak } from '../data/flashcardRules';
+import { matchableCards, MIN_MATCH_PAIRS } from '../data/matchRules';
 import { localNow } from '../data/plannerRules';
 import { listAllCourses, listTopics } from '../data/store';
 import type { Flashcard } from '../data/types';
@@ -159,6 +160,7 @@ export function DeckPage() {
       <div className="session-actions">
         {due > 0 && <Link className="button primary" to={`/cards/review?deck=${deck.id}`}>Review {due} due</Link>}
         {cards.length > 0 && <Link className="button" to={`/cards/review?deck=${deck.id}&mode=practice`}>Practice all</Link>}
+        {matchableCards(cards).length >= MIN_MATCH_PAIRS && <Link className="button" to={`/cards/${deck.id}/match`}>Match cards</Link>}
         {cards.some((card) => isWeak(progress.get(card.id))) && <Link className="button" to={`/cards/review?deck=${deck.id}&mode=weak`}>Practice weak cards</Link>}
       </div>
       <section aria-labelledby="add-card-heading">

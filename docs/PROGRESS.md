@@ -597,3 +597,18 @@ It reuses the existing importer and forms rather than growing a second set: file
 - **Later changes win.** If a record no longer matches the version the action left behind, undoing would quietly throw away whatever happened since. It is refused, with a sentence saying why, and **nothing is altered** — tested by removing a binned course for good and then pressing Undo on the binning.
 - **The bar says what it would put back** ("Moved Biology to the bin"), can be dismissed, and confirms what it did.
 - **Honest limit:** the undo history lasts for the visit. Reloading ends it, because an Undo offered hours later, over work the student has since forgotten about, is a trap rather than a safety net.
+
+## Browser-based study workflows
+
+Keep these inside the tools students already use rather than adding new destinations to the main navigation.
+
+| Where | Available workflow |
+| --- | --- |
+| Planner and class Files | **Upload Syllabus** files the original under the selected class. Dates are shown for review before anything is added to Planner. |
+| Courses and Calendar | Manual entry adapts to the student's school level. Class schedule import supports pictures, documents, spreadsheets and pasted text. |
+| Notes | Review a draft, check a rubric, connect claims to sources, log revisions and examine word choices. Citation lists can be named for a class or assignment. Draft Review gives text-specific feedback; it does not guess who wrote something or rewrite it to evade detection. |
+| Study and Exam Hall | Import a lesson or practice test, look up units and formulas, or use the existing review tools. |
+| Flashcards | Make outline and fill-in-the-blank cards. **Match cards** uses the student's own deck for a short, untimed round. Practice here never changes review due dates or grades. |
+| Today, Calendar and School Years | Use the focus timer, print a study plan, or check a credit-weighted GPA estimate. |
+
+Ideas to evaluate next: split a limited study block across several upcoming exams without silently dropping a subject; turn teacher feedback into a concrete revision checklist; and offer a keyboard-first retrieval drill from a student's existing flashcards or practice set. Keep these within the existing records, avoid a new account or network dependency, and don't count practice as independent mastery.

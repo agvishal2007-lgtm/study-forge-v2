@@ -2451,3 +2451,10 @@ input[type='checkbox'] {
   .print-study-plan .study-plan-sheet * { color: inherit; }
   .print-study-plan .study-plan-day { break-inside: avoid; border-color: #bbb; }
 }
+
+/* A short, untimed drill from the student's own flashcards. */
+.match-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.5rem, 2vw, 1rem); }
+.match-columns h2 { font-size: 1rem; margin: .5rem 0; }
+.match-columns ul { display: grid; gap: .5rem; list-style: none; padding: 0; margin: 0; }
+.match-columns .match-card { width: 100%; min-height: 44px; text-align: start; display: grid; align-content: center; justify-content: stretch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.match-card[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -4px; font-weight: 700; }
