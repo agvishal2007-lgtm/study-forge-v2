@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { courseForCode, saveClasses, type NewClass } from '../data/calendar';
 import { addDays, matchCourse, weeklyDates } from '../data/calendarRules';
+import { readPlainText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import { isValidDate, localNow } from '../data/plannerRules';
 import { ScheduleImageError, readScheduleImage } from '../data/scheduleImage';
 import { cleanReadText, readSchedule } from '../data/scheduleRules';
@@ -42,6 +43,11 @@ export function SchedulePage() {
   const [picture, setPicture] = useState('');
   const [reading, setReading] = useState<number | null>(null);
   const [pictureProblem, setPictureProblem] = useState('');
+  const [readingDocument, setReadingDocument] = useState(false);
+  const [documentName, setDocumentName] = useState('');
+  const [documentProblem, setDocumentProblem] = useState('');
+  const importInProgress = useRef(false);
+  const documentInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const stillHere = useRef(true);
   useEffect(() => {
@@ -51,20 +57,49 @@ export function SchedulePage() {
   useEffect(() => () => { if (picture) URL.revokeObjectURL(picture); }, [picture]);
 
   const readPicture = async (file: Blob) => {
-    if (reading !== null) return;
+    if (importInProgress.current || saving) return;
+    importInProgress.current = true;
     setPictureProblem('');
+    setDocumentProblem('');
     setReport('');
     setReading(0);
     setPicture(URL.createObjectURL(file));
     try {
       const words = cleanReadText(await readScheduleImage(file, (percent) => { if (stillHere.current) setReading(percent); }));
       if (!stillHere.current) return;
+      setDocumentName('');
       setText(words);
       readIt(words);
     } catch (error) {
       if (stillHere.current) setPictureProblem(error instanceof ScheduleImageError ? error.message : `The picture couldn't be read. ${(error as Error).message}`);
     } finally {
+      importInProgress.current = false;
       if (stillHere.current) setReading(null);
+    }
+  };
+
+  const readDocument = async (file: File) => {
+    if (importInProgress.current || saving) return;
+    importInProgress.current = true;
+    setReadingDocument(true);
+    setDocumentProblem('');
+    setPictureProblem('');
+    try {
+      const words = await readPlainText(file);
+      if (!stillHere.current) return;
+      if (!words.trim()) {
+        setDocumentProblem(`No text could be read from ${file.name}. For a scanned PDF, use a screenshot of the schedule with “Choose a picture.”`);
+        return;
+      }
+      setPicture('');
+      setDocumentName(file.name);
+      setText(words);
+      readIt(words);
+    } catch (error) {
+      if (stillHere.current) setDocumentProblem(`Couldn’t read ${file.name}. ${(error as Error).message}`);
+    } finally {
+      importInProgress.current = false;
+      if (stillHere.current) setReadingDocument(false);
     }
   };
 
@@ -120,7 +155,7 @@ export function SchedulePage() {
       if (!row.startTime || !row.endTime || row.endTime <= row.startTime) found.push(`${name} needs a start time and a later end time.`);
     });
     setProblems(found);
-    if (found.length > 0 || saving) return;
+    if (found.length > 0 || saving || importInProgress.current) return;
     setSaving(true);
     try {
       const classes: NewClass[] = [];
@@ -134,6 +169,8 @@ export function SchedulePage() {
       setReport(`Saved ${classes.length} ${classes.length === 1 ? 'class' : 'classes'} with ${meetings} ${meetings === 1 ? 'meeting' : 'meetings'}.${result.alreadyThere > 0 ? ` ${result.alreadyThere} were already there from Google Calendar.` : ''}`);
       setRows([]);
       setText('');
+      setDocumentName('');
+      setPicture('');
       setRead(false);
       setUnread([]);
     } catch (error) {
@@ -146,7 +183,7 @@ export function SchedulePage() {
   return (
     <div className="page schedule-page">
       <h1>Add class schedule</h1>
-      <p className="muted">Add a picture of your schedule, or paste the text from your school's site. You'll check everything before it saves.</p>
+      <p className="muted">Choose a picture or file, or paste your schedule. Review the classes and dates before saving.</p>
       {report && (
         <div className="notice" role="status" data-testid="schedule-saved">
           <p>{report} Add breaks and holidays as No classes items, so you can see those days clearly.</p>
@@ -160,12 +197,13 @@ export function SchedulePage() {
         onDrop={(event) => {
           event.preventDefault();
           const file = event.dataTransfer.files[0];
-          if (file) void readPicture(file);
+          if (file?.type.startsWith('image/')) void readPicture(file);
+          else if (file) void readDocument(file);
         }}
       >
         <div>
-          <h2>Use a picture</h2>
-          <p className="muted">A screenshot or a clear photo, taken straight on. It's read on your device and isn't uploaded. You can also drag a picture here or paste a screenshot.</p>
+          <h2>Use a picture or file</h2>
+          <p className="muted">Choose a screenshot, photo, text-based PDF, Word document, spreadsheet, or text file. You can also drop it here. Files are read on your device.</p>
         </div>
         <input
           ref={fileInput}
@@ -179,7 +217,22 @@ export function SchedulePage() {
             if (file) void readPicture(file);
           }}
         />
-        <button className="button primary" onClick={() => fileInput.current?.click()} disabled={reading !== null}>{reading !== null ? 'Reading…' : 'Choose a picture'}</button>
+        <input
+          ref={documentInput}
+          className="sr-only"
+          type="file"
+          accept={TEXT_IMPORT_ACCEPT}
+          aria-label="Choose a schedule file"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) void readDocument(file);
+          }}
+        />
+        <div className="session-actions">
+          <button className="button primary" onClick={() => fileInput.current?.click()} disabled={reading !== null || readingDocument || saving}>Choose a picture</button>
+          <button className="button" onClick={() => documentInput.current?.click()} disabled={reading !== null || readingDocument || saving}>Choose a file</button>
+        </div>
       </div>
       {reading !== null && (
         <div className="backup-progress" role="status" data-testid="schedule-reading">
@@ -188,17 +241,21 @@ export function SchedulePage() {
         </div>
       )}
       {pictureProblem && <p className="error" role="alert" data-testid="schedule-picture-problem">{pictureProblem}</p>}
+      {readingDocument && <p role="status">Reading your schedule file…</p>}
+      {documentProblem && <p className="error" role="alert">{documentProblem}</p>}
+      {documentName && <p className="muted" role="status">Read {documentName}. Compare the results with the original file before saving.</p>}
       <label className="schedule-paste">Or paste your schedule as text
         <textarea
           value={text}
+          disabled={reading !== null || readingDocument || saving}
           onChange={(event) => setText(event.target.value)}
           rows={8}
           placeholder={'ECO 231 - Microeconomics\nMoWeFr 10:00AM - 10:50AM   Bliss Hall 123\n\nBUS 200 TR 2:00-3:20pm Business 101'}
         />
       </label>
       <div className="session-actions">
-        <button className="button primary" onClick={() => readIt()} disabled={!text.trim() || reading !== null}>Read my schedule</button>
-        <button className="button" onClick={() => { setRows((current) => [...current, emptyRow()]); setRead(true); setReport(''); }}>Add a class by hand</button>
+        <button className="button primary" onClick={() => readIt()} disabled={!text.trim() || reading !== null || readingDocument || saving}>Read my schedule</button>
+        <button className="button" disabled={reading !== null || readingDocument || saving} onClick={() => { setRows((current) => [...current, emptyRow()]); setRead(true); setReport(''); }}>Add a class by hand</button>
         <Link to="/calendar">Back to Calendar</Link>
       </div>
       {read && rows.length === 0 && <p className="notice" data-testid="schedule-none">No classes were found. Each class needs its days and times, such as MWF 10:00-10:50 AM. A weekly grid is hard to read, so try a list view if your school has one. You can also fix the text above and read it again, or add a class by hand.</p>}
@@ -253,7 +310,7 @@ export function SchedulePage() {
             </div>
           )}
           <div className="session-actions">
-            <button className="button primary" onClick={() => { void save(); }} disabled={saving}>Save {rows.length} {rows.length === 1 ? 'class' : 'classes'}</button>
+            <button className="button primary" onClick={() => { void save(); }} disabled={saving || reading !== null || readingDocument}>Save {rows.length} {rows.length === 1 ? 'class' : 'classes'}</button>
           </div>
         </section>
       )}

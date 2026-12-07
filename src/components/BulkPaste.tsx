@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { readPlainText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import type { PasteResult } from '../data/pasteRules';
 
 /**
@@ -34,7 +35,6 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
     setFailure('');
     setBusy(true);
     try {
-      const { readPlainText } = await import('../data/pasteFiles');
       const words = await readPlainText(file);
       if (!words.trim()) setFailure(`No words were found in ${file.name}. If it's a scanned page, copy the text out of it and paste it here instead.`);
       else setText(words);
@@ -80,7 +80,7 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
       <p className="bulk-file">
         <label className="button quiet">
           Import from a file
-          <input type="file" disabled={busy} accept=".txt,.md,.csv,.tsv,.pdf,.docx,.xlsx,text/plain" onChange={(event) => { void readFile(event.target.files?.[0]); event.target.value = ''; }} hidden />
+          <input type="file" disabled={busy} accept={TEXT_IMPORT_ACCEPT} onChange={(event) => { void readFile(event.target.files?.[0]); event.target.value = ''; }} hidden />
         </label>
         <span className="muted small">Word, PDF, spreadsheet or text file</span>
       </p>

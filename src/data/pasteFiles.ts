@@ -3,6 +3,8 @@
  * or questions is read line by line. Search's own reader flattens lines away, so this is separate.
  */
 
+export const TEXT_IMPORT_ACCEPT = ".txt,.md,.csv,.tsv,.pdf,.docx,.xlsx,text/plain";
+
 const MAX_BYTES = 30 * 1024 * 1024;
 
 async function readPdfLines(file: File): Promise<string> {

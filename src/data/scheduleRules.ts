@@ -101,6 +101,15 @@ function splitDays(before: string): { days: number[] | null; rest: string } {
   return { days: null, rest: before };
 }
 
+/** A spreadsheet can put the start and end of a class in separate adjacent columns. */
+function scheduleLine(original: string): string {
+  const cells = original.split('\t').map((cell) => cell.trim());
+  const clockCell = /^\d{1,2}:\d{2}(?:\s*[ap]\.?m\.?)?$/i;
+  const start = cells.findIndex((cell, index) => clockCell.test(cell) && clockCell.test(cells[index + 1] ?? ''));
+  if (start >= 0) cells.splice(start, 2, `${cells[start]} - ${cells[start + 1]}`);
+  return cells.join('   ').trim();
+}
+
 /**
  * Reads what it can line by line. A line with a course code and no time names the class for the lines after it,
  * which is how most school portals print a schedule. Anything it can't read is handed back, never guessed.
@@ -110,7 +119,7 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
   const unread: string[] = [];
   let current = { code: '', name: '' };
   for (const original of text.split(/\r?\n/)) {
-    let line = original.replace(/\t/g, '   ').trim();
+    let line = scheduleLine(original);
     if (!line) continue;
     const dates = line.match(DATE_RANGE);
     if (dates) line = `${line.slice(0, dates.index)}   ${line.slice((dates.index ?? 0) + dates[0].length)}`.trim();

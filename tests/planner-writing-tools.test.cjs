@@ -114,3 +114,36 @@ test('search suggests matching saved titles and fills the search box', async () 
   assert.equal(await field.inputValue(), 'Final exam');
   await page.getByTestId('search-Planner').getByRole('link', { name: 'Final exam', exact: true }).waitFor();
 });
+
+test('Calendar previews a PDF and a CSV before adding class meetings', async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const source = await page.context().newPage();
+  await source.setContent('<p>HIS 110 - World History</p><p>TuTh 9:30 AM - 10:50 AM Forcina Hall 204</p>');
+  const pdf = await source.pdf();
+  await source.close();
+
+  await page.goto(url + '#/calendar/schedule');
+  const input = page.getByLabel('Choose a schedule file');
+  await input.setInputFiles({ name: 'class-schedule.pdf', mimeType: 'application/pdf', buffer: pdf });
+  const row = page.getByTestId('schedule-row');
+  await row.waitFor();
+  assert.equal(await row.getByLabel('Name').inputValue(), 'HIS 110 World History');
+  assert.equal(await row.getByLabel('Starts').inputValue(), '09:30');
+  assert.equal(await row.getByLabel('Place').inputValue(), 'Forcina Hall 204');
+  assert.equal(await page.getByTestId('schedule-saved').count(), 0);
+
+  await input.setInputFiles({
+    name: 'class-schedule.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('Title,Days,Start,End,Place\nMAT 127 Calculus,MWF,1:00 PM,1:50 PM,Science 101'),
+  });
+  await page.getByText(/Read class-schedule\.csv/).waitFor();
+  assert.equal(await row.getByLabel('Name').inputValue(), 'MAT 127 Calculus');
+  assert.equal(await row.getByLabel('Starts').inputValue(), '13:00');
+  assert.equal(await row.getByLabel('Ends').inputValue(), '13:50');
+  assert.equal(await row.getByLabel('Wed').isChecked(), true);
+  await page.getByLabel('First day of classes').fill('2028-03-01');
+  await page.getByLabel('Last day of classes').fill('2028-03-03');
+  await page.getByRole('button', { name: 'Save 1 class' }).click();
+  await page.getByTestId('schedule-saved').getByText(/Saved 1 class with 2 meetings/).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+});
