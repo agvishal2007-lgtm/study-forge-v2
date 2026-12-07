@@ -80,3 +80,20 @@ export function runSearch(items: Searchable[], query: string): { group: SearchGr
     })
     .filter((entry) => entry.hits.length > 0);
 }
+
+/** Offer completions from saved titles, with a starting match ahead of a match later in a title. */
+export function suggestSearches(items: Searchable[], query: string): string[] {
+  const clean = normalize(query.trim()).replace(/\s+/g, ' ');
+  if (clean.length < 2) return [];
+  const terms = searchTerms(clean);
+  const suggestions = new Map<string, { title: string; starts: boolean }>();
+  for (const { title } of items) {
+    const key = normalize(title.trim()).replace(/\s+/g, ' ');
+    if (key.length > 100 || key === clean || suggestions.has(key) || !matches(key, terms)) continue;
+    suggestions.set(key, { title: title.trim(), starts: key.startsWith(clean) });
+  }
+  return [...suggestions.values()]
+    .sort((a, b) => Number(b.starts) - Number(a.starts) || a.title.localeCompare(b.title))
+    .slice(0, 5)
+    .map(({ title }) => title);
+}

@@ -7,6 +7,7 @@ import { setDisplayPref, useDisplayPrefs } from '../data/displayPrefs';
 import { listAllCourses } from '../data/store';
 import { listAllGradeCategories } from '../data/grades';
 import { useLive } from '../data/useLive';
+import { SyllabusImport } from './SyllabusImport';
 import { PriorityView } from './PriorityView';
 import { PRIORITY_MODES, PRIORITY_MODE_LABEL, type PriorityMode } from '../data/priorityRules';
 import { savedMode, saveMode, savedPinned, savePinned, savedWeights, saveWeights } from '../data/priorityChoice';
@@ -54,6 +55,7 @@ export function PlannerPage() {
       <div className="session-actions" data-tour="add-planner">
         <button className="button primary" onClick={() => navigate(`/planner/new${courseId && courseId !== 'none' ? `?course=${courseId}` : ''}`)}>Add item</button>
       </div>
+      <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} />
       {data.items.length > 0 && (
         <label className="search">Show
           <select value={show} aria-label="Show" onChange={(event) => setShow(event.target.value as typeof show)} data-testid="show-filter">

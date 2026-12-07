@@ -1,3 +1,4 @@
+import { GradeCalculator } from './GradeCalculator';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addGradeCategory, deleteGradeCategory, listGradeCategories } from '../data/grades';
@@ -137,6 +138,7 @@ export function GradesSection({ courseId }: { courseId: string }) {
           stops counting towards a category.
         </p>
       )}
+      <GradeCalculator key={courseId} categories={data.categories} items={data.items} />
     </section>
   );
 }

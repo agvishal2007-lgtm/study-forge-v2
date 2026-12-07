@@ -1,0 +1,116 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { chromium } = require('playwright');
+const returningStudent = require('./returningStudent.cjs');
+
+const url = 'http://localhost:4268/';
+let server;
+let browser;
+let page;
+const errors = [];
+
+before(async () => {
+  server = spawn('npx', ['vite', 'preview', '--port', '4268', '--strictPort'], { stdio: 'ignore', detached: true });
+  for (let attempt = 0; attempt < 100; attempt++) {
+    try { if ((await fetch(url)).ok) break; } catch { /* starting */ }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await returningStudent(context);
+  page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', (error) => errors.push(error.message));
+});
+
+after(async () => {
+  await browser?.close();
+  if (server?.pid) process.kill(-server.pid, 'SIGTERM');
+  assert.deepEqual(errors, []);
+});
+
+test('syllabus preview skips duplicates and invalid dates before saving course work', async () => {
+  await page.goto(url + '#/courses');
+  await page.getByLabel('Course name').fill('History workshop');
+  await page.getByRole('button', { name: 'Create course' }).click();
+  await page.getByRole('link', { name: 'Assignments and exams for this course' }).click();
+  const panel = page.getByTestId('syllabus-import');
+  await panel.locator('summary').first().click();
+  assert.equal(await panel.getByLabel('Add deadlines to').locator('option:checked').innerText(), 'History workshop');
+  await panel.getByLabel('Year for dates without one').fill('2028');
+  await panel.getByRole('textbox', { name: 'List of deadlines to import' }).fill(
+    'Midterm exam — Feb 29\nUnit quiz — Feb 30\nMidterm exam — 2028-02-29',
+  );
+  await panel.getByText('Midterm exam · 2028-02-29 · Exam').waitFor();
+  await panel.locator('.bulk-skipped summary').click();
+  await panel.getByText('Unit quiz — Feb 30', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Midterm exam', exact: true }).count(), 0);
+  await panel.getByRole('button', { name: 'Add this deadline' }).click();
+  await panel.getByText('Added 1 deadline.').waitFor();
+  await page.getByRole('link', { name: 'Midterm exam', exact: true }).waitFor();
+
+  await panel.locator('input[type=file]').setInputFiles({
+    name: 'deadlines.csv', mimeType: 'text/csv', buffer: Buffer.from('Title,Date,Points\nFinal exam,2028-05-03,100\nMidterm exam,2028-02-29,100'),
+  });
+  await panel.getByText('Final exam · 2028-05-03 · Exam · 100 points').waitFor();
+  await panel.getByRole('button', { name: 'Add this deadline' }).click();
+  await page.getByRole('link', { name: 'Final exam', exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Midterm exam', exact: true }).count(), 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+});
+
+test('grade calculator uses saved Planner points and shows impossible targets', async () => {
+  await page.getByRole('link', { name: 'Midterm exam', exact: true }).click();
+  await page.getByLabel('Points it is worth (optional)').fill('100');
+  await page.getByLabel('Marks you got (optional)').fill('80');
+  await page.getByRole('button', { name: 'Save item' }).click();
+  await page.getByRole('heading', { name: 'Planner', exact: true }).waitFor();
+  await page.goto(url + '#/courses');
+  await page.getByRole('link', { name: /History workshop/ }).first().click();
+  const panel = page.getByTestId('grade-calculator');
+  await panel.locator('summary').click();
+  await panel.getByText('You need', { exact: false }).waitFor();
+  assert.match(await panel.getByRole('status').innerText(), /need 100% on this exam/);
+  await panel.getByLabel('Target course grade (%)').fill('95');
+  assert.match(await panel.getByRole('status').innerText(), /out of reach.*about 90%/);
+});
+
+test('weighted target math uses exact ratios, preserves zero marks, and rejects missing inputs', async () => {
+  const { targetExamScore } = await import('../src/data/gradeRules.ts');
+  const groups = [{ id: 'exams', weight: 60 }, { id: 'homework', weight: 40 }];
+  const items = [
+    { id: 'final', categoryId: 'exams', type: 'Exam', points: 200, earnedPoints: null },
+    { id: 'midterm', categoryId: 'exams', points: 100, earnedPoints: 80 },
+    { id: 'home1', categoryId: 'homework', points: 20, earnedPoints: 0 },
+    { id: 'home2', categoryId: 'homework', points: 80, earnedPoints: null },
+  ];
+  assert.deepEqual(targetExamScore(groups, items, 'final', 72, 75), { required: 80, maxGrade: 80, finalShare: 40 });
+  assert.equal(targetExamScore(groups, items, 'final', 72.01, 75).required, 80.1);
+  assert.match(targetExamScore(groups, [{ ...items[0], points: null }, ...items.slice(1)], 'final', 72, 75).problem, /possible points/);
+  assert.match(targetExamScore([groups[0]], items, 'final', 72, 75).problem, /100%/);
+});
+
+test('Draft Review quotes the student’s text and clears it when leaving', async () => {
+  await page.goto(url + '#/notes');
+  await page.getByRole('link', { name: 'Review a draft' }).click();
+  await page.getByRole('button', { name: 'Load a sample' }).click();
+  await page.getByText('3 passages to review.').waitFor();
+  await page.getByLabel('Paste your draft').fill('Studies show that the campus library is busier on Fridays.');
+  await page.getByRole('button', { name: 'Review draft' }).click();
+  await page.locator('q').filter({ hasText: 'Studies show that the campus library is busier on Fridays.' }).waitFor();
+  await page.getByText('Name the source', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Back to Notes' }).click();
+  await page.getByRole('link', { name: 'Review a draft' }).click();
+  assert.equal(await page.getByLabel('Paste your draft').inputValue(), '');
+});
+
+test('search suggests matching saved titles and fills the search box', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(url + '#/search');
+  const field = page.getByRole('searchbox');
+  await field.fill('final ex');
+  await page.getByRole('button', { name: 'Final exam', exact: true }).click();
+  assert.equal(await field.inputValue(), 'Final exam');
+  await page.getByTestId('search-Planner').getByRole('link', { name: 'Final exam', exact: true }).waitFor();
+});

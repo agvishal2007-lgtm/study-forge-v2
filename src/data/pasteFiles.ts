@@ -37,10 +37,13 @@ export async function readPlainText(file: File): Promise<string> {
     const { default: readXlsxFile } = await import('read-excel-file/browser');
     const sheets = (await readXlsxFile(file)) as unknown as { data: unknown[][] }[];
     // Columns become tabs, which the paste reader treats as front and back.
-    return sheets.map((sheet) => sheet.data.map((row) => row.map((cell) => (cell === null ? '' : String(cell))).join('\t')).join('\n')).join('\n');
+    return sheets.map((sheet) => sheet.data.map((row) => row.map((cell) => (cell instanceof Date ? cell.toISOString().slice(0, 10) : cell === null ? '' : String(cell))).join('\t')).join('\n')).join('\n');
   }
   if (name.endsWith('.csv')) {
-    return (await file.text()).split(/\r?\n/).map((line) => line.replace(/^"|"$/g, '').replace(/","|,(?=(?:[^"]*"[^"]*")*[^"]*$)/, '\t')).join('\n');
+    return (await file.text()).split(/\r?\n/).map((line) =>
+      line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
+        .map((cell) => cell.trim().replace(/^"(.*)"$/, '$1').replaceAll('""', '"')).join('\t'),
+    ).join('\n');
   }
   return file.text();
 }

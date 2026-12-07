@@ -1,5 +1,6 @@
 import { getDb, notifyChanged } from './db';
 import { localNow } from './plannerRules';
+import { syllabusKey, type SyllabusItem } from './syllabusRules';
 import { cleanSteps } from './stepRules';
 import { moveToTrash } from './trash';
 import type { PlannerItem, PlannerStatus, PlannerStep } from './types';
@@ -17,6 +18,27 @@ export async function savePlannerItem(item: Omit<PlannerItem, 'createdAt' | 'upd
   // Anything the form doesn't show (where it came from in Google Calendar, a pin) is kept as it was,
   // so editing a Google deadline never cuts its link and a later delete is still remembered.
   await db.put('plannerItems', { ...current, ...item, createdAt: current?.createdAt ?? item.createdAt ?? updatedAt, updatedAt });
+  notifyChanged();
+}
+
+/** Import as one transaction, including duplicate and course checks against the latest data. */
+export async function importSyllabusItems(courseId: string, items: SyllabusItem[]): Promise<void> {
+  const tx = (await getDb()).transaction(['courses', 'plannerItems'], 'readwrite');
+  const planner = tx.objectStore('plannerItems');
+  const [course, existing] = await Promise.all([tx.objectStore('courses').get(courseId), planner.getAll()]);
+  const seen = new Set(existing.filter((item) => item.courseId === courseId).map(syllabusKey));
+  if (!course || items.some((item) => seen.has(syllabusKey(item)))) {
+    await tx.done;
+    throw new Error(!course ? 'Choose a course that still exists.' : 'The planner changed. Review the remaining rows and try again.');
+  }
+  const now = Date.now();
+  await Promise.all([
+    ...items.map((item) => planner.add({
+      ...item, id: crypto.randomUUID(), courseId, dueTime: '', status: 'Not Started', priority: 'Normal',
+      estimateHours: null, earnedPoints: null, categoryId: null, details: '', createdAt: now, updatedAt: now,
+    })),
+    tx.done,
+  ]);
   notifyChanged();
 }
 
