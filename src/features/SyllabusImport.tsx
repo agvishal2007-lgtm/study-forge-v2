@@ -33,7 +33,7 @@ export function SyllabusImport({ courses, items, initialCourse }: {
         <div className="inline-form">
           {courses.length ? (
             <label>Add deadlines to
-              <select value={courseId} onChange={(event) => setChosen(event.target.value)}>
+              <select aria-label="Add deadlines to" value={courseId} onChange={(event) => setChosen(event.target.value)}>
                 <option value="">Choose a course</option>
                 {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
               </select>
