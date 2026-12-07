@@ -861,7 +861,8 @@ test('a study setting chosen on the laptop reaches the phone, whichever setting 
    * stays hidden until they reveal it.
    */
   await nav(phone, 'Flashcards');
-  const deckHref = await phone.locator('main a[href*="#/cards/"]').first().getAttribute('href');
+  const deck = phone.getByTestId('deck-row').getByRole('link', { name: 'Synced deck', exact: true });
+  const deckHref = await deck.getAttribute('href');
   const deckId = (deckHref ?? '').split('/cards/')[1];
   assert.ok(deckId, `a deck to study with, from ${deckHref}`);
   await phone.goto(`${URL_BASE}#/cards/review?deck=${deckId}&mode=practice`);
