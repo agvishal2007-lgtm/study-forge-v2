@@ -147,3 +147,38 @@ test('Calendar previews a PDF and a CSV before adding class meetings', async () 
   await page.getByTestId('schedule-saved').getByText(/Saved 1 class with 2 meetings/).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
 });
+
+test('bibliography entries place authors, dates, titles, and links according to the selected style', async () => {
+  const { buildCitation } = await import('../src/data/citationRules.ts');
+  const fields = {
+    title: 'How Cities Grow', authors: 'Mills, Adina Rae\nRivera, Luis', publication: '2025',
+    edition: '2nd ed.', publisher: 'Campus Press', site: '', url: '', accessed: '',
+  };
+  const text = (style, source, input) => buildCitation(style, source, input).parts.map((part) => part.text).join('').trim();
+  assert.equal(text('apa', 'book', fields), 'Mills, A. R., & Rivera, L. (2025). How Cities Grow (2nd ed.). Campus Press.');
+  assert.equal(text('mla', 'book', fields), 'Mills, Adina Rae, and Luis Rivera. How Cities Grow. 2nd ed., Campus Press, 2025.');
+  assert.equal(text('chicago', 'book', fields), 'Mills, Adina Rae, and Luis Rivera. How Cities Grow. 2nd ed. Campus Press, 2025.');
+  const web = { ...fields, title: 'Bus schedules', authors: 'City Transit', publication: '', site: 'City Transit', url: 'https://example.org/bus', accessed: '2026-10-15', publisher: '' };
+  assert.equal(text('apa', 'web', web), 'City Transit. (n.d.). Bus schedules. Retrieved October 15, 2026, from https://example.org/bus');
+  assert.equal(text('mla', 'web', web), '“Bus schedules.” City Transit, example.org/bus. Accessed 15 Oct. 2026.');
+  assert.equal(text('chicago', 'web', web), 'City Transit. “Bus schedules.” Accessed October 15, 2026. https://example.org/bus.');
+  assert.match(buildCitation('chicago', 'web', { ...web, accessed: '' }).problem, /date you accessed/);
+  assert.match(buildCitation('apa', 'web', { ...web, publication: '2025-02-29' }).problem, /publication date/);
+});
+
+test('citation generator shows italic titles and offers a copy button on a phone', async () => {
+  await page.goto(url + '#/notes');
+  await page.getByRole('link', { name: 'Citation generator' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('How cities grow');
+  await page.getByLabel('Authors (if listed)').fill('Mills, Adina Rae');
+  await page.getByLabel('Publication year').fill('2025');
+  await page.getByLabel('Publisher', { exact: true }).fill('Campus Press');
+  await page.getByRole('button', { name: 'Generate citation' }).click();
+  const preview = page.getByRole('region', { name: 'Citation preview' });
+  assert.equal(await preview.locator('em').innerText(), 'How cities grow');
+  assert.match(await preview.innerText(), /Mills, A\. R\. \(2025\)\. How cities grow\. Campus Press\./);
+  await page.getByRole('button', { name: 'Copy citation' }).click();
+  await preview.getByRole('status').waitFor();
+  await page.getByLabel('Citation style').selectOption('mla');
+  await preview.getByRole('heading', { name: 'Works Cited entry' }).waitFor();
+});

@@ -27,6 +27,13 @@ export function DraftReviewPage() {
         <section className="planner-group draft-review" aria-labelledby="draft-suggestions">
           <h2 id="draft-suggestions">Revision suggestions</h2>
           <p role="status">{review.length ? `${review.length} ${review.length === 1 ? 'passage' : 'passages'} to review.` : 'No matches for these checks. Reread your draft against the assignment and check that each main claim has evidence.'}</p>
+          {draft === example && (
+            <details className="bulk-paste">
+              <summary>See a sample revision</summary>
+              <p>In a class survey, 12 of 20 students said they avoided the bus because service ended before their evening shifts. Longer service hours would address the problem those students reported.</p>
+              <p className="muted small">This example uses fictional survey data. In your draft, use your own evidence and explain what it supports.</p>
+            </details>
+          )}
           <ol className="planner-list">
             {review.map(({ excerpt, title, tip }, index) => (
               <li className="planner-row" key={index}>

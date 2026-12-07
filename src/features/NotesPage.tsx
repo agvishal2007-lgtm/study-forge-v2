@@ -20,6 +20,7 @@ export function NotesPage() {
       <div className="session-actions">
         <div data-tour="new-note" className="tour-inline"><NewNoteButton primary /></div>
         <Link className="button quiet" to="/notes/draft-review">Review a draft</Link>
+        <Link className="button quiet" to="/notes/citations">Citation generator</Link>
       </div>
       {error && <p className="error" role="alert">Your notes couldn't be loaded. {error.message}</p>}
       {data && data.notes.length > 0 && (

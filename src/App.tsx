@@ -43,6 +43,7 @@ import { getActiveAccount } from './data/account';
 
 /** Every way into an account. These render on their own page, outside the dashboard. */
 const AUTH_ROUTES = ['/auth', '/login', '/signup', '/sign-in', '/sign-up', '/forgot-password', '/forgot-email', '/account-recovery'];
+import { CitationPage } from './features/CitationPage';
 import { DraftReviewPage } from './features/DraftReviewPage';
 import { SearchPage } from './features/SearchPage';
 import { CramPage } from './features/CramPage';
@@ -316,6 +317,7 @@ export function App() {
                 <Route path="/study/checkpoints/:id" element={<SessionPage />} />
                 <Route path="/study/checkpoints/:checkpointId/review" element={<CheckpointReviewPage />} />
                 <Route path="/notes" element={<NotesPage />} />
+                <Route path="/notes/citations" element={<CitationPage />} />
                 <Route path="/notes/draft-review" element={<DraftReviewPage />} />
                 <Route path="/notes/:id" element={<NoteEditorPage />} />
                 <Route path="/record" element={<RecordPage />} />
