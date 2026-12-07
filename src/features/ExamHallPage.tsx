@@ -10,6 +10,7 @@ import { listAllTopics, listPracticeAttempts, listPracticeQuestions, listPractic
 import { accuracyOf, latestAnswers, mistakesIn, weakTopics } from '../data/practiceRules';
 import { listAllCourses } from '../data/store';
 import { useLive } from '../data/useLive';
+import { ExamSplitPlan } from './ExamSplitPlan';
 import { topicLabeler } from './PracticePage';
 
 const plural = (value: number, word: string) => `${value} ${word}${value === 1 ? '' : 's'}`;
@@ -72,6 +73,8 @@ export function ExamHallPage() {
         <div className="dash-tile"><b>{scopedResults.length}</b><span>Mock exams</span></div>
       </div>
       <p className="muted file-meta">These count your saved work. They can't predict your grade, so Study Forge doesn't give a readiness score.</p>
+
+      <ExamSplitPlan items={planner} courses={courses} now={now} />
 
       <div className="dash-grid">
         <section className="dash-card" aria-labelledby="mock-heading" data-tour="exam-start">

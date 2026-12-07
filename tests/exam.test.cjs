@@ -374,3 +374,58 @@ test('on a phone it fits, and its one button is in the bar', async () => {
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });
+
+test('multi-exam time allocation covers all selected exams and calls out impossible budgets', async () => {
+  const { splitExamMinutes } = await import('../src/data/examSplitRules.ts');
+  const a = { id: 'a', title: 'Accounting', dueDate: '2026-11-05', dueTime: '09:00', priority: 'Normal' };
+  const b = { id: 'b', title: 'Biology', dueDate: '2026-11-05', dueTime: '14:00', priority: 'High' };
+  const c = { id: 'c', title: 'Chemistry', dueDate: '2026-11-06', dueTime: '', priority: 'Normal' };
+  assert.deepEqual(splitExamMinutes([c, a, b], 61).map((part) => [part.exam.id, part.minutes]), [['a', 21], ['b', 20], ['c', 20]]);
+  assert.deepEqual(splitExamMinutes([c, a, b], 2).map((part) => part.minutes), [1, 1, 0]);
+  assert.deepEqual(splitExamMinutes([c, a, b], 0), []);
+  assert.deepEqual(splitExamMinutes([c, a, b], 9.5), []);
+  assert.deepEqual(splitExamMinutes([c, a, { ...b, dueDate: '2026-11-04' }], 4).map((part) => [part.exam.id, part.minutes]), [['b', 2], ['a', 1], ['c', 1]]);
+});
+
+test('Exam Hall previews three assessments and flags time gaps without changing Planner', async () => {
+  const nextContext = await chromium.launchPersistentContext(path.join(work, 'exam-split'), { viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York' });
+  try {
+    await returningStudent(nextContext);
+    const tab = nextContext.pages()[0] ?? await nextContext.newPage();
+    tab.setDefaultTimeout(10000);
+    await tab.clock.setFixedTime(new Date('2026-11-04T14:30:00-05:00'));
+    for (const [name, date] of [['Accounting exam', '2026-11-05'], ['Biology exam', '2026-11-06'], ['Chemistry exam', '2026-11-07'], ['Statistics later', '2026-11-20']]) {
+      await tab.goto(URL_BASE + '#/planner/new');
+      await tab.getByLabel('Name', { exact: true }).fill(name);
+      await tab.getByLabel('Type').selectOption('Exam');
+      await tab.getByLabel('Due date', { exact: true }).fill(date);
+      await tab.getByRole('button', { name: 'Save item' }).click();
+      await tab.getByRole('link', { name, exact: true }).waitFor();
+    }
+    await tab.goto(URL_BASE + '#/exams');
+    const panel = tab.getByTestId('exam-split');
+    await panel.getByText('Plan study time across exams', { exact: true }).press('Enter');
+    const preview = tab.getByTestId('exam-split-result');
+    await preview.getByText('60 minutes across 3 assessments.', { exact: true }).waitFor();
+    assert.equal(await preview.getByText('20 min', { exact: true }).count(), 3);
+    await panel.getByLabel('Available study minutes').fill('2');
+    await preview.getByText('No time allocated', { exact: true }).waitFor();
+    await panel.getByRole('checkbox', { name: /Biology exam/ }).uncheck();
+    await preview.getByText('2 minutes across 2 assessments.', { exact: true }).waitFor();
+    assert.equal(await preview.getByText('1 min', { exact: true }).count(), 2);
+    await panel.getByLabel('Show assessments').selectOption('30');
+    await preview.getByRole('link', { name: 'Statistics later', exact: true }).waitFor();
+    assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+    await preview.getByRole('link', { name: 'Accounting exam', exact: true }).click();
+    assert.equal(await tab.getByLabel('Due date', { exact: true }).inputValue(), '2026-11-05');
+    await tab.getByLabel('Due date', { exact: true }).fill('2026-11-22');
+    await tab.getByRole('button', { name: 'Save item' }).click();
+    await tab.getByRole('link', { name: 'Accounting exam', exact: true }).waitFor();
+    await tab.goto(URL_BASE + '#/exams');
+    await panel.getByText('Plan study time across exams', { exact: true }).click();
+    await preview.getByText('60 minutes across 2 assessments.', { exact: true }).waitFor();
+    assert.equal(await preview.getByRole('link', { name: 'Accounting exam', exact: true }).count(), 0);
+  } finally {
+    await nextContext.close();
+  }
+});
