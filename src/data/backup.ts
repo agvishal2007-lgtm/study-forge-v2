@@ -1,3 +1,4 @@
+import { safeReadingSource } from './readingCards';
 import { downloadZip } from 'client-zip';
 import { readBlob, SaveCancelled } from './blobs';
 import { getDb, notifyChanged } from './db';
@@ -472,7 +473,8 @@ function cleanStudyTime(raw: unknown): StudyTime | null {
 
 function cleanDeck(raw: unknown): Deck | null {
   if (!isObject(raw) || !isText(raw.id) || !raw.id || !isText(raw.name) || !isOptionalId(raw.courseId) || !isOptionalId(raw.topicId) || !isTime(raw.createdAt)) return null;
-  return { id: raw.id, name: raw.name, courseId: raw.courseId, topicId: raw.topicId, createdAt: raw.createdAt, updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : raw.createdAt };
+  const sourceUrl = safeReadingSource(raw.sourceUrl);
+  return { id: raw.id, name: raw.name, courseId: raw.courseId, topicId: raw.topicId, ...(sourceUrl ? { sourceUrl } : {}), createdAt: raw.createdAt, updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : raw.createdAt };
 }
 
 function cleanCard(raw: unknown): Flashcard | null {

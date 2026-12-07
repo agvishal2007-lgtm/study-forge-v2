@@ -5,6 +5,7 @@ import { getDb, notifyChanged } from './db';
 import { nextProgress } from './flashcardRules';
 import { localNow } from './plannerRules';
 import type { CardProgress, CardRating, Deck, Flashcard } from './types';
+import { safeReadingSource } from './readingCards';
 import { moveToTrash } from './trash';
 
 export const MAX_CARD_SIDE = 5000;
@@ -97,7 +98,9 @@ export const saveReviewSession = (session: ReviewSession) => writeStudyState('re
 export const clearReviewSession = () => clearStudyState('reviewSession');
 
 
-export async function saveImportedCards(name: string, courseId: string | null, entries: PastedCard[], existingDeckId?: string): Promise<string> {
+export async function saveImportedCards(name: string, courseId: string | null, entries: PastedCard[], existingDeckId?: string, sourceUrl?: string): Promise<string> {
+  const source = safeReadingSource(sourceUrl);
+  if (sourceUrl !== undefined && (!source || existingDeckId)) throw new Error('Choose a source link and a new deck for a reading.');
   if (entries.some((entry) => entry.front.length > MAX_CARD_SIDE || entry.back.length > MAX_CARD_SIDE)) {
     throw new Error(`Keep each side of a flashcard under ${MAX_CARD_SIDE} characters.`);
   }
@@ -109,7 +112,7 @@ export async function saveImportedCards(name: string, courseId: string | null, e
     throw new Error('Choose a course and deck that still exist.');
   }
   const deckId = existingDeckId ?? crypto.randomUUID();
-  if (!existingDeckId) await decks.add({ id: deckId, name: name.trim(), courseId, topicId: null, createdAt: now, updatedAt: now });
+  if (!existingDeckId) await decks.add({ id: deckId, name: name.trim(), courseId, topicId: null, ...(source ? { sourceUrl: source } : {}), createdAt: now, updatedAt: now });
   await Promise.all([...entries.map((entry) => tx.objectStore('cards').add({
     id: crypto.randomUUID(), deckId, front: entry.front, back: entry.back, createdAt: now, updatedAt: now,
   })), tx.done]);

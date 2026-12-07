@@ -445,6 +445,7 @@ export interface Deck {
   name: string;
   courseId: string | null;
   topicId: string | null;
+  sourceUrl?: string;
   createdAt: number;
   updatedAt: number;
 }

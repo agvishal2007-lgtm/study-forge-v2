@@ -1,15 +1,23 @@
 import type { CitationPart, CitationStyle } from './citationRules';
 import { getDb, notifyChanged } from './db';
 import { tidyListName } from './listRules';
+import { cleanResearchClaim, researchSourceUrl } from './researchSourceRules';
 import type { SyncedValue } from './types';
 
 const LIST = 'citation-list:';
 const ENTRY = 'citation-entry:';
 
+export interface ResearchSource {
+  assignmentId: string;
+  url: string;
+  claim: string;
+}
+
 export interface SavedCitation {
   id: string;
   style: CitationStyle;
   parts: CitationPart[];
+  research?: ResearchSource;
 }
 
 export interface CitationList {
@@ -28,7 +36,11 @@ function savedEntry({ id, value }: SyncedValue): (SavedCitation & { listId: stri
   if (!id.startsWith(ENTRY) || !value || typeof value !== 'object') return [];
   const entry = value as EntryValue;
   if (typeof entry.listId !== 'string' || !Array.isArray(entry.parts)) return [];
-  return [{ ...entry, id }];
+  const { research: candidate, ...rest } = entry;
+  const url = typeof candidate?.url === 'string' ? researchSourceUrl(candidate.url) : null;
+  const research = url && typeof candidate?.assignmentId === 'string' && typeof candidate.claim === 'string'
+    ? { assignmentId: candidate.assignmentId, url, claim: cleanResearchClaim(candidate.claim) } : undefined;
+  return [{ ...rest, id, research }];
 }
 
 export async function listCitationLists(): Promise<CitationList[]> {
@@ -63,19 +75,30 @@ export async function saveCitationList(name: string, id?: string): Promise<strin
 
 const citationText = (parts: CitationPart[]) => parts.map((part) => part.text).join('').trim();
 
-export async function addSavedCitation(listId: string, style: CitationStyle, parts: CitationPart[]): Promise<void> {
-  const tx = (await getDb()).transaction('studyState', 'readwrite');
-  const records = await tx.store.getAll();
+export async function addSavedCitation(listId: string, style: CitationStyle, parts: CitationPart[], research?: ResearchSource): Promise<void> {
+  const url = research ? researchSourceUrl(research.url) : null;
+  if (research && !url) throw new Error('Use a public HTTPS page link without a password or access token.');
+  const tx = (await getDb()).transaction(['studyState', 'plannerItems'], 'readwrite');
+  const store = tx.objectStore('studyState');
+  const [records, assignment] = await Promise.all([
+    store.getAll(),
+    research ? tx.objectStore('plannerItems').get(research.assignmentId) : Promise.resolve(undefined),
+  ]);
+  if (research && !assignment) {
+    await tx.done;
+    throw new Error('Choose an assignment that still exists.');
+  }
+  const linked = research && url ? { ...research, url, claim: cleanResearchClaim(research.claim) } : undefined;
   if (!records.flatMap(savedList).some((list) => list.id === listId)) {
     await tx.done;
     throw new Error('Choose a citation list that still exists.');
   }
   const text = citationText(parts);
-  if (records.flatMap(savedEntry).some((entry) => entry.listId === listId && entry.style === style && citationText(entry.parts) === text)) {
+  if (records.flatMap(savedEntry).some((entry) => entry.listId === listId && entry.style === style && entry.research?.assignmentId === linked?.assignmentId && citationText(entry.parts) === text)) {
     await tx.done;
     throw new Error('This citation is already in that list.');
   }
-  await tx.store.add({ id: ENTRY + crypto.randomUUID(), value: { listId, style, parts }, updatedAt: Date.now() });
+  await store.add({ id: ENTRY + crypto.randomUUID(), value: { listId, style, parts, ...(linked ? { research: linked } : {}) }, updatedAt: Date.now() });
   await tx.done;
   notifyChanged();
 }

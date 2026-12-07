@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CitationLists, CitationText } from './CitationLists';
 import { addSavedCitation, copyCitations, listCitationLists } from '../data/citationLists';
 import { useLive } from '../data/useLive';
+import { listPlannerItems } from '../data/planner';
+import { researchSourceUrl } from '../data/researchSourceRules';
+import { readResearchMetadata } from '../data/researchMetadata';
 import { buildCitation, CITATION_STYLE_NAMES, type CitationFields, type CitationSource, type CitationStyle } from '../data/citationRules';
 
 const empty: CitationFields = {
@@ -11,28 +14,70 @@ const empty: CitationFields = {
 
 export function CitationPage() {
   const [style, setStyle] = useState<CitationStyle>('apa');
-  const [source, setSource] = useState<CitationSource>('book');
+  const [params] = useSearchParams();
+  const [assignmentId, setAssignmentId] = useState(params.get('assignment') ?? '');
+  const [claim, setClaim] = useState('');
+  const [source, setSource] = useState<CitationSource>(assignmentId ? 'web' : 'book');
   const [fields, setFields] = useState(empty);
   const [reviewed, setReviewed] = useState(false);
   const [message, setMessage] = useState('');
   const [selectedId, setSelectedId] = useState('');
   const [saving, setSaving] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [metadataMessage, setMetadataMessage] = useState('');
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => { pending.current?.abort(); pending.current = null; }, []);
   const { data, error } = useLive(listCitationLists);
+  const { data: assignments, error: assignmentError } = useLive(listPlannerItems);
+  const assignment = assignments?.find((item) => item.id === assignmentId);
   const lists = data ?? [];
-  const selected = lists.find((list) => list.id === selectedId) ?? lists[0];
   const book = source === 'book';
+  const research = !book && !!assignmentId;
+  const selected = lists.find((list) => list.id === selectedId) ?? (research ? undefined : lists[0]);
+  const url = researchSourceUrl(fields.url);
+  const canSave = !research || Boolean(assignment && url);
   const result = reviewed ? buildCitation(style, source, fields) : null;
 
   const setField = (key: keyof CitationFields, value: string) => {
     setFields({ ...fields, [key]: value });
     setMessage('');
   };
+  const readPage = async () => {
+    if (!url || reading || book) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    setReading(true);
+    setMetadataMessage('');
+    try {
+      const metadata = await readResearchMetadata(url, controller.signal);
+      if (pending.current !== controller) return;
+      setFields((before) => before.url.trim() === fields.url.trim() ? {
+        ...before, title: before.title || metadata.title, authors: before.authors || metadata.authors,
+        publication: before.publication || metadata.publication, site: before.site || metadata.site,
+      } : before);
+      setMetadataMessage(Object.values(metadata).some(Boolean)
+        ? 'Check the imported details against the page. Blank fields weren’t found; enter them if you know them.'
+        : 'No citation details were found. You can enter them yourself.');
+      setReviewed(false);
+    } catch (problem) {
+      if (pending.current === controller) setMetadataMessage(controller.signal.aborted
+        ? 'The page took too long. You can enter its details yourself.'
+        : (problem as Error).message);
+    } finally {
+      window.clearTimeout(timeout);
+      if (pending.current === controller) {
+        setReading(false);
+        pending.current = null;
+      }
+    }
+  };
   const saveCitation = async () => {
-    if (!selected || !result || !('parts' in result) || saving) return;
+    if (!selected || !result || !('parts' in result) || saving || !canSave) return;
     setSaving(true);
     try {
-      await addSavedCitation(selected.id, style, result.parts);
-      setMessage(`Saved to ${selected.name}.`);
+      await addSavedCitation(selected.id, style, result.parts, research && url ? { assignmentId, url, claim } : undefined);
+      setMessage(research && assignment ? `Saved to ${selected.name} and linked to ${assignment.title}.` : `Saved to ${selected.name}.`);
     } catch (problem) {
       setMessage((problem as Error).message);
     } finally {
@@ -42,11 +87,11 @@ export function CitationPage() {
 
   return (
     <div className="page planner-form">
-      <p><Link to="/notes">Back to Notes</Link></p>
+      <p><Link to="/notes">Back to Notes</Link>{assignment && <> · <Link to={`/planner/${encodeURIComponent(assignment.id)}`}>Back to assignment</Link></>}</p>
       <h1>Citation generator</h1>
       <p className="muted">Format a book or web page for your reference list. Copy the details from the source so the citation reflects what you used.</p>
       {error && <p className="error" role="alert">Saved citation lists couldn’t be loaded. {error.message}</p>}
-      {data && <CitationLists lists={lists} selected={selected} onSelect={setSelectedId} />}
+      {data && <CitationLists lists={lists} selected={selected} onSelect={setSelectedId} requireSelection={research} />}
       <form className="planner-group" onSubmit={(event) => { event.preventDefault(); setReviewed(true); setMessage(''); }}>
         <div className="form-row">
           <label>Citation style
@@ -55,7 +100,7 @@ export function CitationPage() {
             </select>
           </label>
           <label>Source type
-            <select value={source} onChange={(event) => { setSource(event.target.value as CitationSource); setFields(empty); setReviewed(false); setMessage(''); }}>
+            <select disabled={reading} value={source} onChange={(event) => { setSource(event.target.value as CitationSource); setFields(empty); setReviewed(false); setMessage(''); }}>
               <option value="book">Book</option>
               <option value="web">Web page</option>
             </select>
@@ -82,12 +127,37 @@ export function CitationPage() {
         </div>
         {!book && <label>Website name<input value={fields.site} onChange={(event) => setField('site', event.target.value)} /></label>}
         <label>{book ? 'DOI link or URL (if applicable)' : 'Page URL'}
-          <input type="url" value={fields.url} placeholder="https://" onChange={(event) => setField('url', event.target.value)} />
+          <input type="url" disabled={reading} value={fields.url} placeholder="https://" onChange={(event) => setField('url', event.target.value)} />
         </label>
+        {!book && <>
+          <button type="button" className="button" disabled={!url || reading} onClick={() => void readPage()}>{reading ? 'Reading…' : 'Read public page'}</button>
+          <p className="muted small">Reads citation details from the public page only, without signing in. If the website doesn’t allow reading from here, enter the details yourself.</p>
+          {metadataMessage && <p role="status">{metadataMessage}</p>}
+        </>}
         {!book && (style !== 'chicago' || !fields.publication.trim()) && (
           <label>{style === 'apa' ? 'Retrieval date (only for content that regularly changes)' : 'Date accessed'}
             <input type="date" value={fields.accessed} onChange={(event) => setField('accessed', event.target.value)} />
           </label>
+        )}
+        {!book && (
+          <fieldset className="planner-group">
+            <legend>Link this research source to an assignment (optional)</legend>
+            <label>Assignment
+              <select aria-label="Assignment" value={assignmentId} onChange={(event) => { setAssignmentId(event.target.value); setMessage(''); }}>
+                <option value="">No assignment</option>
+                {assignmentId && !assignment && <option disabled value={assignmentId}>{assignments ? 'Assignment no longer available' : 'Looking up assignment…'}</option>}
+                {assignments?.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+              </select>
+            </label>
+            {assignmentError && <p role="alert">Assignments couldn’t be loaded.</p>}
+            {research && <>
+              <label>What claim does this source support?
+                <textarea value={claim} rows={2} maxLength={600} onChange={(event) => { setClaim(event.target.value); setMessage(''); }} />
+              </label>
+              <p className="muted small">Copy the author, title, and date from the source. Study Forge won’t sign in for you. Only use a public link without an access token.</p>
+              {fields.url.trim() && !url && <p className="muted small">This needs an HTTPS page link without private access information.</p>}
+            </>}
+          </fieldset>
         )}
         <div className="session-actions"><button className="button primary" type="submit">Generate citation</button></div>
       </form>
@@ -101,9 +171,10 @@ export function CitationPage() {
               <button className="button quiet" type="button" onClick={() => {
                 void copyCitations([result.parts]).then(setMessage, () => setMessage('Select and copy the citation from the preview.'));
               }}>Copy citation</button>
-              {selected && <button className="button" type="button" disabled={saving} onClick={() => void saveCitation()}>Save to {selected.name}</button>}
+              {selected && <button className="button" type="button" disabled={saving || !canSave} onClick={() => void saveCitation()}>{research ? 'Save and link to assignment' : `Save to ${selected.name}`}</button>}
             </div>
-            {data && !selected && <p className="muted small">Create a saved citation list above to keep this entry.</p>}
+            {research && selected && <p className="muted small">This will go in <strong>{selected.name}</strong>{assignment && <> and link to <strong>{assignment.title}</strong></>}.</p>}
+            {data && !selected && <p className="muted small">{lists.length ? 'Choose a saved citation list above before saving.' : 'Create a saved citation list above to keep this entry.'}</p>}
             {message && <p role="status">{message}</p>}
           </section>
         ))}

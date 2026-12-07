@@ -56,6 +56,7 @@ export function PlannerPage() {
       <p className="muted">Assignments, exams, and everything else with a deadline.</p>
       <div className="session-actions" data-tour="add-planner">
         <button className="button primary" onClick={() => navigate(`/planner/new${courseId && courseId !== 'none' ? `?course=${courseId}` : ''}`)}>Add item</button>
+        <Link className="button" to={`/planner/new?import=1${courseId && courseId !== 'none' ? `&course=${encodeURIComponent(courseId)}` : ''}`}>Import assignment</Link>
       </div>
       <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} initiallyOpen={params.get('syllabus') === '1'} />
       {data.items.length > 0 && (
