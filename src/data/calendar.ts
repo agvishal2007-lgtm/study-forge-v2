@@ -96,6 +96,7 @@ export interface NewClass {
   endTime: string;
   location: string;
   dates: string[];
+  seriesPattern?: string;
 }
 
 /** Saving the same class again updates it. A meeting Google already brought in isn't added twice. */
@@ -104,7 +105,7 @@ export async function saveClasses(classes: NewClass[]): Promise<{ added: number;
   const report = { added: 0, updated: 0, alreadyThere: 0 };
   const all = await tx.store.getAll();
   for (const item of classes) {
-    const seriesId = stableId('class', item.title, item.days.join(), item.startTime);
+    const seriesId = stableId('class', item.title, item.seriesPattern ?? item.days.join(), item.startTime);
     for (const date of item.dates) {
       if (item.courseId && all.some((event) => event.source === 'google' && !event.hidden && event.kind === 'Class' && event.date === date && event.startTime === item.startTime && event.courseId === item.courseId)) {
         report.alreadyThere += 1;

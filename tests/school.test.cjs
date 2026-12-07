@@ -296,3 +296,67 @@ test('adding an elementary schedule by hand can create a subject folder without 
     await page.getByRole('link', { name: /Art/ }).first().waitFor();
   } finally { await context.close(); }
 });
+
+test('high school manual scheduling previews a named rotation and follows the actual cycle', async () => {
+  const { context, page } = await fresh({ width: 390, height: 844 });
+  try {
+    await page.goto(URL_BASE + '#/settings');
+    await page.getByTestId('school-level').selectOption('high');
+    await page.goto(URL_BASE + '#/calendar/schedule');
+    await page.getByRole('button', { name: 'Add a class by hand' }).click();
+    const row = page.getByTestId('schedule-row');
+    assert.equal(await row.getByRole('radio', { name: 'Rotating days' }).isChecked(), true);
+    await page.getByLabel('First day of classes').fill('2028-03-06');
+    await page.getByLabel('Last day of classes').fill('2028-03-13');
+    await page.getByLabel('Date of a known A day').fill('2028-03-06');
+    await page.getByText('Use your school’s day names', { exact: true }).click();
+    await page.getByLabel('Name of day 2').fill('Gold');
+    await row.getByRole('checkbox', { name: 'Gold' }).press('Space');
+    await row.getByLabel('Class name').fill('Chemistry lab');
+    await row.getByLabel('Starts').fill('10:00');
+    await row.getByLabel('Ends').fill('11:00');
+    await row.getByText('Preview 2 meetings', { exact: true }).click();
+    assert.deepEqual(await row.getByRole('listitem').allTextContents(), ['2028-03-07', '2028-03-10']);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+    await page.getByRole('button', { name: 'Save 1 class' }).click();
+    await page.getByText(/Saved 1 class with 2 meetings/).waitFor();
+    await page.goto(URL_BASE + '#/calendar?view=plan&month=2028-03&day=2028-03-10');
+    await page.getByText('Chemistry lab', { exact: true }).first().waitFor();
+  } finally { await context.close(); }
+});
+
+test('middle school can schedule exact dates, and college keeps a weekly starting point', async () => {
+  const { context, page } = await fresh();
+  try {
+    await page.goto(URL_BASE + '#/settings');
+    await page.getByTestId('school-level').selectOption('middle');
+    await page.goto(URL_BASE + '#/calendar/schedule');
+    await page.getByRole('button', { name: 'Add a class by hand' }).click();
+    const row = page.getByTestId('schedule-row');
+    assert.equal(await row.getByRole('radio', { name: 'Every school day' }).isChecked(), true);
+    await row.getByRole('radio', { name: 'Specific dates' }).check();
+    assert.equal(await page.getByLabel('First day of classes').count(), 0);
+    await row.getByLabel('Class name').fill('Band practice');
+    await row.getByLabel('Meeting dates').fill('2028-02-29, 2028-03-04\n2028-02-29');
+    await row.getByText('Preview 2 meetings', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Save 1 class' }).click();
+    await page.getByText(/Saved 1 class with 2 meetings/).waitFor();
+
+    // Middle school keeps work on the device. Changing to college in this direction can keep it.
+    await page.goto(URL_BASE + '#/settings');
+    await page.getByTestId('school-level').selectOption('college');
+    await page.goto(URL_BASE + '#/calendar/schedule');
+    await page.getByRole('button', { name: 'Add a class by hand' }).click();
+    assert.equal(await row.getByRole('radio', { name: 'Specific weekdays' }).isChecked(), true);
+  } finally { await context.close(); }
+});
+
+test('rotation previews distinguish holidays that move the cycle from holidays that pause it', async () => {
+  const { manualMeetingDates } = await import('../src/data/manualSchedule.ts');
+  const choice = { pattern: 'rotation', cycleDays: [1], days: [], datesText: '' };
+  const range = { first: '2028-03-06', last: '2028-03-10' };
+  const rotation = { length: 3, anchor: '2028-03-06', weekdays: [1, 2, 3, 4, 5] };
+  const closed = ['2028-03-07'];
+  assert.deepEqual(manualMeetingDates(choice, range, { rotation, closed, skipCycle: closed }).dates, ['2028-03-08']);
+  assert.deepEqual(manualMeetingDates(choice, range, { rotation, closed, skipCycle: [] }).dates, ['2028-03-10']);
+});
