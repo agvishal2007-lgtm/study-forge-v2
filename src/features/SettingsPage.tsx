@@ -63,7 +63,8 @@ const SECTIONS: Record<string, () => ReactElement> = {
   sounds: () => <FocusSoundsSection />,
   tools: () => <StudyToolsSection />,
   notifications: () => <><RemindersSection /><PermissionsSection /></>,
-  account: () => <><AccountSection /><BackupSection /><OfflineSection /><StorageSection /></>,
+  install: () => <OfflineSection />,
+  account: () => <><AccountSection /><BackupSection /><StorageSection /></>,
 };
 
 /**

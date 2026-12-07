@@ -3,7 +3,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const returningStudent = require('./returningStudent.cjs');
 
 const URL_BASE = 'http://localhost:4233/';
@@ -38,6 +38,39 @@ async function chooseSchool(page, school) {
   await page.goto(URL_BASE + '#/settings/school');
   await page.getByTestId('school-level').selectOption(school);
 }
+
+test('iPhone install guide leads to a Files import that saves a copy in the chosen class', async () => {
+  const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  await returningStudent(context);
+  const page = await context.newPage();
+  try {
+    await chooseSchool(page, 'high');
+    await page.goto(URL_BASE + '#/courses');
+    await page.getByLabel('Class name').fill('Biology');
+    await page.getByRole('button', { name: 'Create class' }).click();
+    await page.getByRole('heading', { name: 'Biology', level: 1 }).waitFor();
+    const classUrl = page.url();
+
+    await page.goto(URL_BASE + '#/settings');
+    await page.getByRole('navigation', { name: 'Settings categories' }).getByRole('link', { name: 'Install and offline' }).click();
+    await page.getByRole('heading', { name: 'Install Study Forge' }).waitFor();
+    await page.getByText('Open as Web App', { exact: true }).waitFor();
+    await page.getByRole('link', { name: 'Import from Files' }).click();
+    const target = page.getByLabel('Save to', { exact: true });
+    await target.selectOption({ label: 'Biology' });
+    assert.equal(await page.getByRole('link', { name: 'Upload Syllabus' }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: 'From Google Drive' }).count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.getByTestId('file-input').setInputFiles({
+      name: 'assignment.txt', mimeType: 'text/plain', buffer: Buffer.from('Save this in Biology.'),
+    });
+    await page.locator('.save-panel li[data-phase=saved]').getByText('assignment.txt').waitFor();
+    await page.getByRole('link', { name: 'Open Biology', exact: true }).click();
+    assert.equal(page.url(), classUrl);
+    await page.getByRole('link', { name: 'assignment.txt' }).click();
+    await page.getByText('Save this in Biology.', { exact: true }).waitFor();
+  } finally { await context.close(); }
+});
 
 test('Plan comes before Learn and capture, then Review, on desktop and in the phone menu', async () => {
   const { context, page } = await fresh();

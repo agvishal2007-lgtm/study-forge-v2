@@ -27,6 +27,7 @@ import { DueReminders } from './components/DueReminders';
 import { CourseDetailPage } from './features/CourseDetailPage';
 import { CoursesPage } from './features/CoursesPage';
 import { LibraryPage } from './features/LibraryPage';
+import { PhoneImportPage } from './features/PhoneImportPage';
 import { NoteEditorPage } from './features/NoteEditorPage';
 import { NotesPage } from './features/NotesPage';
 import { CheckpointEditorPage } from './features/guided/CheckpointEditorPage';
@@ -291,6 +292,7 @@ export function App() {
                 <Route path="/classroom" element={<ClassroomPage />} />
                 <Route path="/courses/:id" element={<CourseDetailPage />} />
                 <Route path="/library" element={<LibraryPage />} />
+                <Route path="/import-from-files" element={<PhoneImportPage />} />
                 <Route path="/files/:id" element={<ViewerPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
                 <Route path="/calendar/print-study-plan" element={<PrintStudyPlanPage />} />
