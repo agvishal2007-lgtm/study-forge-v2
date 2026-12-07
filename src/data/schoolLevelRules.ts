@@ -9,6 +9,11 @@
  * since each of those signs in with an outside account. Study Forge never asks anyone's age.
  */
 export type SchoolLevel = 'college' | 'high' | 'middle' | 'elementary';
+export type CourseLabel = 'default' | 'courses' | 'classes';
+export type CollegeLabel = 'college' | 'university';
+export const isCourseLabel = (value: unknown): value is CourseLabel => value === 'default' || value === 'courses' || value === 'classes';
+export const isCollegeLabel = (value: unknown): value is CollegeLabel => value === 'college' || value === 'university';
+
 export type TermKind = 'semester' | 'trimester' | 'quarter' | 'year';
 
 export const SCHOOL_LEVELS: SchoolLevel[] = ['college', 'high', 'middle', 'elementary'];
@@ -20,6 +25,9 @@ export const LEVEL_LABEL: Record<SchoolLevel, string> = {
   middle: 'Middle school',
   elementary: 'Elementary school',
 };
+export const schoolLevelLabel = (level: SchoolLevel, label: CollegeLabel) =>
+  level === 'college' && label === 'university' ? 'University' : LEVEL_LABEL[level];
+
 export const LEVEL_GRADES: Record<SchoolLevel, string> = {
   college: 'University or college',
   high: 'Grades 9 to 12',
@@ -68,10 +76,11 @@ export interface SchoolWords {
 const TERM_WORD: Record<TermKind, string> = { semester: 'semester', trimester: 'trimester', quarter: 'quarter', year: 'school year' };
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
-export function wordsFor(level: SchoolLevel, termKind: TermKind): SchoolWords {
+export function wordsFor(level: SchoolLevel, termKind: TermKind, label: CourseLabel = 'default'): SchoolWords {
   const college = level === 'college';
-  const course = college ? 'course' : 'class';
-  const courses = college ? 'courses' : 'classes';
+  const useCourses = label === 'courses' || (label === 'default' && college);
+  const course = useCourses ? 'course' : 'class';
+  const courses = useCourses ? 'courses' : 'classes';
   return {
     course, courses, Course: capital(course), Courses: capital(courses),
     term: TERM_WORD[termKind], Term: capital(TERM_WORD[termKind]),

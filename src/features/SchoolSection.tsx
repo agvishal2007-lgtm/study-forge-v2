@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import { datesThatDontMoveTheCycle, listSpecialDays } from '../data/specialDays';
+import { Link } from 'react-router-dom';
+import { CourseSetup } from '../components/CourseSetup';
+import { listCalendarEvents } from '../data/calendar';
+import { classClosures } from '../data/calendarRules';
+import { datesThatDontMoveTheCycle, listSpecialDays, specialOn } from '../data/specialDays';
 import { useLive } from '../data/useLive';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { getActiveAccount } from '../data/account';
 import {
   LEVEL_GRADES, LEVEL_LABEL, ROTATION_LETTERS, ROTATION_MAX, SCHOOL_LEVELS, SCHOOL_WEEK, TERM_KINDS, TERM_KIND_LABEL,
-  allowsAccounts, dayLabel, dayNames, reanchor, rotationDayOn, setSchool, useSchool, wordsFor, type DayStyle, type Rotation, type SchoolLevel,
+  allowsAccounts, dayLabel, dayNames, reanchor, rotationDayOn, schoolLevelLabel, setSchool, useSchool, useSchoolWords, type CollegeLabel, type CourseLabel, type DayStyle, type Rotation, type SchoolLevel,
 } from '../data/schoolLevel';
 import { localNow } from '../data/plannerRules';
 
@@ -33,17 +37,26 @@ const resize = (rotation: Rotation, length: number): string[] | undefined => {
 
 export function SchoolSection() {
   const school = useSchool();
-  const words = wordsFor(school.level, school.termKind);
+  const words = useSchoolWords();
+  const college = schoolLevelLabel('college', school.collegeLabel);
+  const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState<SchoolLevel | null>(null);
   const signedIn = Boolean(getActiveAccount());
   // The same days Today leaves out of the cycle, so this screen and that one can never disagree
   // about what day it is.
-  const { data: specials } = useLive(async () => ({ skip: datesThatDontMoveTheCycle(await listSpecialDays()) }));
-  const skip = specials?.skip ?? [];
+  const { data: schedule } = useLive(async () => {
+    const [days, events] = await Promise.all([listSpecialDays(), listCalendarEvents()]);
+    const closures = classClosures(events);
+    return { days, closures, skipped: datesThatDontMoveTheCycle(days, closures) };
+  });
+  const today = localNow().date;
+  const closed = schedule?.closures.includes(today) || specialOn(schedule?.days ?? [], today)?.effect === 'no-classes';
+  const rotationDay = school.rotation && !closed ? rotationDayOn(school.rotation, today, schedule?.skipped) : null;
 
   const choose = (next: SchoolLevel) => {
     if (next === school.level) return;
     if (signedIn && !allowsAccounts(next)) { setPending(next); return; }
+    setAdding(false);
     setSchool({ level: next });
   };
 
@@ -52,7 +65,7 @@ export function SchoolSection() {
       <h2 id="school-heading">School</h2>
       <label>Which school are you in?
         <select value={school.level} onChange={(event) => choose(event.target.value as SchoolLevel)} data-testid="school-level">
-          {SCHOOL_LEVELS.map((one) => <option key={one} value={one}>{LEVEL_LABEL[one]} · {LEVEL_GRADES[one]}</option>)}
+          {SCHOOL_LEVELS.map((one) => <option key={one} value={one}>{schoolLevelLabel(one, school.collegeLabel)}{one !== 'college' ? ` · ${LEVEL_GRADES[one]}` : ''}</option>)}
         </select>
       </label>
       <label>How does your school split the year?
@@ -60,14 +73,34 @@ export function SchoolSection() {
           {TERM_KINDS.map((kind) => <option key={kind} value={kind}>{TERM_KIND_LABEL[kind]}</option>)}
         </select>
       </label>
-      <p className="muted small">
-        This changes the words Study Forge uses, the {words.courses} it offers to start with, and how grades read. Your {words.courses}, marks, files and deadlines are never changed by it.
-      </p>
+      <label>Call the tab and folders
+        <select value={school.courseLabel} onChange={(event) => setSchool({ courseLabel: event.target.value as CourseLabel })} data-testid="course-label">
+          <option value="default">Use my school’s default</option>
+          <option value="courses">Courses</option>
+          <option value="classes">Classes</option>
+        </select>
+      </label>
+      <label>Call higher education
+        <select value={school.collegeLabel} onChange={(event) => setSchool({ collegeLabel: event.target.value as CollegeLabel })} data-testid="college-label">
+          <option value="college">College</option>
+          <option value="university">University</option>
+        </select>
+      </label>
       {!allowsAccounts(school.level) && (
         <p className="notice" role="note" data-testid="settings-device-only">
-          {LEVEL_LABEL[school.level]} keeps everything on this device. There's no account, no syncing, and Google and Dropbox stay switched off, because each of those signs in with an outside account. Study Forge never asks your age. Make a backup below to keep a copy of your work.
+          {LEVEL_LABEL[school.level]} keeps everything on this device. There's no account, no syncing, and Google and Dropbox stay switched off, because each of those signs in with an outside account. Study Forge never asks your age. Make a <Link to="/settings/account?go=backup">backup</Link> to keep a copy of your work.
         </p>
       )}
+
+      <div className="pref-row">
+        <h3>School years and {words.courses}</h3>
+        <div className="session-actions">
+          <Link className="button" to="/courses/years" data-testid="school-years">School years</Link>
+          {school.level !== 'elementary' && <Link className="button" to="/courses/new-semester" data-testid="new-semester">Start a new {words.term}</Link>}
+          <button className="button" type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} data-testid="reopen-setup">Add several {words.courses}</button>
+        </div>
+        {adding && <CourseSetup key={school.level} onClose={() => setAdding(false)} />}
+      </div>
 
       <div className="pref-row">
         <h3 id="block-heading">Does your schedule change from day to day?</h3>
@@ -80,14 +113,14 @@ export function SchoolSection() {
           school level. The cycle only moves on days school is open, so a weekend or a day off never
           pushes it on.
         </p>
-        <label className="choice-pair">
+        <label className="rotation-choice">
+          <span data-testid="block-label">My schedule rotates through more than one kind of day</span>
           <input
             type="checkbox"
             checked={Boolean(school.rotation)}
             data-testid="block-on"
             onChange={(event) => setSchool({ rotation: event.target.checked ? { length: 2, anchor: localNow().date, weekdays: SCHOOL_WEEK } : null })}
           />
-          My schedule rotates through more than one kind of day
         </label>
         {school.rotation && (
           <div className="block-setup">
@@ -148,20 +181,21 @@ export function SchoolSection() {
             )}
             <label>What is today?
               <select
-                value={rotationDayOn(school.rotation, localNow().date, skip) ?? ''}
+                value={rotationDay ?? ''}
                 data-testid="block-today"
-                onChange={(event) => setSchool({ rotation: reanchor(school.rotation!, localNow().date, Number(event.target.value)) })}
+                disabled={!schedule || rotationDay === null}
+                onChange={(event) => setSchool({ rotation: reanchor(school.rotation!, today, Number(event.target.value), schedule?.skipped) })}
               >
-                {rotationDayOn(school.rotation, localNow().date, skip) === null && <option value="">Not a school day today</option>}
+                {rotationDay === null && <option value="">Not a school day today</option>}
                 {Array.from({ length: school.rotation.length }, (_, day) => (
                   <option key={day} value={day}>{dayLabel(school.rotation, day)} day</option>
                 ))}
               </select>
             </label>
             <p className="muted small" data-testid="block-state">
-              {rotationDayOn(school.rotation, localNow().date, skip) === null
+              {rotationDay === null
                 ? 'School is closed today, so there is no letter for it. Set this on a school day.'
-                : `Today is a ${dayLabel(school.rotation, rotationDayOn(school.rotation, localNow().date, skip)!)} day.`}
+                : `Today is a ${dayLabel(school.rotation, rotationDay)} day.`}
               {' '}If a day off has put the cycle out, just say what today really is and every other day follows from it.
             </p>
           </div>
@@ -175,7 +209,7 @@ export function SchoolSection() {
           onCancel={() => setPending(null)}
           onConfirm={() => { setSchool({ level: pending }); setPending(null); }}
         >
-          <p>{LEVEL_LABEL[pending]} works on this device only, so this device stops syncing to your account while that level is set. Nothing is deleted: your account and everything already in it stay exactly as they are, and switching back to College or High school starts syncing again.</p>
+          <p>{LEVEL_LABEL[pending]} works on this device only, so this device stops syncing to your account while that level is set. Nothing is deleted: your account and everything already in it stay exactly as they are, and switching back to {college} or High school starts syncing again.</p>
         </ConfirmDialog>
       )}
     </section>

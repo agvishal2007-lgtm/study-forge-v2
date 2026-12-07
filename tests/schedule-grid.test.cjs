@@ -181,6 +181,21 @@ test('the schedule works on a phone without the page scrolling sideways', async 
   }
 });
 
+test('a Calendar closure pauses the rotation and hides the normal schedule on Today', async () => {
+  await page.goto(URL_BASE + '#/calendar/event/new?date=' + TODAY);
+  await page.getByLabel('Name').fill('School closed');
+  await page.getByLabel('Type').selectOption('No classes');
+  await page.getByRole('button', { name: /save/i }).click();
+  await page.getByText(/School closed/).first().waitFor();
+  await page.goto(URL_BASE + '#/settings/school');
+  await page.getByTestId('block-state').filter({ hasText: 'School is closed today' }).waitFor();
+  assert.equal(await page.getByTestId('block-today').isEnabled(), false);
+  await page.goto(URL_BASE + '#/');
+  await page.getByText('No classes today: School closed').waitFor();
+  assert.equal(await page.getByTestId('schedule-today').count(), 0);
+  assert.equal(await page.getByTestId('block-day').count(), 0);
+});
+
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });

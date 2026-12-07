@@ -1,3 +1,4 @@
+import { useSchoolWords } from '../data/schoolLevel';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PlannerList } from '../components/PlannerList';
@@ -13,6 +14,7 @@ import { PRIORITY_MODES, PRIORITY_MODE_LABEL, type PriorityMode } from '../data/
 import { savedMode, saveMode, savedPinned, savePinned, savedWeights, saveWeights } from '../data/priorityChoice';
 
 export function PlannerPage() {
+  const words = useSchoolWords();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [courseId, setCourseId] = useState(params.get('course') ?? '');
@@ -69,18 +71,18 @@ export function PlannerPage() {
       {data.items.length > 0 && (
         <label className="search">Kind
           <select value={kind} aria-label="Kind" onChange={(event) => setKind(event.target.value as typeof kind)} data-testid="kind-filter">
-            <option value="all">Course work and personal</option>
-            <option value="course">Course work</option>
+            <option value="all">{words.Course} work and personal</option>
+            <option value="course">{words.Course} work</option>
             <option value="personal">Personal</option>
           </select>
         </label>
       )}
       {data.items.length > 0 && (
-        <label className="search">Course
-          <select value={courseId} aria-label="Course" onChange={(event) => setCourseId(event.target.value)}>
-            <option value="">All courses</option>
+        <label className="search">{words.Course}
+          <select value={courseId} aria-label={words.Course} onChange={(event) => setCourseId(event.target.value)}>
+            <option value="">All {words.courses}</option>
             {data.courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
-            <option value="none">No course</option>
+            <option value="none">No {words.course}</option>
           </select>
         </label>
       )}

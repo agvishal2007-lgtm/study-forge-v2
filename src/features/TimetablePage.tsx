@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { SpecialDays } from '../components/SpecialDays';
-import { dayLabel, useSchool } from '../data/schoolLevel';
+import { dayLabel, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { listCourses } from '../data/store';
 import {
   MAX_PERIODS, addPeriod, blankTimetable, blockLength, blockTime, daysForCourse, getTimetable,
@@ -21,6 +21,7 @@ import { useLive } from '../data/useLive';
  */
 export function TimetablePage() {
   const rotation = useSchool().rotation;
+  const words = useSchoolWords();
   const cycle = rotation?.length ?? 1;
   const [saving, setSaving] = useState('');
   const [notice, setNotice] = useState('');
@@ -59,21 +60,17 @@ export function TimetablePage() {
     });
   };
 
-  const dayName = (day: number) => (rotation ? `${dayLabel(rotation, day)} day` : 'Every day');
+  const dayName = (day: number) => (rotation ? `${dayLabel(rotation, day)} day` : 'School day');
 
   // Until the student says how long their day is, there is no grid: a starter grid would be a guess
   // about their school, and the whole point of this screen is that nothing is guessed.
   if (!table) {
     return (
       <div className="page">
-        <Breadcrumbs trail={[{ label: 'Courses', to: '/courses' }, { label: 'My daily schedule' }]} />
+        <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'My daily schedule' }]} />
         <h1>My daily schedule</h1>
-        <p className="muted">
-          Nothing about this is assumed. Schools arrange a day in ways no ready-made template
-          survives — the same {'classes'} every day, a few blocks with lunch in the middle, a
-          {' '}{'class'} that moves one block along each day and drops on the day it rotates off. So
-          this starts with one question and builds around your answer.
-        </p>
+        <p className="muted">Use this grid for the order of your school day. For meetings on specific dates or weekdays, <Link to="/calendar/schedule">add your class schedule to Calendar</Link>.</p>
+        {!rotation && <p className="muted small">If your school uses rotating days, you can set them under <Link to="/settings/school?go=school">Settings → School</Link> before filling in the grid.</p>}
         <form
           className="stack-form"
           data-testid="timetable-setup"
@@ -104,12 +101,9 @@ export function TimetablePage() {
 
   return (
     <div className="page">
-      <Breadcrumbs trail={[{ label: 'Courses', to: '/courses' }, { label: 'My daily schedule' }]} />
+      <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'My daily schedule' }]} />
       <h1>My daily schedule</h1>
-      <p className="muted">
-        This starts empty on purpose. Say what the blocks of your day are called and what is in each
-        one, and nothing is assumed about how your school arranges a day.
-      </p>
+      <p className="muted">Use this grid for the order of your school day. For meetings on specific dates or weekdays, <Link to="/calendar/schedule">add your class schedule to Calendar</Link>.</p>
       <p className="muted small" data-testid="timetable-help">
         An empty slot is a real answer: a free period, lunch, or the day a class rotates off. If your
         classes move one block along each day, fill in the first day and then use <b>shifted one
@@ -117,9 +111,7 @@ export function TimetablePage() {
       </p>
       {!rotation && (
         <p className="muted small">
-          Your schedule is the same every day, so there is one column. If your school runs a rotation,
-          turn on the block schedule in <Link to="/settings/school?go=school">school settings</Link> and a column
-          appears for each day of the cycle.
+          The grid has one column. If your school uses rotating days, set them under <Link to="/settings/school?go=school">Settings → School</Link> to see a column for each day.
         </p>
       )}
       {saving && <p className="error" role="alert">{saving}</p>}
@@ -162,7 +154,7 @@ export function TimetablePage() {
       </div>
 
       {courses.length === 0 ? (
-        <p className="muted">Add a class first and it will be here to choose. <Link to="/courses">Go to Courses</Link></p>
+        <p className="muted">Add a {words.course} first and it will be here to choose. <Link to="/courses">Go to {words.Courses}</Link></p>
       ) : (
         <div className="table-scroll">
           <table className="timetable" data-testid="timetable">

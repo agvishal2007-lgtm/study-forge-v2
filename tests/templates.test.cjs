@@ -147,6 +147,7 @@ test('semester plan: lists every change in words, keeps unfinished work unless t
 test('the New semester assistant changes nothing until the student confirms the full list', async () => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${URL_BASE}#/courses`);
+  await page.goto(`${URL_BASE}#/settings/school`);
   await page.getByTestId('new-semester').click();
   const semester = page.getByTestId('semester');
   await semester.getByRole('heading', { name: 'Which courses are finished?' }).waitFor();
@@ -164,6 +165,7 @@ test('the New semester assistant changes nothing until the student confirms the 
   await page.getByRole('link', { name: /Chemistry 101/ }).first().waitFor();
   assert.equal(await page.getByTestId('archived-courses').count(), 0, 'cancelling changed nothing');
 
+  await page.goto(`${URL_BASE}#/settings/school`);
   await page.getByTestId('new-semester').click();
   await semester.locator('.semester-course', { hasText: 'Chemistry 101' }).getByLabel('Finished: archive').check();
   for (let i = 0; i < 2; i++) await semester.getByRole('button', { name: 'Next' }).click();

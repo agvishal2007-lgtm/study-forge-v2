@@ -1,3 +1,4 @@
+import { useSchoolWords } from '../data/schoolLevel';
 import { useEffect, useRef, useState } from 'react';
 import { LinkedFiles } from '../components/RelatedWork';
 import { AssignmentSteps } from '../components/AssignmentSteps';
@@ -12,6 +13,7 @@ import { useLive } from '../data/useLive';
 import { listGradeCategories } from '../data/grades';
 
 export function PlannerItemPage() {
+  const words = useSchoolWords();
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const isNew = id === 'new';
@@ -159,9 +161,9 @@ export function PlannerItemPage() {
               {PLANNER_TYPES.map((option) => <option key={option}>{option}</option>)}
             </select>
           </label>
-          <label>Course
+          <label>{words.Course}
             <select value={courseId} onChange={(event) => touch(setCourseId)(event.target.value)}>
-              <option value="">No course</option>
+              <option value="">No {words.course}</option>
               {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
             </select>
           </label>

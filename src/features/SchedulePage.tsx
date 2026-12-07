@@ -4,7 +4,7 @@ import { ClassMeetingPattern, RotationSetup, WeekdayChoices } from '../component
 import { defaultMeetingPattern, manualMeetingDates, type ManualMeetings } from '../data/manualSchedule';
 import { datesThatDontMoveTheCycle, listSpecialDays, specialOn } from '../data/specialDays';
 import { courseForCode, listCalendarEvents, saveClasses, type NewClass } from '../data/calendar';
-import { addDays, matchCourse, weeklyDates } from '../data/calendarRules';
+import { addDays, classClosures, matchCourse, weeklyDates } from '../data/calendarRules';
 import { readPlainText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import { isValidDate, localNow } from '../data/plannerRules';
 import { ScheduleImageError, readScheduleImage } from '../data/scheduleImage';
@@ -160,9 +160,9 @@ export function SchedulePage() {
 
   const allSpecialDays = data?.specialDays ?? [];
   const specialDays = allSpecialDays.filter((day) => specialOn(allSpecialDays, day.date)?.id === day.id);
-  const calendarClosures = (data?.events ?? []).filter((event) => !event.hidden && event.kind === 'No classes').map((event) => event.date);
+  const calendarClosures = classClosures(data?.events ?? []);
   const closed = [...calendarClosures, ...specialDays.filter((day) => day.effect === 'no-classes').map((day) => day.date)];
-  const skipCycle = [...calendarClosures.filter((date) => !specialDays.some((day) => day.date === date)), ...datesThatDontMoveTheCycle(specialDays)];
+  const skipCycle = datesThatDontMoveTheCycle(specialDays, calendarClosures);
   const previews = rows.map((row) => row.manual
     ? manualMeetingDates({ ...row.manual, days: row.days }, { first, last }, { rotation, closed, skipCycle })
     : { dates: isValidDate(first) && isValidDate(last) ? weeklyDates(first, last, row.days) : [], problem: undefined });
@@ -345,11 +345,11 @@ export function SchedulePage() {
                 <label>Starts<input type="time" value={row.startTime} onChange={(event) => change(row.key, { startTime: event.target.value })} /></label>
                 <label>Ends<input type="time" value={row.endTime} onChange={(event) => change(row.key, { endTime: event.target.value })} /></label>
                 <label>{row.manual ? manualPlace : 'Place'}<input value={row.location} onChange={(event) => change(row.key, { location: event.target.value })} /></label>
-                <label>{row.manual ? words.Course : 'Course'}
+                <label>{words.Course}
                   <select value={row.course} onChange={(event) => change(row.key, { course: event.target.value })}>
-                    <option value="">{row.manual ? `Schedule only (no ${words.course})` : 'No course'}</option>
+                    <option value="">{row.manual ? `Schedule only (no ${words.course})` : `No ${words.course}`}</option>
                     {row.manual && <option value={NEW_COURSE}>Create a new {words.course}</option>}
-                    {row.code && !matchCourse(row.code, courses ?? []) && <option value={NEW_COURSE}>Add new course: {row.code}</option>}
+                    {row.code && !matchCourse(row.code, courses ?? []) && <option value={NEW_COURSE}>Add new {words.course}: {row.code}</option>}
                     {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
                   </select>
                 </label>

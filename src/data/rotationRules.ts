@@ -154,10 +154,16 @@ export function rotationDayOn(rotation: Rotation, date: string, skipDates: strin
  * Puts the cycle right from what the student says today actually is. A day off that nobody
  * recorded pushes the whole cycle along, and this is the one-tap fix for it.
  */
-export function reanchor(rotation: Rotation, date: string, day: number): Rotation {
+export function reanchor(rotation: Rotation, date: string, day: number, skipDates: string[] = []): Rotation {
   const week = schoolWeek(rotation.weekdays);
-  const start = schoolDayOnOrAfter(date, week);
-  return { ...rotation, anchor: shiftSchoolDays(start, -day, week) };
+  let anchor = schoolDayOnOrAfter(date, week);
+  if (!week.length) return { ...rotation, anchor };
+  const skipped = new Set(skipDates);
+  for (let moved = 0; moved < day;) {
+    anchor = shiftSchoolDays(anchor, -1, week);
+    if (!skipped.has(anchor)) moved++;
+  }
+  return { ...rotation, anchor };
 }
 
 /** Every date in a range on which a class meeting on these cycle days would happen. */

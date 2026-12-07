@@ -66,13 +66,13 @@ export function AccountSection() {
       <section aria-labelledby="account-heading" data-tour="sync-files">
         <h2 id="account-heading">Account</h2>
         <p>{isDeviceOnly()
-          ? `Study Forge is set to ${LEVEL_LABEL[school.level]}, so everything stays on this device. There's no account and nothing is sent anywhere. Change your school level below if you want syncing.`
+          ? `Study Forge is set to ${LEVEL_LABEL[school.level]}, so everything stays on this device. There's no account and nothing is sent anywhere.`
           : "Sign in to keep your courses, notes, lessons, and study progress across your devices. It's optional, and everything else works without it."}</p>
-        <ul className="plain-list">
+        {isDeviceOnly() ? <p><Link to="/settings/school">School settings</Link></p> : <ul className="plain-list">
           <li>Files and recordings can sync through your own Google Drive, if you choose. Without that, they stay on each device, so keep making backups of those.</li>
           <li>School Google accounts work if your school allows it. If yours blocks it, you'll see a message and can keep using Study Forge without signing in.</li>
           <li>Other students can't read your work. It's stored in Google's Firebase service, and whoever runs this site could technically view it, so don't save anything highly sensitive.</li>
-        </ul>
+        </ul>}
         <p className="muted">{!isDeviceOnly() && 'Use Log In / Sign Up at the top. '}<Link to="/privacy">Privacy Policy</Link> · <Link to="/terms">Terms of Use</Link></p>
       </section>
     );

@@ -68,6 +68,9 @@ export const todaysPlan = (events: CalendarEvent[], today: string) => visibleEve
   .filter((event) => event.date === today && !event.completed && event.kind !== 'No classes')
   .sort(compareEvents);
 
+export const classClosures = (events: CalendarEvent[]): string[] =>
+  visibleEvents(events).filter((event) => event.kind === 'No classes').map((event) => event.date);
+
 export const noClassesOn = (events: CalendarEvent[], date: string) => visibleEvents(events).filter((event) => event.date === date && event.kind === 'No classes');
 
 /** Every date a weekly class meets, from the first date through the last. */

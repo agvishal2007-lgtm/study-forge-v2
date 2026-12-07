@@ -2,8 +2,8 @@ import { schoolWeek, usableRotation, type Rotation } from './rotationRules';
 import { useSyncExternalStore } from 'react';
 import { getActiveAccount } from './account';
 import {
-  DEFAULT_TERM_KIND, SCHOOL_LEVELS, TERM_KINDS, allowsAccounts, wordsFor,
-  type SchoolLevel, type SchoolWords, type TermKind,
+  DEFAULT_TERM_KIND, SCHOOL_LEVELS, TERM_KINDS, allowsAccounts, isCollegeLabel, isCourseLabel, wordsFor,
+  type CollegeLabel, type CourseLabel, type SchoolLevel, type SchoolWords, type TermKind,
 } from './schoolLevelRules';
 
 /*
@@ -24,10 +24,8 @@ const storageKey = () => `study-forge-school:${getActiveAccount()?.uid ?? 'guest
 export interface SchoolChoice {
   level: SchoolLevel;
   termKind: TermKind;
-  /** True once the student finished or skipped the first-time setup. */
-  setupDone: boolean;
-  /** True when the student chose a level, rather than getting the College default. */
-  chosen: boolean;
+  courseLabel: CourseLabel;
+  collegeLabel: CollegeLabel;
   /** True when the student picked the term kind themselves, so changing level leaves it alone. */
   termKindChosen: boolean;
   /**
@@ -37,7 +35,7 @@ export interface SchoolChoice {
   rotation: Rotation | null;
 }
 
-const DEFAULTS: SchoolChoice = { level: 'college', termKind: 'semester', setupDone: false, chosen: false, termKindChosen: false, rotation: null };
+const DEFAULTS: SchoolChoice = { level: 'college', termKind: 'semester', courseLabel: 'default', collegeLabel: 'college', termKindChosen: false, rotation: null };
 
 function read(): SchoolChoice {
   try {
@@ -48,8 +46,8 @@ function read(): SchoolChoice {
     return {
       level,
       termKind,
-      setupDone: saved.setupDone === true,
-      chosen: (SCHOOL_LEVELS as string[]).includes(saved.level),
+      courseLabel: isCourseLabel(saved.courseLabel) ? saved.courseLabel : DEFAULTS.courseLabel,
+      collegeLabel: isCollegeLabel(saved.collegeLabel) ? saved.collegeLabel : DEFAULTS.collegeLabel,
       termKindChosen: saved.termKindChosen === true,
       rotation: usableRotation(saved.rotation) ? { ...saved.rotation, weekdays: schoolWeek(saved.rotation.weekdays) } : null,
     };
@@ -67,15 +65,15 @@ if (typeof window !== 'undefined') {
   window.addEventListener(ACCOUNT_UPDATED, () => { current = read(); tell(); });
 }
 
-export function setSchool(choice: Partial<Pick<SchoolChoice, 'level' | 'termKind' | 'setupDone' | 'rotation'>>, sync = true) {
+export function setSchool(choice: Partial<Pick<SchoolChoice, 'level' | 'termKind' | 'courseLabel' | 'collegeLabel' | 'rotation'>>, sync = true) {
   const level = choice.level ?? current.level;
   const levelChanged = Boolean(choice.level && choice.level !== current.level);
   const next: SchoolChoice = {
     level,
     // Changing level moves the term kind to that level's usual one, unless the student picked one.
     termKind: choice.termKind ?? (levelChanged && !current.termKindChosen ? DEFAULT_TERM_KIND[level] : current.termKind),
-    setupDone: choice.setupDone ?? current.setupDone,
-    chosen: current.chosen || Boolean(choice.level),
+    courseLabel: choice.courseLabel ?? current.courseLabel,
+    collegeLabel: choice.collegeLabel ?? current.collegeLabel,
     termKindChosen: current.termKindChosen || Boolean(choice.termKind),
     rotation: choice.rotation === undefined ? current.rotation : choice.rotation,
   };
@@ -104,5 +102,5 @@ export const isDeviceOnly = (): boolean => !allowsAccounts(current.level);
 export const useSchool = (): SchoolChoice => useSyncExternalStore(subscribe, () => current, () => DEFAULTS);
 export function useSchoolWords(): SchoolWords {
   const school = useSchool();
-  return wordsFor(school.level, school.termKind);
+  return wordsFor(school.level, school.termKind, school.courseLabel);
 }

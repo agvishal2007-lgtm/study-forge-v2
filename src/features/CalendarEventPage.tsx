@@ -1,3 +1,4 @@
+import { useSchoolWords } from '../data/schoolLevel';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -13,6 +14,7 @@ import { useLive } from '../data/useLive';
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function CalendarEventPage() {
+  const words = useSchoolWords();
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const isNew = id === 'new';
@@ -153,9 +155,9 @@ export function CalendarEventPage() {
               {CALENDAR_KINDS.map((option) => <option key={option}>{option}</option>)}
             </select>
           </label>
-          <label>Course
+          <label>{words.Course}
             <select value={courseId} onChange={(event) => setCourseId(event.target.value)}>
-              <option value="">No course</option>
+              <option value="">No {words.course}</option>
               {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
             </select>
           </label>

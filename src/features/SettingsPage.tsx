@@ -8,6 +8,7 @@ import { AppearanceSection } from './AppearanceSection';
 import { BackupSection } from './BackupSection';
 import { OfflineSection } from './OfflineSection';
 import { formatBytes } from '../data/format';
+import { allowsAccounts, useSchool } from '../data/schoolLevel';
 import { getActiveAccount } from '../data/account';
 import { getStorageStatus, requestKeepFiles } from '../data/store';
 import { useLive } from '../data/useLive';
@@ -19,6 +20,7 @@ import { SETTINGS_CATEGORIES, categoryBySlug } from '../data/settingsMap';
 import { FocusSoundsSection } from './FocusSoundsSection';
 
 function StorageSection() {
+  const canSync = allowsAccounts(useSchool().level);
   const [asked, setAsked] = useState(false);
   const { data } = useLive(getStorageStatus, [asked]);
   return (
@@ -33,7 +35,7 @@ function StorageSection() {
 
       <section aria-labelledby="storage-heading">
         <h2 id="storage-heading">Storage on this device</h2>
-        <p>{getActiveAccount()
+        <p>{!canSync ? 'Everything is kept in this browser on this device.' : getActiveAccount()
           ? 'Everything is kept in this browser on this device, and syncs to your account. Files and recordings sync too once you turn on Google Drive syncing above.'
           : 'Everything is kept only in this browser on this device. Sign in to sync it to your other devices.'}</p>
         <p>Clearing this browser's site data or losing this device removes anything that isn't synced, so create a backup regularly.</p>

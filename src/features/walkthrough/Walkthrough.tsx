@@ -6,7 +6,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { getDb, subscribe } from '../../data/db';
 import { NO_SIDEBAR, TOUR_STEPS, stepFor } from './steps';
-import { setTourRunning } from './tourRunning';
 
 /*
  * Is there no side menu? The same question the stylesheet asks, asked in one place so the tour and
@@ -277,8 +276,7 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
   // of a short page can scroll up and leave space for the explanation below it.
   useEffect(() => {
     document.body.classList.add('tour-active');
-    setTourRunning(true);
-    return () => { document.body.classList.remove('tour-active'); setTourRunning(false); };
+    return () => { document.body.classList.remove('tour-active'); };
   }, []);
 
   // Otherwise the rest of the app can't be clicked, tabbed to, or read out while this is open.

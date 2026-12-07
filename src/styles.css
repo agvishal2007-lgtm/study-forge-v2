@@ -2304,6 +2304,16 @@ input[type='checkbox'] {
   margin: 0;
 }
 
+/* Keep the rotation checkbox below its caption, even if the caption wraps on phones. */
+.rotation-choice {
+  display: grid;
+  justify-items: start;
+  gap: .55rem;
+  padding-block: .45rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
 /* A choice and its words, side by side, with room to tap. */
 .check-line {
   display: inline-flex;

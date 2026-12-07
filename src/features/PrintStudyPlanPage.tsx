@@ -18,7 +18,7 @@ export function PrintStudyPlanPage() {
   const [events, setEvents] = useState(true);
   const [deadlines, setDeadlines] = useState(true);
   const [draft, setDraft] = useState<PrintItem[]>([]);
-  const [date, setDate] = useState(start);
+  const [date, setDate] = useState(anchor);
   const [title, setTitle] = useState('');
   const [begin, setBegin] = useState('');
   const [end, setEnd] = useState('');
@@ -40,7 +40,7 @@ export function PrintStudyPlanPage() {
       <div className="study-plan-controls">
         <Link to="/calendar">Back to Calendar</Link>
         <h1>Printable study schedule</h1>
-        <p className="muted">Choose a week, include your Calendar and Planner items, and add blocks for this printout.</p>
+        <p className="muted">Choose a week and include Calendar events, Planner deadlines, or both. Study blocks you add here stay with this printout.</p>
         {error && <p role="alert" className="error">Calendar or Planner items couldn’t be loaded. You can still add blocks to this printout.</p>}
         <div className="inline-form">
           <label>Week starts<input type="date" value={start} onChange={(event) => { setStart(event.target.value); setDate(event.target.value); setFailure(''); }} /></label>

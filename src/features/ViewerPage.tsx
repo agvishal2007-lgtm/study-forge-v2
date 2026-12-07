@@ -1,3 +1,4 @@
+import { useSchoolWords } from '../data/schoolLevel';
 import { rtfToText } from '../data/rtfText';
 import { readZipEntries } from '../data/zipReader';
 import { lazy, Suspense, useEffect, useRef, useState, type RefObject, type SyntheticEvent } from 'react';
@@ -182,6 +183,7 @@ function TopicName({ courseId, topicId }: { courseId: string; topicId: string | 
 }
 
 export default function ViewerPage() {
+  const words = useSchoolWords();
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const startPage = Number(params.get('page')) || null;
@@ -234,7 +236,7 @@ export default function ViewerPage() {
   if (!material) return <div className="page"><h1>This file isn't here</h1><p>It may have been deleted.</p><Link to="/library">Go to Library</Link></div>;
 
   const trailFor = (name: string) => (owner
-    ? [{ label: 'Courses', to: '/courses' }, { label: owner.name, to: `/courses/${owner.id}` }, { label: name }]
+    ? [{ label: words.Courses, to: '/courses' }, { label: owner.name, to: `/courses/${owner.id}` }, { label: name }]
     : [{ label: 'Library', to: '/library' }, { label: name }]);
 
   if (material.kind === 'link') {

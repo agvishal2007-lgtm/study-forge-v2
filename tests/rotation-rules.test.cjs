@@ -141,3 +141,11 @@ test('a day the school says did not move the cycle does not move it', async () =
   // A date after the day being asked about is irrelevant to it.
   assert.equal(rotationLabel(rotationDayOn(AB, '2026-11-04', ['2026-11-05'])), 'C');
 });
+
+test('reanchoring counts school days across a known closure', async () => {
+  const { reanchor, rotationDayOn } = await import('../src/data/rotationRules.ts');
+  const closed = ['2026-11-09'];
+  const fixed = reanchor(AB, '2026-11-10', 1, closed);
+  assert.equal(rotationDayOn(fixed, '2026-11-10', closed), 1);
+  assert.equal(rotationDayOn(fixed, '2026-11-11', closed), 0);
+});

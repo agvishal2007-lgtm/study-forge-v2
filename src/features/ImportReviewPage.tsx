@@ -1,3 +1,4 @@
+import { useSchoolWords } from '../data/schoolLevel';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Breadcrumbs } from '../components/Breadcrumbs';
@@ -17,6 +18,7 @@ import { useLive } from '../data/useLive';
  * not wrong, and guessing a "real" name from a code would invent information.
  */
 export function ImportReviewPage() {
+  const words = useSchoolWords();
   const navigate = useNavigate();
   const [names, setNames] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState('');
@@ -50,7 +52,7 @@ export function ImportReviewPage() {
   if (courses.length === 0) {
     return (
       <div className="page">
-        <Breadcrumbs trail={[{ label: 'Courses', to: '/courses' }, { label: 'Names from your calendar' }]} />
+        <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'Names from your calendar' }]} />
         <h1>Names from your calendar</h1>
         <p className="muted" data-testid="review-empty">
           Nothing is waiting to be looked over. Course names from a calendar can be changed any time
@@ -62,7 +64,7 @@ export function ImportReviewPage() {
 
   return (
     <div className="page">
-      <Breadcrumbs trail={[{ label: 'Courses', to: '/courses' }, { label: 'Names from your calendar' }]} />
+      <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'Names from your calendar' }]} />
       <h1>Names from your calendar</h1>
       <p className="muted" data-testid="review-explanation">
         {describeImport(courses.length)} Their names are whatever your school's calendar called them,

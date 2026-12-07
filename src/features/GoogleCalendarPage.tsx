@@ -1,4 +1,4 @@
-import { isDeviceOnly } from '../data/schoolLevel';
+import { allowsAccounts, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { formatWhen } from '../data/dateFormat';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -40,6 +40,8 @@ const dayWords = (date: string) => {
 };
 
 export function GoogleCalendarPage() {
+  const allowed = allowsAccounts(useSchool().level);
+  const words = useSchoolWords();
   const { data: courses } = useLive(listCourses);
   const { data: connection, error: loadError } = useLive(getGoogleConnection, []);
   const [step, setStep] = useState<'idle' | 'calendars' | 'review'>('idle');
@@ -56,10 +58,10 @@ export function GoogleCalendarPage() {
   const [googleReady, setGoogleReady] = useState(false);
   useEffect(() => {
     let active = true;
-    if (isDeviceOnly()) return;
+    if (!allowed) return;
     prepareGoogle().then(() => { if (active) setGoogleReady(true); }, (error: Error) => { if (active) setProblem(error.message); });
     return () => { active = false; };
-  }, []);
+  }, [allowed]);
 
   const failed = (error: unknown) => {
     if (error instanceof CalendarError && error.cancelled) return;
@@ -160,6 +162,13 @@ export function GoogleCalendarPage() {
 
   const lastSync = useMemo(() => (connection?.lastSync ? formatWhen(connection.lastSync, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''), [connection]);
 
+  if (!allowed) return (
+    <div className="page">
+      <h1>Google Calendar</h1>
+      <p>This school level keeps your work on this device.</p>
+      <Link to="/calendar/schedule">Add class schedule</Link>
+    </div>
+  );
   if (loadError) return <div className="page"><h1>Google Calendar</h1><p className="error" role="alert">This couldn't be loaded. {loadError.message}</p></div>;
 
   return (
@@ -237,9 +246,9 @@ export function GoogleCalendarPage() {
                         {DESTINATIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                       </select>
                     </label>
-                    <label>Course
+                    <label>{words.Course}
                       <select aria-label={`Course for ${row.title}`} value={row.course} onChange={(event) => setRows((current) => current.map((entry) => (entry.seriesKey === row.seriesKey ? { ...entry, course: event.target.value } : entry)))}>
-                        <option value="">No course</option>
+                        <option value="">No {words.course}</option>
                         {token && <option value={row.course}>Add new course: {token}</option>}
                         {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
                       </select>

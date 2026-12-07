@@ -2,7 +2,7 @@ import { formatWhen } from '../data/dateFormat';
 import { useEffect, useState } from 'react';
 import { PROVIDER_ACTION } from '../data/eventDetails';
 import { Link, useSearchParams } from 'react-router-dom';
-import { isDeviceOnly } from '../data/schoolLevel';
+import { allowsAccounts, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { listCalendarEvents, getGoogleConnection, setEventCompleted } from '../data/calendar';
 import { STATUS_LABEL, STATUS_MARK, workStatus, type WorkStatus } from '../data/statusRules';
 import { compareEvents, describeTime, minutesOf, monthGrid, monthOf, noClassesOn, shiftMonth, todaysPlan, visibleEvents } from '../data/calendarRules';
@@ -45,6 +45,7 @@ function Completed({ event, onProblem }: { event: CalendarEvent; onProblem: (tex
 }
 
 function TodayView({ events, deadlines, courses, today }: { events: CalendarEvent[]; deadlines: PlannerItem[]; courses: Course[]; today: string }) {
+  const words = useSchoolWords();
   const [problem, setProblem] = useState('');
   const [showFinished, setShowFinished] = useState(false);
   const plan = todaysPlan(events, today);
@@ -62,7 +63,7 @@ function TodayView({ events, deadlines, courses, today }: { events: CalendarEven
         : (
           <div className="table-scroll">
             <table className="plan-table" data-testid="plan-table">
-              <thead><tr><th scope="col">Task or event</th><th scope="col">Course</th><th scope="col">Time</th><th scope="col">What to do</th><th scope="col">Priority</th><th scope="col">Time needed</th><th scope="col">Completed</th></tr></thead>
+              <thead><tr><th scope="col">Task or event</th><th scope="col">{words.Course}</th><th scope="col">Time</th><th scope="col">What to do</th><th scope="col">Priority</th><th scope="col">Time needed</th><th scope="col">Completed</th></tr></thead>
               <tbody>
                 {plan.map((event) => {
                   const minutes = minutesOf(event);
@@ -212,6 +213,8 @@ function JoinChip({ event }: { event: CalendarEvent }) {
 const placeOf = (event: CalendarEvent) => (event.details ? event.details.place || (event.details.meeting ? 'Online' : '') : event.location);
 
 export function CalendarPage() {
+  const googleAllowed = allowsAccounts(useSchool().level);
+  const words = useSchoolWords();
   const [params, setParams] = useSearchParams();
   const today = localNow().date;
   const view = (VIEWS.some((entry) => entry.id === params.get('view')) ? params.get('view') : 'today') as View;
@@ -225,9 +228,9 @@ export function CalendarPage() {
     const [events, planner, courses, connection] = await Promise.all([listCalendarEvents(), listPlannerItems(), listAllCourses(), getGoogleConnection()]);
     return { events, planner, courses, connection };
   }, []);
-  const connected = Boolean(data?.connection);
+  const connected = googleAllowed && Boolean(data?.connection);
   useEffect(() => {
-    if (!connected || isDeviceOnly()) return;
+    if (!connected) return;
     let active = true;
     prepareGoogle().then(() => { if (active) setGoogleReady(true); }, () => undefined);
     return () => { active = false; };
@@ -235,7 +238,7 @@ export function CalendarPage() {
   // Google's permission lasts about an hour, so while it's still good the calendar updates by itself.
   const lastSync = data?.connection?.lastSync ?? 0;
   useEffect(() => {
-    if (!connected || isDeviceOnly() || !hasGoogleAccess() || Date.now() - lastSync < AUTO_UPDATE_MS) return;
+    if (!connected || !hasGoogleAccess() || Date.now() - lastSync < AUTO_UPDATE_MS) return;
     getLatestFromGoogle().then((report) => { if (report) setUpdateNote(reportWords(report)); }, () => undefined);
   }, [connected, lastSync]);
   const getLatest = () => {
@@ -251,13 +254,13 @@ export function CalendarPage() {
   };
   if (error) return <div className="page"><h1>Study Forge Calendar</h1><p className="error" role="alert">Your calendar couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
-  const { courses, connection } = data;
+  const { courses } = data;
   const change = (next: Record<string, string>) => {
     const merged = new URLSearchParams(params);
     Object.entries(next).forEach(([key, value]) => (value ? merged.set(key, value) : merged.delete(key)));
     setParams(merged, { replace: true });
   };
-  const events = visibleEvents(data.events).filter((event) => !courseFilter || event.courseId === courseFilter);
+  const events = visibleEvents(data.events).filter((event) => !courseFilter || event.courseId === courseFilter || event.kind === 'No classes');
   const planner = data.planner.filter((item) => !courseFilter || item.courseId === courseFilter);
   const colorOf = (id: string | null) => courses.find((course) => course.id === id)?.color ?? 'var(--line)';
 
@@ -280,7 +283,7 @@ export function CalendarPage() {
       <div className="section-head calendar-head">
         <h1>Study Forge Calendar</h1>
         <div className="calendar-actions" data-tour="calendar-add">
-          {connection ? (
+          {connected ? (
             <>
               {/* Set up once; after that you mostly add the odd event and pull new Canvas work. */}
               <Link className="button primary" to={`/calendar/event/new?date=${selected}`}>Add to calendar</Link>
@@ -293,10 +296,9 @@ export function CalendarPage() {
             </>
           ) : (
             <>
-              {/* Nothing's set up yet, so the import options come first. */}
-              <Link className="button primary" to="/calendar/google">Connect Google Calendar</Link>
-              <Link className="button" to="/calendar/schedule">Add class schedule</Link>
-              <span className="calendar-quiet"><Link to={`/calendar/event/new?date=${selected}`}>Add to calendar</Link></span>
+              <Link className="button primary" to="/calendar/schedule">Add class schedule</Link>
+              <Link className="button" to={`/calendar/event/new?date=${selected}`}>Add to calendar</Link>
+              {googleAllowed && <span className="calendar-quiet"><Link to="/calendar/google">Connect Google Calendar</Link></span>}
             </>
           )}
         </div>
@@ -309,9 +311,9 @@ export function CalendarPage() {
             <button key={entry.id} role="tab" aria-selected={view === entry.id} className="calendar-tab" onClick={() => change({ view: entry.id })}>{entry.label}</button>
           ))}
         </div>
-        <label className="calendar-filter">Course
-          <select aria-label="Course" value={courseFilter} onChange={(event) => change({ course: event.target.value })}>
-            <option value="">All courses</option>
+        <label className="calendar-filter">{words.Course}
+          <select aria-label={words.Course} value={courseFilter} onChange={(event) => change({ course: event.target.value })}>
+            <option value="">All {words.courses}</option>
             {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
           </select>
         </label>
@@ -319,11 +321,6 @@ export function CalendarPage() {
       {view === 'today' && <TodayView events={events} deadlines={planner} courses={courses} today={today} />}
       {view === 'plan' && <MonthView label="Plan Calendar" month={month} items={planItems} today={today} selected={selected} onSelect={setSelected} onMonth={(next) => change({ month: next })} addTo={(date) => `/calendar/event/new?date=${date}`} />}
       {view === 'deadlines' && <MonthView label="Deadline Calendar" month={month} items={deadlineItems} today={today} selected={selected} onSelect={setSelected} onMonth={(next) => change({ month: next })} addTo={(date) => `/planner/new?date=${date}`} />}
-      {data.events.length === 0 && (
-        <div className="notice" data-testid="calendar-start">
-          <p>Your calendar is empty. The quickest start is to <Link to="/calendar/schedule">add your class schedule</Link>. Or <Link to="/calendar/google">connect Google Calendar</Link> to bring in your classes and Canvas work.</p>
-        </div>
-      )}
     </div>
   );
 }

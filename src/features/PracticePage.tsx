@@ -1,3 +1,4 @@
+import { useSchoolWords } from '../data/schoolLevel';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createPracticeSet, listAllTopics, listPracticeAttempts, listPracticeQuestions, listPracticeSets, loadPracticeSession, savedQuestionIds } from '../data/practice';
@@ -19,6 +20,7 @@ export function topicLabeler(sets: PracticeSet[], topics: Topic[]) {
 }
 
 export function PracticePage() {
+  const words = useSchoolWords();
   // Read with the other hooks, above any early exit.
   const level = useSchool().level;
   const navigate = useNavigate();
@@ -109,9 +111,9 @@ export function PracticePage() {
       {sets.length > 0 && (
         <label className="search">Show
           <select value={courseId} onChange={(event) => setCourseId(event.target.value)}>
-            <option value="">All courses</option>
+            <option value="">All {words.courses}</option>
             {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
-            <option value="none">No course</option>
+            <option value="none">No {words.course}</option>
           </select>
         </label>
       )}

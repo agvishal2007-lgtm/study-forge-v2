@@ -1,4 +1,4 @@
-// School level and the first-term setup: the words change, the first term is created, and the
+// School level and batch setup in Settings: the words change, classes are created, and the
 // levels meant for younger students keep everything on the device.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -34,83 +34,118 @@ async function fresh(viewport = { width: 1280, height: 900 }) {
   page.on('pageerror', (error) => pageErrors.push(`${error.message}${error.stack ? `\n${error.stack}` : ''}`));
   return { context, page };
 }
-const level = (page, name) => page.getByRole('radio', { name: new RegExp(name) });
+async function chooseSchool(page, school) {
+  await page.goto(URL_BASE + '#/settings/school');
+  await page.getByTestId('school-level').selectOption(school);
+}
 
-test('a student with nothing is set up in three steps, and their classes land in their first term', async () => {
+test('a known high school sees Classes without setup, and can add several from Settings', async () => {
   const { context, page } = await fresh();
   try {
-    await page.goto(`${URL_BASE}#/courses`);
+    await chooseSchool(page, 'high');
+    await page.goto(URL_BASE + '#/courses');
+    await page.getByRole('heading', { name: 'Classes', level: 1 }).waitFor();
+    for (const id of ['school-level', 'term-kind', 'course-setup', 'reopen-setup', 'school-years', 'new-semester']) {
+      assert.equal(await page.getByTestId(id).count(), 0);
+    }
+    await page.getByRole('button', { name: 'Create class' }).waitFor();
+
+    await page.goto(URL_BASE + '#/settings/school');
+    await page.getByTestId('school-years').waitFor();
+    await page.getByTestId('new-semester').getByText('Start a new semester').waitFor();
+    await page.getByTestId('reopen-setup').click();
     const setup = page.getByTestId('course-setup');
-    await setup.waitFor();
-    assert.match(await page.getByTestId('setup-step').innerText(), /Step 1 of 3/);
-
-    await level(page, 'High school').check();
-    // The choice isn't committed until the end, so the page behind keeps its old words for now.
-    assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), 'Courses');
-    assert.equal(await page.getByTestId('device-only-note').count(), 0, 'high school has accounts');
-    await page.getByTestId('setup-next').click();
-
-    assert.match(await page.getByTestId('setup-step').innerText(), /Step 2 of 3 · Semester/);
-    const suggested = await page.getByTestId('term-name').inputValue();
-    assert.ok(suggested.length > 3, 'a name is suggested rather than left blank');
-    await page.getByTestId('term-name').fill('Spring 2027');
-    await page.getByTestId('setup-next').click();
-
-    // The setup itself previews the words the student picked.
-    assert.match(await page.getByTestId('setup-step').innerText(), /Step 3 of 3 · Classes/);
-    assert.match(await page.locator('.setup-classes legend').innerText(), /Which classes are you taking in Spring 2027/);
-    await page.getByRole('checkbox', { name: 'Algebra' }).check();
-    await page.getByRole('checkbox', { name: 'Biology' }).check();
-    await page.getByTestId('own-classes').fill('Band\nRobotics');
-    await page.getByTestId('setup-finish').click();
+    assert.equal(await setup.getByTestId('term-name').inputValue(), '');
+    await setup.getByTestId('term-name').fill('Spring 2027');
+    await setup.getByRole('checkbox', { name: 'Algebra', exact: true }).check();
+    await setup.getByRole('checkbox', { name: 'Biology', exact: true }).check();
+    await setup.getByTestId('own-classes').fill('Band\nRobotics\nAlgebra');
+    await setup.getByTestId('setup-finish').click();
     await setup.waitFor({ state: 'detached' });
+    assert.match(await page.locator('.undo-bar').innerText(), /Added 4 classes/);
 
-    // Finishing commits the level, so the whole app changes its words.
-    assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), 'Classes');
-    // The classes are ordinary course records, grouped under the term the student named.
+    await page.goto(URL_BASE + '#/courses');
+    await page.reload();
     const group = page.locator('.course-group').filter({ hasText: 'Spring 2027' });
     await group.getByRole('heading', { name: 'Spring 2027' }).waitFor();
     for (const name of ['Algebra', 'Biology', 'Band', 'Robotics']) {
       await group.getByText(name, { exact: true }).waitFor();
     }
-    // All four arrived as one action, so one Undo takes back the whole batch.
-    assert.match(await page.locator('.undo-bar').innerText(), /Added 4 classes/);
-
-    // Setup is finished, so reloading goes straight to the classes.
-    await page.reload();
-    await page.getByRole('heading', { name: 'Classes', level: 1 }).waitFor();
-    assert.equal(await page.getByTestId('course-setup').count(), 0, 'nobody is set up twice');
+    assert.equal(await page.getByTestId('course-setup').count(), 0);
   } finally { await context.close(); }
 });
 
-test('Skip changes nothing, is never asked again, and setup can be reopened', async () => {
-  const { context, page } = await fresh();
+test('phone navigation and schedule use the wording selected in School settings', async () => {
+  const { context, page } = await fresh({ width: 390, height: 844 });
   try {
-    await page.goto(`${URL_BASE}#/courses`);
-    await page.getByTestId('course-setup').waitFor();
-    await page.getByTestId('setup-skip').click();
-    await page.getByTestId('course-setup').waitFor({ state: 'detached' });
-    assert.equal(await page.locator('.course-group').count(), 0, 'skipping creates nothing');
-    assert.equal(await page.getByRole('heading', { name: 'Courses', level: 1 }).count(), 1, 'the words stay as they were');
-
+    await chooseSchool(page, 'college');
+    const courseLabel = page.getByTestId('course-label');
+    await courseLabel.focus();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    assert.equal(await courseLabel.inputValue(), 'classes');
+    await page.getByTestId('college-label').selectOption('university');
+    assert.equal(await page.getByTestId('school-level').locator('option:checked').innerText(), 'University');
+    assert.equal(await page.getByTestId('school-level').inputValue(), 'college');
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Classes', exact: true }).click();
+    await page.getByRole('heading', { name: 'Classes', level: 1 }).waitFor();
+    await page.getByLabel('Class name').fill('Writing lab');
+    await page.getByRole('button', { name: 'Create class' }).click();
+    await page.getByRole('heading', { name: 'Writing lab', level: 1 }).waitFor();
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Classes' }).click();
+    await page.getByTestId('my-schedule').click();
+    await page.getByRole('heading', { name: 'My daily schedule' }).waitFor();
+    const imported = page.getByRole('link', { name: 'add your class schedule to Calendar' });
+    await imported.waitFor();
+    assert.equal(await imported.getAttribute('href'), '#/calendar/schedule');
+    await chooseSchool(page, 'high');
+    await page.getByTestId('course-label').selectOption('courses');
+    await chooseSchool(page, 'middle');
     await page.reload();
+    assert.equal(await page.getByTestId('course-label').inputValue(), 'courses');
+    assert.equal(await page.getByTestId('college-label').inputValue(), 'university');
+    await page.goto(URL_BASE + '#/courses');
     await page.getByRole('heading', { name: 'Courses', level: 1 }).waitFor();
-    assert.equal(await page.getByTestId('course-setup').count(), 0, 'skipping is remembered');
+    assert.equal(await page.getByTestId('classroom-link').count(), 0);
+    await page.goto(URL_BASE + '#/calendar');
+    await page.getByRole('link', { name: 'Add class schedule' }).waitFor();
+    assert.equal(await page.getByRole('link', { name: /Google Calendar/ }).count(), 0);
+    await page.goto(URL_BASE + '#/calendar/google');
+    await page.getByText('This school level keeps your work on this device.').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Connect Google Calendar' }).count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+  } finally { await context.close(); }
+});
 
-    await page.getByTestId('reopen-setup').click();
-    await page.getByTestId('course-setup').waitFor();
+test('School settings place the rotation checkbox below its tappable caption on phone and desktop', async () => {
+  const { context, page } = await fresh({ width: 390, height: 844 });
+  try {
+    await chooseSchool(page, 'high');
+    const caption = page.getByTestId('block-label');
+    const box = page.getByRole('checkbox', { name: 'My schedule rotates through more than one kind of day' });
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      const textRect = await caption.boundingBox();
+      const boxRect = await box.boundingBox();
+      assert.ok(textRect && boxRect && boxRect.y >= textRect.y + textRect.height, 'checkbox is below all caption lines');
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await caption.click();
+    assert.ok(await box.isChecked());
+    await page.getByTestId('block-length').waitFor();
+    await box.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await box.isChecked(), false);
+    await page.getByTestId('block-length').waitFor({ state: 'detached' });
   } finally { await context.close(); }
 });
 
 test('middle school keeps everything on the device: no sign-in anywhere, and the sign-in address explains why', async () => {
   const { context, page } = await fresh();
   try {
-    await page.goto(`${URL_BASE}#/courses`);
-    await page.getByTestId('course-setup').waitFor();
-    await level(page, 'Middle school').check();
-    await page.getByTestId('device-only-note').waitFor();
-    assert.match(await page.getByTestId('device-only-note').innerText(), /never asks your age/);
-    await page.getByTestId('setup-skip').click();
+    await chooseSchool(page, 'middle');
+    await page.getByTestId('settings-device-only').waitFor();
+    assert.match(await page.getByTestId('settings-device-only').innerText(), /never asks your age/);
 
     // The way in is gone rather than leading somewhere that refuses.
     assert.equal(await page.getByRole('link', { name: 'Log In / Sign Up' }).count(), 0, 'no sign-in button');
@@ -138,18 +173,14 @@ test('middle school keeps everything on the device: no sign-in anywhere, and the
 test('elementary school gets the simpler app, in its own words', async () => {
   const { context, page } = await fresh({ width: 1280, height: 900 });
   try {
-    await page.goto(`${URL_BASE}#/courses`);
-    await page.getByTestId('course-setup').waitFor();
-    await level(page, 'Elementary school').check();
-    await page.getByTestId('setup-next').click();
-    // One school year, so there is nothing to choose about terms.
-    assert.match(await page.getByTestId('setup-step').innerText(), /School year/);
-    assert.equal(await page.getByRole('radio', { name: /Trimesters/ }).count(), 0, 'no term kinds to pick');
-    assert.match(await page.getByTestId('term-name').inputValue(), /school year/);
-    await page.getByTestId('setup-next').click();
-    await page.getByRole('checkbox', { name: 'Reading' }).check();
-    await page.getByTestId('setup-finish').click();
-    await page.getByTestId('course-setup').waitFor({ state: 'detached' });
+    await chooseSchool(page, 'elementary');
+    assert.equal(await page.getByTestId('term-kind').inputValue(), 'year');
+    await page.goto(URL_BASE + '#/courses');
+    await page.getByLabel('Subject', { exact: true }).fill('Reading');
+    await page.getByRole('button', { name: 'Create class' }).click();
+    await page.getByRole('heading', { name: 'How this class is going' }).waitFor();
+    await page.goto(URL_BASE + '#/courses');
+    await page.getByRole('heading', { name: 'Classes', level: 1 }).waitFor();
 
     assert.equal(await page.getByRole('heading', { name: 'Classes', level: 1 }).count(), 1);
     assert.equal(await page.getByTestId('new-semester').count(), 0, 'no semester button for the youngest');
@@ -170,14 +201,11 @@ test('a block schedule says what day it is, and a day off is put right in one go
     // The reanchor below requires a school day, even when the test runs on a weekend.
     await page.clock.setFixedTime(new Date('2026-11-04T16:00:00Z'));
     // A student with a class, so Today shows their dashboard rather than the welcome screen.
-    await page.goto(`${URL_BASE}#/courses`);
-    await page.getByTestId('course-setup').waitFor();
-    await level(page, 'High school').check();
-    await page.getByTestId('setup-next').click();
-    await page.getByTestId('setup-next').click();
-    await page.getByRole('checkbox', { name: 'Algebra' }).check();
-    await page.getByTestId('setup-finish').click();
-    await page.getByTestId('course-setup').waitFor({ state: 'detached' });
+    await chooseSchool(page, 'high');
+    await page.goto(URL_BASE + '#/courses');
+    await page.getByLabel('Class name').fill('Algebra');
+    await page.getByRole('button', { name: 'Create class' }).click();
+    await page.getByRole('heading', { name: 'Algebra', exact: true }).waitFor();
 
     await page.goto(`${URL_BASE}#/settings/school`);
     await page.getByTestId('school-section').waitFor();
@@ -245,8 +273,6 @@ test('no uncaught errors happened during the whole run', () => {
 test('manual class creation uses the right fields for all four school levels', async () => {
   const { context, page } = await fresh({ width: 390, height: 844 });
   try {
-    await page.goto(URL_BASE + '#/courses');
-    await page.getByTestId('setup-skip').click();
     const scenarios = [
       ['elementary', 'Subject', 'Reading', null, null],
       ['middle', 'Class name', 'Life Science', null, 'School year'],

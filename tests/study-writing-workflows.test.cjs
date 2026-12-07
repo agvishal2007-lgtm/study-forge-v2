@@ -212,7 +212,7 @@ test('the printable week includes temporary blocks and hides controls when print
   await page.getByRole('heading', { name: 'Printable study schedule' }).waitFor();
   await openSummary('Add a block for this printout');
   await page.getByLabel('Block name').fill('Review practice questions');
-  await page.getByLabel('Block date').fill('2026-11-04');
+  assert.equal(await page.getByLabel('Block date').inputValue(), '2026-11-04');
   await page.getByLabel('Start time').fill('14:00');
   await page.getByLabel('End time').fill('14:30');
   await page.getByRole('button', { name: 'Add study block' }).click();

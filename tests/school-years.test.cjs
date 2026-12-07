@@ -34,8 +34,6 @@ after(async () => {
 /** A class in a named term, made the way a student would. */
 async function addCourse(name, term) {
   await page.goto(`${URL_BASE}#/courses`);
-  const setup = page.getByTestId('course-setup');
-  if (await setup.count()) await page.getByTestId('setup-skip').click();
   await page.getByLabel('Course name').fill(name);
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name, level: 1 }).waitFor();
