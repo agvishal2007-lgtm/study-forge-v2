@@ -2,6 +2,8 @@ import { useSchoolWords } from '../data/schoolLevel';
 import { useEffect, useRef, useState } from 'react';
 import { LinkedFiles } from '../components/RelatedWork';
 import { AssignmentSteps } from '../components/AssignmentSteps';
+import { AssignmentImportDraft } from '../components/AssignmentImportDraft';
+import { assignmentDetails, assignmentSource } from '../data/assignmentImportRules';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useStillHere } from '../components/useStillHere';
@@ -17,6 +19,9 @@ export function PlannerItemPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const isNew = id === 'new';
+  const importing = isNew && params.get('import') === '1';
+  const [reviewing, setReviewing] = useState(false);
+  const [importDateNote, setImportDateNote] = useState('');
   const navigate = useNavigate();
   const stillHere = useStillHere();
   const newId = useRef(crypto.randomUUID());
@@ -53,6 +58,7 @@ export function PlannerItemPage() {
     [courseId],
   );
   const categories = categoryList ?? [];
+  const source = assignmentSource(/^Source: (https:\/\/[^\s]+)\s*$/m.exec(details)?.[1] ?? '');
 
   useEffect(() => {
     if (isNew) return;
@@ -153,7 +159,19 @@ export function PlannerItemPage() {
         {!isNew && <Link to={`/calendar/event/new?plannerItem=${id}&title=${encodeURIComponent(title)}&course=${courseId}`}>Schedule time for this</Link>}
         {!isNew && <button className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete item</button>}
       </header>
-      <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      {importing && !reviewing && <>
+        <AssignmentImportDraft onPreview={(draft) => {
+          dirty.current = true;
+          setTitle(draft.title);
+          setDetails(assignmentDetails(draft));
+          setDueDate(draft.dueDate);
+          setImportDateNote(draft.dueDate ? 'Check the date against the source. No due time was assumed.' : 'No clear due date was filled in. Add or confirm it below.');
+          setReviewing(true);
+        }} />
+        <p><Link to="/planner">Cancel</Link></p>
+      </>}
+      {importing && reviewing && <p role="status">{importDateNote}</p>}
+      {(!importing || reviewing) && <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <label>Name<input value={title} onChange={(event) => touch(setTitle)(event.target.value)} placeholder="Chapter 3 homework" /></label>
         <div className="form-row">
           <label>Type
@@ -162,7 +180,7 @@ export function PlannerItemPage() {
             </select>
           </label>
           <label>{words.Course}
-            <select value={courseId} onChange={(event) => touch(setCourseId)(event.target.value)}>
+            <select aria-label={words.Course} value={courseId} onChange={(event) => touch(setCourseId)(event.target.value)}>
               <option value="">No {words.course}</option>
               {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
             </select>
@@ -214,6 +232,7 @@ export function PlannerItemPage() {
           </div>
         </fieldset>
         <label>Details (optional)<textarea value={details} onChange={(event) => touch(setDetails)(event.target.value)} placeholder="Pages 40 to 52, odd problems only" /></label>
+        {source && <p><a href={source} target="_blank" rel="noopener noreferrer">Open assignment source</a></p>}
         {problems.length > 0 && (
           <div className="error-box" role="alert" data-testid="planner-problems">
             <strong>This isn't saved yet.</strong>
@@ -225,7 +244,7 @@ export function PlannerItemPage() {
           <Link to="/planner">Cancel</Link>
         </div>
         {isNew && <p className="muted small">After saving, open it again to break it into steps.</p>}
-      </form>
+      </form>}
       {!isNew && <AssignmentSteps itemId={id} />}
       {!isNew && <LinkedFiles itemId={id} />}
       {confirmDelete && (

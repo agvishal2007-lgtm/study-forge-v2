@@ -262,3 +262,83 @@ test('saved citations stay in their named assignment or class list after a reloa
   await panel.getByLabel('Citation list', { exact: true }).selectOption({ label: 'History — Final paper' });
   await list.getByText('How cities grow', { exact: true }).waitFor();
 });
+
+test('an assignment can keep a source and claim in a citation list after explicit review', async () => {
+  await page.goto(url + '#/planner/new');
+  await page.getByLabel('Name', { exact: true }).fill('Research paper');
+  await page.getByRole('button', { name: 'Save item' }).click();
+  await page.getByRole('link', { name: 'Research paper', exact: true }).click();
+  const assignmentUrl = page.url();
+  const sources = page.getByTestId('assignment-research');
+  await sources.getByText('No research sources linked yet.').waitFor();
+  await sources.getByRole('link', { name: 'Add research source' }).click();
+  const listPanel = page.getByTestId('citation-lists');
+  await listPanel.locator('summary').click();
+  await listPanel.getByLabel('New list name').fill('Sources for my paper');
+  await listPanel.getByRole('button', { name: 'Create list' }).click();
+  await listPanel.getByText('List created.').waitFor();
+
+  assert.equal(await page.getByLabel('Assignment', { exact: true }).locator('option:checked').textContent(), 'Research paper');
+  const link = page.getByLabel('Page URL', { exact: true });
+  await page.getByLabel('Title', { exact: true }).fill('How cities change');
+  await page.getByLabel('Website name', { exact: true }).fill('Example Research');
+  await page.getByLabel('What claim does this source support?').fill('Zoning policies can affect housing supply.');
+  await link.fill('https://research.example.edu/article?access_token=private');
+  await page.getByRole('button', { name: 'Generate citation' }).click();
+  const save = page.getByRole('button', { name: 'Save and link to assignment' });
+  assert.ok(await save.isDisabled(), 'A token-bearing link must not be saved');
+  await link.fill('https://research.example.edu/article?id=22');
+  assert.ok(await save.isEnabled());
+  await listPanel.getByText('This list is empty.', { exact: false }).waitFor();
+  await save.click();
+  await page.getByText('Saved to Sources for my paper and linked to Research paper.').waitFor();
+
+  await page.getByRole('link', { name: 'Back to assignment' }).click();
+  assert.equal(page.url(), assignmentUrl);
+  await page.reload();
+  await sources.getByText('Supports: Zoning policies can affect housing supply.').waitFor();
+  assert.equal(await sources.getByRole('link', { name: 'Open source' }).getAttribute('href'), 'https://research.example.edu/article?id=22');
+  await sources.getByText('In Sources for my paper', { exact: false }).waitFor();
+  await page.goto(url + '#/planner');
+  await page.getByRole('link', { name: 'Midterm exam', exact: true }).click();
+  await sources.getByText('No research sources linked yet.').waitFor();
+});
+
+test('public research metadata is an explicit read and fills only available empty fields', async () => {
+  await page.goto(url + '#/notes/citations');
+  await page.getByLabel('Source type').selectOption('web');
+  await page.getByLabel('Title', { exact: true }).fill('Title I verified');
+  const source = page.getByLabel('Page URL', { exact: true });
+  let publicRequests = 0;
+  let privateRequests = 0;
+  const publicPage = 'https://research.example.edu/paper-27';
+  await page.route(publicPage, (route) => {
+    publicRequests += 1;
+    return route.fulfill({
+      status: 200, contentType: 'text/html',
+      headers: { 'access-control-allow-origin': '*' },
+      body: '<html><head><meta name="citation_title" content="Found title"><meta name="citation_author" content="Rivera, Maya"><meta name="citation_publication_date" content="2027-02-08"><meta property="og:site_name" content="Example Journal"><script>window.researchScriptRan=true</script></head><body>Full article not copied.</body></html>',
+    });
+  });
+  await page.route('https://canvas.example.edu/**', (route) => {
+    privateRequests += 1;
+    return route.abort();
+  });
+  await source.fill(publicPage + '?irrelevant=1#heading');
+  assert.equal(publicRequests, 0, 'Pasting a link does not fetch it');
+  await page.getByRole('button', { name: 'Read public page' }).click();
+  await page.getByText('Check the imported details', { exact: false }).waitFor();
+  assert.equal(publicRequests, 1);
+  assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Title I verified');
+  assert.equal(await page.getByLabel('Authors (if listed)').inputValue(), 'Rivera, Maya');
+  assert.equal(await page.getByLabel('Publication date').inputValue(), '2027-02-08');
+  assert.equal(await page.getByLabel('Website name').inputValue(), 'Example Journal');
+  assert.equal(await page.evaluate(() => window.researchScriptRan), undefined);
+  assert.equal(await page.getByRole('region', { name: 'Citation preview' }).count(), 0);
+  await source.fill('https://canvas.example.edu/private');
+  await page.getByRole('button', { name: 'Read public page' }).click();
+  await page.getByText('For school portals or private documents', { exact: false }).waitFor();
+  assert.equal(privateRequests, 0);
+  await page.unroute(publicPage);
+  await page.unroute('https://canvas.example.edu/**');
+});

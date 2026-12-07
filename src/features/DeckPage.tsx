@@ -1,3 +1,4 @@
+import { safeReadingSource } from '../data/readingCards';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BulkPaste } from '../components/BulkPaste';
@@ -82,6 +83,7 @@ export function DeckPage() {
   if (!data) return <p className="page muted">Loading…</p>;
   const { deck, cards, progress, courses } = data;
   if (!deck) return <div className="page"><h1>This deck doesn't exist</h1><Link to="/cards">Go to Flashcards</Link></div>;
+  const source = safeReadingSource(deck.sourceUrl);
   const today = localNow().date;
   const due = cards.filter((card) => isDue(progress.get(card.id), today)).length;
   const course = courses.find((entry) => entry.id === deck.courseId);
@@ -131,6 +133,7 @@ export function DeckPage() {
           <button className="text-button danger-text" onClick={() => setRemoveDeck(true)}>Delete deck</button>
         </div>
       </header>
+      {source && <p><a href={source} target="_blank" rel="noopener noreferrer">Open reading source</a></p>}
       {course && <p className="muted">{course.name}</p>}
       {editingDeck && (
         <form className="card-form" onSubmit={(event) => void saveDeck(event)}>

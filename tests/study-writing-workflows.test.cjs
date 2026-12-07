@@ -226,3 +226,28 @@ test('the printable week includes temporary blocks and hides controls when print
   assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
   await page.emulateMedia({ media: 'screen' });
 });
+
+test('reading excerpts preview cloze cards, save only on confirmation, and keep their source', async () => {
+  await page.goto(url + '#/cards');
+  await page.getByRole('link', { name: 'Make flashcards from a reading' }).click();
+  await page.getByRole('heading', { name: 'Make flashcards from a reading' }).waitFor();
+  await openSummary('Preview cards from this reading');
+  await page.getByLabel('Deck title').fill('Reading: History');
+  await page.getByLabel('List of cards to import').fill('Early farmers used irrigation to carry water to their communities.');
+  await page.getByText(/Found 1 card/).waitFor();
+  await page.getByText(/_____.*communities|_____.*→ communities/).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Add this card' }).isDisabled(), true);
+  await page.getByLabel(/Reading source/).fill('https://example.edu/history?key=private#chapter');
+  await page.getByRole('link', { name: 'Back', exact: true }).click();
+  assert.equal(await page.getByText('Reading: History', { exact: true }).count(), 0);
+
+  await page.getByRole('link', { name: 'Make flashcards from a reading' }).click();
+  await openSummary('Preview cards from this reading');
+  await page.getByLabel('Deck title').fill('Reading: History');
+  await page.getByLabel(/Reading source/).fill('https://example.edu/history?key=private#chapter');
+  await page.getByLabel('List of cards to import').fill('Early farmers used irrigation to carry water to their communities.');
+  await page.getByRole('button', { name: 'Add this card' }).click();
+  await page.getByRole('heading', { name: 'Reading: History' }).waitFor();
+  await page.reload();
+  assert.equal(await page.getByRole('link', { name: 'Open reading source' }).getAttribute('href'), 'https://example.edu/history');
+});

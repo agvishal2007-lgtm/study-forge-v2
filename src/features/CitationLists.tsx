@@ -7,10 +7,11 @@ export function CitationText({ parts }: { parts: CitationPart[] }) {
   return <>{parts.map((part, index) => part.italic ? <em key={index}>{part.text}</em> : <span key={index}>{part.text}</span>)}</>;
 }
 
-export function CitationLists({ lists, selected, onSelect }: {
+export function CitationLists({ lists, selected, onSelect, requireSelection = false }: {
   lists: CitationList[];
   selected?: CitationList;
   onSelect: (id: string) => void;
+  requireSelection?: boolean;
 }) {
   const [name, setName] = useState('');
   const [renaming, setRenaming] = useState(false);
@@ -29,7 +30,8 @@ export function CitationLists({ lists, selected, onSelect }: {
   const copyList = async () => {
     if (!selected) return;
     try {
-      setMessage(await copyCitations(selected.citations.map((entry) => entry.parts)));
+      const unique = new Map(selected.citations.map(({ style, parts }) => [JSON.stringify([style, parts]), parts]));
+      setMessage(await copyCitations([...unique.values()]));
     } catch {
       setMessage('Select and copy the citations shown below.');
     }
@@ -48,6 +50,7 @@ export function CitationLists({ lists, selected, onSelect }: {
             setMessage('');
             setFailure('');
           }}>
+            {requireSelection && <option value="">Choose a citation list</option>}
             {lists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}
           </select>
         </label>
@@ -82,6 +85,7 @@ export function CitationLists({ lists, selected, onSelect }: {
                 <li key={entry.id}>
                   <span className="small muted">{CITATION_STYLE_NAMES[entry.style]}</span>
                   <p style={{ overflowWrap: 'anywhere' }}><CitationText parts={entry.parts} /></p>
+                  {entry.research?.claim && <p className="muted small">Supports: {entry.research.claim}</p>}
                   <button type="button" className="text-button danger-text" onClick={() => setRemoving(entry)}>Remove citation</button>
                 </li>
               ))}

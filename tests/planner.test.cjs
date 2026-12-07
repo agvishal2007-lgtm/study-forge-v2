@@ -151,6 +151,51 @@ test('the empty planner explains itself, and the form checks before saving', asy
   await page.getByText('ordered by what moves your grade most').waitFor();
 });
 
+test('an assignment link and pasted instructions both require review before saving', async () => {
+  await open('assignment-import');
+  try {
+    await page.getByLabel('Course name').fill('Accounting');
+    await page.getByRole('button', { name: 'Create course' }).click();
+    await page.getByRole('heading', { name: 'Accounting', exact: true }).waitFor();
+    await nav('Planner');
+    const publicSource = 'https://course.example.edu/lab';
+    await page.route(publicSource, (route) => route.fulfill({
+      contentType: 'text/html',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: '<main><h1>Source-linked lab</h1><p>Due: February 5, 2027</p><h2>Instructions</h2><p>Analyze the cells.</p><h2>Rubric</h2><p>Use two observations.</p><script>window.assignmentScriptRan=true</script></main>',
+    }));
+    try {
+      await page.getByRole('link', { name: 'Import assignment' }).click();
+      await page.getByLabel('Assignment link').fill(publicSource + '?session=unused');
+      await page.getByRole('button', { name: 'Read public page' }).click();
+      await page.getByText(/Page text is ready/).waitFor();
+      assert.equal(await page.evaluate(() => window.assignmentScriptRan), undefined);
+      await page.getByRole('button', { name: 'Preview assignment' }).click();
+      assert.equal(await page.getByLabel('Name', { exact: true }).inputValue(), 'Source-linked lab');
+      assert.equal(await page.getByLabel('Due date', { exact: true }).inputValue(), '2027-02-05');
+      assert.match(await page.getByLabel('Details').inputValue(), /Rubric:\s+Use two observations/);
+      assert.match(await page.getByLabel('Details').inputValue(), /Analyze the cells/);
+      await page.getByRole('link', { name: 'Cancel' }).click();
+      assert.equal(await page.getByRole('link', { name: 'Source-linked lab' }).count(), 0);
+    } finally { await page.unroute(publicSource); }
+
+    await page.getByRole('link', { name: 'Import assignment' }).click();
+    await page.getByLabel('Assignment link').fill('https://canvas.tcnj.edu/courses/1/assignments/3');
+    await page.getByRole('button', { name: 'Read public page' }).click();
+    await page.getByText(/private documents/).waitFor();
+    await page.getByLabel('Assignment text').fill('Title: Review the case\nDue: Friday\nInstructions: Write one page.');
+    await page.getByRole('button', { name: 'Preview assignment' }).click();
+    assert.equal(await page.getByLabel('Due date', { exact: true }).inputValue(), '');
+    await page.getByLabel('Due date', { exact: true }).fill('2027-01-26');
+    await page.getByLabel('Course', { exact: true }).selectOption({ label: 'Accounting' });
+    await page.getByRole('button', { name: 'Save item' }).click();
+    await page.getByRole('link', { name: 'Review the case', exact: true }).click();
+    assert.equal(await page.getByLabel('Due date', { exact: true }).inputValue(), '2027-01-26');
+    assert.match(await page.getByLabel('Details').inputValue(), /Write one page/);
+    assert.equal(await page.getByRole('link', { name: 'Open assignment source' }).getAttribute('href'), 'https://canvas.tcnj.edu/courses/1/assignments/3');
+  } finally { await open('main'); }
+});
+
 test('items sort into the right groups, in plain words', async () => {
   await addItem({ name: 'Late essay', date: '2026-11-02', course: 'Accounting' });
   await addItem({ name: 'Morning quiz', type: 'Quiz', date: '2026-11-04', time: '09:00' });
