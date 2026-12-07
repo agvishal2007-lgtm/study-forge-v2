@@ -39,6 +39,24 @@ async function chooseSchool(page, school) {
   await page.getByTestId('school-level').selectOption(school);
 }
 
+test('Plan comes before Learn and capture, then Review, on desktop and in the phone menu', async () => {
+  const { context, page } = await fresh();
+  try {
+    await page.goto(URL_BASE + '#/courses');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await nav.getByRole('link', { name: 'Courses', exact: true }).waitFor();
+    assert.deepEqual(await nav.locator('.nav-group').allTextContents(), ['Plan', 'Learn and capture', 'Review']);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const bar = nav.locator('.nav-links');
+    assert.deepEqual(await bar.locator(':scope > a:visible').allTextContents(), ['Today', 'Courses', 'Planner', 'Flashcards']);
+    await bar.getByRole('button', { name: 'More', exact: true }).click();
+    assert.deepEqual(await bar.getByTestId('nav-more-sheet').getByRole('link').allTextContents(), [
+      'Library', 'Calendar', 'Study', 'Notes', 'Record', 'Practice', 'Exam Hall', 'Progress', 'Trash',
+    ]);
+  } finally { await context.close(); }
+});
+
 test('a known high school sees Classes without setup, and can add several from Settings', async () => {
   const { context, page } = await fresh();
   try {

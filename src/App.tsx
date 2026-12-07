@@ -88,13 +88,13 @@ const MAIN_LINKS = [
   { to: '/library', label: 'Library', end: false, group: 'Plan' },
   { to: '/planner', label: 'Planner', end: false, group: 'Plan' },
   { to: '/calendar', label: 'Calendar', end: false, group: 'Plan' },
+  { to: '/study', label: 'Study', end: false, group: 'Learn and capture' },
+  { to: '/notes', label: 'Notes', end: false, group: 'Learn and capture' },
+  { to: '/record', label: 'Record', end: false, group: 'Learn and capture' },
   { to: '/cards', label: 'Flashcards', end: false, group: 'Review' },
   { to: '/practice', label: 'Practice', end: false, group: 'Review' },
   { to: '/exams', label: 'Exam Hall', end: false, group: 'Review' },
   { to: '/progress', label: 'Progress', end: false, group: 'Review' },
-  { to: '/study', label: 'Study', end: false, group: 'Learn and capture' },
-  { to: '/notes', label: 'Notes', end: false, group: 'Learn and capture' },
-  { to: '/record', label: 'Record', end: false, group: 'Learn and capture' },
 ];
 
 /** The sections that stay on a phone's bottom bar. Everything else is one tap away under More. */
