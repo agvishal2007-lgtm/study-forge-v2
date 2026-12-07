@@ -102,7 +102,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/library',
     target: ['[data-tour="add-files"]'],
     title: 'Add your files',
-    body: 'Add slides, readings, recordings and other files from your device or Google Drive, even very large ones. Each file shows its progress and only says Saved once it’s safely stored.',
+    body: 'Add files from your device or Google Drive. On iPhone or iPad, web apps can’t receive files directly from Share. In the other app, tap Share → Save to Files first. Then choose the file with Add files here or in your class.',
   },
   {
     id: 'planner',

@@ -176,6 +176,10 @@ test('every step opens the real screen and puts a box around the real section', 
     assert.equal(await card().getAttribute('data-step'), id);
     assert.match(await count(), new RegExp(`${Math.round(((index + 1) / TOTAL) * 100)}% complete`));
     assert.equal(new URL(page.url()).hash || '#/', hash, `${id} is on the right screen`);
+    if (id === 'library') {
+      assert.match(await page.locator('#tour-body').textContent(), /web apps can’t receive files directly from Share/);
+      assert.match(await page.locator('#tour-body').textContent(), /Share → Save to Files first/);
+    }
     await page.getByTestId('tour-box').waitFor();
     await settle();
     const fit = await page.evaluate((targets) => {

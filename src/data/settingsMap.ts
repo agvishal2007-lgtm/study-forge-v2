@@ -25,7 +25,8 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
   { slug: 'sounds', title: 'Focus sounds', blurb: 'Steady background sound to study to, made by your browser and free of words.' },
   { slug: 'tools', title: 'Study tools', blurb: 'How flashcards, practice, notes and recordings behave.', grouped: true },
   { slug: 'notifications', title: 'Reminders and notifications', blurb: 'Reminders you set, quiet hours, and what this device is allowed to show you.', grouped: true },
-  { slug: 'account', title: 'Account, sync and storage', blurb: 'Signing in, syncing, backups, offline use, Trash and space used.', grouped: true },
+  { slug: 'install', title: 'Install and offline', blurb: 'Add Study Forge to your Home Screen and bring in files from your phone.' },
+  { slug: 'account', title: 'Account, sync and storage', blurb: 'Signing in, syncing, backups, Trash and space used.', grouped: true },
 ];
 
 export const categoryBySlug = (slug: string | undefined): SettingsCategory | null =>

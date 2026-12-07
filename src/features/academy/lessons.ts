@@ -543,6 +543,18 @@ const FILES: Module = {
       tip: 'Without Google Drive sync, files live only on this device, so make backups.',
     },
     {
+      id: 'share-from-iphone',
+      title: 'Importing a shared file on iPhone',
+      intro: 'On iPhone and iPad, the Study Forge web app can’t receive a file directly from another app’s Share menu. Save it to Files first, then open Study Forge and choose where it belongs.',
+      demo: { screen: screen('iPhone Share menu', ['Copy', 'Save to Files', 'Print']), highlight: 'Save to Files', caption: 'First save a copy in Files. Then open Study Forge → Settings → Install and offline → Import from Files, choose your class or Library, and pick the saved file.' },
+      activity: ask('You have a Word document in Mail and want it in your Biology folder. What do you do first?',
+        ['Use Share → Save to Files', 'This puts a copy where the Study Forge web app can pick it up.'],
+        ['Look for Study Forge in the iPhone Share menu', 'The web app can’t receive files directly from that menu. Save the file to Files first.'],
+        ['Paste the attachment into Planner', 'The Planner is for dates and tasks. Save to Files first, then import to Biology.']),
+      feedback: 'Right. Save the file first, then import it into the class folder or Library. The original stays where you saved it.',
+      tip: 'Use Upload Syllabus if you want Study Forge to look for deadlines. A regular file import just saves a copy.',
+    },
+    {
       id: 'file-types',
       title: 'What opens inside',
       intro: 'PDFs, Word, Excel, PowerPoint, EPUB, text, code, pictures, audio and video open inside Study Forge.',

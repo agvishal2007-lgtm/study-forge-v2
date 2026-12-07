@@ -154,6 +154,51 @@ test('reconnecting clears the notice', async () => {
   await page.getByTestId('offline-notice').waitFor({ state: 'detached' });
 });
 
+test('a fresh phone profile reopens a saved class PDF after restarting offline', async () => {
+  const profile = path.join(work, 'phone-profile');
+  const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+  let mobile;
+  const errors = [];
+  const launch = async () => {
+    mobile = await chromium.launchPersistentContext(profile, phone);
+    const screen = mobile.pages()[0] ?? await mobile.newPage();
+    screen.on('pageerror', (error) => errors.push(error.message));
+    return screen;
+  };
+
+  try {
+    const online = await launch();
+    // Only seed the first launch: the new browser must retain the welcome/terms state itself.
+    await returningStudent(mobile);
+    await online.goto(`${URL_BASE}#/courses`);
+    await online.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses', exact: true }).waitFor();
+    await online.getByLabel('Course name').fill('Phone Biology');
+    await online.getByRole('button', { name: 'Create course', exact: true }).click();
+    await online.getByRole('heading', { name: 'Phone Biology', exact: true }).waitFor();
+    const file = online.getByRole('region', { name: 'Files', exact: true });
+    await file.getByTestId('file-input').setInputFiles({
+      name: 'Biology syllabus.pdf', mimeType: 'application/pdf', buffer: Buffer.from(PDF),
+    });
+    await file.getByRole('link', { name: 'Biology syllabus.pdf', exact: true }).waitFor();
+    await online.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await mobile.close();
+
+    const offline = await launch();
+    await mobile.setOffline(true);
+    await offline.goto(URL_BASE);
+    await offline.getByTestId('offline-notice').waitFor();
+    const courses = offline.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses', exact: true });
+    await courses.click();
+    await offline.getByText('Phone Biology', { exact: true }).click();
+    await offline.getByRole('region', { name: 'Files', exact: true })
+      .getByRole('link', { name: 'Biology syllabus.pdf', exact: true }).click();
+    await offline.locator('canvas').first().waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    await mobile?.close().catch(() => undefined);
+  }
+});
+
 test('a new version waits for the student, and refreshing keeps their work', async () => {
   fs.appendFileSync(path.join(site, 'sw.js'), '\n// pretend new version\n');
   await page.goto(`${URL_BASE}#/planner`);

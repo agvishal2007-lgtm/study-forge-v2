@@ -4,7 +4,9 @@ import { CLOUD_LABEL, CloudError, cloudSources, pickFromCloud, prepareCloud, typ
 import { useSaveQueue } from './SaveQueue';
 
 /** Choose or drag files, or pick them from another service. Saving keeps running while the student moves between screens. */
-export function AddFiles({ courseId = null, topicId = null }: { courseId?: string | null; topicId?: string | null }) {
+export function AddFiles({ courseId = null, topicId = null, deviceOnly = false, buttonLabel = 'Add files' }: {
+  courseId?: string | null; topicId?: string | null; deviceOnly?: boolean; buttonLabel?: string;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState<CloudSource | null>(null);
@@ -12,7 +14,7 @@ export function AddFiles({ courseId = null, topicId = null }: { courseId?: strin
   const [unreachable, setUnreachable] = useState<CloudSource[]>([]);
   const [problem, setProblem] = useState('');
   const { addFiles } = useSaveQueue();
-  const sources = cloudSources();
+  const sources = deviceOnly ? [] : cloudSources();
 
   const prepare = (source: CloudSource, isActive: () => boolean = () => true) => {
     prepareCloud(source).then(
@@ -63,7 +65,7 @@ export function AddFiles({ courseId = null, topicId = null }: { courseId?: strin
         addFiles([...event.dataTransfer.files], { courseId, topicId });
       }}
     >
-      <button className="button primary" onClick={() => input.current?.click()}>Add files</button>
+      <button className="button primary" onClick={() => input.current?.click()}>{buttonLabel}</button>
       {/*
         "or drag them here" only where there is something to drag with. On a phone there is no
         dragging a file from anywhere, so the words were instructions for a thing the student
