@@ -1,3 +1,4 @@
+import type { ImportedCheckpoint } from './studyImports';
 import { logStudy } from './studyLog';
 import { getDb, notifyChanged } from './db';
 import { addReview, applyStudyAction, newProgress, restartProgress, type StudyAction } from './mastery';
@@ -102,4 +103,23 @@ export async function restartCheckpoint(checkpointId: string): Promise<void> {
   if (current) await tx.store.put(restartProgress(current, Date.now()));
   await tx.done;
   notifyChanged();
+}
+
+export async function importLesson(title: string, courseId: string | null, checkpoints: ImportedCheckpoint[]): Promise<Lesson> {
+  const tx = (await getDb()).transaction(['courses', 'lessons', 'checkpoints'], 'readwrite');
+  if (courseId && !(await tx.objectStore('courses').getKey(courseId))) {
+    await tx.done;
+    throw new Error('Choose a course that still exists.');
+  }
+  const now = Date.now();
+  const lesson: Lesson = { id: crypto.randomUUID(), title: title.trim(), label: 'Lesson', courseId, order: now, createdAt: now };
+  await tx.objectStore('lessons').add(lesson);
+  await Promise.all([...checkpoints.map((item, index) => tx.objectStore('checkpoints').add({
+    id: crypto.randomUUID(), lessonId: lesson.id, title: item.title, order: index, createdAt: now,
+    teaching: { ...emptyTeaching(), meaning: item.teaching, example: item.example },
+    questions: item.questions.map((question) => ({ ...question, id: crypto.randomUUID(), kind: question.options.length ? 'multiple' : 'short', accepted: [], idea: item.title })),
+    explainPrompt: item.explainPrompt, keyPoints: item.keyPoints, reteach: [], sourceNote: 'Imported lesson', materialId: null,
+  })), tx.done]);
+  notifyChanged();
+  return lesson;
 }

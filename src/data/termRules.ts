@@ -134,7 +134,7 @@ export function summarizeTerm(records: CourseRecord[]): TermSummary {
 const round = (value: number) => Math.round(value * 100) / 100;
 
 /** The middle of the band a letter stands for, so a letter can go back through the usual scale. */
-function gradeToPercent(letter: string): number {
+export function gradeToPercent(letter: string): number {
   const table: Record<string, number> = {
     'A+': 98, A: 95, 'A-': 91, 'B+': 88, B: 85, 'B-': 81, 'C+': 78, C: 75, 'C-': 71,
     'D+': 68, D: 65, 'D-': 61, F: 50, E: 50,

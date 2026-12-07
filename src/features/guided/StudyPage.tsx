@@ -45,6 +45,7 @@ export function StudyPage() {
     <div className="page">
       <h1>Study</h1>
       <p className="muted" data-tour="study-intro">Learn one small piece at a time: first the idea, then an example, then practice, then explain it in your own words.</p>
+      <div className="session-actions"><Link className="button quiet" to={`/study/import${courseId ? `?course=${courseId}` : ''}`}>Import a lesson</Link><Link className="button quiet" to="/study/focus">Focus timer</Link><Link className="button quiet" to="/study/reference">Unit and formula sheets</Link></div>
       {failure && <p className="error" role="alert">{failure}</p>}
 
       {next && (

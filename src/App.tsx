@@ -72,6 +72,12 @@ import { TodayPage } from './features/TodayPage';
 
 // The viewer loads the PDF reader, so it only downloads when a file is opened.
 const ViewerPage = lazy(() => import('./features/ViewerPage'));
+const WritingToolsPage = lazy(() => import('./features/WritingToolsPage').then((module) => ({ default: module.WritingToolsPage })));
+const StudyImportPage = lazy(() => import('./features/StudyImportPage').then((module) => ({ default: module.StudyImportPage })));
+const FocusTimerPage = lazy(() => import('./features/FocusTimerPage').then((module) => ({ default: module.FocusTimerPage })));
+const StudyReferencePage = lazy(() => import('./features/StudyReferencePage').then((module) => ({ default: module.StudyReferencePage })));
+const PrintStudyPlanPage = lazy(() => import('./features/PrintStudyPlanPage').then((module) => ({ default: module.PrintStudyPlanPage })));
+const GpaCalculatorPage = lazy(() => import('./features/GpaCalculatorPage').then((module) => ({ default: module.GpaCalculatorPage })));
 
 /* Grouped so the sidebar reads in three short blocks instead of one long list. The group names
  * only show on a computer; the phone bar stays one sliding row. */
@@ -276,6 +282,7 @@ export function App() {
                 <Route path="/" element={<TodayPage />} />
                 <Route path="/courses" element={<CoursesPage />} />
                 <Route path="/courses/new-semester" element={<SemesterPage />} />
+                <Route path="/courses/gpa" element={<GpaCalculatorPage />} />
                 <Route path="/courses/years" element={<SchoolYearsPage />} />
                 <Route path="/courses/schedule" element={<TimetablePage />} />
                 <Route path="/test-prep" element={<TestPrepPage />} />
@@ -285,6 +292,7 @@ export function App() {
                 <Route path="/library" element={<LibraryPage />} />
                 <Route path="/files/:id" element={<ViewerPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
+                <Route path="/calendar/print-study-plan" element={<PrintStudyPlanPage />} />
                 <Route path="/calendar/schedule" element={<SchedulePage />} />
                 <Route path="/calendar/google" element={<GoogleCalendarPage />} />
                 <Route path="/calendar/event/:id" element={<CalendarEventPage />} />
@@ -293,6 +301,7 @@ export function App() {
                 <Route path="/bin" element={<Navigate to="/trash" replace />} />
                 <Route path="/planner" element={<PlannerPage />} />
                 <Route path="/planner/:id" element={<PlannerItemPage />} />
+                <Route path="/cards/import" element={<StudyImportPage key="cards" mode="cards" />} />
                 <Route path="/cards" element={<FlashcardsPage />} />
                 <Route path="/cards/review" element={<ReviewPage />} />
                 <Route path="/cards/:id" element={<DeckPage />} />
@@ -306,11 +315,15 @@ export function App() {
                 <Route path="/practice/session" element={<PracticeSessionPage />} />
                 <Route path="/practice/:id" element={<PracticeSetPage />} />
                 <Route path="/search" element={<SearchPage />} />
+                <Route path="/exams/import" element={<StudyImportPage key="exam" mode="exam" />} />
                 <Route path="/exams" element={<ExamHallPage />} />
                 <Route path="/exams/start" element={<ExamStartPage />} />
                 <Route path="/exams/run" element={<ExamRunPage />} />
                 <Route path="/exams/result/:id" element={<ExamResultPage />} />
                 <Route path="/exams/cram" element={<CramPage />} />
+                <Route path="/study/reference" element={<StudyReferencePage />} />
+                <Route path="/study/focus" element={<FocusTimerPage />} />
+                <Route path="/study/import" element={<StudyImportPage key="lesson" mode="lesson" />} />
                 <Route path="/study" element={<StudyPage />} />
                 <Route path="/study/lessons/:id" element={<LessonPage />} />
                 <Route path="/study/lessons/:lessonId/checkpoints/:id/edit" element={<CheckpointEditorPage />} />
@@ -319,6 +332,7 @@ export function App() {
                 <Route path="/notes" element={<NotesPage />} />
                 <Route path="/notes/citations" element={<CitationPage />} />
                 <Route path="/notes/draft-review" element={<DraftReviewPage />} />
+                <Route path="/notes/:id/writing-tools" element={<WritingToolsPage />} />
                 <Route path="/notes/:id" element={<NoteEditorPage />} />
                 <Route path="/record" element={<RecordPage />} />
                 <Route path="/settings" element={<SettingsPage />} />

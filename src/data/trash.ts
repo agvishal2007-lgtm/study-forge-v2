@@ -1,3 +1,4 @@
+import { writingEntryRange } from './writingEntries';
 import { getDb, notifyChanged } from './db';
 
 /*
@@ -13,7 +14,7 @@ import { getDb, notifyChanged } from './db';
  */
 export type TrashKind = 'note' | 'deck' | 'practiceSet' | 'lesson' | 'plannerItem';
 
-type Store = 'notes' | 'decks' | 'cards' | 'cardProgress' | 'practiceSets' | 'practiceQuestions' | 'practiceAttempts' | 'lessons' | 'checkpoints' | 'checkpointProgress' | 'plannerItems';
+type Store = 'notes' | 'decks' | 'cards' | 'cardProgress' | 'practiceSets' | 'practiceQuestions' | 'practiceAttempts' | 'lessons' | 'checkpoints' | 'checkpointProgress' | 'plannerItems' | 'studyState';
 const STORES: Store[] = ['notes', 'decks', 'cards', 'cardProgress', 'practiceSets', 'practiceQuestions', 'practiceAttempts', 'lessons', 'checkpoints', 'checkpointProgress', 'plannerItems'];
 
 export interface TrashEntry {
@@ -38,7 +39,15 @@ async function gather(tx: Tx, kind: TrashKind, id: string): Promise<TrashEntry['
   };
   const children = async (store: Store, index: string, parent: string) =>
     ((await tx.objectStore(store as never).index(index as never).getAll(parent as never)) as Record<string, unknown>[]).map((value) => ({ store, key: keyOf(store, value), value }));
-  if (kind === 'note') return one('notes', id);
+  if (kind === 'note') {
+    const note = await one('notes', id);
+    if (!note.length) return [];
+    const entries = await tx.objectStore('studyState' as never).getAll(writingEntryRange(id) as never);
+    return [...note, ...entries.map((value) => {
+      const record = value as Record<string, unknown>;
+      return { store: 'studyState' as const, key: keyOf('studyState', record), value: record };
+    })];
+  }
   if (kind === 'plannerItem') return one('plannerItems', id);
   if (kind === 'deck') {
     const cards = await children('cards', 'deckId', id);
