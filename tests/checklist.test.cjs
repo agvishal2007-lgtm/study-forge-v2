@@ -51,8 +51,6 @@ async function addTask(title, course, date) {
 /** One course exists, so "course work" and "personal" can be told apart. */
 async function addCourse(name) {
   await page.goto(`${URL_BASE}#/courses`);
-  const setup = page.getByTestId('course-setup');
-  if (await setup.count()) await page.getByTestId('setup-skip').click();
   await page.getByLabel('Course name').fill(name);
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name }).waitFor();

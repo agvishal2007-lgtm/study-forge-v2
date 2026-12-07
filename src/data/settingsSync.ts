@@ -3,7 +3,7 @@ import { getClockStyle, getDateOrder, setDateFormat, type ClockStyle, type DateO
 import { getThemeChoice, getThemeOverride, getThemePlace, restoreTheme, type Look, type Place, type ThemeChoice } from './theme';
 import { getDisplayPrefs, setDisplayPref, type DisplayPrefs } from './displayPrefs';
 import { saveMode, savePinned, saveWeights, savedMode, savedPinned, savedWeights } from './priorityChoice';
-import { SCHOOL_LEVELS, TERM_KINDS, allowsAccounts, getSchool, setSchool, type SchoolLevel, type TermKind } from './schoolLevel';
+import { SCHOOL_LEVELS, TERM_KINDS, allowsAccounts, getSchool, isCollegeLabel, isCourseLabel, setSchool, type SchoolChoice } from './schoolLevel';
 import { FOCUS_CHANGED, restoreSavedLayers, savedMix, type SavedMix } from './focusSounds';
 import { getRetention, retentionChosen, setRetention } from './trashPolicy';
 import { isRetention, type Retention } from './trashRules';
@@ -18,7 +18,7 @@ export const SETTING_CHANGED = 'study-forge-setting-changed';
 
 interface Appearance extends DisplayPrefs { dateOrder: DateOrder; clock: ClockStyle; theme: ThemeChoice; themeOverride: Look | null; themePlace: Place | null }
 interface Priorities { mode: string; weights: unknown; pinned: string[] }
-interface School { level: SchoolLevel; termKind: TermKind; termKindChosen: boolean }
+type School = Pick<SchoolChoice, 'level' | 'termKind' | 'termKindChosen' | 'courseLabel' | 'collegeLabel'>;
 /*
  * The chosen sounds, without the master volume.
  *
@@ -37,7 +37,10 @@ const soundsNow = (): Sounds => ({ layers: savedMix().layers });
 const trashNow = (): Trash => ({ retention: getRetention() });
 // Only a level that can have an account ever reaches here, so a synced record never switches
 // another device into this-device-only mode.
-const schoolNow = (): School => { const school = getSchool(); return { level: school.level, termKind: school.termKind, termKindChosen: school.termKindChosen }; };
+const schoolNow = (): School => {
+  const { level, termKind, termKindChosen, courseLabel, collegeLabel } = getSchool();
+  return { level, termKind, termKindChosen, courseLabel, collegeLabel };
+};
 
 /** Saves a setting only when it really changed, so two devices never bounce the same value back and forth. */
 async function record(id: 'appearance' | 'priorities' | 'school' | 'sounds' | 'trash', value: unknown) {
@@ -122,13 +125,18 @@ export async function applySyncedSettings(): Promise<void> {
     }
     if (school) {
       const value = school.value as Partial<School>;
-      const level = (SCHOOL_LEVELS as string[]).includes(value.level ?? '') ? value.level as SchoolLevel : null;
-      const termKind = (TERM_KINDS as string[]).includes(value.termKind ?? '') ? value.termKind as TermKind : null;
+      const level = (SCHOOL_LEVELS as string[]).includes(value.level ?? '') ? value.level! : null;
+      const termKind = (TERM_KINDS as string[]).includes(value.termKind ?? '') ? value.termKind! : null;
       const now = getSchool();
       // A device-only level is never accepted from another device: it would quietly switch syncing
       // off here, and a student can only choose that on the device in front of them.
-      if (level && allowsAccounts(level) && (level !== now.level || (termKind && termKind !== now.termKind))) {
-        setSchool({ level, ...(value.termKindChosen && termKind ? { termKind } : {}) }, false);
+      if (level && allowsAccounts(level) && allowsAccounts(now.level)) {
+        const changes: Partial<School> = {};
+        if (level !== now.level) changes.level = level;
+        if (value.termKindChosen && termKind && (!now.termKindChosen || termKind !== now.termKind)) changes.termKind = termKind;
+        if (isCourseLabel(value.courseLabel) && value.courseLabel !== now.courseLabel) changes.courseLabel = value.courseLabel;
+        if (isCollegeLabel(value.collegeLabel) && value.collegeLabel !== now.collegeLabel) changes.collegeLabel = value.collegeLabel;
+        if (Object.keys(changes).length) setSchool(changes, false);
       }
     }
     if (priorities) {

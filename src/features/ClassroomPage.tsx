@@ -8,7 +8,7 @@ import {
 import { ClassroomError, askClassroom, fetchClassroom, forgetClassroom, hasClassroomAccess, prepareClassroom } from '../data/googleClassroom';
 import { getActiveAccount } from '../data/account';
 import { localNow } from '../data/plannerRules';
-import { isDeviceOnly, useSchool, wordsFor } from '../data/schoolLevel';
+import { allowsAccounts, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { useLive } from '../data/useLive';
 
 /**
@@ -24,7 +24,7 @@ import { useLive } from '../data/useLive';
  */
 export function ClassroomPage() {
   const school = useSchool();
-  const words = wordsFor(school.level, school.termKind);
+  const words = useSchoolWords();
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [refused, setRefused] = useState<string[]>([]);
   const [report, setReport] = useState<ClassroomReport | null>(null);
@@ -36,7 +36,7 @@ export function ClassroomPage() {
   // Google's code is loaded ahead of the tap, because a window opened late gets blocked.
   useEffect(() => { void prepareClassroom().catch(() => undefined); }, []);
 
-  const offLimits = isDeviceOnly();
+  const offLimits = !allowsAccounts(school.level);
 
   const show = (error: unknown) => {
     const failure = error as ClassroomError;
@@ -93,7 +93,7 @@ export function ClassroomPage() {
   if (offLimits) {
     return (
       <div className="page">
-        <Breadcrumbs trail={[{ label: 'Courses', to: '/courses' }, { label: 'Google Classroom' }]} />
+        <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'Google Classroom' }]} />
         <h1>Google Classroom</h1>
         <p className="muted" data-testid="classroom-device-only">
           Study Forge is set to keep everything on this device at your school level, so it never signs
@@ -111,7 +111,7 @@ export function ClassroomPage() {
 
   return (
     <div className="page">
-      <Breadcrumbs trail={[{ label: 'Courses', to: '/courses' }, { label: 'Google Classroom' }]} />
+      <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'Google Classroom' }]} />
       <h1>Google Classroom</h1>
 
       <p className="muted" data-testid="classroom-honesty">

@@ -77,9 +77,9 @@ export const MODULES: Module[] = [
       },
       {
         id: 'school-level',
-        title: 'Your school and your first term',
-        intro: 'The first time Courses is empty, Study Forge asks which school you are in and what your first term is called. It changes the wording and what it offers. Skip it, or change it later in Settings.',
-        demo: { screen: screen('Courses', ['Set up your first term', 'Create course', 'Start a new semester']), highlight: 'Set up your first term', caption: 'Three short steps: your school, your term, then your classes.' },
+        title: 'School settings',
+        intro: 'Open Settings → School to choose your school level, term format, and whether the app says Courses or Classes. You can add a class without setting up a term.',
+        demo: { screen: screen('Settings', ['School', 'Appearance', 'Study tools']), highlight: 'School', caption: 'School level, school years and wording live here.' },
         activity: {
           type: 'choice',
           question: 'You pick Middle school. What happens?',
@@ -452,7 +452,7 @@ const MORE: Record<string, Lesson[]> = {
     {
       id: 'new-semester',
       title: 'Starting a new semester',
-      intro: 'Start a new semester, on Courses, walks you through ending one term and setting up the next.',
+      intro: 'Open Settings → School and choose Start a new semester, or the equivalent for your term format, to review the term that’s ending and prepare the next one.',
       activity: ask('You press Start a new semester. When does anything actually change?',
         ['Only after you review the full list and press Make these changes', 'Every step just collects your choices. Nothing happens until you confirm.'],
         ['As soon as you open it', 'Opening it changes nothing.'],

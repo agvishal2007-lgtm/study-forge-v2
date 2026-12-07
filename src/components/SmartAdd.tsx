@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { listCourses, listTopics } from '../data/store';
+import { useSchoolWords } from '../data/schoolLevel';
 import { useLive } from '../data/useLive';
 import { lastPlace, rememberPlace } from '../data/addPlace';
 import { ADD_CHOICES, destination, suggestPlace, type AddKind, type Place } from '../data/smartAddRules';
@@ -29,6 +30,7 @@ export function SmartAdd() {
 }
 
 function SmartAddDialog({ onClose }: { onClose: () => void }) {
+  const words = useSchoolWords();
   const ref = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -69,12 +71,12 @@ function SmartAddDialog({ onClose }: { onClose: () => void }) {
       <h2 id="add-title">{chosen ? `Add a ${chosenLabel.toLowerCase()}` : 'Add to Study Forge'}</h2>
       <div className="add-place">
         <label>
-          Course
+          {words.Course}
           <select
             value={here.courseId ?? ''}
             onChange={(event) => update({ courseId: event.target.value || null, topicId: null })}
           >
-            <option value="">No course</option>
+            <option value="">No {words.course}</option>
             {(courses ?? []).map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
           </select>
         </label>
@@ -99,8 +101,8 @@ function SmartAddDialog({ onClose }: { onClose: () => void }) {
                 onClick={() => start(choice.kind)}
                 disabled={choice.needsCourse && !here.courseId}
               >
-                <strong>{choice.label}</strong>
-                <span className="muted">{choice.needsCourse && !here.courseId ? 'Choose a course first.' : choice.hint}</span>
+                <strong>{choice.kind === 'course' ? words.Course : choice.label}</strong>
+                <span className="muted">{choice.needsCourse && !here.courseId ? `Choose a ${words.course} first.` : choice.kind === 'topic' ? `Add a chapter, week or unit to a ${words.course}.` : choice.kind === 'course' ? `Start a new ${words.course}.` : choice.hint}</span>
               </button>
             </li>
           ))}

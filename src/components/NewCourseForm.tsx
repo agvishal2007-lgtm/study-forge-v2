@@ -46,9 +46,9 @@ export function NewCourseForm() {
         <label>{words.Term} (optional)<input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={suggestTermName(school.termKind)} /></label>
       )}
       {yearIsSplit && (
-        <label className="choice-pair">
+        <label className="check-line">
           <input type="checkbox" checked={allYear} data-testid="all-year" onChange={(event) => setAllYear(event.target.checked)} />
-          This {words.course} runs all year, not just one {words.term}
+          <span>This {words.course} runs all year, not just one {words.term}</span>
         </label>
       )}
       {showsTemplates(school.level) && (school.level === 'college'

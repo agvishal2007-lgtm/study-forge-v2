@@ -219,10 +219,13 @@ after(async () => {
   fs.rmSync(work, { recursive: true, force: true });
 });
 
-test('an empty calendar says how to start', async () => {
+test('an empty calendar gives one entry point for each scheduling action', async () => {
   await nav('Calendar');
   await page.getByRole('heading', { name: 'Study Forge Calendar', exact: true }).waitFor();
-  await page.getByTestId('calendar-start').waitFor();
+  const addSchedule = page.getByRole('link', { name: 'Add class schedule', exact: true });
+  await addSchedule.waitFor();
+  assert.equal(await addSchedule.count(), 1);
+  assert.equal(await page.getByRole('link', { name: 'Connect Google Calendar' }).count(), 1);
   await page.getByText('Nothing left on your plan today.').waitFor();
 });
 

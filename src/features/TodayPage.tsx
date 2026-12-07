@@ -19,7 +19,7 @@ import { listAllTopics, listPracticeAttempts, listPracticeQuestions, listPractic
 import { accuracyOf, latestAnswers, mistakesIn, weakTopics } from '../data/practiceRules';
 import { topicLabeler } from './PracticePage';
 import { listCalendarEvents, setEventCompleted } from '../data/calendar';
-import { describeTime, noClassesOn, todaysPlan } from '../data/calendarRules';
+import { classClosures, describeTime, noClassesOn, todaysPlan, weekdayOf } from '../data/calendarRules';
 import { dayOf, streaksFrom } from '../data/progressRules';
 import { listStudyDays } from '../data/studyLog';
 import { PRIORITY_MODE_LABEL, rankWork } from '../data/priorityRules';
@@ -29,7 +29,7 @@ import { formatDuration, listStudyTime, secondsByDate } from '../data/studyTime'
 import { listExamResults } from '../data/exams';
 import { listPlannerItems, setPlannerStatus } from '../data/planner';
 import { comparePlanner, describeDue, groupOf, isDone, localNow } from '../data/plannerRules';
-import { classesOnDay, dayLabel, rotationDayOn, useSchool } from '../data/schoolLevel';
+import { SCHOOL_WEEK, classesOnDay, dayLabel, rotationDayOn, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { classSlots, getTimetable, timetableUsed } from '../data/timetable';
 import { datesThatDontMoveTheCycle, describeSpecial, listSpecialDays, slotsAfterSpecial, specialOn } from '../data/specialDays';
 import { listUnfinished } from '../data/recordings';
@@ -99,8 +99,9 @@ export function TodayPage() {
   // Read with the other hooks, above the early exits: a hook after one of those would be read
   // only sometimes, which React doesn't allow.
   const school = useSchool();
+  const words = useSchoolWords();
 
-  if (error) return <div className="page"><h1>Today</h1><p className="error" role="alert">Your courses couldn't be loaded. {error.message}</p></div>;
+  if (error) return <div className="page"><h1>Today</h1><p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const { focusSessions, timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, courses, materials, storage, unfinished, notes, lastBackup, next, plannerItems, decks, cards, cardProgress, progress, practiceSets, practiceQuestions, practiceAttempts, topics, calendarEvents, studyDays, examResults, studyTime } = data;
 
@@ -118,8 +119,8 @@ export function TodayPage() {
   if (courses.length === 0 && materials.length === 0 && unfinished.length === 0 && notes.length === 0 && plannerItems.length === 0 && cards.length === 0 && decks.length === 0 && practiceSets.length === 0 && calendarEvents.length === 0) {
     return (
       <div className="page welcome">
-        <h1>Start with one course</h1>
-        <p>Add a course, then keep its slides, readings, and recordings together. Everything stays in this browser on this device.</p>
+        <h1>Start with one {school.level === 'elementary' ? 'subject' : words.course}</h1>
+        <p>Keep your files, notes, and recordings together in one place.</p>
         <NewCourseForm />
         <p className="first-offer"><button className="button quiet" onClick={start}>New here? Take the walkthrough</button></p>
       </div>
@@ -202,9 +203,10 @@ export function TodayPage() {
   // On a block schedule, which day of the cycle this is — the first thing such a student checks.
   // A day the school didn't count is left out of the cycle's reckoning, so the letter shown is the
   // one the school actually used rather than one that has quietly slipped along.
-  const special = specialOn(specialDays, localNow().date);
-  const blockDay = school.rotation
-    ? rotationDayOn(school.rotation, localNow().date, datesThatDontMoveTheCycle(specialDays))
+  const special = specialOn(specialDays, now.date);
+  const schoolIsClosed = special?.effect === 'no-classes' || noClasses.length > 0;
+  const blockDay = school.rotation && !schoolIsClosed
+    ? rotationDayOn(school.rotation, now.date, datesThatDontMoveTheCycle(specialDays, classClosures(calendarEvents)))
     : null;
   // Which classes meet today. Shown only once the student has said which days any class meets:
   // before that every class meets every day, and a line listing all of them would say nothing.
@@ -213,8 +215,10 @@ export function TodayPage() {
   // A filled-in schedule is the better answer and wins: it knows the order of the day, not just
   // which classes are in it. The ticked-days version stays for anyone who hasn't filled one in.
   const named = (id: string) => courses.find((course) => course.id === id)?.name ?? '';
-  const todaySlots = timetableUsed(timetable) && timetable
-    ? slotsAfterSpecial(classSlots(timetable, blockDay ?? 0, courses.map((course) => course.id)), special)
+  const scheduleDay = school.rotation ? blockDay : SCHOOL_WEEK.includes(weekdayOf(now.date)) ? 0 : null;
+  const useDailySchedule = timetableUsed(timetable);
+  const todaySlots = !schoolIsClosed && useDailySchedule && timetable
+    ? slotsAfterSpecial(classSlots(timetable, scheduleDay, courses.map((course) => course.id)), special)
     : [];
   return (
     <div className="page dashboard">
@@ -231,9 +235,9 @@ export function TodayPage() {
               .map((slot) => `${slot.name}: ${named(slot.courseId)}${slot.time?.start ? ` (${slot.time.start})` : ''}`)
               .join(' · ')}
           </p>
-        ) : meetingToday.length > 0 && (
+        ) : !useDailySchedule && !schoolIsClosed && meetingToday.length > 0 && (
           <p className="muted small" data-testid="classes-today">
-            Classes today: {meetingToday.map((course) => course.name).join(', ')}
+            {words.Courses} today: {meetingToday.map((course) => course.name).join(', ')}
           </p>
         )}
         <p className="dash-lead" data-testid="day-summary">
@@ -311,7 +315,7 @@ export function TodayPage() {
             <Link to="/calendar">See calendar</Link>
           </div>
           <p className="dash-note">Classes and plans still left today.</p>
-          {noClasses.map((event) => <p key={event.id} className="notice">No classes today: {event.title}</p>)}
+          {special?.effect !== 'no-classes' && noClasses.map((event) => <p key={event.id} className="notice">No classes today: {event.title}</p>)}
           {plan.length > 0
             ? (
               <ul className="dash-rows">
@@ -429,7 +433,7 @@ export function TodayPage() {
 
         {courses.length > 0 && (
           <section className="dash-card dash-wide" aria-labelledby="shelf-heading">
-            <h2 id="shelf-heading">Your courses</h2>
+            <h2 id="shelf-heading">Your {words.courses}</h2>
             <Shelf courses={courses} materials={materials} />
           </section>
         )}

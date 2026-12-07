@@ -2304,6 +2304,16 @@ input[type='checkbox'] {
   margin: 0;
 }
 
+/* Keep the rotation checkbox below its caption, even if the caption wraps on phones. */
+.rotation-choice {
+  display: grid;
+  justify-items: start;
+  gap: .55rem;
+  padding-block: .45rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
 /* A choice and its words, side by side, with room to tap. */
 .check-line {
   display: inline-flex;
@@ -2312,6 +2322,8 @@ input[type='checkbox'] {
   min-height: 44px;
   line-height: 1.3;
 }
+
+.check-line > span, .check-label > span { min-width: 0; overflow-wrap: anywhere; }
 
 /*
  * Choices stacked in a column rather than wrapped across the width. Wrapping put two on one line
@@ -2401,6 +2413,15 @@ input[type='checkbox'] {
   .nav .nav-more-sheet a { display: flex; flex-direction: row; align-items: center; gap: .6rem; padding: .75rem .8rem; min-height: 44px; font-size: var(--fs-sm); }
   .nav-more-sheet a span { font-size: var(--fs-sm); }
   .nav-more-sheet svg { flex: none; width: 20px; height: 20px; }
+}
+
+/* At large text sizes, the phone bar and its More panel must stay inside the viewport. */
+@media (max-width: 400px) {
+  .nav-links, .nav-more-button { min-width: 0; }
+  .nav-links > a, .nav-more-button { padding-inline: .15rem; }
+  .nav-links > a span, .nav-more-button span { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+  .nav .nav-more-sheet a, .nav-more-sheet a span { min-width: 0; }
+  .nav-more-sheet a span { overflow-wrap: anywhere; }
 }
 
 /* Calendar: two buttons, and the rarely-needed set-up places as quiet links beside them. */

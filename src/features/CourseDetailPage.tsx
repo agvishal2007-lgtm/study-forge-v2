@@ -48,7 +48,7 @@ export function CourseDetailPage() {
   if (error) return <div className="page"><p className="error" role="alert">This course couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const { timetable, course, topics, archivedTopics, materials, links, notes } = data;
-  if (!course) return <div className="page"><h1>This course doesn't exist</h1><Link to="/courses">Go to Courses</Link></div>;
+  if (!course) return <div className="page"><h1>This {words.course} doesn't exist</h1><Link to="/courses">Go to {words.Courses}</Link></div>;
 
   const attempt = async (action: () => Promise<void>) => {
     setFailure('');
@@ -68,7 +68,7 @@ export function CourseDetailPage() {
 
   return (
     <div className="page" style={{ '--spine': course.color } as React.CSSProperties}>
-      <Breadcrumbs trail={[{ label: 'Courses', to: '/courses' }, { label: course.name }]} />
+      <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: course.name }]} />
       <header className="course-head">
         <div>
           <h1>{course.name}</h1>
@@ -168,14 +168,14 @@ export function CourseDetailPage() {
         <AddFiles courseId={course.id} />
         {course.status === 'active' && <p><Link className="button" to={`/planner?course=${course.id}&syllabus=1`}>Upload Syllabus</Link></p>}
         <details className="link-adder">
-          <summary>Save a link for this course</summary>
+          <summary>Save a link for this {words.course}</summary>
           <SaveLinkForm courseId={course.id} />
         </details>
-        <p><Link to={`/record?course=${course.id}`}>Record a lecture for this course</Link></p>
-        <p><Link to={`/study?course=${course.id}`}>Study this course</Link></p>
-        <p><Link to={`/planner?course=${course.id}`}>Assignments and exams for this course</Link></p>
-        <p><Link to={`/cards?course=${course.id}`}>Flashcards for this course</Link></p>
-        <p><Link to={`/practice?course=${course.id}`}>Practice for this course</Link></p>
+        <p><Link to={`/record?course=${course.id}`}>Record a lecture for this {words.course}</Link></p>
+        <p><Link to={`/study?course=${course.id}`}>Study this {words.course}</Link></p>
+        <p><Link to={`/planner?course=${course.id}`}>Assignments and exams for this {words.course}</Link></p>
+        <p><Link to={`/cards?course=${course.id}`}>Flashcards for this {words.course}</Link></p>
+        <p><Link to={`/practice?course=${course.id}`}>Practice for this {words.course}</Link></p>
         {loose.length > 0
           ? <MaterialList materials={loose} />
           : topics.length === 0 && <p className="muted">No files in this course yet.</p>}

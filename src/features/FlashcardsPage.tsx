@@ -1,3 +1,4 @@
+import { useSchoolWords } from '../data/schoolLevel';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createDeck, listCardProgress, listCards, listDecks } from '../data/flashcards';
@@ -9,6 +10,7 @@ import { useLive } from '../data/useLive';
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 export function FlashcardsPage() {
+  const words = useSchoolWords();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [courseId, setCourseId] = useState(params.get('course') ?? '');
@@ -57,9 +59,9 @@ export function FlashcardsPage() {
       {data.decks.length > 0 && (
         <label className="search">Show
           <select value={courseId} onChange={(event) => setCourseId(event.target.value)}>
-            <option value="">All courses</option>
+            <option value="">All {words.courses}</option>
             {data.courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
-            <option value="none">No course</option>
+            <option value="none">No {words.course}</option>
           </select>
         </label>
       )}

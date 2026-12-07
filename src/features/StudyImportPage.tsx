@@ -1,3 +1,4 @@
+import { useSchoolWords } from '../data/schoolLevel';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BulkPaste } from '../components/BulkPaste';
@@ -13,6 +14,7 @@ import { useLive } from '../data/useLive';
 type ImportMode = 'cards' | 'lesson' | 'exam';
 
 export function StudyImportPage({ mode }: { mode: ImportMode }) {
+  const words = useSchoolWords();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const noteId = params.get('note');
@@ -43,7 +45,7 @@ export function StudyImportPage({ mode }: { mode: ImportMode }) {
           <input value={name} placeholder={data.note?.title || undefined} maxLength={180} onChange={(event) => setName(event.target.value)} />
         </label>
         <label>File under<select aria-label="File under" value={courseId} onChange={(event) => setCourse(event.target.value)}>
-          <option value="">No course</option>
+          <option value="">No {words.course}</option>
           {data.courses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
         </select></label>
       </>}

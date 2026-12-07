@@ -48,14 +48,14 @@ export function TasksSection() {
       </ul>
       <div className="pref-row">
         <h3 id="pref-auto-work">Work from your calendar</h3>
-        <label className="choice-pair">
+        <label className="check-line">
           <input
             type="checkbox"
             checked={autoWork === 'on'}
             data-testid="auto-work"
             onChange={(event) => setDisplayPref('autoWork', event.target.checked ? 'on' : 'off')}
           />
-          Turn homework, quizzes and exams from a connected calendar into tasks by themselves
+          <span>Turn homework, quizzes and exams from a connected calendar into tasks by themselves</span>
         </label>
         <p className="muted small">
           On, work found in a calendar you've connected becomes a task in the class it belongs to, so

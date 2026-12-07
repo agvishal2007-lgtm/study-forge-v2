@@ -10,9 +10,9 @@ import { listNotes } from '../data/notes';
 import { listPlannerItems, setPlannerStatus } from '../data/planner';
 import { hasChanges, planChanges, reviewCourses, type NewCourse, type SemesterChoices } from '../data/semesterRules';
 import { createCourse, listCourses, listMaterials, listTopicsAnyStatus, setCourseStatus, updateCourse } from '../data/store';
+import { suggestTermName, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { useLive } from '../data/useLive';
 
-const STEPS = ['Your courses', 'Unfinished work', 'Next semester', 'Review'] as const;
 const today = () => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 /**
@@ -21,6 +21,9 @@ const today = () => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '
  * Nothing is ever deleted, and official deadlines are never moved.
  */
 export function SemesterPage() {
+  const school = useSchool();
+  const words = useSchoolWords();
+  const steps = [`Your ${words.courses}`, 'Unfinished work', `Next ${words.term}`, 'Review'];
   const { data } = useLive(async () => {
     const [courses, planner, events, materials, notes, myTemplates] = await Promise.all([listCourses(), listPlannerItems(), listCalendarEvents(), listMaterials(), listNotes(), listMyTemplates()]);
     const files = new Map<string, number>();
@@ -39,12 +42,12 @@ export function SemesterPage() {
   const [done, setDone] = useState<string[] | null>(null);
   const [failure, setFailure] = useState('');
 
-  if (!data) return <div className="page"><h1>New semester</h1><p className="muted">Loading your courses…</p></div>;
+  if (!data) return <div className="page"><h1>New {words.term}</h1><p className="muted">Loading your {words.courses}…</p></div>;
   const { reviews, myTemplates } = data;
   const toggle = (set: Set<string>, id: string, on: boolean) => { const next = new Set(set); if (on) next.add(id); else next.delete(id); return next; };
   const archiving = reviews.filter((review) => archive.has(review.course.id));
   const startLabel = (start: string) => {
-    if (start.startsWith('copy:')) return `the topics and categories of ${reviews.find((review) => review.course.id === start.slice(5))?.course.name ?? 'an old course'}`;
+    if (start.startsWith('copy:')) return `the topics and categories of ${reviews.find((review) => review.course.id === start.slice(5))?.course.name ?? `an old ${words.course}`}`;
     return `the ${[...BUILT_IN_TEMPLATES, ...myTemplates].find((template) => template.id === start)?.name ?? 'chosen'} template`;
   };
   const choices: SemesterChoices = { archive, complete, hideEvents, term, newCourses };
@@ -91,27 +94,27 @@ export function SemesterPage() {
   if (done) {
     return (
       <div className="page semester" data-testid="semester">
-        <h1>New semester</h1>
+        <h1>New {words.term}</h1>
         <p role="status" className="success-note">All done. Here’s what changed:</p>
         <ul data-testid="semester-done">{done.map((line) => <li key={line}>{line}</li>)}</ul>
-        <p className="muted">Archived courses can be put back in use from Courses at any time. Nothing was deleted.</p>
-        <p><Link className="button primary" to="/courses">Go to Courses</Link></p>
+        <p className="muted">Archived {words.courses} can be put back in use from {words.Courses} at any time. Nothing was deleted.</p>
+        <p><Link className="button primary" to="/courses">Go to {words.Courses}</Link></p>
       </div>
     );
   }
 
   return (
     <div className="page semester" data-testid="semester">
-      <Breadcrumbs trail={[{ label: 'Courses', to: '/courses' }, { label: 'New semester' }]} />
-      <h1>New semester</h1>
+      <Breadcrumbs trail={[{ label: 'School settings', to: '/settings/school' }, { label: `New ${words.term}` }]} />
+      <h1>New {words.term}</h1>
       <p className="muted">Wrap up the term that’s ending and set up the next one. Nothing changes until you review everything and confirm on the last step. Nothing is ever deleted.</p>
       <ol className="semester-steps" aria-label="Steps">
-        {STEPS.map((label, index) => <li key={label} aria-current={index === step ? 'step' : undefined} className={index === step ? 'current' : index < step ? 'done' : ''}>{index + 1}. {label}</li>)}
+        {steps.map((label, index) => <li key={label} aria-current={index === step ? 'step' : undefined} className={index === step ? 'current' : index < step ? 'done' : ''}>{index + 1}. {label}</li>)}
       </ol>
 
       {step === 0 && (
         <section aria-labelledby="semester-courses">
-          <h2 id="semester-courses">Which courses are finished?</h2>
+          <h2 id="semester-courses">Which {words.courses} are finished?</h2>
           {reviews.length === 0 && <p className="muted">You have no courses in use. Go to the next step to set up new ones.</p>}
           <ul className="plain-list semester-list">
             {reviews.map((review) => (
@@ -148,7 +151,7 @@ export function SemesterPage() {
                         <li key={item.id}>
                           <label className="check-label">
                             <input type="checkbox" checked={complete.has(item.id)} onChange={(event) => setComplete(toggle(complete, item.id, event.target.checked))} />
-                            Mark “{item.title}” Completed{item.dueDate ? <span className="muted small"> (due {formatDay(item.dueDate, { month: 'short', day: 'numeric', year: 'numeric' })})</span> : null}
+                            <span>Mark “{item.title}” Completed{item.dueDate ? <span className="muted small"> (due {formatDay(item.dueDate, { month: 'short', day: 'numeric', year: 'numeric' })})</span> : null}</span>
                           </label>
                         </li>
                       ))}
@@ -158,7 +161,7 @@ export function SemesterPage() {
               {review.futureEvents.length > 0 && (
                 <label className="check-label">
                   <input type="checkbox" checked={hideEvents.has(review.course.id)} onChange={(event) => setHideEvents(toggle(hideEvents, review.course.id, event.target.checked))} />
-                  Hide its {review.futureEvents.length} upcoming calendar {review.futureEvents.length === 1 ? 'event' : 'events'} (first: {review.futureEvents[0].title}, {formatDay(review.futureEvents[0].date, { month: 'short', day: 'numeric' })})
+                  <span>Hide its {review.futureEvents.length} upcoming calendar {review.futureEvents.length === 1 ? 'event' : 'events'} (first: {review.futureEvents[0].title}, {formatDay(review.futureEvents[0].date, { month: 'short', day: 'numeric' })})</span>
                 </label>
               )}
             </div>
@@ -168,13 +171,13 @@ export function SemesterPage() {
 
       {step === 2 && (
         <section aria-labelledby="semester-next">
-          <h2 id="semester-next">Set up the next semester</h2>
-          <label>Semester name<input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Spring 2027" /></label>
-          <p className="muted small">Add the courses you’re taking. Leave a row empty to skip it. You can add more later from Courses.</p>
+          <h2 id="semester-next">Set up the next {words.term}</h2>
+          <label>{words.Term} name<input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={suggestTermName(school.termKind)} /></label>
+          <p className="muted small">Add the {words.courses} you’re taking. Leave a row empty to skip it. You can add more later from {words.Courses}.</p>
           <ul className="plain-list semester-new">
             {newCourses.map((draft, index) => (
               <li key={index} className="inline-form">
-                <label>Course name<input value={draft.name} onChange={(event) => setNewCourses(newCourses.map((item, i) => (i === index ? { ...item, name: event.target.value } : item)))} /></label>
+                <label>{words.Course} name<input value={draft.name} onChange={(event) => setNewCourses(newCourses.map((item, i) => (i === index ? { ...item, name: event.target.value } : item)))} /></label>
                 <label>Code (optional)<input value={draft.code} onChange={(event) => setNewCourses(newCourses.map((item, i) => (i === index ? { ...item, code: event.target.value } : item)))} /></label>
                 <label>Start from
                   <select value={draft.start} onChange={(event) => setNewCourses(newCourses.map((item, i) => (i === index ? { ...item, start: event.target.value } : item)))}>
@@ -187,7 +190,7 @@ export function SemesterPage() {
               </li>
             ))}
           </ul>
-          <button type="button" className="button" onClick={() => setNewCourses([...newCourses, { name: '', code: '', start: '' }])}>Add another course</button>
+          <button type="button" className="button" onClick={() => setNewCourses([...newCourses, { name: '', code: '', start: '' }])}>Add another {words.course}</button>
           <p className="muted small">“Same shape as” copies an old course’s topic names and grade category names only. Its files, notes, grades and deadlines stay with the old course.</p>
         </section>
       )}
@@ -198,15 +201,15 @@ export function SemesterPage() {
           {hasChanges(changes)
             ? <ul data-testid="semester-plan">{changes.map((change) => <li key={change.text}>{change.text}</li>)}</ul>
             : <p className="muted">Nothing to change. Go back to choose courses to archive or add new ones.</p>}
-          <p className="muted small">Nothing is deleted. Archived courses can be put back in use from Courses at any time.</p>
+          <p className="muted small">Nothing is deleted. Archived {words.courses} can be put back in use from {words.Courses} at any time.</p>
           {failure && <p className="error" role="alert">{failure}</p>}
         </section>
       )}
 
       <div className="session-actions">
         {step > 0 && <button type="button" className="button" onClick={() => setStep(step - 1)} disabled={working}>Back</button>}
-        {step < STEPS.length - 1 && <button type="button" className="button primary" onClick={() => setStep(step + 1)}>Next</button>}
-        {step === STEPS.length - 1 && <button type="button" className="button primary" disabled={!hasChanges(changes) || working} onClick={() => void apply()}>{working ? 'Making the changes…' : 'Make these changes'}</button>}
+        {step < steps.length - 1 && <button type="button" className="button primary" onClick={() => setStep(step + 1)}>Next</button>}
+        {step === steps.length - 1 && <button type="button" className="button primary" disabled={!hasChanges(changes) || working} onClick={() => void apply()}>{working ? 'Making the changes…' : 'Make these changes'}</button>}
         <Link className="text-button" to="/courses">Cancel</Link>
       </div>
     </div>

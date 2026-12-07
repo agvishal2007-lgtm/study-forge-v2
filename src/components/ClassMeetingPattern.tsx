@@ -49,7 +49,8 @@ export function ClassMeetingPattern({ id, index, value, rotation, onChange }: {
 
 export function RotationSetup({ rotation, onChange, usesCycle }: { rotation: Rotation; onChange: (next: Rotation) => void; usesCycle: boolean }) {
   return <fieldset className="schedule-row">
-    <legend>{usesCycle ? 'School rotation for these classes' : 'School days for these classes'}</legend>
+    <legend>{usesCycle ? 'Rotation for this Calendar import' : 'School days for this Calendar import'}</legend>
+    <p className="muted small">These changes only apply to the classes you add here. To change your usual schedule, go to Settings → School.</p>
     <WeekdayChoices name="Days school is open" values={rotation.weekdays} onChange={(weekdays) => onChange({ ...rotation, weekdays })} />
     {usesCycle && <>
       <div className="form-row">

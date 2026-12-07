@@ -59,8 +59,16 @@ export function specialOn(days: SpecialDay[], date: string): SpecialDay | null {
 }
 
 /** The dates that don't move a rotating cycle along, for the rotation to leave out of its count. */
-export const datesThatDontMoveTheCycle = (days: SpecialDay[]): string[] =>
-  days.filter((day) => !day.cycleMoves).map((day) => day.date);
+export function datesThatDontMoveTheCycle(days: SpecialDay[], calendarClosures: string[] = []): string[] {
+  const latest = new Map<string, SpecialDay>();
+  for (const day of days) {
+    const previous = latest.get(day.date);
+    if (!previous || day.updatedAt > previous.updatedAt) latest.set(day.date, day);
+  }
+  const skipped = new Set(calendarClosures.filter((date) => !latest.has(date)));
+  for (const day of latest.values()) if (!day.cycleMoves) skipped.add(day.date);
+  return [...skipped];
+}
 
 /** Whether classes happen in a block on a special day. */
 export function blockHappens(special: SpecialDay | null, period: number): boolean {
