@@ -3,6 +3,12 @@ import { isValidDate } from './plannerRules.ts';
 export type CitationStyle = 'apa' | 'mla' | 'chicago';
 export type CitationSource = 'book' | 'web';
 
+export const CITATION_STYLE_NAMES = {
+  apa: 'APA 7',
+  mla: 'MLA 9',
+  chicago: 'Chicago 18 (bibliography)',
+} satisfies Record<CitationStyle, string>;
+
 export interface CitationFields {
   title: string;
   authors: string;
@@ -14,10 +20,10 @@ export interface CitationFields {
   accessed: string;
 }
 
-interface Part { text: string; italic?: boolean }
-type CitationResult = { parts: Part[] } | { problem: string };
-const textPart = (text: string): Part => ({ text });
-const italic = (text: string): Part => ({ text, italic: true });
+export interface CitationPart { text: string; italic?: boolean }
+type CitationResult = { parts: CitationPart[] } | { problem: string };
+const textPart = (text: string): CitationPart => ({ text });
+const italic = (text: string): CitationPart => ({ text, italic: true });
 
 const sentence = (text: string): string => text ? `${text}${/[.!?]$/.test(text) ? '' : '.'} ` : '';
 const sameName = (first: string, second: string) => first.toLowerCase() === second.toLowerCase();

@@ -1,12 +1,9 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { buildCitation, type CitationFields, type CitationSource, type CitationStyle } from '../data/citationRules';
-
-const styles = {
-  apa: 'APA 7',
-  mla: 'MLA 9',
-  chicago: 'Chicago 18 (bibliography)',
-} satisfies Record<CitationStyle, string>;
+import { CitationLists, CitationText } from './CitationLists';
+import { addSavedCitation, copyCitations, listCitationLists } from '../data/citationLists';
+import { useLive } from '../data/useLive';
+import { buildCitation, CITATION_STYLE_NAMES, type CitationFields, type CitationSource, type CitationStyle } from '../data/citationRules';
 
 const empty: CitationFields = {
   title: '', authors: '', publication: '', edition: '', publisher: '', site: '', url: '', accessed: '',
@@ -18,7 +15,11 @@ export function CitationPage() {
   const [fields, setFields] = useState(empty);
   const [reviewed, setReviewed] = useState(false);
   const [message, setMessage] = useState('');
-  const citation = useRef<HTMLParagraphElement>(null);
+  const [selectedId, setSelectedId] = useState('');
+  const [saving, setSaving] = useState(false);
+  const { data, error } = useLive(listCitationLists);
+  const lists = data ?? [];
+  const selected = lists.find((list) => list.id === selectedId) ?? lists[0];
   const book = source === 'book';
   const result = reviewed ? buildCitation(style, source, fields) : null;
 
@@ -26,23 +27,16 @@ export function CitationPage() {
     setFields({ ...fields, [key]: value });
     setMessage('');
   };
-  const copyCitation = async () => {
-    if (!citation.current) return;
-    const plain = citation.current.textContent?.trim() ?? '';
-    const html = citation.current.innerHTML.trim();
+  const saveCitation = async () => {
+    if (!selected || !result || !('parts' in result) || saving) return;
+    setSaving(true);
     try {
-      await navigator.clipboard.write([new ClipboardItem({
-        'text/plain': new Blob([plain], { type: 'text/plain' }),
-        'text/html': new Blob([html], { type: 'text/html' }),
-      })]);
-      setMessage('Citation copied.');
-    } catch {
-      try {
-        await navigator.clipboard.writeText(plain);
-        setMessage('Citation copied as plain text. Apply the italics shown in the preview.');
-      } catch {
-        setMessage('Select and copy the citation from the preview.');
-      }
+      await addSavedCitation(selected.id, style, result.parts);
+      setMessage(`Saved to ${selected.name}.`);
+    } catch (problem) {
+      setMessage((problem as Error).message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -51,11 +45,13 @@ export function CitationPage() {
       <p><Link to="/notes">Back to Notes</Link></p>
       <h1>Citation generator</h1>
       <p className="muted">Format a book or web page for your reference list. Copy the details from the source so the citation reflects what you used.</p>
-      <form onSubmit={(event) => { event.preventDefault(); setReviewed(true); setMessage(''); }}>
+      {error && <p className="error" role="alert">Saved citation lists couldn’t be loaded. {error.message}</p>}
+      {data && <CitationLists lists={lists} selected={selected} onSelect={setSelectedId} />}
+      <form className="planner-group" onSubmit={(event) => { event.preventDefault(); setReviewed(true); setMessage(''); }}>
         <div className="form-row">
           <label>Citation style
             <select value={style} onChange={(event) => { setStyle(event.target.value as CitationStyle); setField('accessed', ''); }}>
-              {Object.entries(styles).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+              {Object.entries(CITATION_STYLE_NAMES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
             </select>
           </label>
           <label>Source type
@@ -100,10 +96,14 @@ export function CitationPage() {
         : (
           <section className="what-if" aria-label="Citation preview">
             <h2>{style === 'mla' ? 'Works Cited entry' : style === 'chicago' ? 'Bibliography entry' : 'Reference entry'}</h2>
-            <p ref={citation} style={{ overflowWrap: 'anywhere' }}>{result.parts.map((part, index) =>
-              part.italic ? <em key={index}>{part.text}</em> : <span key={index}>{part.text}</span>,
-            )}</p>
-            <div className="session-actions"><button className="button quiet" type="button" onClick={() => void copyCitation()}>Copy citation</button></div>
+            <p style={{ overflowWrap: 'anywhere' }}><CitationText parts={result.parts} /></p>
+            <div className="session-actions">
+              <button className="button quiet" type="button" onClick={() => {
+                void copyCitations([result.parts]).then(setMessage, () => setMessage('Select and copy the citation from the preview.'));
+              }}>Copy citation</button>
+              {selected && <button className="button" type="button" disabled={saving} onClick={() => void saveCitation()}>Save to {selected.name}</button>}
+            </div>
+            {data && !selected && <p className="muted small">Create a saved citation list above to keep this entry.</p>}
             {message && <p role="status">{message}</p>}
           </section>
         ))}

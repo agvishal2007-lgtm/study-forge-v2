@@ -182,3 +182,49 @@ test('citation generator shows italic titles and offers a copy button on a phone
   await page.getByLabel('Citation style').selectOption('mla');
   await preview.getByRole('heading', { name: 'Works Cited entry' }).waitFor();
 });
+
+test('saved citations stay in their named assignment or class list after a reload', async () => {
+  await page.goto(url + '#/notes/citations');
+  const panel = page.getByTestId('citation-lists');
+  await panel.locator('summary').click();
+  await panel.getByLabel('New list name').fill('History — Final paper');
+  await panel.getByRole('button', { name: 'Create list' }).click();
+  await panel.getByText('List created.').waitFor();
+  await page.getByLabel('Title', { exact: true }).fill('How cities grow');
+  await page.getByLabel('Authors (if listed)').fill('Mills, Adina Rae');
+  await page.getByLabel('Publication year').fill('2025');
+  await page.getByLabel('Publisher', { exact: true }).fill('Campus Press');
+  await page.getByRole('button', { name: 'Generate citation' }).click();
+  const saveHistory = page.getByRole('button', { name: 'Save to History — Final paper' });
+  await saveHistory.click();
+  await page.getByText('Saved to History — Final paper.').waitFor();
+  await saveHistory.click();
+  await page.getByText('This citation is already in that list.').waitFor();
+  await panel.getByLabel('New list name').fill('Accounting class');
+  await panel.getByRole('button', { name: 'Create list' }).click();
+  await panel.getByText('This list is empty.', { exact: false }).waitFor();
+  await page.getByLabel('Title', { exact: true }).fill('Accounting basics');
+  await page.getByRole('button', { name: 'Save to Accounting class' }).click();
+  await page.getByText('Saved to Accounting class.').waitFor();
+
+  await page.reload();
+  await panel.locator('summary').click();
+  const list = panel.getByRole('list', { name: 'Saved citations' });
+  await panel.getByLabel('Citation list', { exact: true }).selectOption({ label: 'History — Final paper' });
+  assert.match(await list.innerText(), /How cities grow/);
+  assert.doesNotMatch(await list.innerText(), /Accounting basics/);
+  await panel.getByLabel('Citation list', { exact: true }).selectOption({ label: 'Accounting class' });
+  assert.match(await list.innerText(), /Accounting basics/);
+  assert.doesNotMatch(await list.innerText(), /How cities grow/);
+
+  await panel.getByRole('button', { name: 'Rename this list' }).click();
+  await panel.getByLabel('Rename list').fill('ACC 211 — Assignments');
+  await panel.getByRole('button', { name: 'Save name' }).click();
+  await panel.getByText('List renamed.').waitFor();
+  assert.match(await list.innerText(), /Accounting basics/);
+  await panel.getByRole('button', { name: 'Remove citation' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove citation' }).click();
+  await panel.getByText('This list is empty.', { exact: false }).waitFor();
+  await panel.getByLabel('Citation list', { exact: true }).selectOption({ label: 'History — Final paper' });
+  await list.getByText('How cities grow', { exact: true }).waitFor();
+});
