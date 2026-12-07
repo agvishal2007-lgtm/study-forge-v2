@@ -1,25 +1,27 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createCourse } from '../data/store';
 import { applyTemplate } from '../data/courseTemplates';
 import type { CourseTemplate } from '../data/courseTemplateRules';
 import { TemplatePicker } from './CourseTemplates';
 import { useStillHere } from './useStillHere';
-import { useSchool, useSchoolWords } from '../data/schoolLevel';
+import { showsTemplates, STARTER_CLASSES, suggestTermName, useSchool, useSchoolWords } from '../data/schoolLevel';
 
 export function NewCourseForm() {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
+  const [term, setTerm] = useState('');
   const [error, setError] = useState('');
   const [picked, setPicked] = useState<{ id: string; template: CourseTemplate | null }>({ id: '', template: null });
   const [allYear, setAllYear] = useState(false);
   const school = useSchool();
   const words = useSchoolWords();
-  // Only worth asking when the year is split up. If the whole year is one term, every class is
-  // an all-year class already and a tick box saying so would mean nothing.
-  // Only where it means something: a class that runs all year while others change is a school
-  // idea, and at college the extra row would just push Create further down a phone screen.
-  const yearIsSplit = school.termKind !== 'year' && school.level !== 'college';
+  const suggestions = useId();
+  const nameLabel = school.level === 'elementary' ? 'Subject' : `${words.Course} name`;
+  const nameExample = { elementary: 'Reading', middle: 'Life Science', high: 'Algebra I', college: 'Financial Accounting' }[school.level];
+  const showCode = school.level === 'college' || school.level === 'high';
+  const showTerm = school.level === 'middle' || school.level === 'high';
+  const yearIsSplit = showTerm && school.termKind !== 'year';
   const navigate = useNavigate();
   const stillHere = useStillHere();
   return (
@@ -27,25 +29,31 @@ export function NewCourseForm() {
       className="inline-form"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!name.trim()) return setError(`Enter a ${words.course} name.`);
+        if (!name.trim()) return setError(`Enter a ${nameLabel.toLowerCase()}.`);
         try {
-          const course = await createCourse(name, code, '', { allYear: yearIsSplit && allYear });
-          if (picked.template) await applyTemplate(course.id, picked.template);
+          const course = await createCourse(name, showCode ? code : '', showTerm && !(yearIsSplit && allYear) ? term : '', { allYear: yearIsSplit && allYear });
+          if (showsTemplates(school.level) && picked.template) await applyTemplate(course.id, picked.template);
           if (stillHere.current) navigate(`/courses/${course.id}`);
         } catch (failure) {
-          setError(`The course wasn't saved. ${(failure as Error).message}`);
+          setError(`The ${words.course} wasn't saved. ${(failure as Error).message}`);
         }
       }}
     >
-      <label>{words.Course} name<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Financial Accounting" /></label>
-      <label>{words.Course} code (optional)<input value={code} onChange={(event) => setCode(event.target.value)} placeholder="ACC 211" /></label>
+      <label>{nameLabel}<input value={name} onChange={(event) => setName(event.target.value)} placeholder={nameExample} list={school.level === 'college' ? undefined : suggestions} /></label>
+      {school.level !== 'college' && <datalist id={suggestions}>{STARTER_CLASSES[school.level].map((example) => <option key={example} value={example} />)}</datalist>}
+      {showCode && <label>{words.Course} code (optional)<input value={code} onChange={(event) => setCode(event.target.value)} placeholder={school.level === 'college' ? 'ACC 211' : 'ALG 1'} /></label>}
+      {showTerm && !(yearIsSplit && allYear) && (
+        <label>{words.Term} (optional)<input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={suggestTermName(school.termKind)} /></label>
+      )}
       {yearIsSplit && (
         <label className="choice-pair">
           <input type="checkbox" checked={allYear} data-testid="all-year" onChange={(event) => setAllYear(event.target.checked)} />
           This {words.course} runs all year, not just one {words.term}
         </label>
       )}
-      <TemplatePicker value={picked.id} onChange={(id, template) => setPicked({ id, template })} />
+      {showsTemplates(school.level) && (school.level === 'college'
+        ? <TemplatePicker value={picked.id} onChange={(id, template) => setPicked({ id, template })} />
+        : <details><summary>Use a template (optional)</summary><TemplatePicker value={picked.id} onChange={(id, template) => setPicked({ id, template })} /></details>)}
       <button className="button primary" type="submit">Create {words.course}</button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>

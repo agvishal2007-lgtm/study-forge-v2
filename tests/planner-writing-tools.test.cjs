@@ -36,8 +36,9 @@ test('syllabus preview skips duplicates and invalid dates before saving course w
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('link', { name: 'Assignments and exams for this course' }).click();
   const panel = page.getByTestId('syllabus-import');
-  await panel.locator('summary').first().click();
-  assert.equal(await panel.getByLabel('Add deadlines to').locator('option:checked').innerText(), 'History workshop');
+  await panel.getByText('Upload Syllabus', { exact: true }).click();
+  assert.equal(await panel.getByLabel('Save to course').locator('option:checked').innerText(), 'History workshop');
+  await panel.getByText('Review or paste dates').click();
   await panel.getByLabel('Year for dates without one').fill('2028');
   await panel.getByRole('textbox', { name: 'List of deadlines to import' }).fill(
     'Midterm exam — Feb 29\nUnit quiz — Feb 30\nMidterm exam — 2028-02-29',
@@ -54,10 +55,43 @@ test('syllabus preview skips duplicates and invalid dates before saving course w
     name: 'deadlines.csv', mimeType: 'text/csv', buffer: Buffer.from('Title,Date,Points\nFinal exam,2028-05-03,100\nMidterm exam,2028-02-29,100'),
   });
   await panel.getByText('Final exam · 2028-05-03 · Exam · 100 points').waitFor();
+  await panel.getByRole('link', { name: 'History workshop Files' }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Final exam', exact: true }).count(), 0, 'an upload must not add dates without review');
   await panel.getByRole('button', { name: 'Add this deadline' }).click();
   await page.getByRole('link', { name: 'Final exam', exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Midterm exam', exact: true }).count(), 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+});
+
+test('a syllabus without dates is still filed under the selected course and reopenable', async () => {
+  await page.goto(url + '#/courses');
+  await page.getByRole('link', { name: /History workshop/ }).first().click();
+  const courseUrl = page.url();
+  await page.getByRole('link', { name: 'Upload Syllabus', exact: true }).click();
+  const panel = page.getByTestId('syllabus-import');
+  const original = 'Course policies and reading list only. No dates yet.';
+  const upload = { name: 'course-policies.txt', mimeType: 'text/plain', buffer: Buffer.from(original) };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await panel.getByLabel('Syllabus file').setInputFiles(upload);
+    await panel.getByText('No new dates found yet.').waitFor();
+    await panel.getByRole('link', { name: 'course-policies.txt' }).waitFor();
+    await panel.getByText('Looking for dates…', { exact: true }).waitFor({ state: 'hidden' });
+  }
+  assert.equal(await panel.getByRole('button', { name: 'Add deadlines', exact: true }).isEnabled(), false);
+  await page.goto(courseUrl);
+  await page.getByRole('link', { name: 'deadlines.csv', exact: true }).waitFor();
+  const saved = page.getByRole('link', { name: 'course-policies.txt', exact: true });
+  await saved.waitFor();
+  assert.equal(await saved.count(), 1);
+  await saved.click();
+  await page.getByText(original, { exact: true }).waitFor();
+  await page.goto(url + '#/courses');
+  await page.getByLabel('Course name').fill('Unrelated class');
+  await page.getByRole('button', { name: 'Create course' }).click();
+  await page.getByRole('heading', { name: 'Unrelated class', exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'course-policies.txt', exact: true }).count(), 0);
+  await page.goto(url + '#/planner?course=' + courseUrl.split('/').at(-1));
+  await page.getByRole('link', { name: 'Midterm exam', exact: true }).waitFor();
 });
 
 test('grade calculator uses saved Planner points and shows impossible targets', async () => {

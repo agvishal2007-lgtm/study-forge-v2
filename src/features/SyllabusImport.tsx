@@ -1,49 +1,153 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BulkPaste } from '../components/BulkPaste';
+import { readPlainText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import { importSyllabusItems } from '../data/planner';
+import { useSchoolWords } from '../data/schoolLevel';
+import { getCourse, hashFile, materialsForCourse, requestKeepFiles, storeMaterial } from '../data/store';
 import { parseSyllabus } from '../data/syllabusRules';
-import type { Course, PlannerItem } from '../data/types';
+import type { Course, Material, PlannerItem } from '../data/types';
 
-export function SyllabusImport({ courses, items, initialCourse }: {
+export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = false }: {
   courses: Course[];
   items: PlannerItem[];
   initialCourse: string;
+  initiallyOpen?: boolean;
 }) {
-  const [chosen, setChosen] = useState<string>();
+  const words = useSchoolWords();
+  const available = courses.filter((course) => course.status === 'active');
+  const [destination, setDestination] = useState<string>();
   const [year, setYear] = useState('');
-  const selected = chosen ?? initialCourse;
-  const courseId = courses.some((course) => course.id === selected) ? selected : '';
+  const [text, setText] = useState('');
+  const [review, setReview] = useState(false);
+  const [saved, setSaved] = useState<Material>();
+  const [busy, setBusy] = useState('');
+  const [warning, setWarning] = useState('');
+  const [failure, setFailure] = useState('');
+  const [message, setMessage] = useState('');
+  const picker = useRef<HTMLInputElement>(null);
+  const inProgress = useRef(false);
+  const course = available.find((entry) => entry.id === (destination ?? initialCourse));
+  const courseId = course?.id;
+  const found = parseSyllabus(text, year, items.filter((item) => item.courseId === courseId));
+
+  async function upload(file: File) {
+    if (!courseId || inProgress.current) return;
+    inProgress.current = true;
+    // Lock the destination while saving. Reading dates is optional and never gates the original.
+    setDestination(courseId);
+    setBusy('Saving the syllabus…');
+    setFailure('');
+    setWarning('');
+    setMessage('');
+    setText('');
+    setSaved(undefined);
+    try {
+      if ((await getCourse(courseId))?.status !== 'active') throw new Error(`Choose an active ${words.course} first.`);
+      if (!file.size) throw new Error('This file is empty.');
+      const signal = new AbortController().signal;
+      const hash = await hashFile(file, signal, () => {});
+      const existing = (await materialsForCourse(courseId)).find((item) => item.kind === 'upload' && item.courseId === courseId && item.topicId === null && item.hash === hash);
+      const original = existing ?? await storeMaterial(file, hash, { courseId, topicId: null }, signal, () => {});
+      setSaved(original);
+      void requestKeepFiles().catch(() => {});
+      setBusy('Looking for dates…');
+      setReview(true);
+      try {
+        const extracted = await readPlainText(file);
+        if (extracted.trim()) setText(extracted);
+        else setWarning('No text could be read from this file. You can paste dates to review below.');
+      } catch {
+        setWarning('The file was saved, but its text couldn’t be read. You can paste dates to review below.');
+      }
+    } catch (error) {
+      setFailure(`The syllabus wasn’t saved. ${(error as Error).message}`);
+    } finally {
+      setBusy('');
+      inProgress.current = false;
+    }
+  }
+
+  async function addDeadlines() {
+    if (!courseId || !found.items.length || inProgress.current) return;
+    inProgress.current = true;
+    setBusy('Adding dates…');
+    setFailure('');
+    setMessage('');
+    try {
+      if ((await getCourse(courseId))?.status !== 'active') throw new Error(`Choose an active ${words.course} first.`);
+      const count = found.items.length;
+      await importSyllabusItems(courseId, found.items);
+      setMessage(`Added ${count} ${count === 1 ? 'deadline' : 'deadlines'}.`);
+      setText('');
+    } catch (error) {
+      setFailure(`The dates couldn’t be added. ${(error as Error).message}`);
+    } finally {
+      setBusy('');
+      inProgress.current = false;
+    }
+  }
 
   return (
-    <BulkPaste
-      noun="deadline"
-      plural="deadlines"
-      testId="syllabus-import"
-      summary="Import deadlines from a syllabus"
-      instructions="Paste the deadline list or choose a file. Use one deadline per line or spreadsheet row. Check all dates before adding them to Planner."
-      formatHint=" Use a line like “Midterm — March 15, 2027.” Enter a year for dates without one."
-      example={'Chapter 3 reading — Feb 8, 2027\nMidterm exam — 2027-03-15\nFinal project | 2027-05-04 | 100'}
-      parse={(text) => parseSyllabus(text, year, items.filter((item) => item.courseId === courseId))}
-      describe={(item) => `${item.title} · ${item.dueDate} · ${item.type}${item.points === null ? '' : ` · ${item.points} points`}`}
-      onAdd={(rows) => importSyllabusItems(courseId, rows)}
-      previewAll
-      blocked={!courseId}
-      controls={
-        <div className="inline-form">
-          {courses.length ? (
-            <label>Add deadlines to
-              <select aria-label="Add deadlines to" value={courseId} onChange={(event) => setChosen(event.target.value)}>
-                <option value="">Choose a course</option>
-                {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
-              </select>
-            </label>
-          ) : <p><Link to="/courses">Add a course</Link> to save these deadlines.</p>}
-          <label>Year for dates without one
-            <input inputMode="numeric" maxLength={4} placeholder="2027" value={year} onChange={(event) => setYear(event.target.value.trim())} />
+    <details className="bulk-paste" data-testid="syllabus-import" open={initiallyOpen || undefined}>
+      <summary>Upload Syllabus</summary>
+      <p className="muted small">The original file is saved in the {words.course}’s Files. You can review any dates before adding them to Planner.</p>
+      <div className="inline-form">
+        {available.length ? (
+          <label>Save to {words.course}
+            <select value={courseId ?? ''} disabled={Boolean(busy)} onChange={(event) => {
+              setDestination(event.target.value);
+              setSaved(undefined);
+              setText('');
+              setWarning('');
+              setFailure('');
+              setMessage('');
+            }}>
+              <option value="">Choose a {words.course}</option>
+              {available.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}{entry.code ? ` (${entry.code})` : ''}{entry.term ? ` · ${entry.term}` : ''}</option>)}
+            </select>
           </label>
+        ) : <p><Link to="/courses">Add a {words.course}</Link> before uploading a syllabus.</p>}
+        <div className="session-actions">
+          <button type="button" className="button primary" disabled={!courseId || Boolean(busy)} onClick={() => picker.current?.click()}>Choose syllabus file</button>
+          <input ref={picker} hidden type="file" accept={TEXT_IMPORT_ACCEPT} aria-label="Syllabus file" disabled={!courseId || Boolean(busy)} onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) void upload(file);
+          }} />
         </div>
-      }
-    />
+      </div>
+      {saved && <p className="success-note" role="status"><Link to={`/files/${saved.id}`}>{saved.name}</Link> saved in <Link to={`/courses/${saved.courseId}`}>{course?.name} Files</Link>.</p>}
+      {busy && <p role="status">{busy}</p>}
+      {warning && <p className="muted" role="status">{warning}</p>}
+      {failure && <p className="error" role="alert">{failure}</p>}
+      {message && <p className="success-note" role="status">{message}</p>}
+      {courseId && (
+        <details open={review} onToggle={(event) => setReview(event.currentTarget.open)}>
+          <summary>Review or paste dates <span className="muted small">(optional)</span></summary>
+          <p className="muted small">Use one date per line, like “Midterm — March 15, 2027.” Nothing goes to Planner until you confirm.</p>
+          <label>Year for dates without one
+            <input inputMode="numeric" maxLength={4} placeholder="2027" value={year} disabled={Boolean(busy)} onChange={(event) => setYear(event.target.value.trim())} />
+          </label>
+          <label>Dates from the syllabus
+            <textarea aria-label="List of deadlines to import" value={text} disabled={Boolean(busy)} rows={5} onChange={(event) => { setText(event.target.value); setMessage(''); }} />
+          </label>
+          {text.trim() && (
+            <div className="bulk-preview" aria-live="polite">
+              <p><strong>{found.items.length ? `Found ${found.items.length} ${found.items.length === 1 ? 'date' : 'dates'} to review.` : 'No new dates found yet.'}</strong></p>
+              {found.items.length > 0 && <ol className="bulk-list">{found.items.map((item) => (
+                <li key={`${item.title}-${item.dueDate}`}>{item.title} · {item.dueDate} · {item.type}{item.points === null ? '' : ` · ${item.points} points`}</li>
+              ))}</ol>}
+              {found.skipped.length > 0 && <details className="bulk-skipped">
+                <summary>{found.skipped.length} {found.skipped.length === 1 ? 'line will' : 'lines will'} be left out</summary>
+                <ul>{found.skipped.map((line, index) => <li key={index}>{line}</li>)}</ul>
+              </details>}
+            </div>
+          )}
+          <button className="button" type="button" disabled={Boolean(busy) || !found.items.length} onClick={() => void addDeadlines()}>
+            {found.items.length === 1 ? 'Add this deadline' : 'Add deadlines'}
+          </button>
+        </details>
+      )}
+    </details>
   );
 }

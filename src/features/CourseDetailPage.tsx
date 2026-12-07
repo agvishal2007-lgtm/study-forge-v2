@@ -14,7 +14,7 @@ import { COURSE_KINDS, isCourseKind, type CourseKind } from '../data/courseKinds
 import { createTopic, getCourse, listAllResourceLinks, listTopics, materialsForCourse, moveTopic, setCourseStatus, setTopicStatus, topicWithin, updateCourse, updateTopic } from '../data/store';
 import type { Material, Note, Topic } from '../data/types';
 import { useLive } from '../data/useLive';
-import { dayLabel, meetsOnDay, tidyMeetsOn, useSchool } from '../data/schoolLevel';
+import { dayLabel, meetsOnDay, tidyMeetsOn, useSchool, useSchoolWords, suggestTermName } from '../data/schoolLevel';
 import { daysForCourse, getTimetable, timetableUsed } from '../data/timetable';
 
 export function CourseDetailPage() {
@@ -22,7 +22,9 @@ export function CourseDetailPage() {
   const navigate = useNavigate();
   const stillHere = useStillHere();
   // Read with the other hooks, never after a return, so the day checkboxes can't silently vanish.
-  const rotation = useSchool().rotation;
+  const school = useSchool();
+  const words = useSchoolWords();
+  const { rotation } = school;
   const [topicName, setTopicName] = useState('');
   const [topicHeading, setTopicHeading] = useState('');
   const [editingCourse, setEditingCourse] = useState(false);
@@ -94,7 +96,7 @@ export function CourseDetailPage() {
             void attempt(async () => {
               await updateCourse(course.id, {
                 name: String(form.get('name') ?? ''),
-                code: String(form.get('code') ?? ''),
+                code: String(form.get('code') ?? course.code),
                 term: String(form.get('term') ?? ''),
                 // '' is a real answer — "not saying" — and clears it, rather than being ignored.
                 kind: isCourseKind(form.get('kind')) ? (form.get('kind') as CourseKind) : '',
@@ -111,8 +113,10 @@ export function CourseDetailPage() {
             });
           }}
         >
-          <label>Course name<input name="name" defaultValue={course.name} required /></label>
-          <label>Course code<input name="code" defaultValue={course.code} placeholder="ACC 211" /></label>
+          <label>{school.level === 'elementary' ? 'Subject' : words.Course} name<input name="name" defaultValue={course.name} required /></label>
+          {((school.level === 'college' || school.level === 'high') || course.code) && (
+            <label>{words.Course} code<input name="code" defaultValue={course.code} placeholder={school.level === 'college' ? 'ACC 211' : 'ALG 1'} /></label>
+          )}
           {/*
             Optional, and never guessed from the name. All it does is suggest what to call the
             level below this course when you write a lesson — a class has chapters, software has
@@ -125,10 +129,10 @@ export function CourseDetailPage() {
             </select>
           </label>
           <label>
-            Semester
-            <input name="term" defaultValue={course.term} placeholder="Fall 2026" />
+            {words.Term}
+            <input name="term" defaultValue={course.term} placeholder={suggestTermName(school.termKind)} />
           </label>
-          <p className="muted small">Leave the semester empty for an independent study. Courses are grouped by semester on the Courses page.</p>
+          <p className="muted small">Leave the {words.term} empty if none applies. {words.Courses} are grouped by {words.term} on the {words.Courses} page.</p>
           {rotation && timetableUsed(timetable) && timetable && (
             <p className="muted small" data-testid="days-from-schedule">
               Days this class meets:{' '}
@@ -162,6 +166,7 @@ export function CourseDetailPage() {
       <section aria-labelledby="course-files">
         <h2 id="course-files">Files</h2>
         <AddFiles courseId={course.id} />
+        {course.status === 'active' && <p><Link className="button" to={`/planner?course=${course.id}&syllabus=1`}>Upload Syllabus</Link></p>}
         <details className="link-adder">
           <summary>Save a link for this course</summary>
           <SaveLinkForm courseId={course.id} />

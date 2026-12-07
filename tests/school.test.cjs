@@ -241,3 +241,58 @@ test('a device-only student is told the one thing that reaches the internet', as
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });
+
+test('manual class creation uses the right fields for all four school levels', async () => {
+  const { context, page } = await fresh({ width: 390, height: 844 });
+  try {
+    await page.goto(URL_BASE + '#/courses');
+    await page.getByTestId('setup-skip').click();
+    const scenarios = [
+      ['elementary', 'Subject', 'Reading', null, null],
+      ['middle', 'Class name', 'Life Science', null, 'School year'],
+      ['high', 'Class name', 'Algebra I', 'Class code', 'Semester'],
+      ['college', 'Course name', 'Financial Accounting', 'Course code', null],
+    ];
+    for (const [school, label, name, code, term] of scenarios) {
+      await page.goto(URL_BASE + '#/settings');
+      await page.getByTestId('school-level').selectOption(school);
+      await page.goto(URL_BASE + '#/courses');
+      const form = page.locator('[data-tour="add-course"] form');
+      await form.getByLabel(label, { exact: true }).fill(name);
+      assert.equal(await form.getByLabel(label, { exact: true }).getAttribute('placeholder'), name);
+      assert.equal(await form.getByLabel(/(Course|Class) code/).count(), code ? 1 : 0);
+      assert.equal(await form.getByLabel(/(School year|Semester) \(optional\)/).count(), term ? 1 : 0);
+      if (code) await form.getByLabel(code).fill('101');
+      if (term) await form.getByLabel(`${term} (optional)`, { exact: true }).fill('2027 schedule');
+      if (school === 'elementary') assert.equal(await form.getByTestId('template-select').count(), 0);
+      await form.getByRole('button', { name: school === 'college' ? 'Create course' : 'Create class' }).click();
+      await page.getByRole('heading', { name, exact: true }).waitFor();
+      if (code) await page.getByText('101', { exact: true }).waitFor();
+      if (term) await page.getByText('2027 schedule', { exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+    }
+  } finally { await context.close(); }
+});
+
+test('adding an elementary schedule by hand can create a subject folder without a course code', async () => {
+  const { context, page } = await fresh({ width: 390, height: 844 });
+  try {
+    await page.goto(URL_BASE + '#/settings');
+    await page.getByTestId('school-level').selectOption('elementary');
+    await page.goto(URL_BASE + '#/calendar/schedule');
+    await page.getByRole('button', { name: 'Add a class by hand' }).click();
+    const row = page.getByTestId('schedule-row');
+    await row.getByLabel('Subject').fill('Art');
+    await row.getByRole('button', { name: 'Select Monday through Friday' }).click();
+    await row.getByLabel('Starts').fill('09:00');
+    await row.getByLabel('Ends').fill('09:30');
+    await row.getByLabel('Room (optional)').fill('Room 2');
+    await row.getByRole('combobox').selectOption({ label: 'Create a new class' });
+    await page.getByLabel('First day of classes').fill('2028-03-01');
+    await page.getByLabel('Last day of classes').fill('2028-03-03');
+    await page.getByRole('button', { name: 'Save 1 class' }).click();
+    await page.getByText(/Saved 1 class with 3 meetings/).waitFor();
+    await page.goto(URL_BASE + '#/courses');
+    await page.getByRole('link', { name: /Art/ }).first().waitFor();
+  } finally { await context.close(); }
+});

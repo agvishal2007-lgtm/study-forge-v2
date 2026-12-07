@@ -6,7 +6,8 @@ import { readPlainText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import { isValidDate, localNow } from '../data/plannerRules';
 import { ScheduleImageError, readScheduleImage } from '../data/scheduleImage';
 import { cleanReadText, readSchedule } from '../data/scheduleRules';
-import { listCourses } from '../data/store';
+import { useSchool, useSchoolWords } from '../data/schoolLevel';
+import { createCourse, listCourses } from '../data/store';
 import { useLive } from '../data/useLive';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -22,13 +23,20 @@ interface Row {
   location: string;
   /** A course id, 'new' to add one, or empty for none. */
   course: string;
+  manual?: boolean;
 }
 
-const emptyRow = (): Row => ({ key: crypto.randomUUID(), code: '', title: '', days: [], startTime: '', endTime: '', location: '', course: '' });
+const emptyRow = (): Row => ({ key: crypto.randomUUID(), code: '', title: '', days: [], startTime: '', endTime: '', location: '', course: '', manual: true });
 
 export function SchedulePage() {
   const today = localNow().date;
   const navigate = useNavigate();
+  const school = useSchool();
+  const words = useSchoolWords();
+  const younger = school.level === 'elementary' || school.level === 'middle';
+  const manualName = { elementary: 'Subject', middle: 'Class name', high: 'Class name', college: 'Name' }[school.level];
+  const manualExample = { elementary: 'Reading', middle: 'Life Science', high: 'Algebra I', college: 'ACC 211 Financial Accounting' }[school.level];
+  const manualPlace = { elementary: 'Room (optional)', middle: 'Classroom or room number (optional)', high: 'Room or building (optional)', college: 'Place' }[school.level];
   const { data: courses } = useLive(listCourses);
   const [text, setText] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
@@ -152,6 +160,9 @@ export function SchedulePage() {
       const name = row.title.trim() || `Class ${index + 1}`;
       if (!row.title.trim()) found.push(`${name} needs a name.`);
       if (row.days.length === 0) found.push(`${name} needs its days.`);
+      else if (row.manual && isValidDate(first) && isValidDate(last) && last >= first && !weeklyDates(first, last, row.days).length) {
+        found.push(`${name} doesn’t meet on any of the selected dates.`);
+      }
       if (!row.startTime || !row.endTime || row.endTime <= row.startTime) found.push(`${name} needs a start time and a later end time.`);
     });
     setProblems(found);
@@ -161,7 +172,11 @@ export function SchedulePage() {
       const classes: NewClass[] = [];
       for (const row of rows) {
         let courseId = row.course === NEW_COURSE ? null : row.course || null;
-        if (row.course === NEW_COURSE) courseId = (await courseForCode(row.code, row.title.replace(row.code, '').replace(/^[\s\-–—:]+/, '').trim())).id;
+        if (row.course === NEW_COURSE) {
+          courseId = row.code
+            ? (await courseForCode(row.code, row.title.replace(row.code, '').replace(/^[\s\-–—:]+/, '').trim())).id
+            : (await createCourse(row.title.trim(), '')).id;
+        }
         classes.push({ title: row.title.trim(), courseId, days: row.days, startTime: row.startTime, endTime: row.endTime, location: row.location.trim(), dates: weeklyDates(first, last, row.days) });
       }
       const result = await saveClasses(classes);
@@ -282,7 +297,9 @@ export function SchedulePage() {
           {rows.map((row, index) => (
             <fieldset className="schedule-row" key={row.key} data-testid="schedule-row">
               <legend>Class {index + 1}</legend>
-              <label>Name<input value={row.title} onChange={(event) => change(row.key, { title: event.target.value })} /></label>
+              <label>{row.manual ? manualName : 'Name'}<input value={row.title} placeholder={row.manual ? manualExample : undefined} onChange={(event) => change(row.key, { title: event.target.value })} /></label>
+              {row.manual && younger && <button className="text-button" type="button" onClick={() => change(row.key, { days: [1, 2, 3, 4, 5] })}>Select Monday through Friday</button>}
+              {row.manual && school.rotation && <p className="muted small">For classes that rotate by letter or number day, use <Link to="/courses/schedule">My daily schedule</Link> instead.</p>}
               <div className="day-picks" role="group" aria-label={`Days for class ${index + 1}`}>
                 {WEEKDAYS.map((name, day) => (
                   <label key={name} className="day-pick"><input type="checkbox" checked={row.days.includes(day)} onChange={(event) => change(row.key, { days: event.target.checked ? [...row.days, day].sort() : row.days.filter((entry) => entry !== day) })} /> {name}</label>
@@ -291,10 +308,11 @@ export function SchedulePage() {
               <div className="form-row">
                 <label>Starts<input type="time" value={row.startTime} onChange={(event) => change(row.key, { startTime: event.target.value })} /></label>
                 <label>Ends<input type="time" value={row.endTime} onChange={(event) => change(row.key, { endTime: event.target.value })} /></label>
-                <label>Place<input value={row.location} onChange={(event) => change(row.key, { location: event.target.value })} /></label>
-                <label>Course
+                <label>{row.manual ? manualPlace : 'Place'}<input value={row.location} onChange={(event) => change(row.key, { location: event.target.value })} /></label>
+                <label>{row.manual ? words.Course : 'Course'}
                   <select value={row.course} onChange={(event) => change(row.key, { course: event.target.value })}>
-                    <option value="">No course</option>
+                    <option value="">{row.manual ? `Schedule only (no ${words.course})` : 'No course'}</option>
+                    {row.manual && <option value={NEW_COURSE}>Create a new {words.course}</option>}
                     {row.code && !matchCourse(row.code, courses ?? []) && <option value={NEW_COURSE}>Add new course: {row.code}</option>}
                     {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
                   </select>

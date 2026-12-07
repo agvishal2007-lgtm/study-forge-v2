@@ -55,7 +55,7 @@ export function PlannerPage() {
       <div className="session-actions" data-tour="add-planner">
         <button className="button primary" onClick={() => navigate(`/planner/new${courseId && courseId !== 'none' ? `?course=${courseId}` : ''}`)}>Add item</button>
       </div>
-      <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} />
+      <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} initiallyOpen={params.get('syllabus') === '1'} />
       {data.items.length > 0 && (
         <label className="search">Show
           <select value={show} aria-label="Show" onChange={(event) => setShow(event.target.value as typeof show)} data-testid="show-filter">
