@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { NewNoteButton, NoteList } from '../components/NoteList';
 import { listNotes, noteLabel } from '../data/notes';
@@ -16,7 +17,11 @@ export function NotesPage() {
     <div className="page">
       <h1>Notes</h1>
       <p className="muted">Everything you've written, across all your courses.</p>
-      <div data-tour="new-note" className="tour-inline"><NewNoteButton primary /></div>
+      <div className="session-actions">
+        <div data-tour="new-note" className="tour-inline"><NewNoteButton primary /></div>
+        <Link className="button quiet" to="/notes/draft-review">Review a draft</Link>
+        <Link className="button quiet" to="/notes/citations">Citation generator</Link>
+      </div>
       {error && <p className="error" role="alert">Your notes couldn't be loaded. {error.message}</p>}
       {data && data.notes.length > 0 && (
         <label className="search">Search your notes<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>

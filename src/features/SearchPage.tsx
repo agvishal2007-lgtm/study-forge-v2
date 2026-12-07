@@ -9,7 +9,7 @@ import { plainNote } from '../data/noteFormat';
 import { listCalendarEvents } from '../data/calendar';
 import { listPlannerItems } from '../data/planner';
 import { listPracticeQuestions, listPracticeSets } from '../data/practice';
-import { highlight, runSearch, searchTerms, type Searchable } from '../data/searchRules';
+import { highlight, runSearch, searchTerms, suggestSearches, type Searchable } from '../data/searchRules';
 import { listAllCourses, listMaterials } from '../data/store';
 import { useLive } from '../data/useLive';
 
@@ -91,6 +91,7 @@ export function SearchPage() {
   }, [query]);
 
   const groups = useMemo(() => runSearch(data?.items ?? [], query), [data, query]);
+  const suggestions = useMemo(() => suggestSearches(data?.items ?? [], query), [data, query]);
   const terms = searchTerms(query);
   const total = groups.reduce((sum, group) => sum + group.hits.length, 0);
   if (error) return <div className="page"><h1>Search</h1><p className="error" role="alert">Search couldn't load. {error.message}</p></div>;
@@ -101,6 +102,18 @@ export function SearchPage() {
       <label className="search" data-tour="search-box">Search everything
         <input type="search" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Accruals, chapter 3, midterm…" />
       </label>
+      {suggestions.length > 0 && (
+        <section className="search-suggestions" aria-labelledby="search-suggestions-heading">
+          <h2 id="search-suggestions-heading" className="small muted">Suggested searches</h2>
+          <ul>
+            {suggestions.map((title) => (
+              <li key={title}>
+                <button className="button quiet" type="button" onClick={() => setQuery(title)}>{title}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {progress && progress.done < progress.total && <p className="muted file-meta" role="status" data-testid="search-reading">Reading your files so they can be searched: {progress.done} of {progress.total}. You can search while this finishes.</p>}
       {(data?.scanned ?? 0) > 0 && <p className="muted file-meta" data-testid="search-scanned">{data?.scanned} {data?.scanned === 1 ? 'file has' : 'files have'} no readable words, such as a blurry scan or a photo of a diagram, so only {data?.scanned === 1 ? 'its name' : 'their names'} can be searched.</p>}
       {terms.length === 0 && <p className="muted">Search your notes, files, flashcards, practice questions, planner, lessons, and courses, including words inside PDFs, Office files, scanned pages, and images. It all happens on this device.</p>}

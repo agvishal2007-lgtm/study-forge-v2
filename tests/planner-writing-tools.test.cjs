@@ -1,0 +1,230 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { chromium } = require('playwright');
+const returningStudent = require('./returningStudent.cjs');
+
+const url = 'http://localhost:4268/';
+let server;
+let browser;
+let page;
+const errors = [];
+
+before(async () => {
+  server = spawn('npx', ['vite', 'preview', '--port', '4268', '--strictPort'], { stdio: 'ignore', detached: true });
+  for (let attempt = 0; attempt < 100; attempt++) {
+    try { if ((await fetch(url)).ok) break; } catch { /* starting */ }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await returningStudent(context);
+  page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', (error) => errors.push(error.message));
+});
+
+after(async () => {
+  await browser?.close();
+  if (server?.pid) process.kill(-server.pid, 'SIGTERM');
+  assert.deepEqual(errors, []);
+});
+
+test('syllabus preview skips duplicates and invalid dates before saving course work', async () => {
+  await page.goto(url + '#/courses');
+  await page.getByLabel('Course name').fill('History workshop');
+  await page.getByRole('button', { name: 'Create course' }).click();
+  await page.getByRole('link', { name: 'Assignments and exams for this course' }).click();
+  const panel = page.getByTestId('syllabus-import');
+  await panel.locator('summary').first().click();
+  assert.equal(await panel.getByLabel('Add deadlines to').locator('option:checked').innerText(), 'History workshop');
+  await panel.getByLabel('Year for dates without one').fill('2028');
+  await panel.getByRole('textbox', { name: 'List of deadlines to import' }).fill(
+    'Midterm exam — Feb 29\nUnit quiz — Feb 30\nMidterm exam — 2028-02-29',
+  );
+  await panel.getByText('Midterm exam · 2028-02-29 · Exam').waitFor();
+  await panel.locator('.bulk-skipped summary').click();
+  await panel.getByText('Unit quiz — Feb 30', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Midterm exam', exact: true }).count(), 0);
+  await panel.getByRole('button', { name: 'Add this deadline' }).click();
+  await panel.getByText('Added 1 deadline.').waitFor();
+  await page.getByRole('link', { name: 'Midterm exam', exact: true }).waitFor();
+
+  await panel.locator('input[type=file]').setInputFiles({
+    name: 'deadlines.csv', mimeType: 'text/csv', buffer: Buffer.from('Title,Date,Points\nFinal exam,2028-05-03,100\nMidterm exam,2028-02-29,100'),
+  });
+  await panel.getByText('Final exam · 2028-05-03 · Exam · 100 points').waitFor();
+  await panel.getByRole('button', { name: 'Add this deadline' }).click();
+  await page.getByRole('link', { name: 'Final exam', exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Midterm exam', exact: true }).count(), 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+});
+
+test('grade calculator uses saved Planner points and shows impossible targets', async () => {
+  await page.getByRole('link', { name: 'Midterm exam', exact: true }).click();
+  await page.getByLabel('Points it is worth (optional)').fill('100');
+  await page.getByLabel('Marks you got (optional)').fill('80');
+  await page.getByRole('button', { name: 'Save item' }).click();
+  await page.getByRole('heading', { name: 'Planner', exact: true }).waitFor();
+  await page.goto(url + '#/courses');
+  await page.getByRole('link', { name: /History workshop/ }).first().click();
+  const panel = page.getByTestId('grade-calculator');
+  await panel.locator('summary').click();
+  await panel.getByText('You need', { exact: false }).waitFor();
+  assert.match(await panel.getByRole('status').innerText(), /need 100% on this exam/);
+  await panel.getByLabel('Target course grade (%)').fill('95');
+  assert.match(await panel.getByRole('status').innerText(), /out of reach.*about 90%/);
+});
+
+test('weighted target math uses exact ratios, preserves zero marks, and rejects missing inputs', async () => {
+  const { targetExamScore } = await import('../src/data/gradeRules.ts');
+  const groups = [{ id: 'exams', weight: 60 }, { id: 'homework', weight: 40 }];
+  const items = [
+    { id: 'final', categoryId: 'exams', type: 'Exam', points: 200, earnedPoints: null },
+    { id: 'midterm', categoryId: 'exams', points: 100, earnedPoints: 80 },
+    { id: 'home1', categoryId: 'homework', points: 20, earnedPoints: 0 },
+    { id: 'home2', categoryId: 'homework', points: 80, earnedPoints: null },
+  ];
+  assert.deepEqual(targetExamScore(groups, items, 'final', 72, 75), { required: 80, maxGrade: 80, finalShare: 40 });
+  assert.equal(targetExamScore(groups, items, 'final', 72.01, 75).required, 80.1);
+  assert.match(targetExamScore(groups, [{ ...items[0], points: null }, ...items.slice(1)], 'final', 72, 75).problem, /possible points/);
+  assert.match(targetExamScore([groups[0]], items, 'final', 72, 75).problem, /100%/);
+});
+
+test('Draft Review quotes the student’s text and clears it when leaving', async () => {
+  await page.goto(url + '#/notes');
+  await page.getByRole('link', { name: 'Review a draft' }).click();
+  await page.getByRole('button', { name: 'Load a sample' }).click();
+  await page.getByText('3 passages to review.').waitFor();
+  await page.getByLabel('Paste your draft').fill('Studies show that the campus library is busier on Fridays.');
+  await page.getByRole('button', { name: 'Review draft' }).click();
+  await page.locator('q').filter({ hasText: 'Studies show that the campus library is busier on Fridays.' }).waitFor();
+  await page.getByText('Name the source', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Back to Notes' }).click();
+  await page.getByRole('link', { name: 'Review a draft' }).click();
+  assert.equal(await page.getByLabel('Paste your draft').inputValue(), '');
+});
+
+test('search suggests matching saved titles and fills the search box', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(url + '#/search');
+  const field = page.getByRole('searchbox');
+  await field.fill('final ex');
+  await page.getByRole('button', { name: 'Final exam', exact: true }).click();
+  assert.equal(await field.inputValue(), 'Final exam');
+  await page.getByTestId('search-Planner').getByRole('link', { name: 'Final exam', exact: true }).waitFor();
+});
+
+test('Calendar previews a PDF and a CSV before adding class meetings', async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const source = await page.context().newPage();
+  await source.setContent('<p>HIS 110 - World History</p><p>TuTh 9:30 AM - 10:50 AM Forcina Hall 204</p>');
+  const pdf = await source.pdf();
+  await source.close();
+
+  await page.goto(url + '#/calendar/schedule');
+  const input = page.getByLabel('Choose a schedule file');
+  await input.setInputFiles({ name: 'class-schedule.pdf', mimeType: 'application/pdf', buffer: pdf });
+  const row = page.getByTestId('schedule-row');
+  await row.waitFor();
+  assert.equal(await row.getByLabel('Name').inputValue(), 'HIS 110 World History');
+  assert.equal(await row.getByLabel('Starts').inputValue(), '09:30');
+  assert.equal(await row.getByLabel('Place').inputValue(), 'Forcina Hall 204');
+  assert.equal(await page.getByTestId('schedule-saved').count(), 0);
+
+  await input.setInputFiles({
+    name: 'class-schedule.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('Title,Days,Start,End,Place\nMAT 127 Calculus,MWF,1:00 PM,1:50 PM,Science 101'),
+  });
+  await page.getByText(/Read class-schedule\.csv/).waitFor();
+  assert.equal(await row.getByLabel('Name').inputValue(), 'MAT 127 Calculus');
+  assert.equal(await row.getByLabel('Starts').inputValue(), '13:00');
+  assert.equal(await row.getByLabel('Ends').inputValue(), '13:50');
+  assert.equal(await row.getByLabel('Wed').isChecked(), true);
+  await page.getByLabel('First day of classes').fill('2028-03-01');
+  await page.getByLabel('Last day of classes').fill('2028-03-03');
+  await page.getByRole('button', { name: 'Save 1 class' }).click();
+  await page.getByTestId('schedule-saved').getByText(/Saved 1 class with 2 meetings/).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+});
+
+test('bibliography entries place authors, dates, titles, and links according to the selected style', async () => {
+  const { buildCitation } = await import('../src/data/citationRules.ts');
+  const fields = {
+    title: 'How Cities Grow', authors: 'Mills, Adina Rae\nRivera, Luis', publication: '2025',
+    edition: '2nd ed.', publisher: 'Campus Press', site: '', url: '', accessed: '',
+  };
+  const text = (style, source, input) => buildCitation(style, source, input).parts.map((part) => part.text).join('').trim();
+  assert.equal(text('apa', 'book', fields), 'Mills, A. R., & Rivera, L. (2025). How Cities Grow (2nd ed.). Campus Press.');
+  assert.equal(text('mla', 'book', fields), 'Mills, Adina Rae, and Luis Rivera. How Cities Grow. 2nd ed., Campus Press, 2025.');
+  assert.equal(text('chicago', 'book', fields), 'Mills, Adina Rae, and Luis Rivera. How Cities Grow. 2nd ed. Campus Press, 2025.');
+  const web = { ...fields, title: 'Bus schedules', authors: 'City Transit', publication: '', site: 'City Transit', url: 'https://example.org/bus', accessed: '2026-10-15', publisher: '' };
+  assert.equal(text('apa', 'web', web), 'City Transit. (n.d.). Bus schedules. Retrieved October 15, 2026, from https://example.org/bus');
+  assert.equal(text('mla', 'web', web), '“Bus schedules.” City Transit, example.org/bus. Accessed 15 Oct. 2026.');
+  assert.equal(text('chicago', 'web', web), 'City Transit. “Bus schedules.” Accessed October 15, 2026. https://example.org/bus.');
+  assert.match(buildCitation('chicago', 'web', { ...web, accessed: '' }).problem, /date you accessed/);
+  assert.match(buildCitation('apa', 'web', { ...web, publication: '2025-02-29' }).problem, /publication date/);
+});
+
+test('citation generator shows italic titles and offers a copy button on a phone', async () => {
+  await page.goto(url + '#/notes');
+  await page.getByRole('link', { name: 'Citation generator' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('How cities grow');
+  await page.getByLabel('Authors (if listed)').fill('Mills, Adina Rae');
+  await page.getByLabel('Publication year').fill('2025');
+  await page.getByLabel('Publisher', { exact: true }).fill('Campus Press');
+  await page.getByRole('button', { name: 'Generate citation' }).click();
+  const preview = page.getByRole('region', { name: 'Citation preview' });
+  assert.equal(await preview.locator('em').innerText(), 'How cities grow');
+  assert.match(await preview.innerText(), /Mills, A\. R\. \(2025\)\. How cities grow\. Campus Press\./);
+  await page.getByRole('button', { name: 'Copy citation' }).click();
+  await preview.getByRole('status').waitFor();
+  await page.getByLabel('Citation style').selectOption('mla');
+  await preview.getByRole('heading', { name: 'Works Cited entry' }).waitFor();
+});
+
+test('saved citations stay in their named assignment or class list after a reload', async () => {
+  await page.goto(url + '#/notes/citations');
+  const panel = page.getByTestId('citation-lists');
+  await panel.locator('summary').click();
+  await panel.getByLabel('New list name').fill('History — Final paper');
+  await panel.getByRole('button', { name: 'Create list' }).click();
+  await panel.getByText('List created.').waitFor();
+  await page.getByLabel('Title', { exact: true }).fill('How cities grow');
+  await page.getByLabel('Authors (if listed)').fill('Mills, Adina Rae');
+  await page.getByLabel('Publication year').fill('2025');
+  await page.getByLabel('Publisher', { exact: true }).fill('Campus Press');
+  await page.getByRole('button', { name: 'Generate citation' }).click();
+  const saveHistory = page.getByRole('button', { name: 'Save to History — Final paper' });
+  await saveHistory.click();
+  await page.getByText('Saved to History — Final paper.').waitFor();
+  await saveHistory.click();
+  await page.getByText('This citation is already in that list.').waitFor();
+  await panel.getByLabel('New list name').fill('Accounting class');
+  await panel.getByRole('button', { name: 'Create list' }).click();
+  await panel.getByText('This list is empty.', { exact: false }).waitFor();
+  await page.getByLabel('Title', { exact: true }).fill('Accounting basics');
+  await page.getByRole('button', { name: 'Save to Accounting class' }).click();
+  await page.getByText('Saved to Accounting class.').waitFor();
+
+  await page.reload();
+  await panel.locator('summary').click();
+  const list = panel.getByRole('list', { name: 'Saved citations' });
+  await panel.getByLabel('Citation list', { exact: true }).selectOption({ label: 'History — Final paper' });
+  assert.match(await list.innerText(), /How cities grow/);
+  assert.doesNotMatch(await list.innerText(), /Accounting basics/);
+  await panel.getByLabel('Citation list', { exact: true }).selectOption({ label: 'Accounting class' });
+  assert.match(await list.innerText(), /Accounting basics/);
+  assert.doesNotMatch(await list.innerText(), /How cities grow/);
+
+  await panel.getByRole('button', { name: 'Rename this list' }).click();
+  await panel.getByLabel('Rename list').fill('ACC 211 — Assignments');
+  await panel.getByRole('button', { name: 'Save name' }).click();
+  await panel.getByText('List renamed.').waitFor();
+  assert.match(await list.innerText(), /Accounting basics/);
+  await panel.getByRole('button', { name: 'Remove citation' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove citation' }).click();
+  await panel.getByText('This list is empty.', { exact: false }).waitFor();
+  await panel.getByLabel('Citation list', { exact: true }).selectOption({ label: 'History — Final paper' });
+  await list.getByText('How cities grow', { exact: true }).waitFor();
+});

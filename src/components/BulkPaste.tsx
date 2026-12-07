@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { readPlainText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import type { PasteResult } from '../data/pasteRules';
 
 /**
@@ -6,7 +7,7 @@ import type { PasteResult } from '../data/pasteRules';
  * spreadsheet or a review sheet, shows what it found before anything is saved, and saves them
  * together. A file (text, Word, PDF or spreadsheet) can be read into the box instead of pasting.
  */
-export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, testId }: {
+export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, testId, summary, instructions, formatHint, controls, previewAll = false, blocked = false }: {
   noun: string;
   plural: string;
   example: string;
@@ -14,6 +15,12 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
   describe: (item: T) => string;
   onAdd: (items: T[]) => Promise<void>;
   testId: string;
+  summary?: string;
+  instructions?: string;
+  formatHint?: string;
+  controls?: ReactNode;
+  previewAll?: boolean;
+  blocked?: boolean;
 }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,11 +30,11 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
   const count = found.items.length;
 
   const readFile = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || busy) return;
+    setMessage('');
     setFailure('');
     setBusy(true);
     try {
-      const { readPlainText } = await import('../data/pasteFiles');
       const words = await readPlainText(file);
       if (!words.trim()) setFailure(`No words were found in ${file.name}. If it's a scanned page, copy the text out of it and paste it here instead.`);
       else setText(words);
@@ -39,7 +46,7 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
   };
 
   const add = async () => {
-    if (count === 0) return;
+    if (busy || blocked || count === 0) return;
     setBusy(true);
     setFailure('');
     try {
@@ -55,14 +62,16 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
 
   return (
     <details className="bulk-paste" data-testid={testId}>
-      <summary>Import {plural} from a list or file</summary>
+      <summary>{summary ?? `Import ${plural} from a list or file`}</summary>
       <p className="muted small">
-        Copy {plural} from a chat, your notes, Quizlet, a spreadsheet or a review sheet, and paste them below. You'll see every one before anything is saved.
+        {instructions ?? `Copy ${plural} from a chat, your notes, Quizlet, a spreadsheet or a review sheet, and paste them below. You'll see every one before anything is saved.`}
       </p>
+      {controls}
       <label>Your list
         <textarea
           aria-label={`List of ${plural} to import`}
           value={text}
+          disabled={busy}
           rows={8}
           onChange={(event) => { setText(event.target.value); setMessage(''); setFailure(''); }}
           placeholder={example}
@@ -71,23 +80,23 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
       <p className="bulk-file">
         <label className="button quiet">
           Import from a file
-          <input type="file" accept=".txt,.md,.csv,.tsv,.pdf,.docx,.xlsx,text/plain" onChange={(event) => { void readFile(event.target.files?.[0]); event.target.value = ''; }} hidden />
+          <input type="file" disabled={busy} accept={TEXT_IMPORT_ACCEPT} onChange={(event) => { void readFile(event.target.files?.[0]); event.target.value = ''; }} hidden />
         </label>
         <span className="muted small">Word, PDF, spreadsheet or text file</span>
       </p>
       {text.trim() && (
         <div className="bulk-preview" aria-live="polite">
-          <p><strong>{count === 0 ? `No ${plural} found yet.` : `Found ${count} ${count === 1 ? noun : plural}.`}</strong>{count === 0 && ' Try one per line, like "Term - meaning", or "Q:" and "A:" lines.'}</p>
+          <p><strong>{count === 0 ? `No ${plural} found yet.` : `Found ${count} ${count === 1 ? noun : plural}.`}</strong>{count === 0 && (formatHint ?? ' Try one per line, like "Term - meaning", or "Q:" and "A:" lines.')}</p>
           {count > 0 && (
             <ol className="bulk-list">
-              {found.items.slice(0, 50).map((item, index) => <li key={index}>{describe(item)}</li>)}
-              {count > 50 && <li className="muted">…and {count - 50} more</li>}
+              {(previewAll ? found.items : found.items.slice(0, 50)).map((item, index) => <li key={index}>{describe(item)}</li>)}
+              {!previewAll && count > 50 && <li className="muted">…and {count - 50} more</li>}
             </ol>
           )}
           {found.skipped.length > 0 && (
             <details className="bulk-skipped">
-              <summary>{found.skipped.length} {found.skipped.length === 1 ? 'line' : 'lines'} couldn't be understood and will be left out</summary>
-              <ul>{found.skipped.slice(0, 30).map((line, index) => <li key={index}>{line}</li>)}</ul>
+              <summary>{found.skipped.length} {found.skipped.length === 1 ? 'line will' : 'lines will'} be left out</summary>
+              <ul>{(previewAll ? found.skipped : found.skipped.slice(0, 30)).map((line, index) => <li key={index}>{line}</li>)}</ul>
             </details>
           )}
         </div>
@@ -95,7 +104,7 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
       {failure && <p className="error" role="alert">{failure}</p>}
       {message && <p className="success-note" role="status">{message}</p>}
       <div className="session-actions">
-        <button className="button primary" type="button" disabled={busy || count === 0} onClick={() => void add()}>
+        <button className="button primary" type="button" disabled={busy || blocked || count === 0} onClick={() => void add()}>
           {busy ? 'Working…' : count > 0 ? `Add ${count === 1 ? 'this' : `these ${count}`} ${count === 1 ? noun : plural}` : `Add ${plural}`}
         </button>
       </div>

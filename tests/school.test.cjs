@@ -167,6 +167,8 @@ test('elementary school gets the simpler app, in its own words', async () => {
 test('a block schedule says what day it is, and a day off is put right in one go', async () => {
   const { context, page } = await fresh();
   try {
+    // The reanchor below requires a school day, even when the test runs on a weekend.
+    await page.clock.setFixedTime(new Date('2026-11-04T16:00:00Z'));
     // A student with a class, so Today shows their dashboard rather than the welcome screen.
     await page.goto(`${URL_BASE}#/courses`);
     await page.getByTestId('course-setup').waitFor();

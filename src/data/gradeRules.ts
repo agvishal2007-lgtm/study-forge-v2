@@ -98,3 +98,52 @@ export function projectGrade(categories: GradeCategory[], items: PlannerItem[], 
   ));
   return courseGrade(categories, pretend).percent;
 }
+
+type TargetResult =
+  | { problem: string }
+  | { required: number; maxGrade: number; finalShare: number };
+
+/** Uses exact point ratios, then rounds the required score up to a tenth of a percent. */
+export function targetExamScore(
+  categories: GradeCategory[], items: PlannerItem[], examId: string, target: number, otherScore: number,
+): TargetResult {
+  if (![target, otherScore].every((value) => Number.isFinite(value) && value >= 0 && value <= 100)) {
+    return { problem: 'Enter percentages from 0 to 100.' };
+  }
+  const exam = items.find((item) => item.id === examId && item.earnedPoints == null);
+  if (!exam || !exam.points || exam.points < 0) return { problem: 'Set the exam’s possible points in Planner first.' };
+
+  const weighted = categories.length > 0;
+  const categoryIds = new Set(categories.map((category) => category.id));
+  if (weighted && Math.abs(categories.reduce((sum, category) => sum + category.weight, 0) - 100) > 1e-7) {
+    return { problem: 'Set your syllabus category weights so they total 100%.' };
+  }
+  if (weighted && items.some((item) => (item.points ?? 0) > 0 && !categoryIds.has(item.categoryId ?? ''))) {
+    return { problem: 'Assign all Planner work with points to a grading category first.' };
+  }
+  const groups = weighted
+    ? categories.filter((category) => category.weight > 0).map((category) => ({
+      items: items.filter((item) => item.categoryId === category.id), weight: category.weight, name: category.name,
+    }))
+    : [{ items, weight: 100, name: 'Course work' }];
+
+  let base = 0;
+  let examShare = 0;
+  for (const group of groups) {
+    if (group.items.some((item) => item.points == null && (weighted || item.type !== 'To-do' && item.type !== 'Study session' && item.type !== 'Reading'))) {
+      return { problem: `Enter possible points for the graded work in ${group.name}. Use 0 for items that don’t count.` };
+    }
+    const possible = group.items.reduce((sum, item) => sum + (item.points ?? 0), 0);
+    if (possible <= 0) return { problem: `Add the work and possible points for ${group.name} in Planner.` };
+    for (const item of group.items) {
+      if (!item.points || item.points < 0) continue;
+      const weight = item.points / possible * group.weight;
+      if (item.id === examId) examShare = weight;
+      else base += item.earnedPoints == null ? weight * otherScore / 100 : item.earnedPoints / possible * group.weight;
+    }
+  }
+  if (!examShare) return { problem: 'Choose an exam that contributes to the final grade.' };
+  const exact = (target - base) / examShare * 100;
+  const required = Math.max(0, Math.ceil((exact - 1e-9) * 10) / 10);
+  return { required, maxGrade: round1(base + examShare), finalShare: round1(examShare) };
+}
