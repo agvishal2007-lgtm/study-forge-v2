@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ReadAloud } from '../components/ReadAloud';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { getDisplayPrefs } from '../data/displayPrefs';
 import { opensWriting } from '../data/studyToolRules';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { applyFormat, applyToBox, NoteToolbar } from '../components/NoteToolbar';
-import { continueList } from '../data/noteFormat';
+import { continueList, plainNote } from '../data/noteFormat';
 import { equationInsertPoint } from '../data/equationTemplates';
 import { useCalculator } from '../components/calculator/CalculatorWindow';
 
@@ -189,9 +190,17 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose }: {
   const { data: topics } = useLive(() => (draft?.courseId ? listTopics(draft.courseId) : Promise.resolve([])), [draft?.courseId]);
   const { data: file } = useLive(() => (draft?.materialId ? getMaterial(draft.materialId) : Promise.resolve(undefined)), [draft?.materialId]);
 
+  const navigateNoteTool = useNavigate();
   const frame = panel ? 'note-editor note-panel' : 'page note-editor';
   if (status === 'loading') return <p className={panel ? 'muted' : 'page muted'}>Loading…</p>;
   if (!draft) return <div className={panel ? 'note-panel' : 'page'}><h1>This note couldn't be opened</h1><p className="error" role="alert">{failure}</p><Link to="/notes">Go to Notes</Link></div>;
+
+  const openTool = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const path = event.currentTarget.hash.slice(1);
+    void flush().then(() => { if (stillHere.current && !dirty.current && path) navigateNoteTool(path); });
+  };
 
   const hasRecord = version.current !== null;
   return (
@@ -210,6 +219,8 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose }: {
             }}>Done</button>)}
         </div>
       </header>
+
+      {hasRecord && !panel && <div className="session-actions"><Link to={`/notes/${id}/writing-tools`} onClick={openTool}>Writing tools</Link><Link to={`/cards/import?note=${id}`} onClick={openTool}>Make flashcards</Link><ReadAloud text={plainNote(draft.body)} /></div>}
 
       {status === 'failed' && (
         <div className="error-box" role="alert">

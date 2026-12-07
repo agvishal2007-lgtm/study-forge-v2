@@ -1,3 +1,4 @@
+import { listFocusSessions } from '../data/focusTimer';
 import { formatWhen } from '../data/dateFormat';
 import { useState } from 'react';
 import { RecentActivity } from '../components/RecentActivity';
@@ -90,9 +91,9 @@ export function TodayPage() {
     const [lessons, checkpoints, progress, plannerItems, gradeCategories] = await Promise.all([listLessons(), listCheckpoints(), listProgress(), listPlannerItems(), listAllGradeCategories()]);
     const [decks, cards, cardProgress] = await Promise.all([listDecks(), listCards(), listCardProgress()]);
     const [practiceSets, practiceQuestions, practiceAttempts, topics] = await Promise.all([listPracticeSets(), listPracticeQuestions(), listPracticeAttempts(), listAllTopics()]);
-    const [calendarEvents, studyDays, examResults, studyTime] = await Promise.all([listCalendarEvents(), listStudyDays(), listExamResults(), listStudyTime()]);
+    const [calendarEvents, studyDays, examResults, studyTime, focusSessions] = await Promise.all([listCalendarEvents(), listStudyDays(), listExamResults(), listStudyTime(), listFocusSessions()]);
     const [practiceSession, reviewSession, savedIds, timetable, specialDays] = await Promise.all([loadPracticeSession(), loadReviewSession(), savedQuestionIds(), getTimetable(), listSpecialDays()]);
-    return { timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, calendarEvents, studyDays, examResults, studyTime, practiceSets, practiceQuestions, practiceAttempts, topics, courses, materials, storage, unfinished, notes, lastBackup, plannerItems, decks, cards, cardProgress, progress, next: recommendNext(lessons, checkpoints, progress) };
+    return { focusSessions, timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, calendarEvents, studyDays, examResults, studyTime, practiceSets, practiceQuestions, practiceAttempts, topics, courses, materials, storage, unfinished, notes, lastBackup, plannerItems, decks, cards, cardProgress, progress, next: recommendNext(lessons, checkpoints, progress) };
   }, [askedToKeep]);
 
   // Read with the other hooks, above the early exits: a hook after one of those would be read
@@ -101,7 +102,7 @@ export function TodayPage() {
 
   if (error) return <div className="page"><h1>Today</h1><p className="error" role="alert">Your courses couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
-  const { timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, courses, materials, storage, unfinished, notes, lastBackup, next, plannerItems, decks, cards, cardProgress, progress, practiceSets, practiceQuestions, practiceAttempts, topics, calendarEvents, studyDays, examResults, studyTime } = data;
+  const { focusSessions, timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, courses, materials, storage, unfinished, notes, lastBackup, next, plannerItems, decks, cards, cardProgress, progress, practiceSets, practiceQuestions, practiceAttempts, topics, calendarEvents, studyDays, examResults, studyTime } = data;
 
   /*
    * Where they left off in whatever is being suggested. Study Forge already brought them back to
@@ -149,6 +150,7 @@ export function TodayPage() {
   const noClasses = noClassesOn(calendarEvents, now.date);
   const studied = new Set<string>([
     ...studyDays.map((entry) => entry.date),
+    ...focusSessions.map((entry) => entry.date),
     ...practiceAttempts.map((attempt) => dayOf(attempt.at)),
     ...examResults.map((result) => dayOf(result.finishedAt)),
     ...[...cardProgress.values()].map((entry) => dayOf(entry.lastReviewedAt)),
@@ -451,7 +453,7 @@ export function TodayPage() {
             <dt>Weak cards</dt><dd>Your last answer was Again, or you've pressed Again twice or more and haven't since pressed Good or Easy enough to recover.</dd>
             <dt>Practice accuracy</dt><dd>Your latest answer to each practice question. A partly right answer counts as half. Weak topics are under 70%.</dd>
             <dt>Lessons to review</dt><dd>Lesson checkpoints marked Needs review from your answers.</dd>
-            <dt>Study streak</dt><dd>Days in a row with a flashcard review, a practice answer, a mock exam, or lesson work.</dd>
+            <dt>Study streak</dt><dd>Days in a row with a flashcard review, a practice answer, a mock exam, lesson work, or a logged focus block.</dd>
           </dl>
           </details>
         </section>

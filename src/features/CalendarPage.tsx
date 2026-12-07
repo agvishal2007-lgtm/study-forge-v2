@@ -301,6 +301,7 @@ export function CalendarPage() {
           )}
         </div>
       </div>
+      <p><Link to={`/calendar/print-study-plan?date=${selected}`}>Make a printable study schedule</Link></p>
       {updateNote && <p className="notice" role="status" data-testid="calendar-update-note">{updateNote}</p>}
       <div className="calendar-tools">
         <div className="calendar-tabs" role="tablist" aria-label="Calendar views">

@@ -1,3 +1,4 @@
+import type { PastedQuestion } from './pasteRules';
 import { getDb, notifyChanged } from './db';
 import type { ExamItem, ExamResult, PracticeAttempt, PracticeResult } from './types';
 
@@ -85,5 +86,30 @@ export async function checkExamAnswer(resultId: string, questionId: string, verd
 
 export async function deleteExamResult(id: string): Promise<void> {
   await (await getDb()).delete('examResults', id);
+  notifyChanged();
+}
+
+/** Starts a new exam and optionally creates its reusable practice set in the same transaction. */
+export async function beginExam(exam: ExamInProgress, imported?: PastedQuestion[]): Promise<void> {
+  const tx = (await getDb()).transaction(['meta', 'courses', 'practiceSets', 'practiceQuestions'], 'readwrite');
+  const meta = tx.objectStore('meta');
+  if (await meta.getKey(IN_PROGRESS)) {
+    await tx.done;
+    throw new Error('Finish or exit your current exam first.');
+  }
+  if (imported) {
+    if (exam.courseId && !(await tx.objectStore('courses').getKey(exam.courseId))) {
+      await tx.done;
+      throw new Error('Choose a course that still exists.');
+    }
+    const setId = crypto.randomUUID();
+    const now = exam.startedAt;
+    await tx.objectStore('practiceSets').add({ id: setId, name: exam.name, courseId: exam.courseId, topicId: null, createdAt: now, updatedAt: now });
+    await Promise.all(imported.map((question, index) => tx.objectStore('practiceQuestions').add({
+      ...question, id: exam.questionIds[index], setId, kind: question.options.length ? 'multiple' : 'short', accepted: [], topic: '', source: 'Imported mock exam', createdAt: now, updatedAt: now,
+    })));
+  }
+  await meta.add(exam, IN_PROGRESS);
+  await tx.done;
   notifyChanged();
 }

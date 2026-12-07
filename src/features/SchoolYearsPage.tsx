@@ -57,6 +57,7 @@ export function SchoolYearsPage() {
         Every {words.term} you've had, with what you took and how it went. Only what you enter is counted here,
         and nothing is guessed. This is your own record, not a transcript — your school's records are the real ones.
       </p>
+      {gpaShown && <p><Link to="/courses/gpa">GPA calculator</Link></p>}
       {message && <p className="error" role="alert">{message}</p>}
 
       {terms.length === 0 && (

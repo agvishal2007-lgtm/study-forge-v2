@@ -185,9 +185,13 @@ export function parseQuestions(text: string): PasteResult<PastedQuestion> {
     let marked: number | null = null;
     let answer = '';
     let explanation = '';
+    // A lone "A:" under an explicit "Q:" is a short answer. When other lettered choices are
+    // present, the same marker still identifies option A in a multiple-choice question.
+    const labelledShort = /^q(?:uestion)?\s*:/i.test(group.lines[0]) &&
+      group.lines.slice(1).filter((line) => OPTION.test(line)).length === 1;
     for (const [at, line] of group.lines.entries()) {
       const option = line.match(OPTION);
-      const answered = line.match(ANSWER);
+      const answered = line.match(ANSWER) ?? (labelledShort ? line.match(/^a:\s*(.+)$/i) : null);
       const why = line.match(EXPLANATION);
       if (at === 0) { prompt = line.replace(QUESTION_START, '').trim(); continue; }
       if (answered) answer = answered[1].trim();

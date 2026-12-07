@@ -7,7 +7,7 @@ import type { PasteResult } from '../data/pasteRules';
  * spreadsheet or a review sheet, shows what it found before anything is saved, and saves them
  * together. A file (text, Word, PDF or spreadsheet) can be read into the box instead of pasting.
  */
-export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, testId, summary, instructions, formatHint, controls, previewAll = false, blocked = false }: {
+export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, testId, summary, instructions, formatHint, controls, previewAll = false, blocked = false, initialText = '', buttonLabel, describeSkipped }: {
   noun: string;
   plural: string;
   example: string;
@@ -21,8 +21,11 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
   controls?: ReactNode;
   previewAll?: boolean;
   blocked?: boolean;
+  initialText?: string;
+  buttonLabel?: string;
+  describeSkipped?: string;
 }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
@@ -95,7 +98,7 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
           )}
           {found.skipped.length > 0 && (
             <details className="bulk-skipped">
-              <summary>{found.skipped.length} {found.skipped.length === 1 ? 'line will' : 'lines will'} be left out</summary>
+              <summary>{describeSkipped ?? `${found.skipped.length} ${found.skipped.length === 1 ? 'line will' : 'lines will'} be left out`}</summary>
               <ul>{(previewAll ? found.skipped : found.skipped.slice(0, 30)).map((line, index) => <li key={index}>{line}</li>)}</ul>
             </details>
           )}
@@ -105,7 +108,7 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
       {message && <p className="success-note" role="status">{message}</p>}
       <div className="session-actions">
         <button className="button primary" type="button" disabled={busy || blocked || count === 0} onClick={() => void add()}>
-          {busy ? 'Working…' : count > 0 ? `Add ${count === 1 ? 'this' : `these ${count}`} ${count === 1 ? noun : plural}` : `Add ${plural}`}
+          {busy ? 'Working…' : buttonLabel ?? (count > 0 ? `Add ${count === 1 ? 'this' : `these ${count}`} ${count === 1 ? noun : plural}` : `Add ${plural}`)}
         </button>
       </div>
     </details>

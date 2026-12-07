@@ -163,6 +163,7 @@ export function DeckPage() {
       </div>
       <section aria-labelledby="add-card-heading">
         <h2 id="add-card-heading">Add a card</h2>
+        <p><Link to={`/cards/import?deck=${deck.id}`}>Make outline or fill-in-the-blank cards</Link></p>
         <form className="card-form" onSubmit={(event) => void add(event)}>
           <label>Front<textarea aria-label="Front" ref={frontBox} value={front} onChange={(event) => { setFront(event.target.value); setFailure(''); }} placeholder="What's the accounting equation?" /></label>
           <label>Back<textarea aria-label="Back" value={back} onChange={(event) => { setBack(event.target.value); setFailure(''); }} placeholder="Assets = Liabilities + Equity" /></label>

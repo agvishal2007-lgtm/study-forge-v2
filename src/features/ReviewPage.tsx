@@ -1,3 +1,4 @@
+import { ReadAloud } from '../components/ReadAloud';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { clearReviewSession, listCardProgress, listCards, listDecks, loadReviewSession, rateCard, REVIEW_RESUME_MS, saveReviewSession } from '../data/flashcards';
@@ -172,6 +173,8 @@ export function ReviewPage() {
           </>
         )}
       </article>
+      <div className="session-actions"><ReadAloud text={revealed ? `${sides.shown}
+${sides.hidden}` : sides.shown} /></div>
       {failure && <p className="error" role="alert">{failure}</p>}
       {!revealed
         ? <div className="session-actions"><button ref={reveal} className="button primary" onClick={() => setRevealed(true)}>Reveal answer</button></div>

@@ -77,6 +77,7 @@ export function ExamHallPage() {
         <section className="dash-card" aria-labelledby="mock-heading" data-tour="exam-start">
           <h2 id="mock-heading">Take a mock exam</h2>
           <p className="dash-note">Questions come from your practice sets. Answers stay hidden until you finish.</p>
+          <p><Link to={`/exams/import${courseId ? `?course=${courseId}` : ''}`}>Import a practice test</Link></p>
           {inScope.length === 0
             ? <p className="muted">No questions yet. <Link to="/practice">Write some in Practice</Link> first.</p>
             : (

@@ -1,3 +1,4 @@
+import { listFocusSessions } from '../data/focusTimer';
 import { Link } from 'react-router-dom';
 import { listExamResults } from '../data/exams';
 import { examScore } from '../data/examRules';
@@ -21,11 +22,11 @@ export function ProgressPage() {
   const { data, error } = useLive(async () => {
     const [courses, studyDays, attempts, questions, sets, exams] = await Promise.all([listAllCourses(), listStudyDays(), listPracticeAttempts(), listPracticeQuestions(), listPracticeSets(), listExamResults()]);
     const [cards, decks, cardProgress, lessons, checkpoints, progress, planner, studyTime] = await Promise.all([listCards(), listDecks(), listCardProgress(), listLessons(), listCheckpoints(), listProgress(), listPlannerItems(), listStudyTime()]);
-    return { courses, studyDays, attempts, questions, sets, exams, cards, decks, cardProgress, lessons, checkpoints, progress, planner, studyTime };
+    return { focusSessions: await listFocusSessions(), courses, studyDays, attempts, questions, sets, exams, cards, decks, cardProgress, lessons, checkpoints, progress, planner, studyTime };
   }, []);
   if (error) return <div className="page"><h1>Progress</h1><p className="error" role="alert">Your progress couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
-  const { courses, studyDays, attempts, questions, sets, exams, cards, decks, cardProgress, lessons, checkpoints, progress, planner, studyTime } = data;
+  const { focusSessions, courses, studyDays, attempts, questions, sets, exams, cards, decks, cardProgress, lessons, checkpoints, progress, planner, studyTime } = data;
 
   const today = localNow().date;
   const logged = totalsByDay(studyDays);
@@ -36,6 +37,7 @@ export function ProgressPage() {
   for (const attempt of attempts) answersOn.set(dayOf(attempt.at), (answersOn.get(dayOf(attempt.at)) ?? 0) + 1);
   const studied = new Set<string>([
     ...logged.keys(),
+    ...focusSessions.map((session) => session.date),
     ...answersOn.keys(),
     ...exams.map((exam) => dayOf(exam.finishedAt)),
     ...[...cardProgress.values()].map((entry) => dayOf(entry.lastReviewedAt)),
@@ -74,6 +76,7 @@ export function ProgressPage() {
 
   const tiles = [
     { id: 'current', label: 'Day streak', value: streak.current },
+    ...(focusSessions.length ? [{ id: 'focus', label: 'Focus sessions, last 7 days', value: focusSessions.filter((session) => week.includes(session.date)).length }] : []),
     { id: 'longest', label: 'Longest streak', value: streak.longest },
     { id: 'month', label: 'Days studied, last 30', value: daysThisMonth },
     { id: 'time-today', label: 'Studied today', value: formatDuration(secondsToday) },
@@ -92,7 +95,7 @@ export function ProgressPage() {
             ? `You've studied today, and your streak is ${plural(streak.current, 'day')}.`
             : streak.current > 0
               ? `Your streak is ${plural(streak.current, 'day')}. Study today to keep it going.`
-              : studied.size > 0 ? 'Study today to start a new streak.' : 'Review a flashcard, answer a question, or work on a lesson to start your streak.'}
+              : studied.size > 0 ? 'Study today to start a new streak.' : 'Review a flashcard, answer a question, work on a lesson, or log a focus block to start your streak.'}
         </p>
       </header>
       <div className="dash-tiles" data-tour="progress-streak">

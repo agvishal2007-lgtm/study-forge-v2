@@ -1,0 +1,228 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { chromium } = require('playwright');
+const returningStudent = require('./returningStudent.cjs');
+
+const url = 'http://localhost:4269/';
+let server;
+let browser;
+let context;
+let page;
+const errors = [];
+
+before(async () => {
+  server = spawn('npx', ['vite', 'preview', '--port', '4269', '--strictPort'], { stdio: 'ignore', detached: true });
+  for (let attempt = 0; attempt < 100; attempt++) {
+    try { if ((await fetch(url)).ok) break; } catch { /* starting */ }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  browser = await chromium.launch();
+  context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await returningStudent(context);
+  await context.addInitScript(() => {
+    window.spoken = [];
+    class TestUtterance {
+      constructor(text) { this.text = text; }
+    }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: TestUtterance });
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        getVoices: () => [{ localService: true, lang: 'en-US', default: true }],
+        cancel: () => {},
+        speak: (utterance) => { window.spoken.push(utterance.text); setTimeout(() => utterance.onend?.(), 0); },
+      },
+    });
+  });
+  page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', (error) => errors.push(error.message));
+});
+
+after(async () => {
+  await browser?.close();
+  if (server?.pid) process.kill(-server.pid, 'SIGTERM');
+  assert.deepEqual(errors, []);
+});
+
+const openSummary = async (name) => {
+  const summary = page.locator('summary').filter({ hasText: name });
+  await summary.waitFor();
+  const details = summary.locator('..');
+  if ((await details.getAttribute('open')) === null) await summary.press('Enter');
+  await details.and(page.locator('details[open]')).waitFor();
+};
+const read = async () => {
+  await page.evaluate(() => { window.spoken = []; });
+  await page.getByRole('button', { name: 'Read aloud', exact: true }).click();
+  await page.waitForFunction(() => window.spoken.length > 0);
+  return page.evaluate(() => window.spoken.join(' '));
+};
+
+test('writing tools stay with their note, and read aloud uses the note text', async () => {
+  await page.goto(url + '#/notes');
+  await page.getByRole('button', { name: 'New note', exact: true }).first().click();
+  await page.getByLabel('Title', { exact: true }).fill('Market essay');
+  await page.locator('textarea.note-body').fill('## Price changes\n- Demand can shift.\n- We utilize two examples.\n\nInflation is a {{rise in prices}}.');
+  await page.getByTestId('save-status').getByText('Saved', { exact: true }).waitFor();
+  assert.match(await read(), /Demand can shift/);
+
+  await page.getByRole('link', { name: 'Writing tools', exact: true }).click();
+  await openSummary('Rubric checklist');
+  await page.getByLabel('Requirement', { exact: true }).fill('Explain the demand shift');
+  await page.getByLabel('Where your draft meets it').fill('Connect the leftward shift to a drop in income.');
+  await page.getByRole('button', { name: 'Add rubric item' }).click();
+  const rubricItem = page.getByRole('checkbox', { name: 'Explain the demand shift' });
+  await rubricItem.click();
+  await rubricItem.and(page.locator(':checked')).waitFor();
+
+  await openSummary('Claim-to-source tracker');
+  await page.getByLabel('Claim', { exact: true }).fill('Demand shifted after the policy change.');
+  await page.getByLabel('Source or citation').fill('Course reading, chapter 2');
+  await page.getByLabel('Page, section, or timestamp').fill('p. 32');
+  await page.getByRole('button', { name: 'Add claim' }).click();
+  await page.getByText('p. 32', { exact: true }).waitFor();
+
+  await openSummary('Revision log');
+  await page.getByLabel('What changed').fill('Replaced the general example');
+  await page.getByLabel('Why you changed it').fill('The new example has a source.');
+  await page.getByRole('button', { name: 'Log revision' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'The new example has a source.' }).waitFor();
+
+  await page.reload();
+  await openSummary('Rubric checklist');
+  assert.equal(await page.getByRole('checkbox', { name: 'Explain the demand shift' }).isChecked(), true);
+  await openSummary('Claim-to-source tracker');
+  await page.getByText('Course reading, chapter 2', { exact: true }).waitFor();
+  await openSummary('Revision log');
+  await page.getByText('Replaced the general example', { exact: true }).waitFor();
+  await openSummary('Word-choice checker');
+  await page.getByText('use, apply, put to work', { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+});
+
+test('note headings make flashcards and cloze answers stay hidden until revealed', async () => {
+  await page.getByRole('link', { name: 'Back to draft' }).click();
+  await page.getByRole('link', { name: 'Make flashcards', exact: true }).click();
+  await openSummary('Preview cards from your outline');
+  await page.getByText(/Price changes → Demand can shift/).waitFor();
+  await page.getByText(/Inflation is a _____.*rise in prices/).waitFor();
+  await page.getByRole('button', { name: 'Add these 2 cards' }).click();
+  await page.getByRole('heading', { name: 'Market essay', exact: true }).waitFor();
+  const practice = page.getByRole('link', { name: 'Practice all' });
+  await practice.click();
+  const card = page.getByTestId('flashcard');
+  await card.waitFor();
+  const spoken = await read();
+  const revealed = await card.getByTestId('card-back').count();
+  assert.equal(revealed, 0);
+  assert.doesNotMatch(spoken, /rise in prices|Demand can shift/);
+});
+
+test('outline questions and cloze answers produce ordinary study cards', async () => {
+  const { parseOutlineCards } = await import('../src/data/studyImports.ts');
+  assert.deepEqual(parseOutlineCards('Q: What is liquidity?\nA: Ease of converting something to cash.\nAn asset is a {{resource}}.').items, [
+    { front: 'What is liquidity?', back: 'Ease of converting something to cash.' },
+    { front: 'An asset is a _____.', back: 'resource' },
+  ]);
+});
+
+test('lesson imports preserve teaching, assessment, and checkpoint order', async () => {
+  await page.goto(url + '#/study');
+  await page.getByRole('link', { name: 'Import a lesson', exact: true }).click();
+  await openSummary('Preview the lesson');
+  await page.getByLabel('Lesson title').fill('Microeconomics lesson');
+  await page.getByRole('textbox', { name: 'List of checkpoints to import' }).fill([
+    '## Opportunity cost', 'Teaching: A choice can have a cost.', 'It is the next best alternative.', 'Example: Wages from a missed shift.',
+    'Key points:', '- The next best alternative', 'Explain: What did you give up?', 'Practice:', 'Q: What is given up?', 'A: The next best alternative.',
+    '## Marginal thinking', 'The extra cost and benefit of the next unit.',
+  ].join('\n'));
+  await page.getByText(/Opportunity cost · A choice can have a cost[\s\S]*next best alternative/).waitFor();
+  await page.getByRole('button', { name: 'Save lesson', exact: true }).click();
+  await page.getByRole('heading', { name: 'Microeconomics lesson', exact: true }).waitFor();
+  await page.getByText('1 practice questions', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Opportunity cost', exact: true }).click();
+  await page.getByText(/A choice can have a cost/).waitFor();
+});
+
+test('an imported test starts a timed mock exam with its answers hidden', async () => {
+  await page.goto(url + '#/exams');
+  await page.getByRole('link', { name: 'Import a practice test' }).click();
+  await openSummary('Preview the practice test');
+  await page.getByLabel('Mock exam title').fill('Economics practice test');
+  await page.getByRole('textbox', { name: 'List of questions to import' }).fill('1. What does GDP measure?\nA) Prices\nB) Total output\nC) Interest rates\nAnswer: B');
+  await page.getByText('What does GDP measure? · Total output', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Save and start exam' }).click();
+  await page.getByRole('heading', { name: 'Mock exam', exact: true }).waitFor();
+  await page.getByRole('timer', { name: 'Time left' }).waitFor();
+  assert.equal(await page.getByText('Answer: B', { exact: true }).count(), 0);
+  await page.goto(url + '#/exams/import');
+  await openSummary('Preview the practice test');
+  await page.getByLabel('Mock exam title').fill('Second test');
+  await page.getByRole('textbox', { name: 'List of questions to import' }).fill('Q: Define inflation.\nA: Rising prices.');
+  await page.getByRole('button', { name: 'Save and start exam' }).click();
+  await page.getByRole('alert').getByText(/Finish or exit your current exam first/).waitFor();
+});
+
+test('a confirmed focus block starts a break and counts toward the study streak', async () => {
+  const focusPage = await context.newPage();
+  focusPage.setDefaultTimeout(10000);
+  await focusPage.clock.install({ time: new Date('2026-11-04T16:00:00Z') });
+  await focusPage.goto(url + '#/study/focus');
+  await focusPage.getByLabel('Focus minutes').fill('1');
+  await focusPage.getByLabel('Break minutes').fill('1');
+  await focusPage.getByLabel('Focus task').fill('Read the demand chapter');
+  await focusPage.getByRole('button', { name: 'Start focus' }).click();
+  await focusPage.getByRole('button', { name: 'Pause', exact: true }).click();
+  await focusPage.getByRole('button', { name: 'Resume', exact: true }).waitFor();
+  await focusPage.reload();
+  await focusPage.getByRole('button', { name: 'Resume', exact: true }).click();
+  await focusPage.getByRole('button', { name: 'Pause', exact: true }).waitFor();
+  await focusPage.clock.fastForward(61000);
+  await focusPage.getByRole('button', { name: 'Log focus and start break' }).click();
+  await focusPage.getByRole('heading', { name: 'Break', exact: true }).waitFor();
+  await focusPage.getByText('2026-11-04 · 1 minute', { exact: true }).waitFor();
+  await focusPage.goto(url + '#/progress');
+  await focusPage.getByTestId('streak-summary').getByText(/streak is 1 day/).waitFor();
+  await focusPage.close();
+});
+
+test('GPA is weighted by credits and the formula sheets can be searched', async () => {
+  await page.goto(url + '#/courses/gpa');
+  const first = page.getByRole('group', { name: 'Course 1', exact: true });
+  await first.getByLabel('Credits').fill('3');
+  await first.getByLabel('Letter grade').selectOption('A');
+  await page.getByRole('button', { name: 'Add course to estimate' }).click();
+  const second = page.getByRole('group', { name: 'Course 2', exact: true });
+  await second.getByLabel('Credits').fill('4');
+  await second.getByLabel('Letter grade').selectOption('B');
+  await page.getByRole('status').getByText('3.43', { exact: true }).waitFor();
+  await page.getByRole('checkbox', { name: 'Include an existing GPA' }).check();
+  await page.getByLabel('Existing GPA', { exact: true }).fill('2.5');
+  await page.getByLabel('Credits in existing GPA').fill('8');
+  await page.getByRole('status').getByText('2.93', { exact: true }).waitFor();
+  await page.goto(url + '#/study/reference');
+  await page.getByRole('searchbox', { name: 'Find a formula or unit' }).fill('temperature');
+  await page.getByText('20 °C = 68 °F', { exact: false }).waitFor();
+  assert.equal(await page.getByText('Rectangle area', { exact: true }).count(), 0);
+});
+
+test('the printable week includes temporary blocks and hides controls when printed', async () => {
+  await page.goto(url + '#/calendar/print-study-plan?date=2026-11-04');
+  await page.getByRole('heading', { name: 'Printable study schedule' }).waitFor();
+  await openSummary('Add a block for this printout');
+  await page.getByLabel('Block name').fill('Review practice questions');
+  await page.getByLabel('Block date').fill('2026-11-04');
+  await page.getByLabel('Start time').fill('14:00');
+  await page.getByLabel('End time').fill('14:30');
+  await page.getByRole('button', { name: 'Add study block' }).click();
+  const preview = page.getByRole('region', { name: 'Weekly schedule preview' });
+  await preview.getByText('Review practice questions', { exact: true }).waitFor();
+  assert.equal(await preview.getByRole('heading', { level: 3 }).count(), 7);
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.getByRole('button', { name: 'Print or save as PDF' }).isVisible(), false);
+  assert.equal(await preview.getByText('Review practice questions', { exact: true }).isVisible(), true);
+  const pdf = await page.pdf();
+  assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
+  await page.emulateMedia({ media: 'screen' });
+});

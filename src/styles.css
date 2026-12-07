@@ -2425,3 +2425,29 @@ input[type='checkbox'] {
 .search-suggestions ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
 .search-suggestions button { white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .search-suggestions li { max-width: 100%; }
+
+.writing-records .planner-main, .study-plan-day li { overflow-wrap: anywhere; }
+.formula-sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .65rem; }
+.formula-sheet > div { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .7rem; }
+.formula-sheet dt { font-weight: 650; }
+.formula-sheet dd { margin: .25rem 0 0; }
+.reference-link { display: inline-block; margin-right: 1rem; }
+.study-plan-sheet { margin-top: 1.5rem; }
+.study-plan-day { border-top: 1px solid var(--line); padding: .75rem 0 .2rem; }
+.study-plan-day li button { margin-left: .75rem; }
+.study-plan-blank { color: var(--muted); }
+
+@media print {
+  html:has(.print-study-plan), body:has(.print-study-plan) { height: auto; overflow: visible; color: #111; background: #fff; }
+  body:has(.print-study-plan) .shell,
+  body:has(.print-study-plan) .workspace,
+  body:has(.print-study-plan) main { display: block; height: auto; overflow: visible; }
+  body:has(.print-study-plan) .shell > :not(.workspace),
+  body:has(.print-study-plan) .workspace > :not(main),
+  body:has(.print-study-plan) main > :not(.print-study-plan),
+  .print-study-plan .study-plan-controls { display: none; }
+  .print-study-plan.page { width: auto; margin: 0; padding: 0; }
+  .print-study-plan .study-plan-sheet { margin: 0; color: #111; }
+  .print-study-plan .study-plan-sheet * { color: inherit; }
+  .print-study-plan .study-plan-day { break-inside: avoid; border-color: #bbb; }
+}
