@@ -27,6 +27,11 @@ export function PhoneImportPage() {
       {error && <p role="alert">Study Forge couldn't load your folders. Reopen this page and try again.</p>}
       {courses && !destinationAvailable && <p role="status">That folder is no longer available. Choose another destination.</p>}
       {destinationAvailable && <AddFiles courseId={course?.id ?? null} deviceOnly buttonLabel="Choose files" />}
+      <details>
+        <summary>What files can I bring in?</summary>
+        <p>Choose one or several files: PDFs, Word documents, Excel sheets, PowerPoint slides, images, text files, MP3s, MP4s, and more.</p>
+        <p>Study Forge can read modern Office files (.docx, .xlsx, .pptx) and play media your browser supports. If a file can't be previewed, you can still save and download the original. Only Upload Syllabus looks for syllabus deadlines.</p>
+      </details>
       <p className="muted">This adds a copy using your current Study Forge space. It doesn’t change or delete the original in Files.</p>
       {course ? (
         <p><Link to={`/courses/${encodeURIComponent(course.id)}`}>Open {course.name}</Link> · <Link to={`/planner?course=${encodeURIComponent(course.id)}&syllabus=1`}>Upload Syllabus</Link></p>
