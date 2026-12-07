@@ -100,9 +100,9 @@ export function RemindersSection() {
 
       <div className="pref-row">
         <h3 id="quiet-heading">Quiet hours</h3>
-        <label className="choice-pair">
+        <label className="check-line">
           <input type="checkbox" checked={quiet.on} data-testid="quiet-on" onChange={(event) => void saveQuietHours({ ...quiet, on: event.target.checked })} />
-          Hold reminders back during these hours
+          <span>Hold reminders back during these hours</span>
         </label>
         {quiet.on && (
           <>
@@ -113,9 +113,9 @@ export function RemindersSection() {
             <fieldset className="quiet-days">
               <legend className="muted small">On these days</legend>
               {DAY_NAMES.map((name, day) => (
-                <label key={name} className="choice-pair">
+                <label key={name} className="check-line">
                   <input type="checkbox" checked={quiet.days.includes(day)} onChange={() => void toggleDay(day)} aria-label={name} />
-                  {name}
+                  <span>{name}</span>
                 </label>
               ))}
             </fieldset>

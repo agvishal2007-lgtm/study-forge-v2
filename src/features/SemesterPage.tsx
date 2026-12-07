@@ -47,7 +47,7 @@ export function SemesterPage() {
   const toggle = (set: Set<string>, id: string, on: boolean) => { const next = new Set(set); if (on) next.add(id); else next.delete(id); return next; };
   const archiving = reviews.filter((review) => archive.has(review.course.id));
   const startLabel = (start: string) => {
-    if (start.startsWith('copy:')) return `the topics and categories of ${reviews.find((review) => review.course.id === start.slice(5))?.course.name ?? 'an old course'}`;
+    if (start.startsWith('copy:')) return `the topics and categories of ${reviews.find((review) => review.course.id === start.slice(5))?.course.name ?? `an old ${words.course}`}`;
     return `the ${[...BUILT_IN_TEMPLATES, ...myTemplates].find((template) => template.id === start)?.name ?? 'chosen'} template`;
   };
   const choices: SemesterChoices = { archive, complete, hideEvents, term, newCourses };
@@ -151,7 +151,7 @@ export function SemesterPage() {
                         <li key={item.id}>
                           <label className="check-label">
                             <input type="checkbox" checked={complete.has(item.id)} onChange={(event) => setComplete(toggle(complete, item.id, event.target.checked))} />
-                            Mark “{item.title}” Completed{item.dueDate ? <span className="muted small"> (due {formatDay(item.dueDate, { month: 'short', day: 'numeric', year: 'numeric' })})</span> : null}
+                            <span>Mark “{item.title}” Completed{item.dueDate ? <span className="muted small"> (due {formatDay(item.dueDate, { month: 'short', day: 'numeric', year: 'numeric' })})</span> : null}</span>
                           </label>
                         </li>
                       ))}
@@ -161,7 +161,7 @@ export function SemesterPage() {
               {review.futureEvents.length > 0 && (
                 <label className="check-label">
                   <input type="checkbox" checked={hideEvents.has(review.course.id)} onChange={(event) => setHideEvents(toggle(hideEvents, review.course.id, event.target.checked))} />
-                  Hide its {review.futureEvents.length} upcoming calendar {review.futureEvents.length === 1 ? 'event' : 'events'} (first: {review.futureEvents[0].title}, {formatDay(review.futureEvents[0].date, { month: 'short', day: 'numeric' })})
+                  <span>Hide its {review.futureEvents.length} upcoming calendar {review.futureEvents.length === 1 ? 'event' : 'events'} (first: {review.futureEvents[0].title}, {formatDay(review.futureEvents[0].date, { month: 'short', day: 'numeric' })})</span>
                 </label>
               )}
             </div>

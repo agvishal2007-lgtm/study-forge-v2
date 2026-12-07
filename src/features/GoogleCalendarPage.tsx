@@ -247,9 +247,9 @@ export function GoogleCalendarPage() {
                       </select>
                     </label>
                     <label>{words.Course}
-                      <select aria-label={`Course for ${row.title}`} value={row.course} onChange={(event) => setRows((current) => current.map((entry) => (entry.seriesKey === row.seriesKey ? { ...entry, course: event.target.value } : entry)))}>
+                      <select aria-label={`${words.Course} for ${row.title}`} value={row.course} onChange={(event) => setRows((current) => current.map((entry) => (entry.seriesKey === row.seriesKey ? { ...entry, course: event.target.value } : entry)))}>
                         <option value="">No {words.course}</option>
-                        {token && <option value={row.course}>Add new course: {token}</option>}
+                        {token && <option value={row.course}>Add new {words.course}: {token}</option>}
                         {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
                       </select>
                     </label>

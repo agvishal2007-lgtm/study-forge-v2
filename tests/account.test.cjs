@@ -779,20 +779,30 @@ test('Trash has exactly one home at every width, and never two', async () => {
 });
 
 test('class and university wording follows the same account between laptop and phone', async () => {
-  const laptop = await device('laptop');
-  const phone = await device('phone');
-  await laptop.goto(URL_BASE + '#/settings/school');
-  await phone.goto(URL_BASE + '#/settings/school');
-  await laptop.getByTestId('course-label').selectOption('classes');
-  await laptop.getByTestId('college-label').selectOption('university');
-  await phone.waitForFunction(() => (
-    document.querySelector('[data-testid="course-label"]')?.value === 'classes' &&
-    document.querySelector('[data-testid="college-label"]')?.value === 'university'
-  ), null, { timeout: 20000 });
-  assert.equal(await phone.getByTestId('school-level').inputValue(), 'college');
-  await phone.goto(URL_BASE + '#/courses');
-  await phone.getByRole('heading', { name: 'Classes', level: 1 }).waitFor();
-  assert.equal(await phone.getByTestId('school-level').count(), 0);
+  const student = { ...ALICE, uid: 'school-wording-uid', email: 'wording@tcnj.edu' };
+  const laptop = await device('wording-laptop', student);
+  const phone = await device('wording-phone', student);
+  try {
+    await signIn(laptop);
+    await signIn(phone);
+    await phone.setViewportSize({ width: 390, height: 844 });
+    await laptop.goto(URL_BASE + '#/settings/school');
+    await phone.goto(URL_BASE + '#/settings/school');
+    await laptop.getByTestId('course-label').selectOption('classes');
+    await laptop.getByTestId('college-label').selectOption('university');
+    await saved(laptop);
+    await phone.waitForFunction(() => (
+      document.querySelector('[data-testid="course-label"]')?.value === 'classes' &&
+      document.querySelector('[data-testid="college-label"]')?.value === 'university'
+    ), null, { timeout: 20000 });
+    assert.equal(await phone.getByTestId('school-level').inputValue(), 'college');
+    await phone.goto(URL_BASE + '#/courses');
+    await phone.getByRole('heading', { name: 'Classes', level: 1 }).waitFor();
+    assert.equal(await phone.getByTestId('school-level').count(), 0);
+  } finally {
+    await close('wording-laptop');
+    await close('wording-phone');
+  }
 });
 
 test('a study setting chosen on the laptop reaches the phone, whichever setting it is', async () => {

@@ -115,10 +115,10 @@ export function PlannerPage() {
           </select>
         </label>
       )}
-      {data.items.length === 0 && <p className="muted planner-empty">Every deadline you add lands here, ordered by what moves your grade most — not just by what is due soonest. Start from a <Link to="/courses">course</Link> if you would rather.</p>}
+      {data.items.length === 0 && <p className="muted planner-empty">Every deadline you add lands here, ordered by what moves your grade most — not just by what is due soonest. Start from a <Link to="/courses">{words.course}</Link> if you would rather.</p>}
       {data.items.length > 0 && shown.length === 0 && (
         <p className="muted planner-empty" data-testid="planner-none">
-          {show === 'done' ? "Nothing is ticked off yet." : show === 'todo' ? "Nothing left to do here." : show === 'hidden' ? "Nothing has been taken off your list." : 'Nothing here for this course.'}
+          {show === 'done' ? "Nothing is ticked off yet." : show === 'todo' ? "Nothing left to do here." : show === 'hidden' ? "Nothing has been taken off your list." : `Nothing here for this ${words.course}.`}
         </p>
       )}
       {show === 'all' && completed === 'hidden' && doneCount > 0 && (

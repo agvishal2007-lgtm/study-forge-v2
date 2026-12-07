@@ -140,6 +140,37 @@ test('School settings place the rotation checkbox below its tappable caption on 
   } finally { await context.close(); }
 });
 
+test('long checkbox captions stay with their controls on narrow screens and larger text', async () => {
+  const { context, page } = await fresh({ width: 320, height: 820 });
+  try {
+    await chooseSchool(page, 'high');
+    for (const [route, id] of [
+      ['courses', 'all-year'],
+      ['settings/tasks', 'auto-work'],
+      ['settings/notifications', 'quiet-on'],
+    ]) {
+      await page.goto(URL_BASE + '#/' + route);
+      const control = page.getByTestId(id);
+      await control.waitFor();
+      await page.evaluate(() => { document.documentElement.dataset.text = 'larger'; });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, route + ' fits the viewport');
+      const caption = control.locator('xpath=following-sibling::span');
+      const box = await control.boundingBox();
+      const text = await caption.boundingBox();
+      assert.ok(box && text && text.x >= box.x + box.width && text.y < box.y + box.height, id + ' is beside its caption');
+      const checked = await control.isChecked();
+      await caption.click();
+      await page.waitForFunction(({ id, expected }) => document.querySelector(`[data-testid="${id}"]`)?.checked === expected, { id, expected: !checked });
+    }
+    const more = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More', exact: true });
+    await more.click();
+    const panel = page.locator('.nav-more-sheet');
+    await panel.waitFor();
+    const panelBox = await panel.boundingBox();
+    assert.ok(panelBox && panelBox.x >= 0 && panelBox.x + panelBox.width <= 320);
+  } finally { await context.close(); }
+});
+
 test('middle school keeps everything on the device: no sign-in anywhere, and the sign-in address explains why', async () => {
   const { context, page } = await fresh();
   try {
