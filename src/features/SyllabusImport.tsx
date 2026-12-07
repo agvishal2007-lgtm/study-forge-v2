@@ -94,7 +94,7 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
       <div className="inline-form">
         {available.length ? (
           <label>Save to {words.course}
-            <select value={courseId ?? ''} disabled={Boolean(busy)} onChange={(event) => {
+            <select aria-label={`Save to ${words.course}`} value={courseId ?? ''} disabled={Boolean(busy)} onChange={(event) => {
               setDestination(event.target.value);
               setSaved(undefined);
               setText('');
