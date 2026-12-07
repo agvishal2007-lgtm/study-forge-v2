@@ -142,6 +142,18 @@ test('a lesson goes in short parts, the activity is required, and nothing real i
   await page.getByTestId('academy-overall').filter({ hasText: /^1 of \d+/ }).waitFor();
 });
 
+test('the Academy teaches saving a shared iPhone attachment to Files before importing', async () => {
+  await page.goto(`${URL_BASE}#/help/lessons/share-from-iphone`);
+  await card().getByText(/can’t receive a file directly/).waitFor();
+  await next('Show me where');
+  await card().getByText(/Settings → Install and offline → Import from Files/).waitFor();
+  assert.equal(await card().locator('.lit').innerText(), 'Save to Files');
+  await next('Now you try');
+  await card().getByRole('radio', { name: 'Use Share → Save to Files' }).check();
+  await card().getByRole('button', { name: 'Submit' }).click();
+  await card().locator('.academy-feedback.good').waitFor();
+});
+
 test('wrong answers get a helpful nudge, and choices need an explicit Submit with nothing preselected', async () => {
   await page.goto(`${URL_BASE}#/help/lessons/navigation`);
   await next('Show me where');
