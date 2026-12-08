@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Study Forge Rubric Companion",
+  "version": "0.3.0",
+  "description": "Test a rubric beside your draft without changing your Google Doc.",
+  "minimum_chrome_version": "123",
+  "permissions": [
+    "sidePanel",
+    "activeTab"
+  ],
+  "action": {
+    "default_title": "Study Forge Rubric Companion"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "externally_connectable": {
+    "matches": [
+      "https://agvishal2007-lgtm.github.io/study-forge-v2/docs-connect/*"
+    ]
+  }
+}

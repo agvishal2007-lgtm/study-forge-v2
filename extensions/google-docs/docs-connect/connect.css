@@ -1,0 +1,21 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; --accent: light-dark(#164f40, #abd9c6); --line: light-dark(#ced4d0, #6a7871); }
+body { margin: 0; }
+main { max-width: 44rem; margin: auto; padding: 1rem; }
+h1 { font-size: 1.55rem; margin: .15rem 0; } h2 { font-size: 1.25rem; }
+.eyebrow { color: var(--accent); font-size: .76rem; font-weight: 750; letter-spacing: .07em; margin-bottom: .35rem; }
+p { line-height: 1.45; overflow-wrap: anywhere; }
+label { display: block; margin-top: 1rem; font-weight: 650; }
+textarea, input { font: inherit; border: 1px solid var(--line); border-radius: .35rem; padding: .5rem; }
+textarea { display: block; box-sizing: border-box; width: 100%; resize: vertical; }
+input { width: min(8rem, 95%); }
+button { font: inherit; font-weight: 650; padding: .55rem .75rem; border: 1px solid var(--line); border-radius: .4rem; cursor: pointer; }
+.primary { background: var(--accent); color: light-dark(white,#182122); }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.small { font-size: .85rem; }
+ol { padding-left: 1.25rem; }
+li, .notice { border: 1px solid var(--line); padding: .65rem; border-radius: .4rem; margin-bottom: .65rem; overflow-wrap: anywhere; }
+
+#doc-link { width: 100%; box-sizing: border-box; }
+#docs { margin-bottom: 1rem; }
+#docs h2 { margin-top: 0; }

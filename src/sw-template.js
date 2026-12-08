@@ -4,6 +4,7 @@ const CACHE = 'study-forge-__VERSION__';
 const FILES = "__FILES__";
 const READER_CACHE = 'picture-reader-1';
 const INDEX = new URL('./index.html', self.location).href;
+const DOCS_CONNECTOR = new URL('./docs-connect/', self.location).href;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
@@ -27,6 +28,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   // Sign-in, saving online, and other services go straight to the internet.
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  // This is a standalone account-consent window, not a Study Forge app route. It is never cached.
+  if (request.url.startsWith(DOCS_CONNECTOR)) return;
   if (new URL(request.url).pathname.includes('/ocr/')) {
     // The picture reader stays saved across versions after its first use.
     event.respondWith((async () => {
