@@ -187,6 +187,44 @@ test('two-voice podcast pauses for a source question, resumes at that instant, a
   await question.press('Enter');
   await lesson.locator('blockquote').getByText(excerpt, { exact:true }).waitFor();
   await lesson.getByText('Chapter 1: Water', { exact:true }).waitFor();
+  await page.evaluate((quote) => {
+    Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async (request) => {
+          const { question, evidence } = JSON.parse(request);
+          if (question.includes('photosynthesis')) return JSON.stringify({ lines: [{
+            citation: 1, answer: 'Plants use light to make sugars.', quote: evidence[0].text,
+          }] });
+          return JSON.stringify({ lines: [{ citation: 1, answer: 'Water can move through narrow spaces.', quote:
+            question.includes('Neptune') ? 'This made-up quote is absent.' : quote }] });
+        },
+        destroy() {},
+      }),
+    } });
+  }, excerpt);
+  await question.press('Enter');
+  await lesson.getByText('Water can move through narrow spaces.', { exact:true }).waitFor();
+  let searched = 0;
+  await page.route('https://en.wikipedia.org/w/api.php?**', async route => {
+    searched++;
+    const parameters = new URL(route.request().url()).searchParams;
+    assert.equal(parameters.get('gsrsearch'), 'photosynthesis');
+    assert.doesNotMatch(route.request().url(), /capillary|podcast-questions/i);
+    await route.fulfill({ json: { query: { pages: [{ title:'Photosynthesis', ns:0, pageid:23046,
+      extract:'In photosynthesis, plants use light energy to make sugars.', index:1 }] } } });
+  });
+  await lesson.getByText('Search the web separately', { exact:true }).click();
+  const web = lesson.getByRole('searchbox', { name:'Public search terms' });
+  assert.equal(await web.inputValue(), '');
+  assert.equal(searched, 0);
+  await web.fill('photosynthesis');
+  assert.equal(searched, 0);
+  await lesson.getByRole('button', { name:'Search Wikipedia' }).click();
+  await lesson.getByText('Plants use light to make sugars.', { exact:true }).waitFor();
+  assert.equal(searched, 1);
+  assert.equal(await lesson.getByRole('link', { name:'Photosynthesis (new tab)' }).getAttribute('href'), 'https://en.wikipedia.org/?curid=23046');
+  await page.unroute('https://en.wikipedia.org/w/api.php?**');
   const sourceLink = lesson.getByRole('link', { name:'Open original source (new tab)' });
   assert.match(await sourceLink.getAttribute('href'), /#\/files\//);
   const [sourceTab] = await Promise.all([page.waitForEvent('popup'), sourceLink.click()]);
@@ -194,7 +232,7 @@ test('two-voice podcast pauses for a source question, resumes at that instant, a
   await sourceTab.close();
   assert.equal(await player.evaluate(audio => audio.currentTime), interrupted.time, 'checking the source preserves the paused position');
   await question.fill('What is capillary action on Neptune?');
-  await lesson.getByRole('button', { name:'Find passages' }).click();
+  await lesson.getByRole('button', { name:'Ask Study Forge' }).click();
   await lesson.getByText(/No matching passage in this lesson/).waitFor();
   assert.equal(await player.evaluate(audio => audio.currentTime), interrupted.time, 'questions do not advance playback');
   await player.evaluate(audio => {

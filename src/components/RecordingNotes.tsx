@@ -8,6 +8,7 @@ import { useLive } from '../data/useLive';
 import { LectureSlideReview } from './LectureSlideTimeline';
 import { materialStudyPath } from '../data/materialStudySource';
 import { lectureSectionSource } from '../data/readingCards';
+import { podcastTimestampResolver } from '../data/podcastTimestamps';
 import { StudyAudioLecture } from './StudyAudioLecture';
 import { LectureOutline } from './LectureOutline';
 import { MomentNoteCard, TranscriptView } from './MomentNotes';
@@ -297,7 +298,8 @@ export function RecordingNotes({ material, media, initialSection }: { material: 
         {study?.text ? <>
           <p className="muted small">{study.notice}</p>
           <Link className="button" to={materialStudyPath(material.id, true, section.heading.id)}>Make study materials from this section</Link>
-          <StudyAudioLecture key={section.heading.id} title={headingLabel(section.heading)} text={study.text}
+          <StudyAudioLecture key={`${section.heading.id}:${data?.transcript?.updatedAt ?? 0}`} title={headingLabel(section.heading)} text={study.text}
+            resolveTimestamp={podcastTimestampResolver(study.text, sectionSegments, material.id, new URL(window.location.pathname, window.location.origin).href, section.heading.id)}
             sourcePath={lectureSectionSource(material.id, section.heading.id, section.startMs) || `/files/${encodeURIComponent(material.id)}`} />
         </> : <p className="muted small">Add a written note or make a timed transcript to study this section.</p>}
       </div>}

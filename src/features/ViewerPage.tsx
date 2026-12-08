@@ -435,8 +435,8 @@ function FileResourceView({ id }: { id: string }) {
         )}
       </div>
       {failure && <p className="error" role="alert">{failure}</p>}
-      {(kind === 'audio' || kind === 'video') && selectedSection && !blob && !blobLoading && (
-        <p className="notice">Restore this recording to this device to play the source section at its saved time.</p>
+      {(kind === 'audio' || kind === 'video') && requestedMoment !== null && (!sectionKeys.length || selectedSection) && !blob && !blobLoading && (
+        <p className="notice">Restore this recording to this device to play the source passage at its saved time.</p>
       )}
       {(kind === 'audio' || kind === 'video') && blob && <RecordingNotes key={`recording-notes-${selectedSection ?? material.id}`} material={material} media={media} initialSection={selectedSection} />}
       {(kind === 'audio' || kind === 'video') && <TranscriptPanel key={material.id} material={material} blob={blob ?? null} show={params.get('transcript') === 'show'} />}

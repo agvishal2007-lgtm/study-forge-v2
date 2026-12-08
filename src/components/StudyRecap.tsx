@@ -2,12 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ReadAloud } from './ReadAloud';
 import { RecapAudioExport } from './RecapAudioExport';
 import { StudyAudioLecture } from './StudyAudioLecture';
+import type { PodcastTimestampResolver } from '../data/podcastTimestamps';
 import { recapPoints, recapScript } from '../data/studyRecap';
 
-export function StudyRecap({ title, text, readSource, sourcePath }: {
+export function StudyRecap({ title, text, readSource, sourcePath, resolveTimestamp }: {
   title: string;
   text?: string;
   readSource?: () => Promise<string>;
+  resolveTimestamp?: PodcastTimestampResolver;
   sourcePath: `/notes/${string}` | `/files/${string}`;
 }) {
   const heading = useId();
@@ -83,7 +85,7 @@ export function StudyRecap({ title, text, readSource, sourcePath }: {
         <button className="text-button" type="button" onClick={() => { setDraft(null); setExcluded([]); }}>Close recap</button>
       </>}
     </section>
-    <StudyAudioLecture title={title} text={text} readSource={readSource} sourcePath={sourcePath} />
+    <StudyAudioLecture title={title} text={text} readSource={readSource} sourcePath={sourcePath} resolveTimestamp={resolveTimestamp} />
     </>
   );
 }

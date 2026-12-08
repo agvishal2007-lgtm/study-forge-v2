@@ -1,11 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { buildStudyLecture, studyPodcastTurns, type StudyPodcastTurn } from '../data/studyLecture';
+import type { PodcastTimestampResolver } from '../data/podcastTimestamps';
 import { RecapAudioExport } from './RecapAudioExport';
+import { PodcastQuestionPanel, type PodcastSource } from './PodcastQuestionPanel';
 
 type LectureProps = {
   title: string;
   text?: string;
   readSource?: () => Promise<string>;
+  resolveTimestamp?: PodcastTimestampResolver;
   sourcePath: `/notes/${string}` | `/files/${string}`;
 };
 
@@ -129,7 +132,7 @@ const podcastScript = (turns: StudyPodcastTurn[]) => turns.map(turn =>
   `${turn.speaker === 'host' ? 'Host' : 'Reader'}: ${turn.text}`
 ).join('\n\n');
 
-export function StudyAudioLecture({ title, text, readSource, sourcePath }: LectureProps) {
+export function StudyAudioLecture({ title, text, readSource, sourcePath, resolveTimestamp }: LectureProps) {
   const heading = useId();
   const generation = useRef(0);
   const [lesson, setLesson] = useState<ReturnType<typeof buildStudyLecture> | null>(null);
@@ -139,6 +142,8 @@ export function StudyAudioLecture({ title, text, readSource, sourcePath }: Lectu
   const [error, setError] = useState('');
   const chapter = lesson?.chapters[active];
   const turns = podcast && chapter ? studyPodcastTurns(chapter) : null;
+  const podcastSource: PodcastSource | undefined = turns && lesson
+    ? { chapters: lesson.chapters, active, truncated: lesson.truncated, resolveTimestamp } : undefined;
   const sourceUrl = new URL(window.location.pathname, window.location.origin);
   sourceUrl.hash = sourcePath;
   const attribution = `\n\nSource in Study Forge: ${sourceUrl.href}\n`;
@@ -215,7 +220,8 @@ export function StudyAudioLecture({ title, text, readSource, sourcePath }: Lectu
             : <ChapterPlayback script={chapter.script} />}
           <RecapAudioExport key={podcast ? 'podcast' : 'lesson'} script={chapter.script} source={sourceUrl.href}
             lessonChapter={chapterNumber} podcastTurns={turns ?? undefined}
-            podcastSource={turns ? { chapters: lesson.chapters, active, truncated: lesson.truncated } : undefined} />
+            podcastSource={podcastSource} />
+          {podcastSource && <PreviewPodcastQuestions podcast={podcastSource} source={sourceUrl.href} />}
         </article>
         <div className="session-actions">
           {chapterDownload && <a className="button" href={chapterDownload} download={`study-forge-${podcast ? 'podcast' : 'lesson'}-chapter-${chapterNumber}.txt`}>Download this chapter’s script (.txt)</a>}
@@ -226,4 +232,12 @@ export function StudyAudioLecture({ title, text, readSource, sourcePath }: Lectu
       </>}
     </section>
   );
+}
+
+function PreviewPodcastQuestions({ podcast, source }: { podcast: PodcastSource; source: string }) {
+  const [open, setOpen] = useState(false);
+  return <details onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Ask a question before making audio</summary>
+    {open && <PodcastQuestionPanel podcast={podcast} source={source} />}
+  </details>;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { materialStudyPath } from '../data/materialStudySource';
+import { podcastTimestampResolver } from '../data/podcastTimestamps';
 import { StudyRecap } from '../components/StudyRecap';
 import { deleteTranscript, getTranscript, saveTranscript } from '../data/transcripts';
 import { TRANSCRIBE_MODEL, TranscribeError, transcribe, type TranscribeProgress } from '../data/transcribe';
@@ -125,7 +126,8 @@ export function TranscriptPanel({ material, blob, show = false }: { material: Ma
             </>}
             <button className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete transcript</button>
           </div>
-          <StudyRecap key={material.id} title={material.name} text={transcript.text} sourcePath={`/files/${encodeURIComponent(material.id)}`} />
+          <StudyRecap key={`${material.id}:${transcript.updatedAt}`} title={material.name} text={transcript.text} sourcePath={`/files/${encodeURIComponent(material.id)}`}
+            resolveTimestamp={podcastTimestampResolver(transcript.text, transcript.segments ?? [], material.id, new URL(window.location.pathname, window.location.origin).href)} />
           {confirmDelete && (
             <div className="notice" role="alertdialog" aria-label="Delete transcript">
               <p>Delete this transcript? The recording is kept.</p>

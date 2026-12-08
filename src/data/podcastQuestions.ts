@@ -29,10 +29,10 @@ function basicInflection(word: string) {
  * This is a text lookup, not an answer generator. Match the question's distinct content words
  * inside an intact source sentence or neighboring pair, with no guessing about synonyms.
  */
-export function findPodcastExcerpts(chapters: readonly StudyLectureChapter[], question: string, active: number): PodcastExcerpt[] {
+export function findPodcastExcerpts(chapters: readonly StudyLectureChapter[], question: string, active: number, includePartial = false): PodcastExcerpt[] {
   const asked = [...new Set(terms(question).filter(word => !questionWords.has(word)).map(basicInflection))];
   if (asked.length === 0) return [];
-  const found: Array<PodcastExcerpt & { size: number }> = [];
+  const found: Array<PodcastExcerpt & { size: number; score: number }> = [];
   for (const [chapter, part] of chapters.entries()) {
     const lines = [...part.source.matchAll(/[^\r\n]+/gu)];
     for (const line of lines) {
@@ -53,19 +53,21 @@ export function findPodcastExcerpts(chapters: readonly StudyLectureChapter[], qu
           end = following.index + following[0].trimEnd().length;
           quote = line[0].slice(start, end);
         }
-        if (quote.length > 480 || !matches(quote) || !/[\p{L}\p{N}]/u.test(quote)) continue;
+        const words = new Set(terms(quote).map(basicInflection));
+        const score = asked.filter(word => words.has(word)).length;
+        if (quote.length > 480 || score < (includePartial ? Math.max(1, Math.ceil(asked.length / 3)) : asked.length) || !/[\p{L}\p{N}]/u.test(quote)) continue;
         const sourceStart = part.sourceStart + line.index + start;
         found.push({ chapter, title: part.title, text: quote, sourceStart,
-          sourceEnd: part.sourceStart + line.index + end, size: quote.length });
+          sourceEnd: part.sourceStart + line.index + end, size: quote.length, score });
       }
     }
   }
-  found.sort((a, b) => Number(b.chapter === active) - Number(a.chapter === active) ||
+  found.sort((a, b) => b.score - a.score || Number(b.chapter === active) - Number(a.chapter === active) ||
     a.size - b.size || a.sourceStart - b.sourceStart);
   const used = new Set<string>();
   return found.filter(excerpt => {
     if (used.has(excerpt.text)) return false;
     used.add(excerpt.text);
     return true;
-  }).slice(0, 3).map(({ size: _size, ...excerpt }) => excerpt);
+  }).slice(0, includePartial ? 6 : 3).map(({ size: _size, score: _score, ...excerpt }) => excerpt);
 }

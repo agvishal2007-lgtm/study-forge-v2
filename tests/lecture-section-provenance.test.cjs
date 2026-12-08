@@ -109,6 +109,20 @@ test('notes, flashcards, quizzes and completed tests reopen the precise saved se
     await picker.selectOption('target-section');
 
     const sourcePath = `#/files/${materialId}?atMs=5000&section=target-section`;
+    const lecture = review.getByTestId('study-audio-lecture');
+    await lecture.getByRole('button', { name: 'Preview audio lesson' }).click();
+    await lecture.getByLabel('Listening format').selectOption('podcast');
+    await lecture.getByText('Ask a question before making audio', { exact: true }).click();
+    await lecture.getByRole('textbox', { name: 'Your question' }).fill('What supports cellular respiration?');
+    await lecture.getByRole('button', { name: 'Ask Study Forge' }).click();
+    const citation = lecture.getByRole('link', { name: /^Open recording at 0:05 \(passage start/u });
+    await citation.waitFor();
+    assert.equal(await citation.getAttribute('href'), origin + sourcePath);
+    const [sourceTab] = await Promise.all([context.waitForEvent('page'), citation.click()]);
+    await sourceTab.waitForFunction(() => Math.abs(document.querySelector('[data-testid=audio-player]')?.currentTime - 5) < .1);
+    assert.equal(await sourceTab.getByTestId('audio-player').evaluate(el => el.paused), true);
+    await sourceTab.close();
+    await lecture.getByRole('textbox', { name: 'Your question' }).waitFor();
     const importPath = await review.getByRole('link', { name: 'Make study materials from this section', exact: true }).getAttribute('href');
     let savedNotePath;
     async function returnToSection() {

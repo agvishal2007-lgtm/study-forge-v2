@@ -115,3 +115,42 @@ test('podcast questions only find verbatim nearby source text and cite its origi
     'Capillary action transports water through narrow spaces.');
   assert.deepEqual(findPodcastExcerpts(chapters, 'capillary meteorite', 0), []);
 });
+
+test('podcast transcript citations use the start of the actual matching passage, not an estimated word time', async () => {
+  const { podcastTimestampResolver } = await import('../src/data/podcastTimestamps.ts');
+  const { buildStudyLecture } = await rules();
+  const { findPodcastExcerpts } = await import('../src/data/podcastQuestions.ts');
+  const base = 'https://study.example/study-forge-v2/';
+  const passages = [
+    { id: 'p1', startMs: 0, endMs: 28_000, text: '  Intro with unrelated content.  ' },
+    { id: 'p2', startMs: 28_000, endMs: 56_000, text: 'Background is not the citation.\n\t Cell respiration produces ATP.' },
+  ];
+  const text = 'Intro with unrelated content. Background is not the citation. Cell respiration produces ATP.';
+  const [excerpt] = findPodcastExcerpts(buildStudyLecture(text).chapters, 'What produces ATP?', 0);
+  assert.equal(excerpt.text, 'Cell respiration produces ATP.');
+  assert.deepEqual(podcastTimestampResolver(text, passages, 'cells-lecture', base)(excerpt.sourceStart), {
+    href: base + '#/files/cells-lecture?atMs=28000',
+    label: 'Open recording at 0:28 (passage start)',
+  });
+  const section = passages[1].text.trim();
+  const sectionLink = podcastTimestampResolver(section, passages.slice(1), 'cells-lecture', base, 'heading-1');
+  assert.equal(sectionLink(section.indexOf('Cell respiration'))?.href, base + '#/files/cells-lecture?atMs=28000&section=heading-1');
+  const rawText = passages.map(passage => passage.text).join(' ');
+  assert.equal(podcastTimestampResolver(rawText, passages, 'cells-lecture', base)(rawText.indexOf('Cell respiration'))?.href,
+    base + '#/files/cells-lecture?atMs=28000');
+});
+
+test('podcast citations refuse guessed timestamps on untimed, changed, or out-of-range text', async () => {
+  const { podcastTimestampResolver } = await import('../src/data/podcastTimestamps.ts');
+  const base = 'https://study.example/study-forge-v2/';
+  const parts = [
+    { id: 'one', startMs: 0, endMs: 44, text: 'One.' },
+    { id: 'two', startMs: -1, endMs: 90, text: 'Two.' },
+  ];
+  assert.equal(podcastTimestampResolver('One. Two!', parts, 'lecture', base), undefined);
+  assert.equal(podcastTimestampResolver('One. Two.', [], 'lecture', base), undefined);
+  assert.equal(podcastTimestampResolver('One. Two.', parts, '../private', base), undefined);
+  const citation = podcastTimestampResolver('One. Two.', parts, 'lecture', base);
+  assert.equal(citation(0)?.href, base + '#/files/lecture?atMs=0');
+  for (const invalidPosition of [-1, 1.5, 4, 5, 99]) assert.equal(citation(invalidPosition), null);
+});
