@@ -214,6 +214,20 @@ test('a new version waits for the student, and refreshing keeps their work', asy
   assert.equal(await page.evaluate(() => caches.keys().then((names) => names.filter((name) => name.startsWith('study-forge-')).length)), 1, 'the old copy is cleaned up');
 });
 
+test('the Google Docs connector stays out of offline storage and loads its own page under a controlling worker', async () => {
+  const worker = fs.readFileSync(path.join(site, 'sw.js'), 'utf8');
+  const files = JSON.parse(worker.match(/const FILES = (\[.*\]);/)[1]);
+  assert.ok(!files.some((item) => item.startsWith('./docs-connect/')));
+  // Pretend-update test swaps app content, but a connector navigation must still bypass its shell.
+  await context.setOffline(false);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const response = await page.goto(URL_BASE + 'docs-connect/');
+  assert.equal(response.status(), 200);
+  await page.getByRole('heading', { name: 'Connect one Google Doc', exact: true }).waitFor();
+  await page.getByText('Open this window from the Study Forge extension.').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Choose in Google Drive' }).isDisabled(), true);
+});
+
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });

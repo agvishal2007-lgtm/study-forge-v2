@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Study Forge Writing Companion</title><link rel="stylesheet" href="panel.css"><script type="module" src="panel.mjs"></script></head>
+<body><main>
+<header><p class="eyebrow">STUDY FORGE WRITING COMPANION</p><h1>Rubric review</h1><p>Keep writing in your real Google Doc. Connect a single Google Doc and refresh its saved text, or try a sample. Study Forge does not edit the document.</p></header>
+<section class="notice" id="docs" aria-labelledby="docs-title" hidden>
+<h2 id="docs-title">Google Docs</h2>
+<label for="doc-link">Google Doc link</label>
+<p class="small">We use the open Doc when Chrome makes its link available. Otherwise paste the link, not the draft. Is your school restricting access? Use an authorized test document.</p>
+<input id="doc-link" type="url" placeholder="https://docs.google.com/document/d/…" autocomplete="off" spellcheck="false">
+<div class="actions"><button id="connect-doc" type="button">Connect this Doc</button><button id="refresh-doc" type="button" disabled>Refresh from Google Docs</button><button id="disconnect-doc" type="button" hidden>Disconnect</button></div>
+<label class="inline-check"><input id="auto-review" type="checkbox"> Review my rubric when I refresh the Doc</label>
+<p id="doc-status" role="status"></p>
+</section>
+<button id="sample" type="button">Try a sample</button>
+<form id="review">
+<label for="rubric">Your instructor’s rubric</label><p id="format" class="small">One criterion per line. If the rubric gives points, use <code>10 | Citation accuracy</code>. Don't invent points.</p>
+<textarea id="rubric" maxlength="8000" rows="5" required aria-describedby="format"></textarea>
+<label for="draft">Draft snapshot</label><textarea id="draft" maxlength="200000" rows="6" required></textarea>
+<div class="actions"><button class="primary" type="submit">Review draft</button><button id="clear" type="button">Clear</button></div>
+</form>
+<p id="status" role="status"></p>
+<section id="results" hidden aria-labelledby="results-title"><h2 id="results-title">Rubric evidence</h2><ol id="criteria"></ol><p id="score" class="notice" aria-live="polite"></p></section>
+</main></body></html>

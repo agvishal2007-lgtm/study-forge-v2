@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'nod
 import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { GOOGLE_DRIVE_CLIENT_ID, GOOGLE_PICKER_API_KEY, GOOGLE_PROJECT_NUMBER } from './src/data/cloudSetup';
 
 /**
  * Writes the service worker after each build, listing every file the site needs to open with no
@@ -21,7 +22,7 @@ function offlineWorker(): Plugin {
       const hash = createHash('sha256');
       for (const path of [...paths].sort()) hash.update(path).update(readFileSync(path));
       // Picture reading and voice generation are optional; omit their runtime files until requested.
-      const files = paths.map((path) => `./${relative(outDir, path).split('\\').join('/')}`).filter((path) => !path.startsWith('./ocr/') && !path.startsWith('./study-voice/'));
+      const files = paths.map((path) => `./${relative(outDir, path).split('\\').join('/')}`).filter((path) => !path.startsWith('./ocr/') && !path.startsWith('./study-voice/') && !path.startsWith('./docs-connect/'));
       const template = readFileSync('src/sw-template.js', 'utf8');
       writeFileSync(
         join(outDir, 'sw.js'),
@@ -80,9 +81,29 @@ function studyVoice(): Plugin {
   };
 }
 
+/** Same OAuth origin as Drive import; no local helper server or per-install secrets. */
+function docsConnector(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'study-forge-docs-connector',
+    apply: 'build',
+    configResolved(config) { outDir = config.build.outDir; },
+    closeBundle() {
+      const folder = join(outDir, 'docs-connect');
+      mkdirSync(folder, { recursive: true });
+      for (const name of ['index.html', 'connect.css', 'connect.mjs', 'documents.mjs']) {
+        cpSync(join('extensions', 'google-docs', 'docs-connect', name), join(folder, name));
+      }
+      writeFileSync(join(folder, 'config.mjs'), 'export const pickerConfig = ' + JSON.stringify({
+        clientId: GOOGLE_DRIVE_CLIENT_ID, apiKey: GOOGLE_PICKER_API_KEY, projectNumber: GOOGLE_PROJECT_NUMBER,
+      }) + ';\n');
+    },
+  };
+}
+
 // base './' lets the built site work from any folder on a static host.
 export default defineConfig({
-  plugins: [react(), pictureReader(), studyVoice(), offlineWorker()],
+  plugins: [react(), pictureReader(), studyVoice(), docsConnector(), offlineWorker()],
   worker: { format:'es', rollupOptions:{ output:{ entryFileNames:'study-voice/[name]-[hash].js', chunkFileNames:'study-voice/[name]-[hash].js', assetFileNames:'study-voice/[name]-[hash][extname]' } } },
   base: './',
 });
