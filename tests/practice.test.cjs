@@ -140,6 +140,11 @@ test('a set and questions can be made, and incomplete ones are refused', async (
   await page.getByLabel('New practice set').fill('Chapter 1');
   await page.getByRole('button', { name: 'Create set' }).click();
   await page.getByRole('heading', { name: 'Chapter 1' }).waitFor();
+  await page.getByRole('button', { name: 'Edit set' }).click();
+  const editSet = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save set', exact: true }) });
+  await editSet.getByRole('combobox').first().selectOption({ label: 'Accounting' });
+  await page.getByRole('button', { name: 'Save set' }).click();
+  await page.getByText('Accounting', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Add question' }).click();
   await page.getByTestId('question-problems').getByText('Enter the question').waitFor();
   await page.getByLabel('Question', { exact: true }).fill('Kept text');
@@ -225,6 +230,67 @@ test('other typed answers keep their draft through a reload and are self-checked
   await page.getByTestId('verdict').getByText('Partly right (self-checked)').waitFor();
   await page.getByRole('button', { name: 'See results' }).click();
   assert.match(await page.getByTestId('practice-summary').innerText(), /2 correct, 1 partly right, 1 wrong/);
+});
+
+test('completed practice previews selected mistakes and saves a class-linked review note without changing grades', async () => {
+  const snapshot = () => page.evaluate(() => new Promise((resolve) => {
+    const open = indexedDB.open('study-forge');
+    open.onsuccess = () => {
+      const tx = open.result.transaction(['notes', 'practiceAttempts', 'practiceSets']);
+      const rows = ['notes', 'practiceAttempts', 'practiceSets'].map(name => tx.objectStore(name).getAll());
+      tx.oncomplete = () => { open.result.close(); resolve(rows.map(r => r.result)); };
+    };
+  }));
+  const before = await snapshot();
+  const savedResult = await page.getByTestId('practice-summary').innerText();
+  const panel = page.getByTestId('practice-review-note');
+  await panel.getByRole('button', { name: 'Make a review note' }).click();
+  await panel.getByText('Files under Accounting.').waitFor();
+  const preview = panel.getByTestId('practice-review-preview');
+  await preview.getByText('Original source: Chapter 1, page 12').first().waitFor();
+  await preview.getByText('Answer key: Equity').waitFor();
+  await preview.getByText('Model or accepted answer: Recording when earned, not when paid').waitFor();
+  assert.doesNotMatch(await preview.innerText(), /Revenue minus expenses|Assets = Liabilities/);
+  await panel.getByRole('button', { name: 'Cancel preview' }).click();
+  assert.deepEqual(await snapshot(), before, 'preview and cancel write neither notes nor grades');
+  await panel.getByRole('button', { name: 'Make a review note' }).click();
+  await panel.getByRole('checkbox', { name: /Partly right: Explain accruals/ }).uncheck();
+  assert.doesNotMatch(await preview.innerText(), /Explain accruals/);
+  await panel.getByRole('button', { name: 'Save review note' }).click();
+  const link = panel.getByRole('link', { name: 'Open review note' });
+  await link.waitFor();
+  const after = await snapshot();
+  assert.deepEqual(after[1], before[1], 'scores, attempts, and self checks are exactly unchanged');
+  assert.deepEqual(after[2], before[2], 'source set is unchanged');
+  assert.equal(after[0].length, before[0].length + 1);
+  const note = after[0].find(r => r.title === 'Chapter 1 review');
+  assert.equal(note.courseId, before[2][0].courseId);
+  assert.ok(note.body.startsWith('Study Forge practice: ' + before[2][0].id));
+  assert.match(note.body, /Your answer: Assets/);
+  assert.match(note.body, /Original source: Chapter 1, page 12/);
+  assert.doesNotMatch(note.body, /Explain accruals/);
+  assert.equal(await page.getByTestId('practice-summary').innerText(), savedResult);
+  const editor = await context.newPage();
+  try {
+    await editor.goto(new URL(await link.getAttribute('href'), page.url()).href);
+    await editor.getByLabel('Your note').waitFor();
+    assert.match(await editor.getByLabel('Your note').inputValue(), /Original source: Chapter 1, page 12/);
+  } finally { await editor.close(); }
+});
+
+test('review note rules omit later answer keys and include marked weak answers without changing their result', async () => {
+  const { reviewEntries, reviewBody } = await import('../src/data/practiceReviewNote.ts');
+  const choices = ['Your choice', 'Answer key'];
+  const question = (id, updatedAt, options = choices) => ({ id, setId: 'set', prompt: 'Question ' + id, options, correctOption: 1, modelAnswer: '', accepted: [], explanation: '', topic: '', source: '', updatedAt });
+  const answer = (id, result, difficulty) => ({ id, questionId: id, setId: 'set', result, difficulty, confidence: null, answer: 'Your choice', at: 10 });
+  const { rows, unavailable } = reviewEntries([
+    answer('missed','wrong'), answer('later','wrong'), answer('hard','correct','Hard'), answer('easy','correct'), answer('gone','partial'),
+  ], new Map([['missed',question('missed',8)], ['later',question('later',11)], ['hard',question('hard',8)], ['easy',question('easy',8)]]),
+  new Map([['set',{ id:'set',name:'Chapter 2' }]]));
+  assert.deepEqual(rows.map(row => row.attempt.id), ['missed','hard']);
+  assert.equal(unavailable, 2);
+  assert.match(reviewBody(rows), /Result: Right, felt hard/);
+  assert.doesNotMatch(reviewBody(rows), /Question later|Question easy|Question gone/);
 });
 
 test('mistakes and weak topics show up, and fixing a mistake clears it', async () => {

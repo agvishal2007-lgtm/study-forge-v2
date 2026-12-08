@@ -1,9 +1,11 @@
+import { rtfToText } from './rtfText';
+
 /*
  * Reads a file into plain text for the paste box, keeping its line breaks, since a list of cards
  * or questions is read line by line. Search's own reader flattens lines away, so this is separate.
  */
 
-export const TEXT_IMPORT_ACCEPT = ".txt,.md,.csv,.tsv,.pdf,.docx,.xlsx,text/plain";
+export const TEXT_IMPORT_ACCEPT = ".txt,.md,.csv,.tsv,.pdf,.docx,.xlsx,.pptx,.rtf,text/plain";
 
 const MAX_BYTES = 30 * 1024 * 1024;
 
@@ -41,6 +43,17 @@ export async function readPlainText(file: File): Promise<string> {
     // Columns become tabs, which the paste reader treats as front and back.
     return sheets.map((sheet) => sheet.data.map((row) => row.map((cell) => (cell instanceof Date ? cell.toISOString().slice(0, 10) : cell === null ? '' : String(cell))).join('\t')).join('\n')).join('\n');
   }
+  if (name.endsWith('.pptx')) {
+    const { readPresentation } = await import('./pptxReader');
+    const slides = await readPresentation(file, { includeImages: false });
+    return slides.map((slide) => {
+      // Add no empty slide headings: an image-only presentation must not look like readable input.
+      const body = [...slide.paragraphs, ...slide.notes];
+      if (!slide.title && !body.length) return '';
+      return [slide.title ? '## ' + slide.title : '', ...body].filter(Boolean).join('\n');
+    }).filter(Boolean).join('\n\n');
+  }
+  if (name.endsWith('.rtf')) return rtfToText(await file.text());
   if (name.endsWith('.csv')) {
     return (await file.text()).split(/\r?\n/).map((line) =>
       line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)

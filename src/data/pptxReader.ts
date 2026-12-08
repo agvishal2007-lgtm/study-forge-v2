@@ -74,7 +74,7 @@ async function slideOrder(entries: Map<string, ZipEntry>): Promise<string[]> {
   return [...entries.keys()].filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name)).sort((a, b) => number(a) - number(b));
 }
 
-export async function readPresentation(file: Blob): Promise<SlideContent[]> {
+export async function readPresentation(file: Blob, { includeImages = true } = {}): Promise<SlideContent[]> {
   const entries = await readZipEntries(file);
   const names = await slideOrder(entries);
   if (names.length === 0) throw new Error('No slides were found in this file.');
@@ -94,8 +94,11 @@ export async function readPresentation(file: Blob): Promise<SlideContent[]> {
       else body.push(...text);
     }
 
+    // Table cells are editable slide text too.
+    for (const table of byLocalName(xml, 'tbl')) body.push(...paragraphsOf(table));
+
     const images: Blob[] = [];
-    for (const picture of byLocalName(xml, 'blip')) {
+    for (const picture of includeImages ? byLocalName(xml, 'blip') : []) {
       const target = links.get(picture.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed') ?? '');
       if (!target) continue;
       const part = resolve(folder, target);

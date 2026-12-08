@@ -22,11 +22,19 @@ export function draftStudyNote(raw: string): PasteResult<StudyLine> {
   let heading = '';
   let writtenHeading = '';
   let count = 0;
+  // A source may have a heading-only slide or a note with a standalone heading.
+  // Preserve it as an excerpt; don't silently discard the only words on the slide.
+  const flushStandaloneHeading = () => {
+    if (!heading || heading === writtenHeading || seen.has(heading) || heading.length > 420 || count >= NOTE_MAX) return;
+    items.push({ text: heading });
+    seen.add(heading);
+    count++;
+  };
   for (const rawLine of bounded.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line) continue;
     const title = line.match(/^#{1,6}\s+(.+)$/)?.[1];
-    if (title) { heading = title.trim(); continue; }
+    if (title) { flushStandaloneHeading(); heading = title.trim(); continue; }
     const cleaned = line.replace(/^(?:[-•*]|\d+[.)])\s+/, '');
     for (const sentence of cleaned.split(/(?<=[.!?])\s+/)) {
       if (sentence.length < 12 || sentence.length > 420 || seen.has(sentence) || count === NOTE_MAX) {
@@ -39,6 +47,7 @@ export function draftStudyNote(raw: string): PasteResult<StudyLine> {
       seen.add(sentence);
     }
   }
+  flushStandaloneHeading();
   if (raw.length > READING_MAX) skipped.push('Part of this reading exceeds the text limit; paste a shorter passage to include it.');
   return { items, skipped };
 }

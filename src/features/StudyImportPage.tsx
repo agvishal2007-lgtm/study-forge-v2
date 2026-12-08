@@ -6,6 +6,7 @@ import { beginExam } from '../data/exams';
 import { listDecks, saveImportedCards } from '../data/flashcards';
 import { importLesson } from '../data/guided';
 import { getNote } from '../data/notes';
+import { parseReadingCards, savedNoteSource } from '../data/readingCards';
 import { parseQuestions } from '../data/pasteRules';
 import { listAllCourses } from '../data/store';
 import { parseLesson, parseOutlineCards } from '../data/studyImports';
@@ -16,7 +17,7 @@ type ImportMode = 'cards' | 'lesson' | 'exam';
 
 export function StudyImportPage({ mode }: { mode: ImportMode }) {
   const [params] = useSearchParams();
-  if (mode === 'cards' && params.get('reading') === '1') return <ReadingMaterialsImport initial={params.get('output')} suggestedCourse={params.get('course') ?? ''} />;
+  if (mode === 'cards' && params.get('reading') === '1') return <ReadingMaterialsImport key={`${params.get('note') ?? ''}:${params.get('material') ?? ''}:${params.get('transcript') ?? ''}`} noteId={params.get('note')} materialId={params.get('material')} useTranscript={params.get('transcript') === '1'} initial={params.get('output')} suggestedCourse={params.get('course') ?? ''} />;
   return <PlainStudyImportPage mode={mode} />;
 }
 
@@ -33,17 +34,19 @@ function PlainStudyImportPage({ mode }: { mode: ImportMode }) {
     const [courses, decks, note] = await Promise.all([listAllCourses(), listDecks(), noteId ? getNote(noteId) : Promise.resolve(undefined)]);
     return { courses, decks, note };
   }, [noteId]);
-  const back = mode === 'cards' ? (noteId ? `/notes/${noteId}` : '/cards') : mode === 'lesson' ? '/study' : '/exams';
+  const noteSource = savedNoteSource(`/notes/${noteId ?? ''}`);
+  const back = mode === 'cards' ? (noteSource || '/cards') : mode === 'lesson' ? '/study' : '/exams';
   const heading = mode === 'cards' ? 'Make flashcards from notes' : mode === 'lesson' ? 'Import a lesson' : 'Import a mock exam';
   if (error) return <p className="page error" role="alert">{error.message}</p>;
   if (!data) return <p className="page muted">Loading…</p>;
-  const chosenDeck = mode === 'cards' ? data.decks.find((entry) => entry.id === deck) : undefined;
+  if (noteId && (!noteSource || !data.note)) return <div className="page"><h1>This source note couldn’t be opened</h1><Link to="/notes">Go to Notes</Link></div>;
+  const chosenDeck = mode === 'cards' && !noteId ? data.decks.find((entry) => entry.id === deck) : undefined;
   const suggestedCourse = params.get('course') ?? data.note?.courseId ?? '';
   const courseId = data.courses.some((entry) => entry.id === (course ?? suggestedCourse)) ? course ?? suggestedCourse : '';
   const title = name.trim() || data.note?.title.trim() || '';
   const fields = (
     <div className="inline-form">
-      {mode === 'cards' && <label>Save cards in<select aria-label="Save cards in" value={chosenDeck?.id ?? ''} onChange={(event) => setDeck(event.target.value)}>
+      {mode === 'cards' && !noteId && <label>Save cards in<select aria-label="Save cards in" value={chosenDeck?.id ?? ''} onChange={(event) => setDeck(event.target.value)}>
         <option value="">New deck</option>
         {data.decks.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
       </select></label>}
@@ -66,15 +69,19 @@ function PlainStudyImportPage({ mode }: { mode: ImportMode }) {
     <div className="page">
       <Link to={back}>Back</Link>
       <h1>{heading}</h1>
+      {data.note && <p>Source: <Link to={noteSource}>{data.note.title || 'Untitled note'}</Link></p>}
       {mode === 'cards' && <BulkPaste
         noun="card" plural="cards" testId="outline-import" summary="Preview cards from your outline"
-        controls={fields} initialText={data.note?.body ?? ''}
+        controls={fields} initialText={data.note?.body ?? ''} savedSource={Boolean(noteId)}
         instructions="Use headings with bullet points, term–definition pairs, or mark each word to hide with double braces. Review the cards before saving."
         example={'## What is an asset?\n- A resource controlled by the business.\n\nA business records the purchase in its {{journal}}.'}
         formatHint=" Try “Assets — resources the business controls” or “Assets = {{Liabilities}} + Equity.”"
-        parse={parseOutlineCards} describe={(card) => `${card.front} → ${card.back}`}
+        parse={(text) => {
+          const outline = parseOutlineCards(text);
+          return noteId && !outline.items.length ? parseReadingCards(text.replace(/^#{1,6}\s.*$/gm, '')) : outline;
+        }} describe={(card) => `${card.front} → ${card.back}`}
         blocked={!chosenDeck && !title} previewAll
-        onAdd={async (entries) => navigate(`/cards/${await saveImportedCards(title, courseId || null, entries, chosenDeck?.id)}`)}
+        onAdd={async (entries) => navigate(`/cards/${await saveImportedCards(title, courseId || null, entries, chosenDeck?.id, noteId ? noteSource : undefined)}`)}
       />}
       {mode === 'lesson' && <BulkPaste
         noun="checkpoint" plural="checkpoints" testId="lesson-import" summary="Preview the lesson"

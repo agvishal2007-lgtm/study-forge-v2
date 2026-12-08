@@ -7,7 +7,7 @@ import type { PasteResult } from '../data/pasteRules';
  * spreadsheet or a review sheet, shows what it found before anything is saved, and saves them
  * together. A file (text, Word, PDF or spreadsheet) can be read into the box instead of pasting.
  */
-export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, testId, summary, instructions, formatHint, controls, previewAll = false, blocked = false, initialText = '', buttonLabel, describeSkipped }: {
+export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, testId, summary, instructions, formatHint, controls, previewAll = false, blocked = false, initialText = '', buttonLabel, describeSkipped, savedSource = false }: {
   noun: string;
   plural: string;
   example: string;
@@ -24,6 +24,7 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
   initialText?: string;
   buttonLabel?: string;
   describeSkipped?: string;
+  savedSource?: boolean;
 }) {
   const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
@@ -70,23 +71,24 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
         {instructions ?? `Copy ${plural} from a chat, your notes, Quizlet, a spreadsheet or a review sheet, and paste them below. You'll see every one before anything is saved.`}
       </p>
       {controls}
-      <label>Your list
+      <label>{savedSource ? 'Saved source text' : 'Your list'}
         <textarea
           aria-label={`List of ${plural} to import`}
           value={text}
           disabled={busy}
+          readOnly={savedSource}
           rows={8}
           onChange={(event) => { setText(event.target.value); setMessage(''); setFailure(''); }}
           placeholder={example}
         />
       </label>
-      <p className="bulk-file">
+      {!savedSource && <p className="bulk-file">
         <label className="button quiet">
           Import from a file
           <input type="file" disabled={busy} accept={TEXT_IMPORT_ACCEPT} onChange={(event) => { void readFile(event.target.files?.[0]); event.target.value = ''; }} hidden />
         </label>
-        <span className="muted small">Word, PDF, spreadsheet or text file</span>
-      </p>
+        <span className="muted small">Word, PDF, spreadsheet, PowerPoint, or text file</span>
+      </p>}
       {text.trim() && (
         <div className="bulk-preview" aria-live="polite">
           <p><strong>{count === 0 ? `No ${plural} found yet.` : `Found ${count} ${count === 1 ? noun : plural}.`}</strong>{count === 0 && (formatHint ?? ' Try one per line, like "Term - meaning", or "Q:" and "A:" lines.')}</p>

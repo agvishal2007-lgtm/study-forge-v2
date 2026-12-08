@@ -67,6 +67,9 @@ after(async () => {
 
 test('a recording can be turned into a transcript, which is then searchable', async () => {
   await addAudio();
+  const studyFromTranscript = page.getByRole('link', { name: 'Make study materials from transcript', exact: true });
+  assert.equal(await studyFromTranscript.count(), 0, 'audio cannot be used as study text without a transcript');
+  const materialId = new URL(page.url()).hash.split('/').at(-1);
   await page.evaluate(() => { window.__testTranscript = 'Today we covered how photosynthesis happens in the chloroplast.'; });
   await page.getByTestId('make-transcript').click();
   await page.getByTestId('transcript-text').waitFor();
@@ -75,7 +78,7 @@ test('a recording can be turned into a transcript, which is then searchable', as
   await page.reload();
   await page.getByTestId('transcript-text').waitFor();
   await transcriptWords(/chloroplast/).waitFor();
-
+  assert.equal(await studyFromTranscript.getAttribute('href'), '#/cards/import?reading=1&material=' + materialId + '&transcript=1');
   await page.goto(`${URL_BASE}#/search`);
   await page.getByLabel('Search everything').fill('chloroplast');
   const hit = page.getByTestId('search-Files').getByRole('link', { name: 'lecture.wav' });
@@ -186,6 +189,35 @@ test('a saved note also yields a recap and survives without modifications', asyn
 test('the optional study voice runtime is not in the offline install manifest', () => {
   const worker = fs.readFileSync(path.join(__dirname, '..', 'dist-account', 'sw.js'), 'utf8');
   assert.doesNotMatch(worker, /study-voice\//);
+});
+
+test('a saved transcript remains a study source without recording bytes on this device', async () => {
+  await page.goto(`${URL_BASE}#/library`);
+  await page.getByRole('link', { name: 'lecture.wav', exact: true }).click();
+  const materialId = new URL(page.url()).hash.split('/').at(-1);
+  await page.getByTestId('audio-player').waitFor();
+  // Simulate synced metadata and transcript on a new device before the original bytes were pulled.
+  await page.evaluate(async (id) => {
+    const root = await navigator.storage.getDirectory();
+    const folder = await root.getDirectoryHandle('materials');
+    await folder.removeEntry(id);
+  }, materialId);
+  await page.reload();
+  await page.getByText(/This file is no longer on this device/).waitFor();
+  const study = page.getByRole('link', { name: 'Make study materials from transcript', exact: true });
+  assert.equal(await study.getAttribute('href'), '#/cards/import?reading=1&material=' + materialId + '&transcript=1');
+  assert.equal(await page.getByRole('button', { name: 'Make it again', exact: true }).count(), 0);
+  await study.click();
+  await page.getByLabel('What do you want to make?').selectOption('quiz');
+  const importer = page.getByTestId('outline-import');
+  await importer.locator('summary').click();
+  await importer.getByText(/Answer: responds/).waitFor();
+  await importer.getByRole('button', { name: 'Save practice quiz', exact: true }).click();
+  await page.getByRole('heading', { name: 'lecture.wav · Practice quiz', exact: true }).waitFor();
+  const original = page.getByRole('link', { name: 'Open source file', exact: true });
+  assert.equal(await original.getAttribute('href'), '#/files/' + materialId);
+  await original.click();
+  await page.getByText(/This file is no longer on this device/).waitFor();
 });
 
 test('no uncaught errors happened during the whole run', () => {

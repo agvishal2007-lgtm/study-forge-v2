@@ -103,12 +103,12 @@ test('writing tools stay with their note, and read aloud uses the note text', as
 
 test('note headings make flashcards and cloze answers stay hidden until revealed', async () => {
   await page.getByRole('link', { name: 'Back to draft' }).click();
-  await page.getByRole('link', { name: 'Make flashcards', exact: true }).click();
-  await openSummary('Preview cards from your outline');
+  await page.getByRole('link', { name: 'Make study materials', exact: true }).click();
+  await openSummary('Preview cards from this note');
   await page.getByText(/Price changes → Demand can shift/).waitFor();
   await page.getByText(/Inflation is a _____.*rise in prices/).waitFor();
   await page.getByRole('button', { name: 'Add these 2 cards' }).click();
-  await page.getByRole('heading', { name: 'Market essay', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Market essay · Flashcards', exact: true }).waitFor();
   const practice = page.getByRole('link', { name: 'Practice all' });
   await practice.click();
   const card = page.getByTestId('flashcard');
@@ -162,6 +162,10 @@ test('an imported test starts a timed mock exam with its answers hidden', async 
   await page.getByRole('textbox', { name: 'List of questions to import' }).fill('Q: Define inflation.\nA: Rising prices.');
   await page.getByRole('button', { name: 'Save and start exam' }).click();
   await page.getByRole('alert').getByText(/Finish or exit your current exam first/).waitFor();
+  await page.goto(url + '#/exams/run');
+  await page.getByRole('button', { name: 'Quit without saving' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Quit without saving' }).click();
+  await page.waitForURL('**/#/exams');
 });
 
 test('a confirmed focus block starts a break and counts toward the study streak', async () => {
@@ -325,4 +329,86 @@ test('a reading file creates a real practice quiz with hidden answers and a save
   const result = page.getByTestId('practice-feedback');
   assert.equal(await result.getAttribute('data-result'), 'correct');
   await result.getByText('Source: History chapter one, page 14', { exact: true }).waitFor();
+});
+
+test('a saved class note makes source-linked cards, a quiz, study guide and timed test without copying', async () => {
+  await page.goto(url + '#/courses');
+  await page.getByLabel('Course name').fill('Science lab');
+  await page.getByRole('button', { name: 'Create course', exact: true }).click();
+  await page.getByRole('heading', { name: 'Science lab', exact: true }).waitFor();
+  const courseId = page.url().split('/').at(-1);
+  const realId = require('node:crypto').randomUUID();
+  await page.goto(url + '#/notes/' + realId + '?course=' + courseId);
+  await page.getByLabel('Title', { exact: true }).fill('Class notes on water');
+  const body = 'Early farmers used irrigation to carry water to their communities.';
+  await page.locator('textarea.note-body').fill(body);
+  await page.getByTestId('save-status').getByText('Saved', { exact: true }).waitFor();
+  const href = await page.getByRole('link', { name: 'Make study materials', exact: true }).getAttribute('href');
+  assert.match(href, /note=[A-Za-z0-9_-]+$/);
+  const noteId = href.split('note=')[1];
+  const noteHref = '#/notes/' + noteId;
+  await page.getByRole('link', { name: 'Make study materials', exact: true }).click();
+  await openSummary('Preview cards from this note');
+  assert.equal(await page.getByLabel('File under').inputValue(), courseId);
+  assert.equal(await page.getByLabel('List of cards to import').getAttribute('readonly'), '');
+  await page.getByText(/_____.*communities/).waitFor();
+  await page.getByRole('button', { name: 'Add this card' }).click();
+  assert.equal(await page.getByRole('link', { name: 'Open source note' }).getAttribute('href'), noteHref);
+  await page.getByRole('link', { name: 'Open source note' }).click();
+
+  await page.getByRole('link', { name: 'Make study materials' }).click();
+  await page.getByLabel('What do you want to make?').selectOption('quiz');
+  await openSummary('Preview quiz questions from this note');
+  assert.equal(await page.getByLabel('File under').inputValue(), courseId);
+  await page.getByRole('link', { name: 'Back', exact: true }).click();
+  await page.getByRole('link', { name: 'Make study materials' }).click();
+  await page.getByLabel('What do you want to make?').selectOption('quiz');
+  await openSummary('Preview quiz questions from this note');
+  await page.getByRole('button', { name: 'Save practice quiz' }).click();
+  await page.getByRole('heading', { name: 'Class notes on water · Practice quiz' }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Open source note' }).getAttribute('href'), noteHref);
+  await page.getByRole('link', { name: 'Open source note' }).click();
+
+  await page.getByRole('link', { name: 'Make study materials' }).click();
+  await page.getByLabel('What do you want to make?').selectOption('notes');
+  await openSummary('Preview study notes from this note');
+  await page.getByRole('button', { name: 'Save study note' }).click();
+  assert.equal(await page.getByRole('link', { name: 'Open source note' }).getAttribute('href'), noteHref);
+  await page.getByRole('link', { name: 'Open source note' }).click();
+  await page.waitForFunction(expected => document.querySelector('textarea.note-body')?.value === expected, body);
+
+  await page.getByRole('link', { name: 'Make study materials' }).click();
+  await page.getByLabel('What do you want to make?').selectOption('exam');
+  await openSummary('Preview the practice test');
+  await page.getByLabel('Time limit').selectOption('15');
+  await page.getByText(/_____.*Answer: communities/).waitFor();
+  await page.getByRole('button', { name: 'Save and start exam' }).click();
+  await page.getByRole('heading', { name: 'Mock exam', exact: true }).waitFor();
+  await page.getByRole('timer', { name: 'Time left' }).waitFor();
+  assert.equal(await page.getByText('communities', { exact: true }).count(), 0);
+  await page.getByLabel('Your answer', { exact: true }).fill('communities');
+  await page.getByRole('button', { name: 'Finish exam' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Finish exam' }).click();
+  await page.getByRole('heading', { name: 'Class notes on water · Practice test' }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Open source note' }).getAttribute('href'), noteHref);
+});
+
+test('saved Library text opens as the selected source and stays linked after conversion', async () => {
+  await page.goto(url + '#/library');
+  const content = 'Photosynthesis converts sunlight into usable chemical energy.';
+  await page.getByTestId('file-input').setInputFiles({
+    name: 'Photosynthesis handout.txt', mimeType: 'text/plain', buffer: Buffer.from(content),
+  });
+  const link = page.getByRole('link', { name: 'Photosynthesis handout.txt', exact: true });
+  const fileHref = await link.getAttribute('href');
+  const fileId = fileHref.split('/').at(-1);
+  await page.goto(url + '#/cards/import?reading=1&output=notes&material=' + fileId);
+  await openSummary('Preview study notes from this file');
+  assert.equal(await page.getByLabel('List of excerpts to import').inputValue(), content);
+  await page.getByRole('button', { name: 'Save study note' }).click();
+  assert.equal(await page.getByRole('link', { name: 'Open source file' }).getAttribute('href'), fileHref);
+  await page.reload();
+  assert.equal(await page.getByRole('link', { name: 'Open source file' }).getAttribute('href'), fileHref);
+  await page.getByRole('link', { name: 'Open source file' }).click();
+  await page.getByRole('heading', { name: 'Photosynthesis handout.txt', exact: true }).waitFor();
 });

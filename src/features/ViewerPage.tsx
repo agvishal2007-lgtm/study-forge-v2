@@ -23,7 +23,7 @@ import { useLive } from '../data/useLive';
 import { getActiveAccount } from '../data/account';
 import { FromDrive } from '../components/FromDrive';
 import { StudyRecap } from '../components/StudyRecap';
-import { readingRecapSupported } from '../data/studyRecap';
+import { canReadStudyFile, materialStudyPath, readStudyFile } from '../data/materialStudySource';
 
 const PdfViewer = lazy(() => import('./PdfViewer').then((module) => ({ default: module.PdfViewer })));
 const OfficeViewer = lazy(() => import('./OfficeViewer').then((module) => ({ default: module.OfficeViewer })));
@@ -394,14 +394,16 @@ export default function ViewerPage() {
       </div>
       {failure && <p className="error" role="alert">{failure}</p>}
       {(kind === 'audio' || kind === 'video') && blob && <RecordingNotes material={material} media={media} />}
-      {(kind === 'audio' || kind === 'video') && blob && <TranscriptPanel material={material} blob={blob} />}
-      {blob && readingRecapSupported(material.name, material.mimeType) && kind !== 'audio' && kind !== 'video' && (
-        <StudyRecap key={material.id} title={material.name} sourcePath={`/files/${encodeURIComponent(material.id)}`} readSource={async () => {
-          const { readPlainText } = await import('../data/pasteFiles');
-          const file = new File([blob], material.name, { type: material.mimeType });
-          const text = await readPlainText(file);
-          return /\.rtf$/iu.test(material.name) ? rtfToText(text) : text;
-        }} />
+      {(kind === 'audio' || kind === 'video') && <TranscriptPanel key={material.id} material={material} blob={blob ?? null} />}
+      {blob && canReadStudyFile(material) && material.status !== 'trashed' && (
+        <>
+          <section className="file-notes" aria-labelledby="file-study-heading">
+            <h2 id="file-study-heading">Study this file</h2>
+            <p className="muted small">Use the text in this file to draft study notes, flashcards, or a practice set.</p>
+            <Link className="button" to={materialStudyPath(material.id)}>Make study materials</Link>
+          </section>
+          <StudyRecap key={material.id} title={material.name} sourcePath={`/files/${encodeURIComponent(material.id)}`} readSource={() => readStudyFile(blob, material)} />
+        </>
       )}
       <section className="file-notes" aria-labelledby="file-notes-heading">
         <h2 id="file-notes-heading">Notes on this file</h2>

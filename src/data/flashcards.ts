@@ -5,7 +5,7 @@ import { getDb, notifyChanged } from './db';
 import { nextProgress } from './flashcardRules';
 import { localNow } from './plannerRules';
 import type { CardProgress, CardRating, Deck, Flashcard } from './types';
-import { safeReadingSource } from './readingCards';
+import { studySource } from './readingCards';
 import { moveToTrash } from './trash';
 
 export const MAX_CARD_SIDE = 5000;
@@ -99,8 +99,8 @@ export const clearReviewSession = () => clearStudyState('reviewSession');
 
 
 export async function saveImportedCards(name: string, courseId: string | null, entries: PastedCard[], existingDeckId?: string, sourceUrl?: string): Promise<string> {
-  const source = safeReadingSource(sourceUrl);
-  if (sourceUrl !== undefined && (!source || existingDeckId)) throw new Error('Choose a source link and a new deck for a reading.');
+  const source = studySource(sourceUrl);
+  if (sourceUrl !== undefined && (!source || existingDeckId)) throw new Error('Choose a valid source and a new deck for these cards.');
   if (entries.some((entry) => entry.front.length > MAX_CARD_SIDE || entry.back.length > MAX_CARD_SIDE)) {
     throw new Error(`Keep each side of a flashcard under ${MAX_CARD_SIDE} characters.`);
   }
