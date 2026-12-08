@@ -22,6 +22,8 @@ import { TranscriptPanel } from './TranscriptPanel';
 import { useLive } from '../data/useLive';
 import { getActiveAccount } from '../data/account';
 import { FromDrive } from '../components/FromDrive';
+import { StudyRecap } from '../components/StudyRecap';
+import { readingRecapSupported } from '../data/studyRecap';
 
 const PdfViewer = lazy(() => import('./PdfViewer').then((module) => ({ default: module.PdfViewer })));
 const OfficeViewer = lazy(() => import('./OfficeViewer').then((module) => ({ default: module.OfficeViewer })));
@@ -393,6 +395,14 @@ export default function ViewerPage() {
       {failure && <p className="error" role="alert">{failure}</p>}
       {(kind === 'audio' || kind === 'video') && blob && <RecordingNotes material={material} media={media} />}
       {(kind === 'audio' || kind === 'video') && blob && <TranscriptPanel material={material} blob={blob} />}
+      {blob && readingRecapSupported(material.name, material.mimeType) && kind !== 'audio' && kind !== 'video' && (
+        <StudyRecap key={material.id} title={material.name} sourcePath={`/files/${encodeURIComponent(material.id)}`} readSource={async () => {
+          const { readPlainText } = await import('../data/pasteFiles');
+          const file = new File([blob], material.name, { type: material.mimeType });
+          const text = await readPlainText(file);
+          return /\.rtf$/iu.test(material.name) ? rtfToText(text) : text;
+        }} />
+      )}
       <section className="file-notes" aria-labelledby="file-notes-heading">
         <h2 id="file-notes-heading">Notes on this file</h2>
         <div className="row-actions">

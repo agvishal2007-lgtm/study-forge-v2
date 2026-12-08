@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { StudyRecap } from '../components/StudyRecap';
 import { deleteTranscript, getTranscript, saveTranscript } from '../data/transcripts';
 import { TRANSCRIBE_MODEL, TranscribeError, transcribe, type TranscribeProgress } from '../data/transcribe';
 import type { Material } from '../data/types';
@@ -104,6 +105,7 @@ export function TranscriptPanel({ material, blob }: { material: Material; blob: 
             <button className="button" onClick={run}>Make it again</button>
             <button className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete transcript</button>
           </div>
+          <StudyRecap key={material.id} title={material.name} text={transcript.text} sourcePath={`/files/${encodeURIComponent(material.id)}`} />
           {confirmDelete && (
             <div className="notice" role="alertdialog" aria-label="Delete transcript">
               <p>Delete this transcript? The recording is kept.</p>

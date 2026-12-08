@@ -1,4 +1,6 @@
+import { safeReadingSource } from '../data/readingCards';
 import { ReadAloud } from '../components/ReadAloud';
+import { StudyRecap } from '../components/StudyRecap';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { getDisplayPrefs } from '../data/displayPrefs';
 import { opensWriting } from '../data/studyToolRules';
@@ -203,6 +205,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose }: {
   };
 
   const hasRecord = version.current !== null;
+  const readingSource = safeReadingSource(/^Reading source: ([^\n]+)\n## Study excerpts(?:\n|$)/.exec(draft.body)?.[1]);
   return (
     <div className={frame}>
       <header className="viewer-head">
@@ -221,6 +224,9 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose }: {
       </header>
 
       {hasRecord && !panel && <div className="session-actions"><Link to={`/notes/${id}/writing-tools`} onClick={openTool}>Writing tools</Link><Link to={`/cards/import?note=${id}`} onClick={openTool}>Make flashcards</Link><ReadAloud text={plainNote(draft.body)} /></div>}
+      {hasRecord && !panel && <StudyRecap title={draft.title || 'your note'} text={plainNote(draft.body)} sourcePath={`/notes/${encodeURIComponent(id)}`} />}
+
+      {readingSource && <p className="muted small"><a href={readingSource} target="_blank" rel="noopener noreferrer">Open reading source</a></p>}
 
       {status === 'failed' && (
         <div className="error-box" role="alert">

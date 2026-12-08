@@ -107,6 +107,7 @@ export function PracticePage() {
         <label>New practice set<input value={name} onChange={(event) => { setName(event.target.value); setFailure(''); }} placeholder="Chapter 3 review" /></label>
         <button className="button primary" type="submit">Create set</button>
       </form>
+      <p className="session-actions"><Link className="button quiet" to="/cards/import?reading=1&amp;output=quiz">Make a practice quiz from a reading</Link></p>
       {failure && <p className="error" role="alert">{failure}</p>}
       {sets.length > 0 && (
         <label className="search">Show

@@ -251,3 +251,78 @@ test('reading excerpts preview cloze cards, save only on confirmation, and keep 
   await page.reload();
   assert.equal(await page.getByRole('link', { name: 'Open reading source' }).getAttribute('href'), 'https://example.edu/history');
 });
+
+test('reading note and quiz rules preserve exact excerpts, avoid invented answers, and clean their sources', async () => {
+  const { draftStudyNote, draftReadingQuiz, readingReference, writeStudyNote } = await import('../src/data/readingMaterials.ts');
+  const quote = 'An irrigation system carries water from rivers to surrounding farmland.';
+  const note = draftStudyNote(`## Water systems\n- ${quote}\n- ${quote}\nToo short.\n`);
+  assert.deepEqual(note.items, [{ heading: 'Water systems', text: quote }]);
+  assert.equal(readingReference('https://example.edu/unit?secret=1#p1', ''), 'https://example.edu/unit');
+  assert.equal(readingReference('http://example.edu', 'Book source'), '');
+  assert.equal(readingReference('', '  Textbook   Chapter 2 '), 'Textbook Chapter 2');
+  assert.equal(writeStudyNote(note.items, 'Textbook Chapter 2'), `Reading source: Textbook Chapter 2\n## Study excerpts\n### Water systems\n- ${quote}`);
+  const quiz = draftReadingQuiz(quote);
+  assert.equal(quiz.items.length, 1);
+  assert.equal(quiz.items[0].prompt.replace('_____', quiz.items[0].modelAnswer), quote);
+  assert.deepEqual(quiz.items[0].accepted, [quiz.items[0].modelAnswer]);
+  const short = draftReadingQuiz('Q: Where does the water come from?\nA: A river or a reservoir.');
+  assert.deepEqual(short.items.map(({ kind, accepted, modelAnswer }) => [kind, accepted, modelAnswer]), [['short', [], 'A river or a reservoir.']]);
+  const headingQuestion = draftReadingQuiz(`## Irrigation\n- ${quote}`).items[0];
+  assert.equal(headingQuestion.prompt, 'What does the reading say about “Irrigation”?');
+  assert.equal(headingQuestion.modelAnswer, quote);
+  assert.equal(draftStudyNote('t'.repeat(16020)).items.length, 0);
+  assert.equal(draftReadingQuiz('t'.repeat(16020)).items.length, 0);
+});
+
+test('reading notes retain reviewed excerpts and their original link after saving and reopening', async () => {
+  await page.goto(url + '#/notes');
+  await page.getByRole('link', { name: 'Make study notes from a reading' }).click();
+  await openSummary('Preview study notes from this reading');
+  await page.getByLabel('Note title').fill('Water systems study notes');
+  await page.getByLabel(/Reading source/).fill('https://example.edu/history/water?token=secret#page');
+  const reading = '## Irrigation\nEarly farmers used irrigation to carry water to their communities.';
+  await page.getByLabel('List of excerpts to import').fill(reading);
+  await page.getByText('Irrigation — Early farmers used irrigation to carry water to their communities.').waitFor();
+  await page.getByRole('link', { name: 'Back', exact: true }).click();
+  assert.equal(await page.getByRole('link', { name: 'Water systems study notes', exact: true }).count(), 0);
+  await page.getByRole('link', { name: 'Make study notes from a reading' }).click();
+  await openSummary('Preview study notes from this reading');
+  await page.getByLabel('Note title').fill('Water systems study notes');
+  await page.getByLabel(/Reading source/).fill('https://example.edu/history/water?token=secret#page');
+  await page.getByLabel('List of excerpts to import').fill(reading);
+  await page.getByLabel('What do you want to make?').selectOption('quiz');
+  assert.equal(await page.getByLabel('List of questions to import').inputValue(), reading);
+  await page.getByLabel('What do you want to make?').selectOption('notes');
+  await page.getByRole('button', { name: 'Save study note' }).click();
+  await page.getByRole('link', { name: 'Open reading source' }).waitFor();
+  await page.reload();
+  assert.equal(await page.getByRole('link', { name: 'Open reading source' }).getAttribute('href'), 'https://example.edu/history/water');
+  assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Water systems study notes');
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await page.getByText('Early farmers used irrigation to carry water to their communities.', { exact: true }).waitFor();
+});
+
+test('a reading file creates a real practice quiz with hidden answers and a saved source label', async () => {
+  await page.goto(url + '#/practice');
+  await page.getByRole('link', { name: 'Make a practice quiz from a reading' }).click();
+  await openSummary('Preview quiz questions from this reading');
+  const reading = 'Early farmers used irrigation to carry water to their communities.';
+  await page.getByLabel('Quiz title').fill('Water systems reading quiz');
+  await page.getByTestId('outline-import').locator('input[type=file]').setInputFiles({
+    name: 'chapter-one.txt', mimeType: 'text/plain', buffer: Buffer.from(reading),
+  });
+  await page.getByText(/_____.*Answer: communities/).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Save practice quiz' }).isDisabled(), true);
+  await page.getByLabel(/Source name/).fill('History chapter one, page 14');
+  await page.getByRole('button', { name: 'Save practice quiz' }).click();
+  await page.getByRole('heading', { name: 'Water systems reading quiz' }).waitFor();
+  await page.reload();
+  await page.getByRole('link', { name: 'Start practice' }).click();
+  await page.getByTestId('practice-question').getByRole('heading', { name: /_____.*\.$/ }).waitFor();
+  assert.equal(await page.getByText('communities', { exact: true }).count(), 0);
+  await page.getByLabel('Your answer', { exact: true }).fill('communities');
+  await page.getByRole('button', { name: 'Submit answer' }).click();
+  const result = page.getByTestId('practice-feedback');
+  assert.equal(await result.getAttribute('data-result'), 'correct');
+  await result.getByText('Source: History chapter one, page 14', { exact: true }).waitFor();
+});

@@ -22,6 +22,7 @@ export function NotesPage() {
         <Link className="button quiet" to="/notes/draft-review">Review a draft</Link>
         <Link className="button quiet" to="/notes/citations">Citation generator</Link>
         <Link className="button quiet" to="/cards/import">Make flashcards from an outline</Link>
+        <Link className="button quiet" to="/cards/import?reading=1&amp;output=notes">Make study notes from a reading</Link>
       </div>
       {error && <p className="error" role="alert">Your notes couldn't be loaded. {error.message}</p>}
       {data && data.notes.length > 0 && (

@@ -24,6 +24,27 @@ export async function createPracticeSet(name: string, courseId: string | null): 
   return set;
 }
 
+/** Saves a reviewed reading quiz in one transaction: all questions and their source, or nothing. */
+export async function saveReadingQuiz(
+  name: string, courseId: string | null, source: string,
+  rows: Pick<PracticeQuestion, 'prompt' | 'kind' | 'accepted' | 'modelAnswer'>[],
+): Promise<PracticeSet> {
+  if (!name.trim() || !source.trim() || rows.length < 1 || rows.length > 24) throw new Error('Check the quiz title, reading source, and questions.');
+  const now = Date.now();
+  const set: PracticeSet = { id: crypto.randomUUID(), name: name.trim(), courseId, topicId: null, createdAt: now, updatedAt: now };
+  const tx = (await getDb()).transaction(['practiceSets', 'practiceQuestions'], 'readwrite');
+  await Promise.all([
+    tx.objectStore('practiceSets').add(set),
+    ...rows.map((row, index) => tx.objectStore('practiceQuestions').add({
+      ...row, id: crypto.randomUUID(), setId: set.id, options: [], correctOption: null,
+      topic: '', explanation: '', source, createdAt: now + index, updatedAt: now + index,
+    })),
+    tx.done,
+  ]);
+  notifyChanged();
+  return set;
+}
+
 export async function updatePracticeSet(id: string, changes: Pick<PracticeSet, 'name' | 'courseId' | 'topicId'>): Promise<void> {
   const tx = (await getDb()).transaction('practiceSets', 'readwrite');
   const set = await tx.store.get(id);

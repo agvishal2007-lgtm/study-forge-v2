@@ -72,6 +72,7 @@ test('the worker lists every file and leaves out itself', () => {
   assert.ok(files.some((file) => file.includes('pdf.worker')), 'PDFs can be read offline');
   assert.ok(files.some((file) => file.endsWith('.woff2')), 'the fonts are included');
   assert.ok(!files.includes('./sw.js'));
+  assert.ok(!files.some((file) => file.includes('study-voice/') || file.includes('ort-wasm')), 'the core download excludes all optional voice runtime assets');
   for (const file of files) assert.ok(fs.existsSync(path.join(site, file)), file);
 });
 
