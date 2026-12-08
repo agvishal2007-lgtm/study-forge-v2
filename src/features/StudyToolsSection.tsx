@@ -83,7 +83,7 @@ export function StudyToolsSection() {
         name="autoTranscript"
         title="Make a transcript automatically?"
         choices={[{ value: 'off', label: "No, only when I ask" }, { value: 'on', label: 'Yes, as soon as I stop recording' }]}
-        note="A transcript runs speech software on your device. Nothing is uploaded, but it is slow on a long recording and it warms a phone up, which is why it is off unless you ask for it."
+        note="Your device makes the transcript without sending audio to a speech service. Saved text can sync if you sign in. Long recordings can take time and warm up a phone, so this is off unless you ask for it."
       />
 
       <p className="muted small" data-testid="tools-missing">

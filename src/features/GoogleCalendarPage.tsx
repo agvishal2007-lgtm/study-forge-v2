@@ -195,9 +195,9 @@ export function GoogleCalendarPage() {
         <div data-testid="google-connected">
           <p>Reading: {connection.calendars.map((calendar) => calendar.name).join(', ')}.</p>
           {lastSync && <p className="muted" data-testid="google-last">Last updated {lastSync}.</p>}
-          <p className="muted">New items come in when you press Get the latest, using the same choices as before.{hasGoogleAccess() ? '' : ' Google may ask you to confirm first.'}</p>
+          <p className="muted">New items come in when you press Refresh calendars, using the same choices as before.{hasGoogleAccess() ? '' : ' Google may ask you to confirm first.'}</p>
           <div className="session-actions">
-            <button className="button primary" onClick={update} disabled={busy || !googleReady}>{busy ? 'Working…' : 'Get the latest'}</button>
+            <button className="button primary" onClick={update} disabled={busy || !googleReady}>{busy ? 'Working…' : 'Refresh calendars'}</button>
             <button className="button" onClick={connect} disabled={busy || !googleReady}>Change calendars or choices</button>
             <button className="text-button danger-text" onClick={() => setConfirmDisconnect(true)}>Disconnect</button>
             <Link to="/calendar">Back to Calendar</Link>

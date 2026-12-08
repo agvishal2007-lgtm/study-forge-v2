@@ -169,7 +169,7 @@ test('when Google changes the meeting link, getting the latest updates it', asyn
   await page.goto(`${URL_BASE}#/calendar/google`);
   await page.getByTestId('google-connected').waitFor();
   await page.waitForFunction(() => !!window.google);
-  await page.getByRole('button', { name: 'Get the latest' }).click();
+  await page.getByRole('button', { name: 'Refresh calendars' }).click();
   await page.getByTestId('google-message').waitFor();
   const card = await openEvent('Therapy appointment');
   assert.equal(await card.getByRole('link', { name: 'Join Zoom meeting' }).getAttribute('href'), 'https://us02web.zoom.us/j/99999999999');

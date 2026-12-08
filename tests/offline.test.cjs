@@ -105,6 +105,20 @@ test('with no internet, the site opens, reloads on an inner screen, and says it 
   await page.screenshot({ path: path.join(shots, 'offline-planner.png') });
 });
 
+test('a first visit to a separately loaded tool also works offline', async () => {
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  for (const [route, label] of [
+    ['courses/schedule', 'My daily schedule'],
+    ['notes/citations', 'Citation generator'],
+    ['help', 'Study Forge Academy'],
+  ]) {
+    await page.goto(`${URL_BASE}#/${route}`);
+    await page.getByRole('heading', { name: label, level: 1, exact: true }).waitFor();
+  }
+  await page.goto(`${URL_BASE}#/planner`);
+  await page.getByRole('heading', { name: 'Planner', level: 1, exact: true }).waitFor();
+});
+
 test('work saves with no internet and is still there afterward', async () => {
   await page.getByRole('button', { name: 'Add item' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Written offline');

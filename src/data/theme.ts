@@ -68,7 +68,7 @@ function compute(): ThemeState {
 
 function apply(next: ThemeState) {
   document.documentElement.dataset.theme = next.look;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next.look === 'dark' ? '#15181d' : '#f5f6f8');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next.look === 'dark' ? '#111b25' : '#f2f6f8');
 }
 
 let current: ThemeState = typeof window === 'undefined'

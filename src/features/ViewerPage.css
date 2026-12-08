@@ -1,0 +1,59 @@
+/* Only the Library resource viewer; Notes and the other workspace stages keep their own layout. */
+.file-viewer .viewer-head > div { min-width: 0; }
+.file-viewer > .viewer-head h1,
+.file-viewer .link-address,
+.file-viewer > .crumbs li { overflow-wrap: anywhere; }
+.file-viewer > .viewer-head { gap: .65rem 1rem; margin-bottom: .75rem; }
+.file-viewer > .viewer-head h1,
+.file-viewer > .viewer-head p { margin: 0; }
+.file-viewer > .viewer-head p { margin-top: .25rem; }
+.file-viewer-actions { gap: .4rem; }
+.file-viewer .stage { margin-top: 0; }
+.file-viewer .file-viewer-exit { display: flex; justify-content: flex-end; margin-bottom: .65rem; }
+.file-viewer .file-viewer-manage {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.file-viewer .file-viewer-manage h2 { margin-top: 0; }
+.file-viewer .file-viewer-manage button { min-height: 44px; }
+.file-viewer .file-viewer-pager,
+.file-viewer .file-viewer-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+}
+.file-viewer .file-viewer-pager > [role="status"] { text-align: center; }
+.file-viewer .file-viewer-zoom > .button { min-width: 44px; padding-inline: 0; }
+.file-viewer .file-viewer-pdf canvas[data-fit="true"] {
+  max-width: calc(100% * var(--pdf-fit-zoom));
+  height: auto !important;
+}
+.file-viewer .file-viewer-pdf canvas[data-fit="false"] { max-width: none; }
+.file-viewer .file-viewer-pdf + .book-tools { margin-top: .75rem; }
+.file-viewer .book-tools input,
+.file-viewer .filing select { min-width: 0; max-width: 100%; }
+
+@media (max-width: 620px) {
+  .file-viewer > .crumbs ol { margin-bottom: .45rem; }
+  .file-viewer > .viewer-head h1 { font-size: clamp(1.2rem, 5.5vw, 1.55rem); }
+  /* The full filename already follows immediately as the heading. Keep the trail for AT. */
+  .file-viewer > .crumbs li:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .file-viewer .stage:not(.full):not(:fullscreen) { padding: .65rem; }
+  .file-viewer-actions .button,
+  .file-viewer .stage .tools .button { padding-inline: .65rem; }
+  .file-viewer .stage .tools { margin-bottom: .6rem; gap: .35rem; }
+  .file-viewer .file-viewer-pager { flex: 1 1 100%; justify-content: space-between; }
+  .file-viewer .file-viewer-manage .filing label { max-width: 100%; }
+  .file-viewer .file-viewer-manage .link-kind { min-width: 0; max-width: 100%; }
+}

@@ -1,0 +1,20 @@
+.exam-topic-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .85rem;
+}
+.exam-topic-group {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: .75rem;
+}
+.exam-topic-group h3 { margin: 0; font-size: var(--fs-md); }
+.exam-topic-group ul { margin: .25rem 0 0; }
+.exam-topic-group li { padding: .65rem 0; overflow-wrap: anywhere; }
+.exam-topic-group li + li { border-top: 1px solid var(--line); }
+.exam-topic-group li p { margin: .2rem 0; }
+.exam-topic-group a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 980px) {
+  .exam-topic-groups { grid-template-columns: 1fr; }
+}

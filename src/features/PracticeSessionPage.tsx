@@ -10,11 +10,17 @@ import {
 import { feedbackFor, mistakesIn } from '../data/practiceRules';
 import { useStudyClock } from '../data/studyClock';
 import { CONFIDENCE_LEVELS, DIFFICULTY_LEVELS, PRACTICE_KIND_LABEL, type Confidence, type PracticeAttempt, type PracticeKind, type PracticeQuestion, type PracticeResult } from '../data/types';
+import { matchesCourseScope, scopedPath } from '../data/courseScope';
 import { topicLabeler } from './PracticePage';
 import { CalculatorButton } from '../components/calculator/CalculatorWindow';
 import { PracticeReviewNote } from '../components/PracticeReviewNote';
 import { listAllCourses } from '../data/store';
 import type { Course, PracticeSet } from '../data/types';
+import { getExamResult } from '../data/exams';
+import { listPracticeRetries } from '../data/practiceRetries';
+import { retryMisses } from '../data/practiceRetryRules';
+import { PracticeRetrySchedule } from '../components/PracticeRetrySchedule';
+import { savedStudySource, savedStudySourceLabel, safeReadingSource } from '../data/readingCards';
 
 const newId = () => crypto.randomUUID();
 /** Practical session lengths. A longer list is offered as these, or all of it. */
@@ -35,7 +41,10 @@ export function PracticeSessionPage() {
   const url = `${pathname}${search}`;
   const setId = params.get('set');
   const mode = params.get('mode') ?? 'all';
-  useStudyClock(params.get('course'));
+  const courseId = params.get('course') ?? '';
+  const examId = params.get('exam') ?? '';
+  const fromSession = params.get('from') ?? '';
+  useStudyClock(courseId === 'none' ? null : courseId || null);
   const [session, setSession] = useState<PracticeSession | null>(null);
   const [questions, setQuestions] = useState<Map<string, PracticeQuestion>>(new Map());
   const [attempts, setAttempts] = useState<Map<string, PracticeAttempt>>(new Map());
@@ -44,6 +53,7 @@ export function PracticeSessionPage() {
   const [loaded, setLoaded] = useState(false);
   // A long list waits here until the student chooses how many to do.
   const [pool, setPool] = useState<string[] | null>(null);
+  const [replacement, setReplacement] = useState<{ url: string; ids: string[]; count: number } | null>(null);
   const [saved, setSaved] = useState<Set<string>>(new Set());
   // How many questions this visit found removed, so coming back says so wherever it picks up.
   const [justSkipped, setJustSkipped] = useState(0);
@@ -55,9 +65,16 @@ export function PracticeSessionPage() {
     let active = true;
     setLoaded(false);
     setSession(null);
+    setPool(null);
+    setReplacement(null);
+    busy.current = false;
+    setJustSkipped(0);
+    setFailure('');
     (async () => {
-      const [resumed, allQuestions, allAttempts, sets, topics, bookmarked, courses] = await Promise.all([
+      const [resumed, allQuestions, allAttempts, sets, topics, bookmarked, courses, retries, exam] = await Promise.all([
         loadPracticeSession(), listPracticeQuestions(), listPracticeAttempts(), listPracticeSets(), listAllTopics(), savedQuestionIds(), listAllCourses(),
+        mode === 'retry' ? listPracticeRetries() : [],
+        mode === 'exam-retry' && examId ? getExamResult(examId) : undefined,
       ]);
       if (!active) return;
       setQuestions(new Map(allQuestions.map((question) => [question.id, question])));
@@ -65,20 +82,30 @@ export function PracticeSessionPage() {
       setSaved(new Set(bookmarked));
       setPracticeSets(new Map(sets.map((set) => [set.id, set])));
       setPracticeCourses(new Map(courses.map((course) => [course.id, course])));
-      const present = new Set(allQuestions.map((question) => question.id));
+      const courseSets = courseId ? new Set(sets.filter(set => matchesCourseScope(set.courseId, courseId)).map(set => set.id)) : null;
+      const inScope = allQuestions.filter(question => (!setId || question.setId === setId) && (!courseSets || courseSets.has(question.setId)));
+      const present = new Set(inScope.map(question => question.id));
+      // A retry links to only the specific checked answers it came from.
+      const exactMisses = mode === 'exam-retry' ? retryMisses(exam?.items ?? [], present)
+        : mode === 'session-retry' ? retryMisses(allAttempts.filter(attempt => attempt.sessionId === fromSession), present)
+        : null;
+      const resumable = exactMisses ? new Set(exactMisses) : present;
       // Coming back to the same session picks up where it stopped. A question removed since is
       // skipped and said so, rather than throwing the whole session and its answers away.
-      const remaining = resumed && resumed.url === url ? resumed.questionIds.filter((id, index) => index < resumed.position || present.has(id)) : [];
+      const remaining = resumed && resumed.url === url ? resumed.questionIds.filter((id, index) => index < resumed.position || resumable.has(id)) : [];
       if (resumed && resumed.url === url && remaining.slice(resumed.position).length > 0) {
         const gone = resumed.questionIds.length - remaining.length;
-        const kept = { ...resumed, questionIds: remaining, skipped: (resumed.skipped ?? 0) + gone };
+        const currentRemoved = resumed.questionIds[resumed.position] !== remaining[resumed.position];
+        const kept = {
+          ...resumed, questionIds: remaining, skipped: (resumed.skipped ?? 0) + gone,
+          // Never attach a deleted question's draft, selected choice, or saved answer to its successor.
+          ...(currentRemoved ? { attemptId: newId(), draft: '', selected: null, confidence: null, checking: false, answer: '' } : {}),
+        };
         if (gone) await savePracticeSession(kept);
         if (active) setJustSkipped(gone);
         lastTick.current = Date.now();
         setSession(kept);
       } else {
-        const courseSets = params.get('course') ? new Set(sets.filter((set) => set.courseId === params.get('course')).map((set) => set.id)) : null;
-        const inScope = allQuestions.filter((question) => (!setId || question.setId === setId) && (!courseSets || courseSets.has(question.setId)));
         const labelOf = topicLabeler(sets, topics);
         let picked = inScope;
         if (mode === 'mistakes') picked = mistakesIn(inScope, allAttempts);
@@ -86,9 +113,14 @@ export function PracticeSessionPage() {
         if (mode === 'topic') picked = inScope.filter((question) => labelOf(question) === params.get('topic'));
         const kind = params.get('kind') as PracticeKind | null;
         if (kind) picked = picked.filter((question) => question.kind === kind);
-        const ids = picked.map((question) => question.id);
+        const ids = exactMisses ?? (mode === 'retry'
+          ? retries.filter(retry => retry.dueAt <= Date.now() && present.has(retry.questionId)).map(retry => retry.questionId)
+          : picked.map((question) => question.id));
         const asked = Number(params.get('count'));
-        if (ids.length > LENGTHS[0] && !asked) {
+        if (ids.length > 0 && (exactMisses || mode === 'retry') && resumed && resumed.url !== url
+          && !resumed.endedEarly && resumed.position < resumed.questionIds.length) {
+          if (active) setReplacement({ url: resumed.url, ids, count: asked });
+        } else if (ids.length > LENGTHS[0] && !asked) {
           if (active) setPool(ids);
         } else if (ids.length > 0) {
           const fresh = startSession(asked ? ids.slice(0, asked) : ids);
@@ -132,9 +164,42 @@ export function PracticeSessionPage() {
     setSession(next);
   };
 
-  const back = setId ? `/practice/${setId}` : '/practice';
+  const back = setId ? `/practice/${setId}` : scopedPath('/practice', courseId);
   if (!loaded) return <p className="page muted">Loading…</p>;
-  if (failure && !session) return <div className="page"><h1>Practice</h1><p className="error" role="alert">Your questions couldn't be loaded. {failure}</p></div>;
+  if (failure && !session && !replacement && !pool) return <div className="page"><h1>Practice</h1><p className="error" role="alert">Your questions couldn't be loaded. {failure}</p></div>;
+  if (!session && replacement) {
+    const confirm = async () => {
+      if (busy.current) return;
+      if (!replacement.count && replacement.ids.length > LENGTHS[0]) {
+        setPool(replacement.ids);
+        setReplacement(null);
+        return;
+      }
+      busy.current = true;
+      try {
+        const chosen = replacement.count ? replacement.ids.slice(0, replacement.count) : replacement.ids;
+        const fresh = startSession(chosen);
+        await savePracticeSession(fresh);
+        setSession(fresh);
+        setReplacement(null);
+      } catch {
+        setFailure('The retry session could not be started. Your unfinished session is still available.');
+      } finally {
+        busy.current = false;
+      }
+    };
+    return (
+      <div className="page review-page">
+        <h1>Start a retry or finish your practice?</h1>
+        <p>Starting a retry replaces your unfinished practice session. Answers you submitted still count.</p>
+        {failure && <p className="error" role="alert">{failure}</p>}
+        <div className="session-actions">
+          <Link className="button primary" to={replacement.url}>Resume unfinished practice</Link>
+          <button type="button" className="button" onClick={() => void confirm()}>Start retry instead</button>
+        </div>
+      </div>
+    );
+  }
   if (!session && pool) {
     const choose = async (count: number) => {
       const fresh = startSession(pool.slice(0, count));
@@ -159,7 +224,10 @@ export function PracticeSessionPage() {
     return (
       <div className="page">
         <h1>Nothing to practice</h1>
-        <p className="muted">{mode === 'mistakes' ? 'You have no mistakes to review.' : 'No questions match this.'}</p>
+        <p className="muted">{mode === 'mistakes' ? 'You have no mistakes to review.'
+          : mode === 'retry' ? 'No scheduled retries are ready yet.'
+          : mode === 'exam-retry' || mode === 'session-retry' ? 'No checked missed questions from this session are available to retry.'
+          : 'No questions match this.'}</p>
         <p><Link className="button primary" to={back}>Back</Link></p>
       </div>
     );
@@ -169,7 +237,7 @@ export function PracticeSessionPage() {
   if (finished) {
     const results = [...attempts.values()].filter((attempt) => attempt.sessionId === session.id);
     const count = (result: PracticeResult) => results.filter((attempt) => attempt.result === result).length;
-    const missed = count('wrong') + count('partial');
+    const missedIds = retryMisses(results, new Set(questions.keys()));
     const topicsDone = [...new Set(results.map((attempt) => questions.get(attempt.questionId)?.topic).filter(Boolean))];
     const savedHere = session.questionIds.filter((id) => saved.has(id)).length;
     const felt = (level: string) => results.filter((attempt) => attempt.difficulty === level).length;
@@ -212,10 +280,11 @@ export function PracticeSessionPage() {
           </section>
         )}
         <PracticeReviewNote key={session.id} attempts={results} questions={questions} sets={practiceSets} courses={practiceCourses} />
+        <PracticeRetrySchedule key={session.id} questionIds={missedIds} courseId={courseId} />
         <p className="muted">This counts answers, not mastery. Getting a question right once doesn't mean it's learned.</p>
         <div className="session-actions">
-          {missed > 0 && <Link className="button primary" onClick={() => void clearPracticeSession()} to={`/practice/session?mode=mistakes${setId ? `&set=${setId}` : ''}`}>Practice what you missed</Link>}
-          {savedHere > 0 && <Link className="button" onClick={() => void clearPracticeSession()} to="/practice/session?mode=saved">Practise saved questions</Link>}
+          {missedIds.length > 0 && <Link className="button primary" to={scopedPath(`/practice/session?mode=session-retry&from=${encodeURIComponent(session.id)}${setId ? `&set=${encodeURIComponent(setId)}` : ''}`, courseId)}>Practice what you missed</Link>}
+          {savedHere > 0 && <Link className="button" onClick={() => void clearPracticeSession()} to={scopedPath("/practice/session?mode=saved", courseId)}>Practise saved questions</Link>}
           <Link className="button" onClick={() => void clearPracticeSession()} to={back}>Done</Link>
         </div>
       </div>
@@ -358,7 +427,11 @@ export function PracticeSessionPage() {
           {question.explanation && explainNow(prefs.explanations) && (
             <><p className="flashcard-label">Why</p><p className="card-text">{question.explanation}</p></>
           )}
-          {question.source && <p className="muted file-meta">Source: {question.source}</p>}
+          {question.source && <p className="muted file-meta">Source: {savedStudySource(question.source)
+            ? <Link to={savedStudySource(question.source)}>{savedStudySourceLabel(question.source)}</Link>
+            : safeReadingSource(question.source)
+              ? <a href={safeReadingSource(question.source)} target="_blank" rel="noreferrer">Open original reading</a>
+              : question.source}</p>}
           <fieldset className="confidence" data-testid="difficulty">
             <legend>How hard did this feel? (optional, doesn't change your score)</legend>
             {DIFFICULTY_LEVELS.map((level) => (

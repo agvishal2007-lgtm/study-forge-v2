@@ -1,0 +1,154 @@
+/* Today deliberately leads with the next action, not eight equally loud numbers. */
+.page.today-dashboard {
+  gap: clamp(1.2rem, 2.8vw, 2.2rem);
+}
+
+.today-dashboard .today-hero,
+.today-welcome .today-welcome-intro {
+  min-width: 0;
+  padding: clamp(1rem, 2.8vw, 2rem);
+  border: 1px solid var(--line-strong);
+  border-radius: 1.25rem;
+  background: var(--raised);
+  background: linear-gradient(140deg, var(--raised), color-mix(in srgb, var(--accent-soft) 63%, var(--raised)));
+}
+
+.today-dashboard .today-hero h1 {
+  font-size: clamp(1.45rem, 1.18rem + 1.4vw, 2.35rem);
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.today-dashboard .today-hero .dash-lead {
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  margin-top: .55rem;
+}
+
+.today-dashboard .today-hero .start-studying {
+  width: auto;
+  container-type: normal;
+  margin-top: .95rem;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: .35rem .85rem;
+}
+
+.today-dashboard .today-hero .start-button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.today-dashboard .today-hero .start-studying p {
+  font-size: var(--fs-sm);
+  margin: 0;
+}
+
+.today-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 750;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.today-welcome .today-welcome-intro .today-kicker {
+  margin-bottom: .45rem;
+}
+
+.today-welcome .today-welcome-intro p:last-child {
+  margin-bottom: 0;
+}
+
+.today-dashboard .today-alerts {
+  display: grid;
+  gap: .5rem;
+}
+
+.today-dashboard .today-alerts .notice {
+  max-width: none;
+  padding: .65rem .9rem;
+  font-size: var(--fs-sm);
+}
+
+.today-dashboard .today-shortcuts {
+  align-items: center;
+  gap: .45rem;
+}
+
+.today-shortcuts-label {
+  margin-inline-end: .45rem;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.today-dashboard .today-shortcuts .button {
+  background: var(--raised);
+  font-size: var(--fs-sm);
+  border-color: var(--line-strong);
+}
+
+.today-dashboard .today-shortcuts .button:hover {
+  background: var(--raised-hover);
+}
+
+.today-dashboard .today-group {
+  display: grid;
+  min-width: 0;
+  gap: .75rem;
+}
+
+.today-dashboard .today-group > .today-kicker {
+  padding-block-end: .4rem;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.today-dashboard .today-group .dash-grid {
+  gap: .75rem;
+}
+
+.today-dashboard .today-group .dash-card {
+  padding: clamp(.9rem, 1.8vw, 1.3rem);
+}
+
+.today-dashboard .today-group .dash-card .section-head {
+  flex-wrap: wrap;
+  column-gap: .6rem;
+}
+
+.today-dashboard .today-group .today-overdue {
+  border-inline-start: 3px solid var(--status-overdue);
+}
+
+.today-dashboard .today-group .dash-tiles {
+  gap: .65rem;
+}
+
+.today-dashboard .today-group .dash-tile {
+  min-width: 0;
+  text-wrap: pretty;
+}
+
+@media (max-width: 480px) {
+  .today-dashboard .today-hero .start-studying,
+  .today-dashboard .today-hero .start-button {
+    width: 100%;
+  }
+
+  .today-dashboard .today-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .today-shortcuts-label {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The walkthrough points at the actual heading, not a width-wide empty strip. */
+.today-welcome-intro h1,
+.today-dashboard .today-hero h1 { width: fit-content; max-width: 100%; }

@@ -94,14 +94,14 @@ test('a new student is asked to create a course', async () => {
   await page.getByText('Enter a course name.').waitFor();
 });
 
-test('buttons are blue bubbles, with no yellow left on the page', async () => {
+test('primary actions use the current accent and retain a pill shape', async () => {
   await page.mouse.move(0, 0); // A button under the mouse shows its lighter hover color.
   await page.waitForTimeout(300);
   const look = await page.getByRole('button', { name: 'Create course' }).evaluate((el) => {
     const style = getComputedStyle(el);
-    return { background: style.backgroundColor, radius: parseFloat(style.borderTopLeftRadius), height: el.offsetHeight };
+    return { background: style.backgroundColor, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), radius: parseFloat(style.borderTopLeftRadius), height: el.offsetHeight };
   });
-  assert.equal(look.background, 'rgb(79, 70, 229)');
+  assert.equal(look.background, 'rgb(' + look.accent.match(/\w{2}/g).map(pair => Number.parseInt(pair, 16)).join(', ') + ')');
   assert.ok(look.radius >= look.height / 2, 'fully rounded');
   const yellow = await page.evaluate(() => [...document.querySelectorAll('*')].filter((el) => {
     const style = getComputedStyle(el);
@@ -128,6 +128,7 @@ test('the words sit in the middle of every button', async () => {
 
 test('create a course and a topic', async () => {
   await page.getByLabel('Course name').fill('Financial Accounting');
+  await page.getByText('Optional details', { exact: true }).click();
   await page.getByLabel('Course code').fill('ACC 211');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Financial Accounting' }).waitFor();

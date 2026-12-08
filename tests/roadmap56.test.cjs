@@ -82,7 +82,7 @@ test('an assignment breaks into steps on its page and shows progress in the Plan
   await steps.getByTestId('step-progress').filter({ hasText: 'Next:' }).waitFor();
   assert.equal(await page.getByLabel('Due date').inputValue(), '2030-05-20');
   // Editing the item's other fields keeps its steps.
-  await page.getByLabel('Name').fill('History essay final');
+  await page.getByLabel('Name', { exact: true }).fill('History essay final');
   await page.getByRole('button', { name: 'Save item' }).click();
   const row = page.getByTestId('planner-row').filter({ hasText: 'History essay final' });
   await row.getByTestId('row-steps').filter({ hasText: 'Next: Research' }).waitFor();

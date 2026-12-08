@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { SaveCancelled } from '../data/blobs';
 import { formatBytes } from '../data/format';
@@ -165,6 +165,8 @@ export const FINISHED_CLEAR_MS = 12_000;
 export function SavePanel() {
   const { items, cancel, retry, dismiss, moveExisting, clearFinished } = useSaveQueue();
   const [held, setHeld] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+  const list = useId();
   // Going to another screen lets go of the card, so it can't stay up forever because a button in it
   // still had focus or the pointer was resting on it.
   const { pathname } = useLocation();
@@ -184,6 +186,7 @@ export function SavePanel() {
   }, [items.length]);
   // Its height is shared, so the Undo bar can sit above it instead of on top of it.
   const showing = items.length > 0;
+  useEffect(() => { if (!showing) setExpanded(true); }, [showing]);
   const panel = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const element = panel.current;
@@ -196,6 +199,8 @@ export function SavePanel() {
     return () => { observer.disconnect(); root.removeProperty('--save-panel-h'); };
   }, [showing]);
   if (items.length === 0) return null;
+  const savedCount = items.filter(item => item.phase === 'saved').length;
+  const needsAttention = items.filter(item => item.phase === 'failed' || item.phase === 'duplicate').length;
   const canClear = items.some((item) => item.phase === 'saved' || item.phase === 'cancelled');
   return (
     <section
@@ -208,10 +213,15 @@ export function SavePanel() {
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setHeld(false); }}
     >
       <div className="save-head">
-        <h2>Saving files</h2>
-        {canClear && <button className="text-button" onClick={clearFinished}>Clear finished</button>}
+        <h2>{allFinished ? 'File saves finished' : 'Saving files'}</h2>
+        <div className="save-head-actions">
+          {canClear && expanded && <button className="text-button" onClick={clearFinished}>Clear finished</button>}
+          <button className="text-button" type="button" aria-expanded={expanded} aria-controls={list}
+            onClick={() => setExpanded(value => !value)}>{expanded ? 'Hide details' : 'Show details'}</button>
+        </div>
       </div>
-      <ul>
+      {!expanded && <p role="status">{savedCount} of {items.length} saved{needsAttention > 0 ? ` · ${needsAttention} need attention` : ''}</p>}
+      <ul id={list} hidden={!expanded}>
         {items.map((item) => {
           const active = item.phase === 'checking' || item.phase === 'saving';
           const percent = item.size ? Math.min(100, Math.round((item.bytes / item.size) * 100)) : 100;

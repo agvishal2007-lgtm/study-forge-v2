@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { listCourses, listTopics } from '../data/store';
+import { getMaterial, listCourses, listTopics } from '../data/store';
+import { getNote } from '../data/notes';
+import { getPlannerItem } from '../data/planner';
 import { useSchoolWords } from '../data/schoolLevel';
 import { useLive } from '../data/useLive';
 import { lastPlace, rememberPlace } from '../data/addPlace';
-import { ADD_CHOICES, destination, suggestPlace, type AddKind, type Place } from '../data/smartAddRules';
+import { ADD_CHOICES, ADD_GROUPS, destination, suggestPlace, type AddKind, type Place } from '../data/smartAddRules';
 import { QuickTodo } from './QuickTodo';
 import { AddFiles } from './AddFiles';
 import { SaveLinkForm } from './SaveLinkForm';
@@ -29,15 +31,44 @@ export function SmartAdd() {
   );
 }
 
+async function contextualPlace(pathname: string, search: string): Promise<Place | null> {
+  const params = new URLSearchParams(search);
+  const listed = params.get('course');
+  // The current saved resource is a better default than a place used on a previous screen.
+  const resource = /^(?:\/(files|notes|planner))\/([A-Za-z0-9_-]{1,180})$/u.exec(pathname);
+  if (resource) {
+    const [, kind, id] = resource;
+    if (kind === 'files') {
+      const item = await getMaterial(id);
+      if (item?.status === 'active' && item.courseId) return { courseId: item.courseId, topicId: item.topicId };
+    } else if (kind === 'notes') {
+      const item = await getNote(id);
+      if (item?.courseId) return { courseId: item.courseId, topicId: item.topicId };
+    } else {
+      const item = await getPlannerItem(id);
+      if (item?.courseId) return { courseId: item.courseId, topicId: null };
+    }
+  }
+  return listed ? { courseId: listed, topicId: params.get('topic') } : null;
+}
+
 function SmartAddDialog({ onClose }: { onClose: () => void }) {
   const words = useSchoolWords();
   const ref = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const { data: courses } = useLive(() => listCourses(), []);
+  const { pathname, search } = useLocation();
+  const { data, error, loading } = useLive(async () => {
+    const [courses, context] = await Promise.all([listCourses(), contextualPlace(pathname, search).catch(() => null)]);
+    const remembered = lastPlace();
+    const initial = suggestPlace({ pathname, context, courses, remembered, topics: [] });
+    const topics = initial.courseId ? await listTopics(initial.courseId) : [];
+    return { courses, suggested: suggestPlace({ pathname, context, courses, remembered, topics }) };
+  }, [pathname, search]);
   const [chosen, setChosen] = useState<AddKind | null>(null);
   const [place, setPlace] = useState<Place | null>(null);
-  const { data: topics } = useLive(() => (place?.courseId ? listTopics(place.courseId) : Promise.resolve([])), [place?.courseId]);
+  const here: Place = place ?? data?.suggested ?? { courseId: null, topicId: null };
+  const { data: topicChoices } = useLive(() => (here.courseId ? listTopics(here.courseId) : Promise.resolve([])), [here.courseId]);
+  const topics = (topicChoices ?? []).filter(topic => topic.courseId === here.courseId && topic.status === 'active');
 
   const openedAt = useRef(pathname);
   useEffect(() => {
@@ -48,16 +79,11 @@ function SmartAddDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (pathname !== openedAt.current) onClose();
   }, [pathname, onClose]);
-  // The suggestion waits for the courses, so a real course is never replaced by a blank.
-  useEffect(() => {
-    if (!courses || place) return;
-    setPlace(suggestPlace({ pathname, remembered: lastPlace(), courses, topics: [] }));
-  }, [courses, place, pathname]);
-
-  const here: Place = place ?? { courseId: null, topicId: null };
   const update = (next: Place) => { setPlace(next); rememberPlace(next); };
 
   const start = (kind: AddKind) => {
+    if (loading) return;
+    rememberPlace(here);
     const to = destination(kind, here);
     if (!to) { setChosen(kind); return; }
     onClose();
@@ -67,46 +93,52 @@ function SmartAddDialog({ onClose }: { onClose: () => void }) {
   const chosenLabel = ADD_CHOICES.find((choice) => choice.kind === chosen)?.label ?? '';
 
   return (
-    <dialog ref={ref} className="dialog add-dialog" aria-labelledby="add-title" onCancel={onClose}>
+    <dialog ref={ref} className="dialog add-dialog quick-tools-dialog" aria-labelledby="add-title" onCancel={onClose}>
       <h2 id="add-title">{chosen ? `Add a ${chosenLabel.toLowerCase()}` : 'Add to Study Forge'}</h2>
       <div className="add-place">
         <label>
-          {words.Course}
+          File under
           <select
+            aria-label="File under"
             value={here.courseId ?? ''}
             onChange={(event) => update({ courseId: event.target.value || null, topicId: null })}
           >
             <option value="">No {words.course}</option>
-            {(courses ?? []).map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+            {(data?.courses ?? []).map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
           </select>
         </label>
-        {here.courseId && (topics ?? []).length > 0 && (
+        {here.courseId && topics.length > 0 && (
           <label>
             Topic
-            <select value={here.topicId ?? ''} onChange={(event) => update({ ...here, topicId: event.target.value || null })}>
+            <select aria-label="Topic" value={here.topicId ?? ''} onChange={(event) => update({ ...here, topicId: event.target.value || null })}>
               <option value="">No topic</option>
-              {(topics ?? []).map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
+              {topics.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
             </select>
           </label>
         )}
-        <p className="muted">Suggested from where you are. Change it if it's wrong.</p>
+        <p className="muted" role="status">{loading ? 'Finding the current class or course…'
+          : error ? 'Courses couldn’t be loaded. You can still add without filing under one.'
+            : here.courseId ? 'Change the suggested course or topic if needed.' : 'Choose a place now, or leave it unfiled.'}</p>
       </div>
 
       {!chosen && (
-        <ul className="add-kinds">
-          {ADD_CHOICES.map((choice) => (
-            <li key={choice.kind}>
-              <button
-                className="add-kind"
-                onClick={() => start(choice.kind)}
-                disabled={choice.needsCourse && !here.courseId}
-              >
-                <strong>{choice.kind === 'course' ? words.Course : choice.label}</strong>
-                <span className="muted">{choice.needsCourse && !here.courseId ? `Choose a ${words.course} first.` : choice.kind === 'topic' ? `Add a chapter, week or unit to a ${words.course}.` : choice.kind === 'course' ? `Start a new ${words.course}.` : choice.hint}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="quick-tools-groups">
+          {ADD_GROUPS.map(group => <section className="quick-tools-group" key={group.label} aria-label={group.label}>
+            <h3>{group.label}</h3>
+            <ul className="add-kinds">
+              {group.kinds.map(kind => {
+                const choice = ADD_CHOICES.find(item => item.kind === kind)!;
+                return <li key={choice.kind}>
+                  <button type="button" className="add-kind" onClick={() => start(choice.kind)}
+                    disabled={loading || (choice.needsCourse && !here.courseId)}>
+                    <strong>{choice.kind === 'course' ? words.Course : choice.label}</strong>
+                    <span className="muted">{choice.needsCourse && !here.courseId ? `Choose a ${words.course} first.` : choice.kind === 'course' ? `Start a new ${words.course}.` : choice.hint}</span>
+                  </button>
+                </li>;
+              })}
+            </ul>
+          </section>)}
+        </div>
       )}
 
       {chosen === 'todo' && <QuickTodo courseId={here.courseId} />}

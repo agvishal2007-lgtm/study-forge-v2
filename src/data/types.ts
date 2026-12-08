@@ -1,3 +1,4 @@
+import type { LectureSlide } from './lectureSlides';
 import type { CourseKind } from './courseKinds';
 import type { LinkCategory } from './linkRules';
 import type { EventDetails } from './eventDetails';
@@ -108,6 +109,8 @@ export interface Material {
   driveFileId?: string;
 }
 
+export type LectureMark = 'heading' | 'key' | 'question' | 'review' | 'example';
+
 /** A student's own writing. Plain text, filed under a course or topic, and optionally about one file. */
 export interface Note {
   id: string;
@@ -120,6 +123,9 @@ export interface Note {
   updatedAt: number;
   /** A note pinned to a moment in a recording: where it is, in milliseconds from the start. */
   atMs?: number | null;
+  lectureMark?: LectureMark;
+  lectureSlide?: LectureSlide;
+  lectureReviewed?: boolean;
   /** The words of the transcript the student chose, kept as written then, so the note never loses
    *  its context even if the transcript is made again. */
   quote?: string;
@@ -335,6 +341,51 @@ export interface PlannerStep {
   targetDate: string;
 }
 
+/** A named copy of the instructor's rubric text, attached to one Planner assignment. */
+export interface PlannerRubric {
+  id: string;
+  title: string;
+  text: string;
+  updatedAt: number;
+  /** The original rubric file in this Study Forge profile, when kept. */
+  sourceMaterialId?: string;
+}
+
+export const PLANNER_RUBRIC_LIMITS = { count: 4, title: 120, text: 40000, lines: 1000 } as const;
+
+export function plannerRubricProblem(title: string, text: string): string | null {
+  const limits = PLANNER_RUBRIC_LIMITS;
+  if (!title.trim()) return 'Give this rubric a name.';
+  if (title.trim().length > limits.title || /[\r\n\u0000-\u001f]/u.test(title)) {
+    return 'Use a rubric name of 120 characters or fewer on one line.';
+  }
+  if (!text.trim()) return 'Add rubric text before saving.';
+  if (text.length > limits.text || text.split(/\r\n?|\n/u).filter(line => line.trim()).length > limits.lines) {
+    return 'This rubric exceeds 40,000 characters or 1,000 nonblank lines. Save it in smaller sections; no text was cut.';
+  }
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(text)) return 'The rubric contains unsupported control characters. Paste a plain text copy.';
+  return null;
+}
+
+/** The same bounded shape is read from the Planner and preserved on backup restore. */
+export function cleanPlannerRubrics(value: unknown): PlannerRubric[] {
+  if (!Array.isArray(value)) return [];
+  const rubrics: PlannerRubric[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string' || !/^[A-Za-z0-9_-]{1,120}$/u.test(entry.id)
+        || seen.has(entry.id) || typeof entry.title !== 'string' || typeof entry.text !== 'string'
+        || typeof entry.updatedAt !== 'number' || !Number.isSafeInteger(entry.updatedAt) || entry.updatedAt < 0
+        || plannerRubricProblem(entry.title, entry.text)) continue;
+    seen.add(entry.id);
+    rubrics.push({ id: entry.id, title: entry.title.trim(), text: entry.text, updatedAt: entry.updatedAt,
+      ...(typeof entry.sourceMaterialId === 'string' && entry.sourceMaterialId.trim() && entry.sourceMaterialId.length <= 256
+        ? { sourceMaterialId: entry.sourceMaterialId } : {}), });
+    if (rubrics.length === PLANNER_RUBRIC_LIMITS.count) break;
+  }
+  return rubrics;
+}
+
 export interface PlannerItem {
   id: string;
   title: string;
@@ -363,6 +414,13 @@ export interface PlannerItem {
   materialIds?: string[];
   /** Optional steps the student broke this work into. The item's own due date stays the real deadline. */
   steps?: PlannerStep[];
+  /** Named original rubric text, not a separate checklist or a copy of the student draft. */
+  /** The student's working Google editor link, not the instructor’s source URL. */
+  googleWorkUrl?: string;
+  /** A follow-up task linked to one moment of a saved lecture. */
+  lectureMoment?: { materialId: string; atMs: number };
+
+  rubrics?: PlannerRubric[];
   /**
    * True when the student took this off their list without deleting it. It stays in its course,
    * on the calendar and in its history; it simply isn't in the way any more.
@@ -573,6 +631,8 @@ export interface TranscriptSegment {
   startMs: number;
   endMs: number;
   text: string;
+  /** Original machine text, retained when a student corrects the passage. */
+  originalText?: string;
 }
 
 export interface Transcript {

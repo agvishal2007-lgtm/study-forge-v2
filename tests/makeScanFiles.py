@@ -1,6 +1,5 @@
-import sys, io, os
+import sys, os
 from PIL import Image, ImageDraw, ImageFont
-import img2pdf
 
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
@@ -29,7 +28,5 @@ text_image(["Biology 101 study photo", "Photosynthesis happens in the chloroplas
 
 # A scanned PDF: the page is an image of text, with no text layer underneath.
 page = text_image(["Microeconomics Chapter 4", "Price elasticity of demand", "Markets reach equilibrium where supply meets demand"])
-buf = io.BytesIO(); page.save(buf, format="PNG")
-with open(os.path.join(out, "scanned.pdf"), "wb") as f:
-    f.write(img2pdf.convert(buf.getvalue()))
+page.save(os.path.join(out, "scanned.pdf"), format="PDF", resolution=100)
 print("made", os.listdir(out))

@@ -1,0 +1,126 @@
+.planner-editor {
+  --planner-editor-width: 45rem;
+}
+
+.planner-editor-head,
+.planner-editor-back,
+.planner-editor-resources,
+.planner-editor-tools,
+.planner-editor .planner-editor-form {
+  max-width: var(--planner-editor-width);
+  min-width: 0;
+}
+
+.planner-editor .planner-editor-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.planner-editor-card {
+  display: grid;
+  gap: .8rem;
+  min-width: 0;
+  padding: clamp(.75rem, 3vw, 1.15rem);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+}
+
+.planner-editor-card > h2,
+.planner-editor-card > p,
+.planner-editor-actions p {
+  margin: 0;
+}
+
+.planner-editor-card .form-row,
+.planner-editor-card label + label {
+  margin-top: 0;
+}
+
+.planner-editor-card .form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem;
+  align-items: end;
+}
+
+.planner-editor-card label,
+.planner-editor-card .planner-group,
+.planner-editor-card fieldset {
+  min-width: 0;
+}
+
+.planner-editor-card input,
+.planner-editor-card select,
+.planner-editor-card textarea {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+
+.planner-editor-actions {
+  padding-block: .25rem;
+}
+
+.planner-editor-actions .session-actions {
+  margin: .25rem 0 .5rem;
+}
+
+.planner-editor-draft {
+  min-height: 1.3em;
+}
+
+.planner-editor-back a,
+.planner-editor-actions a,
+.planner-editor-tools a,
+.planner-editor-tools button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.planner-editor-resources {
+  margin-block: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.planner-editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: .5rem;
+}
+
+@media (max-width: 420px) {
+  .planner-editor-card input,
+  .planner-editor-card select,
+  .planner-editor-card textarea {
+    font-size: max(16px, 1em);
+  }
+
+  .planner-editor-actions .button {
+    flex: 1;
+  }
+}
+
+.planner-editor-card .planner-group {
+  margin-top: 0;
+}
+
+@media (max-width: 420px) and (min-height: 540px) {
+  .planner-editor-card :is(input, select, textarea),
+  .planner-editor .error-box {
+    scroll-margin-bottom: 8rem;
+  }
+
+  .planner-editor-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: .35rem .65rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--raised);
+  }
+}

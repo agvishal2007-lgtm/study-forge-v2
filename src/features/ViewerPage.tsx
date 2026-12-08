@@ -1,7 +1,8 @@
+import './ViewerPage.css';
 import { useSchoolWords } from '../data/schoolLevel';
 import { rtfToText } from '../data/rtfText';
 import { readZipEntries } from '../data/zipReader';
-import { lazy, Suspense, useEffect, useRef, useState, type RefObject, type SyntheticEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type RefObject, type SyntheticEvent } from 'react';
 import { RecordingNotes } from '../components/RecordingNotes';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { NewNoteButton, NoteList } from '../components/NoteList';
@@ -24,6 +25,7 @@ import { getActiveAccount } from '../data/account';
 import { FromDrive } from '../components/FromDrive';
 import { StudyRecap } from '../components/StudyRecap';
 import { canReadStudyFile, materialStudyPath, readStudyFile } from '../data/materialStudySource';
+import { lectureSectionSource, recordingSourceTime } from '../data/readingCards';
 
 const PdfViewer = lazy(() => import('./PdfViewer').then((module) => ({ default: module.PdfViewer })));
 const OfficeViewer = lazy(() => import('./OfficeViewer').then((module) => ({ default: module.OfficeViewer })));
@@ -82,10 +84,16 @@ function ImageView({ url, name }: { url: string; name: string }) {
 }
 
 /** Browser recordings often don't state their length, which breaks the seek bar until it's measured. */
-function measureLength(event: SyntheticEvent<HTMLMediaElement>) {
+function measureLength(event: SyntheticEvent<HTMLMediaElement>, startAt = 0) {
   const media = event.currentTarget;
-  if (Number.isFinite(media.duration)) return;
-  media.addEventListener('timeupdate', () => { media.currentTime = 0; }, { once: true });
+  const seek = () => {
+    media.currentTime = Number.isFinite(media.duration) ? Math.min(startAt, media.duration) : startAt;
+  };
+  if (Number.isFinite(media.duration)) { if (startAt > 0) seek(); return; }
+  media.addEventListener('timeupdate', () => {
+    // Don't undo a real seek if the student chose a timestamp while the duration was measured.
+    if (!Number.isFinite(media.duration) || media.currentTime >= media.duration - 0.05) seek();
+  }, { once: true });
   media.currentTime = 1e101;
 }
 
@@ -185,15 +193,25 @@ function TopicName({ courseId, topicId }: { courseId: string; topicId: string | 
 }
 
 export default function ViewerPage() {
-  const words = useSchoolWords();
   const { id = '' } = useParams();
+  return <FileResourceView id={id} key={id} />;
+}
+
+function FileResourceView({ id }: { id: string }) {
+  const words = useSchoolWords();
   const [params, setParams] = useSearchParams();
+  const timestamp = params.getAll('atMs');
+  const sectionKeys = params.getAll('section');
+  const requestedMoment = timestamp.length === 1 ? recordingSourceTime(timestamp[0]) : null;
+  const selectedSection = sectionKeys.length === 1 && lectureSectionSource(id, sectionKeys[0], requestedMoment) ? sectionKeys[0] : undefined;
+  const startAt = (sectionKeys.length === 0 || selectedSection ? requestedMoment ?? 0 : 0) / 1000;
   const startPage = Number(params.get('page')) || null;
   // The note open beside the file. It lives in the address, so reloading keeps the same pair open.
   const beside = params.get('note');
   // On a phone the two can't both fit, so one shows at a time. Both stay open underneath, so
   // switching keeps the place in each.
   const [pane, setPane] = useState<'file' | 'note'>('file');
+  const fileTab = useRef<HTMLButtonElement>(null);
   const openBeside = (noteId: string | null) => {
     const next = new URLSearchParams(params);
     if (noteId) next.set('note', noteId);
@@ -203,13 +221,23 @@ export default function ViewerPage() {
   };
   const navigate = useNavigate();
   const stage = useRef<HTMLDivElement>(null);
+  const enterFull = useRef<HTMLButtonElement>(null);
+  const exitFull = useRef<HTMLButtonElement>(null);
+  const restoreFullFocus = useRef(false);
   const media = useRef<HTMLMediaElement | null>(null);
   const stillHere = useStillHere();
   const [failure, setFailure] = useState('');
   const [viewFailure, setViewFailure] = useState('');
   const [full, setFull] = useState(false);
   const { data: material, loading } = useLive(() => getMaterial(id), [id]);
-  const { data: blob, error: blobError, loading: blobLoading } = useLive(() => readBlob(id), [id]);
+  const { data: loadedBlob, error: blobError, loading: blobLoading } = useLive(() => readBlob(id), [id]);
+  // Storage reissues File objects on every database notification. Treat the same verified
+  // snapshot as one blob so that saving a note or pin does not reset recording playback.
+  const blobIdentity = loadedBlob && material?.id === id
+    ? JSON.stringify([id, material.hash, loadedBlob.size, loadedBlob.type, loadedBlob instanceof File ? loadedBlob.lastModified : null])
+    : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const blob = useMemo(() => blobIdentity ? loadedBlob : null, [blobIdentity]);
   const [url, setUrl] = useState<string | null>(null);
   const { data: notes } = useLive(async () => (await listNotes()).filter((note) => note.materialId === id), [id]);
 
@@ -227,6 +255,24 @@ export default function ViewerPage() {
     document.addEventListener('fullscreenchange', sync);
     return () => document.removeEventListener('fullscreenchange', sync);
   }, []);
+
+  useEffect(() => {
+    if (full) exitFull.current?.focus({ preventScroll: true });
+    else if (restoreFullFocus.current) {
+      enterFull.current?.focus({ preventScroll: true });
+      restoreFullFocus.current = false;
+    }
+  }, [full]);
+
+  useEffect(() => {
+    if (!beside) return;
+    const showFileAtPage = () => {
+      setPane('file');
+      if (fileTab.current?.getClientRects().length) fileTab.current.focus({ preventScroll: true });
+    };
+    window.addEventListener('study-forge-goto-page', showFileAtPage);
+    return () => window.removeEventListener('study-forge-goto-page', showFileAtPage);
+  }, [beside]);
 
   // The trail back up: through its course when it has one, otherwise through the Library.
   const { data: owner } = useLive(
@@ -252,38 +298,39 @@ export default function ViewerPage() {
       }
     };
     return (
-      <div className="page viewer">
+      <div className="page viewer file-viewer">
         <Breadcrumbs trail={trailFor(material.name)} />
         <header className="viewer-head">
           <div>
             <h1>{material.name}</h1>
             <p className="muted">{LINK_CATEGORY_LABEL[material.category]}{siteOf(material.url) && ` · ${siteOf(material.url)}`}</p>
-            <label className="link-kind">Kind
-              <select value={material.category} onChange={(event) => { void updateLink(material.id, { category: event.target.value as LinkCategory }).catch((error: Error) => setFailure(`That wasn't saved. ${error.message}`)); }}>
-                {LINK_CATEGORIES.map((option) => <option key={option} value={option}>{LINK_CATEGORY_LABEL[option]}</option>)}
-              </select>
-            </label>
           </div>
-          <div className="row-actions">
-            <a className="button" href={material.url} target="_blank" rel="noopener noreferrer">Open in a new tab</a>
-            <button className="text-button danger-text" onClick={() => void leaveForBin()}>Move to Trash</button>
-          </div>
+          <a className="button primary" href={material.url} target="_blank" rel="noopener noreferrer">Open in a new tab</a>
         </header>
         {failure && <p className="error" role="alert">{failure}</p>}
+        <p className="link-address"><a href={material.url} target="_blank" rel="noopener noreferrer">{material.url}</a></p>
         <p className="notice" data-testid="link-notice">
           This is a saved address, not a copy of the page. Study Forge has not downloaded or imported anything behind
           it, a site that needs your login will still ask for it, and removing this link never changes or deletes the
           original.
         </p>
-        <p className="link-address"><a href={material.url} target="_blank" rel="noopener noreferrer">{material.url}</a></p>
         {(material.category === 'textbook' || (material.category === 'other' && categorize(material.url) === 'textbook')) && <OnlineBookTools materialId={material.id} url={material.url} />}
-        <Filing material={material} />
         <section className="file-notes" aria-labelledby="file-notes-heading">
           <h2 id="file-notes-heading">Notes on this link</h2>
           <NewNoteButton courseId={material.courseId} topicId={material.topicId} materialId={material.id} />
           {notes && notes.length > 0 && <NoteList notes={notes} />}
         </section>
         <RelatedAssignments materialId={material.id} courseId={material.courseId} />
+        <section className="file-viewer-manage" aria-labelledby="manage-link-heading">
+          <h2 id="manage-link-heading">Manage saved link</h2>
+          <label className="link-kind">Kind
+            <select value={material.category} onChange={(event) => { void updateLink(material.id, { category: event.target.value as LinkCategory }).catch((error: Error) => setFailure(`That wasn't saved. ${error.message}`)); }}>
+              {LINK_CATEGORIES.map((option) => <option key={option} value={option}>{LINK_CATEGORY_LABEL[option]}</option>)}
+            </select>
+          </label>
+          <Filing material={material} />
+          <button className="text-button danger-text" onClick={() => void leaveForBin()}>Move to Trash</button>
+        </section>
       </div>
     );
   }
@@ -298,9 +345,21 @@ export default function ViewerPage() {
   const fail = (what: string) => setViewFailure(what);
 
   const toggleFull = async () => {
+    if (full) {
+      if (document.fullscreenElement === stage.current) {
+        try { await document.exitFullscreen(); } catch { return; }
+      } else setFull(false);
+      return;
+    }
+    restoreFullFocus.current = true;
+    if (beside && pane === 'note') {
+      setPane('file');
+      setFull(true);
+      return;
+    }
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await stage.current?.requestFullscreen();
+      if (!stage.current?.requestFullscreen) throw new Error('Fullscreen is unavailable');
+      await stage.current.requestFullscreen();
     } catch {
       // Some phones don't allow full screen for page content, so use the whole window.
       setFull((value) => !value);
@@ -314,58 +373,41 @@ export default function ViewerPage() {
   else if (!blob) body = <p className="error" role="alert">This file is no longer on this device. The browser may have cleared it, or it was deleted in another tab.</p>;
   else if (viewFailure) body = fallback(`Study Forge couldn't display this ${KIND_LABEL[kind].toLowerCase()} file, but the original is safe. You can download it and open it in another app.`);
   else if (kind === 'pdf') body = <Suspense fallback={<p className="muted">Opening PDF…</p>}><PdfViewer key={startPage ?? 'saved'} initialPage={startPage} blob={blob} onFail={fail} materialId={material.id} onNotePage={(page) => { void addPageNote({ materialId: material.id, courseId: material.courseId, topicId: material.topicId }, page).then((note) => openBeside(note.id)); }} /></Suspense>;
-  else if (kind === 'word' || kind === 'sheet' || kind === 'slides') body = <Suspense fallback={<p className="muted">Opening file…</p>}><OfficeViewer kind={kind} blob={blob} onFail={fail} /></Suspense>;
+  else if (kind === 'word' || kind === 'sheet' || kind === 'slides') body = <Suspense fallback={<p className="muted">Opening file…</p>}><OfficeViewer kind={kind} blob={blob} onFail={fail} initialSlide={startPage} /></Suspense>;
   else if (kind === 'opendoc' || kind === 'ebook') body = <Suspense fallback={<p className="muted">Opening file…</p>}><OpenDocViewer blob={blob} name={material.name} materialId={material.id} onFail={fail} /></Suspense>;
   else if (kind === 'code') body = <TextView blob={blob} />;
   else if (!url) body = kind === 'text' ? <TextView blob={blob} rtf={/\.rtf$/i.test(material.name)} /> : <p className="muted">Opening file…</p>;
   else if (kind === 'image') body = <ImageView url={url} name={material.name} />;
-  else if (kind === 'audio') body = <audio ref={media as RefObject<HTMLAudioElement>} controls src={url} data-testid="audio-player" onLoadedMetadata={measureLength} onError={() => fail('audio')} />;
-  else if (kind === 'video') body = <video ref={media as RefObject<HTMLVideoElement>} controls playsInline src={url} data-testid="video-player" onLoadedMetadata={measureLength} onError={() => fail('video')} />;
+  else if (kind === 'audio') body = <audio key={startAt} ref={media as RefObject<HTMLAudioElement>} controls src={url} data-testid="audio-player" onLoadedMetadata={event => measureLength(event, startAt)} onError={() => fail('audio')} />;
+  else if (kind === 'video') body = <video key={startAt} ref={media as RefObject<HTMLVideoElement>} controls playsInline src={url} data-testid="video-player" onLoadedMetadata={event => measureLength(event, startAt)} onError={() => fail('video')} />;
   else if (kind === 'text') body = <TextView blob={blob} rtf={/\.rtf$/i.test(material.name)} />;
   else if (kind === 'archive') body = <ArchiveView blob={blob} />;
   else if (olderOfficeAdvice(material.name)) body = fallback(olderOfficeAdvice(material.name));
   else body = fallback("Study Forge can't display this file type yet, but the original is safe. You can download it and open it in another app.");
 
   return (
-    <div className="page viewer">
+    <div className="page viewer file-viewer">
       <Breadcrumbs trail={trailFor(material.name)} />
       <header className="viewer-head">
         <div>
           <h1>{material.name}</h1>
           <p className="muted">{KIND_LABEL[kind]}, {formatBytes(material.size)}</p>
         </div>
-        <div className="row-actions">
+        <div className="row-actions file-viewer-actions" role="group" aria-label="File actions">
           {url && <a className="button" href={url} download={material.name}>Download</a>}
-          <button className="button" aria-pressed={Boolean(material.pinnedAt)} onClick={() => void setPinned(material.id, !material.pinnedAt)}>
-            {material.pinnedAt ? 'Unpin' : 'Pin'}
-          </button>
-          <button
-            className="text-button danger-text"
-            onClick={async () => {
-              try {
-                const destination = material.courseId ? `/courses/${material.courseId}` : '/library';
-                await setMaterialStatus(material.id, 'trashed');
-                if (stillHere.current) navigate(destination, { replace: true });
-              } catch (error) {
-                setFailure(`The file wasn't moved. ${(error as Error).message}`);
-              }
-            }}
-          >
-            Move to Trash
-          </button>
+          {blob && !full && <button className="button" ref={enterFull} onClick={() => void toggleFull()}>Full screen</button>}
+          {!beside && <button className="button" aria-label="Write notes beside this" onClick={() => openBeside(crypto.randomUUID())}>Notes</button>}
         </div>
       </header>
-      <Filing material={material} />
-      {blob && (kind === 'audio' || kind === 'video') && <RecordingExport blob={blob} name={material.name} isVideo={kind === 'video'} />}
       {beside && (
         <div className="pane-switch" role="group" aria-label="Show">
-          <button type="button" className="button" aria-pressed={pane === 'file'} onClick={() => setPane('file')}>File</button>
+          <button ref={fileTab} type="button" className="button" aria-pressed={pane === 'file'} onClick={() => setPane('file')}>File</button>
           <button type="button" className="button" aria-pressed={pane === 'note'} onClick={() => setPane('note')}>Notes</button>
         </div>
       )}
       <div className={beside ? `workspace-split showing-${pane}` : undefined}>
         <div ref={stage} className={full ? 'stage full' : 'stage'}>
-          {blob && <button className="button stage-toggle" onClick={() => void toggleFull()}>{full ? 'Exit full screen' : 'Full screen'}</button>}
+          {blob && full && <div className="file-viewer-exit"><button className="button" ref={exitFull} onClick={() => void toggleFull()}>Exit full screen</button></div>}
           {body}
         </div>
         {beside && (
@@ -393,8 +435,11 @@ export default function ViewerPage() {
         )}
       </div>
       {failure && <p className="error" role="alert">{failure}</p>}
-      {(kind === 'audio' || kind === 'video') && blob && <RecordingNotes material={material} media={media} />}
-      {(kind === 'audio' || kind === 'video') && <TranscriptPanel key={material.id} material={material} blob={blob ?? null} />}
+      {(kind === 'audio' || kind === 'video') && selectedSection && !blob && !blobLoading && (
+        <p className="notice">Restore this recording to this device to play the source section at its saved time.</p>
+      )}
+      {(kind === 'audio' || kind === 'video') && blob && <RecordingNotes key={`recording-notes-${selectedSection ?? material.id}`} material={material} media={media} initialSection={selectedSection} />}
+      {(kind === 'audio' || kind === 'video') && <TranscriptPanel key={material.id} material={material} blob={blob ?? null} show={params.get('transcript') === 'show'} />}
       {blob && canReadStudyFile(material) && material.status !== 'trashed' && (
         <>
           <section className="file-notes" aria-labelledby="file-study-heading">
@@ -408,7 +453,7 @@ export default function ViewerPage() {
       <section className="file-notes" aria-labelledby="file-notes-heading">
         <h2 id="file-notes-heading">Notes on this file</h2>
         <div className="row-actions">
-          <button className="button primary" onClick={() => openBeside(crypto.randomUUID())}>Write notes beside this</button>
+          {beside && <button className="button" onClick={() => openBeside(crypto.randomUUID())}>Write notes beside this</button>}
           {notes && notes.length > 0 && !beside && (
             <button className="button" onClick={() => openBeside(notes[0].id)}>Open the latest beside it</button>
           )}
@@ -417,6 +462,30 @@ export default function ViewerPage() {
         {notes && notes.length > 0 && <NoteList notes={notes} />}
       </section>
       <RelatedAssignments materialId={material.id} courseId={material.courseId} />
+      {blob && (kind === 'audio' || kind === 'video') && <RecordingExport blob={blob} name={material.name} isVideo={kind === 'video'} />}
+      <section className="file-viewer-manage" aria-labelledby="manage-file-heading">
+        <h2 id="manage-file-heading">Manage file</h2>
+        <Filing material={material} />
+        <div className="row-actions">
+          <button className="button" aria-pressed={Boolean(material.pinnedAt)} onClick={() => void setPinned(material.id, !material.pinnedAt)}>
+            {material.pinnedAt ? 'Unpin' : 'Pin'}
+          </button>
+          <button
+            className="text-button danger-text"
+            onClick={async () => {
+              try {
+                const destination = material.courseId ? `/courses/${material.courseId}` : '/library';
+                await setMaterialStatus(material.id, 'trashed');
+                if (stillHere.current) navigate(destination, { replace: true });
+              } catch (error) {
+                setFailure(`The file wasn't moved. ${(error as Error).message}`);
+              }
+            }}
+          >
+            Move to Trash
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

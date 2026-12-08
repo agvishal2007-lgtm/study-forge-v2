@@ -1,17 +1,19 @@
 import { MomentNoteCard, TranscriptView } from '../components/MomentNotes';
-import { byMoment, isMomentNote } from '../data/momentRules';
+import { byMoment, formatStamp, isMomentNote, LECTURE_MARKS } from '../data/momentRules';
 import { addMomentNote, attachMomentNotes, listNotes } from '../data/notes';
 import { NoteEditor } from './NoteEditorPage';
 import { formatWhen } from '../data/dateFormat';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AddFiles } from '../components/AddFiles';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { canRecordScreen, Meter, useElapsed, useRecorder, type RecordingSource } from '../components/Recorder';
 import { formatBytes, formatDate, formatDuration } from '../data/format';
 import { discardSession, finishSession, listUnfinished } from '../data/recordings';
+import { LectureSlideCapture } from '../components/LectureSlideTimeline';
+import { LectureOutline } from '../components/LectureOutline';
 import { listCourses, listTopics } from '../data/store';
-import type { RecordingSession } from '../data/types';
+import type { LectureMark, RecordingSession } from '../data/types';
 import { setDisplayPref, useDisplayPrefs } from '../data/displayPrefs';
 import { useLive } from '../data/useLive';
 
@@ -126,19 +128,61 @@ function Recording() {
 function LectureWorkspace({ lectureNote }: { lectureNote: { id: string; courseId: string | null; topicId: string | null } }) {
   const { recordingId, liveSegments, liveStatus, liveMessage, getElapsed } = useRecorder();
   const { data: allNotes } = useLive(listNotes);
-  const [fresh, setFresh] = useState<string | null>(null);
-  const moments = byMoment((allNotes ?? []).filter(isMomentNote).filter((note) => note.recordingId === recordingId));
-  const pin = async (atMs: number, quote = '', segmentId: string | null = null) => {
+  const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
+  const handledFocus = useRef<typeof focusRequest>(null);
+  const focusSequence = useRef(0);
+  const [returnTo, setReturnTo] = useState<Record<string, string>>({});
+  const [focusNotes, setFocusNotes] = useState(false);
+  const [noteError, setNoteError] = useState('');
+  const [captureStatus, setCaptureStatus] = useState('');
+  const moments = byMoment((allNotes ?? []).filter(isMomentNote).filter((note) => note.recordingId === recordingId && !note.lectureSlide));
+  const momentById = new Map(moments.map(note => [note.id, note]));
+  // The existing editors stay mounted. Switching notes only changes focus, not their text,
+  // cursor position, transcript scroll position, or the recorder.
+  const focusMoment = (id: string) => {
+    const box = document.getElementById('lecture-moment-' + id)?.querySelector('textarea');
+    if (!box) return false;
+    box.scrollIntoView?.({ block: 'nearest' });
+    box.focus({ preventScroll: true });
+    return true;
+  };
+  useEffect(() => {
+    if (focusRequest && focusRequest !== handledFocus.current && focusMoment(focusRequest.id)) {
+      handledFocus.current = focusRequest;
+    }
+  }, [focusRequest, allNotes]);
+  const openMoment = (id: string) => {
+    focusSequence.current++;
+    setFocusRequest(null);
+    // Do this directly on the click, so a phone can reopen its keyboard on return.
+    focusMoment(id);
+  };
+  const pin = async (atMs: number, quote = '', segmentId: string | null = null, mark?: LectureMark, fromNoteId?: string) => {
     if (!recordingId) return;
-    const note = await addMomentNote({ recordingId, courseId: lectureNote.courseId, topicId: lectureNote.topicId }, atMs, quote, segmentId);
-    setFresh(note.id);
+    const request = ++focusSequence.current;
+    setNoteError('');
+    try {
+      const note = await addMomentNote({ recordingId, courseId: lectureNote.courseId, topicId: lectureNote.topicId }, atMs, quote, segmentId, mark);
+      if (fromNoteId) setReturnTo(previous => ({ ...previous, [note.id]: fromNoteId }));
+      if (request !== focusSequence.current) return;
+      if (!mark || mark === 'heading') setFocusRequest({ id: note.id });
+      setCaptureStatus(mark ? LECTURE_MARKS[mark] + ' pinned. You can add its text now or later.'
+        : fromNoteId ? 'New live note pinned. Your earlier note is still there.' : '');
+    } catch (error) {
+      setNoteError(error instanceof Error ? error.message : 'Couldn’t save this marker.');
+    }
   };
   const statusText = liveStatus === 'listening' ? 'Listening. Words appear about half a minute behind, made on this device.'
     : liveStatus === 'downloading' || liveStatus === 'starting' ? (liveMessage || 'Getting the live transcript ready…')
       : liveStatus === 'unavailable' ? liveMessage : '';
   return (
-    <div className="lecture-layout" data-testid="lecture-workspace">
-      <section className="lecture-notes" aria-labelledby="live-heading" data-testid="live-transcript">
+    <div className="lecture-layout" data-focus-notes={focusNotes} data-testid="lecture-workspace">
+      <div className="lecture-workspace-heading">
+        <div><h2>Take notes while recording</h2><p className="muted small">Pin moments as they happen. Your recording keeps going.</p></div>
+        <button type="button" className="button quiet" aria-pressed={focusNotes} aria-controls="live-lecture-transcript"
+          onClick={() => setFocusNotes(previous => !previous)}>Focus on notes</button>
+      </div>
+      <section className="lecture-notes" id="live-lecture-transcript" aria-labelledby="live-heading" data-testid="live-transcript" hidden={focusNotes}>
         <h2 id="live-heading">Live transcript</h2>
         {statusText && <p className={liveStatus === 'unavailable' ? 'notice small' : 'muted small'} role="status" data-testid="live-status" data-status={liveStatus}>{statusText}</p>}
         {liveStatus !== 'off' && liveStatus !== 'unavailable' && (
@@ -154,9 +198,23 @@ function LectureWorkspace({ lectureNote }: { lectureNote: { id: string; courseId
       </section>
       <section className="lecture-notes" aria-labelledby="lecture-notes-heading" data-testid="lecture-notes">
         <h2 id="lecture-notes-heading">Lecture notes</h2>
-        <button type="button" className="button primary" onClick={() => void pin(getElapsed())} data-testid="note-now">Note this moment</button>
+        <p className="muted small">Write during the lecture or mark a moment in one tap. If the lecturer moves on before you finish a note, tap New live note on that note, then use Back to return. Recording keeps going.</p>
+        <div className="row-actions lecture-capture" role="group" aria-label="Capture a lecture moment">
+          <button type="button" className="button primary" onClick={() => void pin(getElapsed())} data-testid="note-now">Note this moment</button>
+          {(Object.keys(LECTURE_MARKS) as LectureMark[]).map(mark => <button type="button" key={mark} className="button quiet"
+            onClick={() => void pin(getElapsed(), '', null, mark)}>{LECTURE_MARKS[mark]}</button>)}
+        </div>
+        {captureStatus && <p className="muted small" role="status">{captureStatus}</p>}
+        {noteError && <p className="error" role="alert">{noteError}</p>}
+        <LectureOutline notes={moments} onJump={note => openMoment(note.id)} />
         <ul className="plain-list moment-list" data-testid="moment-notes">
-          {moments.map((note) => <MomentNoteCard key={note.id} note={note} segments={liveSegments} focus={note.id === fresh} />)}
+          {moments.map(note => {
+            const earlier = momentById.get(returnTo[note.id]);
+            return <MomentNoteCard key={note.id} note={note} segments={liveSegments} liveActions={<>
+              <button type="button" className="button quiet" onClick={() => void pin(getElapsed(), '', null, undefined, note.id)}>New live note</button>
+              {earlier && <button type="button" className="button quiet" onClick={() => openMoment(earlier.id)}>Back to note at {formatStamp(earlier.atMs)}</button>}
+            </>} />;
+          })}
         </ul>
         <details className="general-notes" open={moments.length === 0}>
           <summary>General notes for this lecture</summary>
@@ -164,6 +222,11 @@ function LectureWorkspace({ lectureNote }: { lectureNote: { id: string; courseId
           <NoteEditor id={lectureNote.id} start={{ courseId: lectureNote.courseId, topicId: lectureNote.topicId, materialId: null }} panel onDeleted={() => undefined} />
         </details>
       </section>
+      <LectureSlideCapture courseId={lectureNote.courseId} onMark={async slide => {
+        if (!recordingId) throw new Error('Start a recording to mark a slide.');
+        await addMomentNote({ recordingId, courseId: lectureNote.courseId, topicId: lectureNote.topicId },
+          getElapsed(), '', null, undefined, slide);
+      }} />
     </div>
   );
 }
@@ -187,7 +250,10 @@ export function RecordPage() {
 
   return (
     <div className="page">
-      <h1>Record a lecture</h1>
+      <header className="workspace-page-head">
+        <div><span className="workspace-eyebrow">Learn and capture</span><h1>Record a lecture</h1>
+          <p className="muted">Capture the audio and take notes without stopping the recording.</p></div>
+      </header>
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p className="notice" role="status">{notice}</p>}
       {saved && (
@@ -198,7 +264,7 @@ export function RecordPage() {
       )}
 
       {running ? (
-        <div className="lecture-layout">
+        <div className="recording-workspace">
           <Recording />
           {lectureNote && <LectureWorkspace lectureNote={lectureNote} />}
         </div>
@@ -249,7 +315,7 @@ export function RecordPage() {
           )}
           <label className="check live-choice">
             <input type="checkbox" checked={liveTranscript} onChange={(event) => setLiveTranscript(event.target.checked)} />
-            <span>Live transcript while it records <span className="muted">(made on this device, nothing is uploaded; the first time downloads a speech model)</span></span>
+            <span>Live transcript while it records <span className="muted">(made on this device, not sent to a speech service; the first time downloads a speech model. If you sign in, saved text can sync across devices.)</span></span>
           </label>
           <button
             data-tour="record-start"

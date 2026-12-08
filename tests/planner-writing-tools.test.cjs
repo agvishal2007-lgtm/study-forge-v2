@@ -145,7 +145,7 @@ test('search suggests matching saved titles and fills the search box', async () 
   const field = page.getByRole('searchbox');
   await field.fill('final ex');
   await page.getByRole('button', { name: 'Final exam', exact: true }).click();
-  assert.equal(await field.inputValue(), 'Final exam');
+  await page.waitForFunction(() => document.querySelector('#study-forge-search-input')?.value === 'Final exam');
   await page.getByTestId('search-Planner').getByRole('link', { name: 'Final exam', exact: true }).waitFor();
 });
 
@@ -263,7 +263,7 @@ test('saved citations stay in their named assignment or class list after a reloa
   await list.getByText('How cities grow', { exact: true }).waitFor();
 });
 
-test('an assignment can keep a source and claim in a citation list after explicit review', async () => {
+test('an assignment can save, edit, unlink, and reuse a research source without losing the citation', async () => {
   await page.goto(url + '#/planner/new');
   await page.getByLabel('Name', { exact: true }).fill('Research paper');
   await page.getByRole('button', { name: 'Save item' }).click();
@@ -299,9 +299,101 @@ test('an assignment can keep a source and claim in a citation list after explici
   await sources.getByText('Supports: Zoning policies can affect housing supply.').waitFor();
   assert.equal(await sources.getByRole('link', { name: 'Open source' }).getAttribute('href'), 'https://research.example.edu/article?id=22');
   await sources.getByText('In Sources for my paper', { exact: false }).waitFor();
+  await sources.getByRole('button', { name: 'Edit evidence note' }).click();
+  await sources.getByRole('textbox', { name: 'What claim does this source support?' }).fill('Unsaved change');
+  await sources.getByRole('button', { name: 'Cancel' }).click();
+  await sources.getByText('Supports: Zoning policies can affect housing supply.').waitFor();
+  await sources.getByRole('button', { name: 'Edit evidence note' }).click();
+  await sources.getByRole('textbox', { name: 'What claim does this source support?' }).fill('Page 22 compares zoning and housing supply.');
+  await sources.getByRole('button', { name: 'Save evidence note' }).click();
+  await sources.getByText('Evidence note saved.').waitFor();
+  await page.reload();
+  await sources.getByText('Supports: Page 22 compares zoning and housing supply.').waitFor();
+
   await page.goto(url + '#/planner');
   await page.getByRole('link', { name: 'Midterm exam', exact: true }).click();
   await sources.getByText('No research sources linked yet.').waitFor();
+  await page.goto(assignmentUrl);
+  const unlink = sources.getByRole('button', { name: 'Unlink from assignment' });
+  const confirm = page.getByRole('dialog', { name: 'Unlink this research source?' });
+  await unlink.click();
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await sources.getByText('Supports: Page 22 compares zoning and housing supply.').waitFor();
+  await unlink.click();
+  await confirm.getByRole('button', { name: 'Unlink source' }).click();
+  await sources.getByText('No research sources linked yet.').waitFor();
+  await page.reload();
+  await sources.getByText('No research sources linked yet.').waitFor();
+
+  await page.goto(url + '#/notes/citations');
+  await listPanel.locator('summary').click();
+  await listPanel.getByLabel('Citation list', { exact: true }).selectOption({ label: 'Sources for my paper' });
+  const saved = listPanel.getByRole('list', { name: 'Saved citations' });
+  await saved.getByText('How cities change', { exact: true }).waitFor();
+  await saved.getByText('Supports: Page 22 compares zoning and housing supply.').waitFor();
+  await saved.getByText('Not linked to an assignment', { exact: false }).waitFor();
+  assert.equal(await saved.getByRole('link', { name: 'Open source' }).getAttribute('href'), 'https://research.example.edu/article?id=22');
+  await saved.getByRole('button', { name: 'Link to assignment', exact: true }).click();
+  const existing = saved.getByRole('button', { name: 'Link saved source' });
+  assert.ok(await existing.isDisabled(), 'Requires explicit assignment selection');
+  await saved.getByLabel('Assignment for this saved source').selectOption({ label: 'Midterm exam' });
+  await existing.click();
+  await listPanel.getByText('Source linked to Midterm exam.').waitFor();
+  assert.equal(await saved.getByRole('listitem').count(), 1, 'Relinking does not clone the saved citation');
+  await page.goto(url + '#/planner');
+  await page.getByRole('link', { name: 'Midterm exam', exact: true }).click();
+  await sources.getByText('Supports: Page 22 compares zoning and housing supply.').waitFor();
+  assert.equal(await sources.getByRole('link', { name: 'Open source' }).getAttribute('href'), 'https://research.example.edu/article?id=22');
+  await page.goto(assignmentUrl);
+  await sources.getByText('No research sources linked yet.').waitFor();
+});
+
+test('rechecking directions previews changes and only adopts a clear date after form save', async () => {
+  await page.goto(url + '#/planner/new');
+  await page.getByLabel('Name', { exact: true }).fill('Assignment revision test');
+  const due = page.getByLabel('Due date', { exact: true });
+  const details = page.getByPlaceholder('Pages 40 to 52, odd problems only');
+  const link = 'https://assignments.example.edu/update';
+  const original = 'Write the opening paragraph.\nMy personal note stays.\nSource: ' + link;
+  await due.fill('2028-11-15');
+  await details.fill(original);
+  await page.getByRole('button', { name: 'Save item' }).click();
+  await page.getByRole('link', { name: 'Assignment revision test', exact:true }).click();
+  const changes = page.getByTestId('assignment-source-review');
+  let requests = 0;
+  await page.route(link, route => {
+    requests++;
+    assert.equal(route.request().method(), 'GET');
+    assert.equal(route.request().headers().cookie, undefined);
+    return route.fulfill({body:'Title: Assignment revision test\nDue: November 17, 2028\nInstructions: Write the opening paragraph.\nAdd the new example.',
+      contentType:'text/plain', headers:{'access-control-allow-origin':'*'}});
+  });
+  await changes.getByText('Check for changes to instructions', {exact:true}).click();
+  assert.equal(requests, 0, 'Opening comparison makes no public request');
+  const now = changes.getByRole('textbox', { name:'Updated assignment instructions' });
+  await now.fill('Due: Friday\nInstructions: Read the example.');
+  await changes.getByRole('button', {name:'Compare with my assignment'}).click();
+  await changes.getByText(/No date suggested/).waitFor();
+  assert.equal(await changes.getByRole('button', {name:'Use this date in the form'}).count(), 0);
+  assert.equal(requests, 0, 'Private pasted directions are not fetched');
+  await now.fill('');
+  await changes.getByRole('button', {name:'Read saved public link'}).click();
+  await changes.getByText(/Page text is ready/).waitFor();
+  assert.equal(requests, 1);
+  await changes.getByRole('button', {name:'Compare with my assignment'}).click();
+  await changes.getByText('Add the new example.', {exact:true}).waitFor();
+  await changes.getByText('My personal note stays.', {exact:true}).waitFor();
+  await changes.getByText(/Date in the newer text: 2028-11-17/).waitFor();
+  assert.equal(await details.inputValue(), original);
+  assert.equal(await due.inputValue(), '2028-11-15');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await changes.getByRole('button', {name:'Use this date in the form'}).click();
+  assert.equal(await due.inputValue(), '2028-11-17');
+  assert.equal(await details.inputValue(), original);
+  await page.getByRole('button', {name:'Save item',exact:true}).click();
+  await page.getByRole('link', {name:'Assignment revision test',exact:true}).click();
+  assert.equal(await due.inputValue(), '2028-11-17');
+  assert.equal(await details.inputValue(), original);
 });
 
 test('public research metadata is an explicit read and fills only available empty fields', async () => {

@@ -17,7 +17,7 @@ type ImportMode = 'cards' | 'lesson' | 'exam';
 
 export function StudyImportPage({ mode }: { mode: ImportMode }) {
   const [params] = useSearchParams();
-  if (mode === 'cards' && params.get('reading') === '1') return <ReadingMaterialsImport key={`${params.get('note') ?? ''}:${params.get('material') ?? ''}:${params.get('transcript') ?? ''}`} noteId={params.get('note')} materialId={params.get('material')} useTranscript={params.get('transcript') === '1'} initial={params.get('output')} suggestedCourse={params.get('course') ?? ''} />;
+  if (mode === 'cards' && params.get('reading') === '1') return <ReadingMaterialsImport key={`${params.get('note') ?? ''}:${params.get('material') ?? ''}:${params.get('transcript') ?? ''}:${params.get('section') ?? ''}`} noteId={params.get('note')} materialId={params.get('material')} useTranscript={params.get('transcript') === '1'} sectionId={params.get('section')} initial={params.get('output')} suggestedCourse={params.get('course') ?? ''} />;
   return <PlainStudyImportPage mode={mode} />;
 }
 

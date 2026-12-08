@@ -1,6 +1,6 @@
 import { formatWhen } from '../data/dateFormat';
 import DOMPurify from 'dompurify';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { readPresentation, type SlideContent } from '../data/pptxReader';
 
 const MAX_OFFICE_BYTES = 100 * 1024 * 1024;
@@ -92,15 +92,18 @@ function SlideImages({ images, label }: { images: Blob[]; label: string }) {
   return <>{urls.map((url, index) => <img key={url} src={url} alt={`${label}, picture ${index + 1}`} />)}</>;
 }
 
-function SlidesView({ blob, onFail }: { blob: Blob; onFail: (what: string) => void }) {
+function SlidesView({ blob, onFail, initialSlide }: { blob: Blob; onFail: (what: string) => void; initialSlide?: number | null }) {
   const slides = useFile<SlideContent[]>(blob, readPresentation, onFail);
+  const selected = useRef<HTMLElement | null>(null);
+  const target = initialSlide && slides?.length ? Math.min(slides.length, Math.max(1, Math.floor(initialSlide))) : null;
+  useEffect(() => { selected.current?.scrollIntoView?.({ block: 'start' }); }, [target, slides]);
   if (slides === null) return <p className="muted">Opening file…</p>;
   return (
     <>
       <p className="office-note">Reading view. This shows each slide's words and pictures, but not its design, so download the original to present it.</p>
       <div data-testid="slides-view">
         {slides.map((slide, index) => (
-          <article className="slide-card" key={index} data-testid="slide">
+          <article className="slide-card" key={index} data-testid="slide" ref={target === index + 1 ? selected : undefined}>
             <p className="slide-number">Slide {index + 1} of {slides.length}</p>
             {slide.title && <h2>{slide.title}</h2>}
             {slide.paragraphs.map((paragraph, line) => <p key={line}>{paragraph}</p>)}
@@ -114,8 +117,8 @@ function SlidesView({ blob, onFail }: { blob: Blob; onFail: (what: string) => vo
   );
 }
 
-export function OfficeViewer({ kind, blob, onFail }: { kind: 'word' | 'sheet' | 'slides'; blob: Blob; onFail: (what: string) => void }) {
+export function OfficeViewer({ kind, blob, onFail, initialSlide }: { kind: 'word' | 'sheet' | 'slides'; blob: Blob; onFail: (what: string) => void; initialSlide?: number | null }) {
   if (kind === 'word') return <WordView blob={blob} onFail={onFail} />;
   if (kind === 'sheet') return <SheetView blob={blob} onFail={onFail} />;
-  return <SlidesView blob={blob} onFail={onFail} />;
+  return <SlidesView blob={blob} onFail={onFail} initialSlide={initialSlide} />;
 }

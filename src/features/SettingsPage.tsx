@@ -97,14 +97,16 @@ export function SettingsPage() {
 
   return (
     <div className="page settings-page">
-      <h1>Settings</h1>
+      <header className="workspace-page-head">
+        <div><span className="workspace-eyebrow">Preferences</span><h1>Settings</h1>
+          <p className="muted">{chosen?.blurb || 'Choose a category to change your school level, appearance, or account settings.'}</p></div>
+      </header>
       <nav className="settings-nav" aria-label="Settings categories">
         <NavLink to="/settings" end className={chosen ? undefined : 'active'}>Everything</NavLink>
         {SETTINGS_CATEGORIES.map((item) => (
           <NavLink key={item.slug} to={`/settings/${item.slug}`}>{item.title}</NavLink>
         ))}
       </nav>
-      {chosen && <p className="muted">{chosen.blurb}</p>}
       {showing.map((item) => (
         <div key={item.slug} className="settings-category" data-category={item.slug}>
           {!chosen && item.grouped && <h2 className="settings-category-title">{item.title}</h2>}

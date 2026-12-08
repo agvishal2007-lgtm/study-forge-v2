@@ -49,6 +49,7 @@ export function AgreementPage() {
       </button>
       <label className={`agree-check${opened[doc] ? '' : ' agree-locked'}`}>
         <input
+          id={`agree-${doc}`}
           type="checkbox"
           disabled={!opened[doc]}
           checked={agreed[doc]}
@@ -64,13 +65,17 @@ export function AgreementPage() {
   return (
     <div className="page auth-page agreement-page" data-testid="agreement">
       <h1>Before you start</h1>
-      <p>Please open and agree to the Terms of Use and the Privacy Policy. They explain how Study Forge works, what it keeps, and the rules for using it, including using the calculator honestly.</p>
+      <p>Open both documents, then check each box to agree. This is required whether or not you create an account.</p>
       <ul className="plain-list agree-list">{row('terms')}{row('privacy')}</ul>
       <div className="session-actions">
         <button type="button" className="button primary" disabled={!ready} onClick={recordAgreement}>Continue</button>
       </div>
-      {!ready && <p className="muted small">Continue unlocks once both boxes are ticked. You’re asked once on each device, and again only if either document changes.</p>}
-      {reading && <DocumentWindow doc={reading} onClose={() => setReading(null)} />}
+      <p className="muted small" role="status">{Number(agreed.terms) + Number(agreed.privacy)} of 2 accepted. You’re asked again only if the documents change on this device.</p>
+      {reading && <DocumentWindow doc={reading} onClose={() => {
+        const target = `agree-${reading}`;
+        setReading(null);
+        requestAnimationFrame(() => document.getElementById(target)?.focus());
+      }} />}
     </div>
   );
 }

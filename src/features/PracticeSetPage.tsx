@@ -1,4 +1,4 @@
-import { savedStudySource } from '../data/readingCards';
+import { savedStudySource, savedStudySourceLabel } from '../data/readingCards';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BulkPaste } from '../components/BulkPaste';
@@ -150,7 +150,7 @@ export function PracticeSetPage() {
         </div>
       </header>
       {course && <p className="muted">{course.name}</p>}
-      {sources.length > 0 && <p className="session-actions">{sources.map((source, index) => <Link to={source} key={source}>{`Open source ${source.startsWith('/notes/') ? 'note' : 'file'}${sources.length > 1 ? ` ${index + 1}` : ''}`}</Link>)}</p>}
+      {sources.length > 0 && <p className="session-actions">{sources.map((source, index) => <Link to={source} key={source}>{`${savedStudySourceLabel(source)}${sources.length > 1 ? ` ${index + 1}` : ''}`}</Link>)}</p>}
       {failure && <p className="error" role="alert">{failure}</p>}
       {editingSet && (
         <form className="card-form" onSubmit={async (event) => {

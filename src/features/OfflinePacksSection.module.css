@@ -1,0 +1,41 @@
+.controls, .actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-block: .8rem;
+}
+.controls label, .editor > label {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+}
+.controls select { max-width: 100%; }
+.editor, .pack {
+  min-width: 0;
+  padding: .8rem;
+  margin-block: 1rem;
+  border-radius: .7rem;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.editor > label { margin-block: .6rem; }
+.group {
+  min-width: 0;
+  padding-inline: .7rem;
+  margin-block: .65rem;
+  border-radius: .5rem;
+  border: 1px solid var(--line);
+}
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  padding-block: .4rem;
+}
+.row > a { display: inline-block; margin-block-end: .4rem; }
+.option input { margin-top: .2em; flex: none; }
+.option small, .list small { display: block; opacity: .82; }
+.pack summary { cursor: pointer; font-weight: 700; }
+.list { padding-inline-start: 1.3rem; }
+.list li { margin-block: .55rem; }

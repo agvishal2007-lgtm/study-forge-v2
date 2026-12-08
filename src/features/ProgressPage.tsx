@@ -88,8 +88,8 @@ export function ProgressPage() {
 
   return (
     <div className="page dashboard">
-      <header>
-        <h1>Progress</h1>
+      <header className="workspace-page-head">
+        <div><span className="workspace-eyebrow">Review</span><h1>Progress</h1>
         <p className="dash-lead" data-testid="streak-summary">
           {streak.studiedToday
             ? `You've studied today, and your streak is ${plural(streak.current, 'day')}.`
@@ -97,6 +97,7 @@ export function ProgressPage() {
               ? `Your streak is ${plural(streak.current, 'day')}. Study today to keep it going.`
               : studied.size > 0 ? 'Study today to start a new streak.' : 'Review a flashcard, answer a question, work on a lesson, or log a focus block to start your streak.'}
         </p>
+        </div>
       </header>
       <div className="dash-tiles" data-tour="progress-streak">
         {tiles.map((tile) => (

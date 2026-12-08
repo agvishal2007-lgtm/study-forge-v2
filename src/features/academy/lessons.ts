@@ -161,6 +161,7 @@ export const MODULES: Module[] = [
           ],
         },
         feedback: 'That’s how Practice works: choose, press Submit, then read why. Your latest answer to each question is what counts.',
+        tip: 'After practice or a checked exam, retry what you missed now or schedule it for later. If a question has a saved source, open it to see the original material.',
       },
       {
         id: 'calculator',
@@ -214,7 +215,7 @@ export const MODULES: Module[] = [
       {
         id: 'transcripts',
         title: 'Understanding transcripts',
-        intro: 'A transcript is made on your device, so nothing is uploaded. It’s searchable, and moment notes stay tied to the time in the lecture.',
+        intro: 'Your device makes the transcript without sending audio to a speech service. If you sign in, saved transcript text can sync across devices. Your notes stay tied to the lecture time.',
         activity: {
           type: 'choice',
           question: 'Your transcript says “the balance cheat” where the professor said “the balance sheet”. What’s going on?',
@@ -225,6 +226,21 @@ export const MODULES: Module[] = [
           ],
         },
         feedback: 'Right. Tap a moment note to jump to that point in the recording and hear it for yourself.',
+      },
+      {
+        id: 'video-moment-notes',
+        title: 'Taking notes on an online video',
+        intro: 'In Notes, choose Take notes from a video link. Paste a YouTube or public Vimeo link and enter the time and your note. If the address already includes a time, you can leave that box blank.',
+        activity: {
+          type: 'choice',
+          question: 'The explanation starts at 12:34. How can you get back to that moment later?',
+          options: [
+            { text: 'Save 12:34 as a video moment with your note', correct: true, why: 'The timestamp link opens the video provider at that moment.' },
+            { text: 'Wait for Study Forge to download the video', correct: false, why: 'The video stays with its provider. Study Forge keeps the link and the note.' },
+            { text: 'Make a transcript first', correct: false, why: 'You can write and save a timestamp without a transcript.' },
+          ],
+        },
+        feedback: 'Right. Add more moments in the same note, and download Markdown if you want a copy with the links.',
       },
     ],
   },
@@ -408,6 +424,7 @@ export const MODULES: Module[] = [
           ],
         },
         feedback: 'Right. File contents travel through your own Google Drive if you turn that on in Settings.',
+        tip: 'Before you go offline, open Settings → Install and offline and make a study pack with your saved notes, cards, and files. Check that it says Ready offline on the device you’ll take.',
       },
     ],
   },
@@ -428,7 +445,7 @@ const TIPS: Record<string, string> = {
   flashcards: 'Write your own cards or preview cards made from the words in a source. Check them before you save.',
   'notes-lists': 'Notes are plain text with simple marks, not a word processor, and nothing in a note can run as code.',
   'record-lecture': 'Ask permission before recording where your class requires it. Audio is saved every 5 seconds, so a crash loses only a few seconds.',
-  transcripts: 'Transcripts work best in clear English. They are made on your device, so nothing is uploaded.',
+  transcripts: 'Transcripts work best in clear English. Transcribing doesn’t send the recording to a speech service. If you sign in, the saved text can sync.',
   calendar: 'Google Calendar is read-only: Study Forge never changes your Google events. Day and week grids aren’t built yet; there are month and plan views.',
   trash: 'Courses, topics and files you delete stay where they were but hidden, so restoring is instant. The Trash page itself says how long things are kept, with one tap to change it.',
   'sync-status': 'Signing in, syncing and Google Drive need the internet; everything else works offline after your first visit.',

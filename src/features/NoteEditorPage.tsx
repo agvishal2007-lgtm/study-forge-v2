@@ -1,5 +1,7 @@
-import { savedStudySource, safeReadingSource } from '../data/readingCards';
+import { savedStudySource, savedStudySourceLabel, safeReadingSource } from '../data/readingCards';
 import { ReadAloud } from '../components/ReadAloud';
+import { VideoLectureTimeline } from '../components/VideoLectureNotes';
+import { videoStudyText } from '../data/videoNotes';
 import { StudyRecap } from '../components/StudyRecap';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { getDisplayPrefs } from '../data/displayPrefs';
@@ -230,11 +232,13 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose }: {
       {hasRecord && !panel && <div className="session-actions">
         <Link to={`/notes/${id}/writing-tools`} onClick={openTool}>Writing tools</Link>
         <Link to={studySourceQuery} onClick={openTool}>Make study materials</Link>
-        <ReadAloud text={plainNote(draft.body)} />
+        <ReadAloud text={plainNote(videoStudyText(draft.body))} />
       </div>}
-      {hasRecord && !panel && <StudyRecap title={draft.title || 'your note'} text={plainNote(draft.body)} sourcePath={`/notes/${encodeURIComponent(id)}`} />}
+      {hasRecord && !panel && <StudyRecap title={draft.title || 'your note'} text={plainNote(videoStudyText(draft.body))} sourcePath={`/notes/${encodeURIComponent(id)}`} />}
 
-      {internalSource && <p className="muted small"><Link to={internalSource}>{internalSource.startsWith('/notes/') ? 'Open source note' : 'Open source file'}</Link></p>}
+      {!panel && <VideoLectureTimeline title={draft.title} body={draft.body} onAppend={line =>
+        change({ body: `${(latest.current?.body ?? draft.body).trimEnd()}\n${line}` })} />}
+      {internalSource && <p className="muted small"><Link to={internalSource}>{savedStudySourceLabel(internalSource)}</Link></p>}
       {reverseSource && <p className="muted small"><Link to={`/${reverseSource[1] === 'deck' ? 'cards' : 'practice'}/${reverseSource[2]}`}>{reverseSource[1] === 'deck' ? 'Open source deck' : 'Open source practice set'}</Link></p>}
       {readingSource && <p className="muted small"><a href={readingSource} target="_blank" rel="noopener noreferrer">Open reading source</a></p>}
 

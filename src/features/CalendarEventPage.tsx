@@ -143,7 +143,7 @@ export function CalendarEventPage() {
       <h1>{isNew ? 'Add to calendar' : fromGoogle ? 'Calendar event' : 'Edit calendar item'}</h1>
       {fromGoogle && original?.details && <EventDetailsCard event={original} details={original.details} />}
       {fromGoogle && original && !original.details && (
-        <p className="notice">This came from Google Calendar before Study Forge kept meeting links and descriptions. Get the latest from Google Calendar and they'll appear here.</p>
+        <p className="notice">This came from Google Calendar before Study Forge kept meeting links and descriptions. Choose Refresh calendars in Google Calendar settings and they'll appear here.</p>
       )}
       {fromGoogle && <h2 className="event-edit-heading">Your own settings for it</h2>}
       {fromGoogle && <p className="notice">This comes from Google Calendar, so its name, date, time, place and links change there. The type, course, what to do and priority are yours to set here.</p>}

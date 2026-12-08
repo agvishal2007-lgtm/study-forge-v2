@@ -1,0 +1,152 @@
+const assert = require('node:assert/strict');
+const { test, before, after } = require('node:test');
+const { chromium } = require('playwright');
+const { spawn } = require('node:child_process');
+const returningStudent = require('./returningStudent.cjs');
+
+const port = 4341;
+const base = `http://localhost:${port}/`;
+let browser, context, page, server;
+before(async () => {
+  server = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort'], { stdio: 'ignore', detached: true });
+  for (let i = 0; i < 70; i++) {
+    try { if ((await fetch(base)).ok) break; } catch {}
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  browser = await chromium.launch();
+  context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  await returningStudent(context);
+  page = await context.newPage();
+  page.setDefaultTimeout(12000);
+});
+after(async () => {
+  await browser?.close();
+  if (server?.pid) try { process.kill(-server.pid); } catch {}
+});
+const go = (route) => page.goto(`${base}#${route}`);
+const noOverflow = () => page.evaluate(() => {
+  const main = document.querySelector('main');
+  return document.documentElement.scrollWidth <= innerWidth + 1 && main.scrollWidth <= main.clientWidth + 1;
+});
+
+test('mobile More groups routes, scrolls in a short viewport, closes on selection, and restores Escape focus', async () => {
+  await page.setViewportSize({ width: 320, height: 390 });
+  await go('/library');
+  await page.getByRole('heading', { name: 'Library', exact: true }).waitFor();
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  await more.click();
+  const sheet = page.getByTestId('nav-more-sheet');
+  const library = sheet.getByRole('link', { name: 'Library', exact: true });
+  assert.equal(await library.getAttribute('aria-current'), 'page');
+  assert.equal(await library.evaluate(link => document.activeElement === link), true);
+  const area = await sheet.boundingBox();
+  assert.ok(area.x >= 0 && area.x + area.width <= 321 && area.y >= 0, JSON.stringify(area));
+  assert.equal(await sheet.evaluate(element => element.scrollHeight > element.clientHeight), true);
+  await sheet.getByRole('group', { name: 'Learn and capture' }).getByRole('link', { name: 'Notes' }).click();
+  await page.getByRole('heading', { name: 'Notes', exact: true }).waitFor();
+  await sheet.waitFor({ state: 'detached' });
+  await more.click();
+  await page.keyboard.press('Escape');
+  assert.equal(await more.evaluate(button => document.activeElement === button), true);
+  await more.click();
+  await sheet.getByRole('link', { name: 'Notes', exact: true }).click();
+  await sheet.waitFor({ state: 'detached' });
+  assert.equal(await noOverflow(), true);
+  await page.evaluate(() => { document.documentElement.dataset.text = 'larger'; });
+  try {
+    const cards = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Flashcards', exact: true });
+    await cards.locator('.nav-short-label').waitFor();
+    assert.ok(!(await cards.locator('.nav-long-label').isVisible()), 'large text fits a complete label at 320px');
+    await more.click();
+    const enlarged = await sheet.boundingBox();
+    assert.ok(enlarged.x >= 0 && enlarged.x + enlarged.width <= 321 && enlarged.y >= 0);
+    const search = await page.getByRole('link', { name: 'Search', exact: true }).boundingBox();
+    assert.ok(search.x >= 0 && search.x + search.width <= 321);
+    await sheet.getByRole('link', { name: 'Trash', exact: true }).click();
+    await page.getByRole('heading', { name: 'Trash', exact: true }).waitFor();
+  } finally {
+    await page.evaluate(() => { document.documentElement.dataset.text = 'standard'; });
+  }
+});
+
+test('the refresh keeps the main pages usable across widths with light and dark contrast', async () => {
+  const destinations = [
+    ['/', /^Today|^Start with one/], ['/courses', 'Courses'], ['/library', 'Library'], ['/planner', 'Planner'],
+    ['/calendar', 'Study Forge Calendar'], ['/study', 'Study'], ['/notes', 'Notes'],
+    ['/record', 'Record a lecture'], ['/settings', 'Settings'], ['/cards', 'Flashcards'],
+    ['/practice', 'Practice'], ['/progress', 'Progress'],
+  ];
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 760 });
+    for (const [route, heading] of destinations) {
+      await go(route);
+      await page.getByRole('heading', { name: heading, exact: true, level: 1 }).waitFor();
+      assert.ok(await noOverflow(), `${route} at ${width}px`);
+      if (route === '/') {
+        const add = await page.getByRole('button', { name: 'Add', exact: true }).boundingBox();
+        assert.ok(add.x >= 0 && add.x + add.width <= width + 1, 'Add stays on screen');
+      }
+    }
+  }
+  const { contrastRatio } = await import('../src/data/statusRules.ts');
+  const colors = async () => page.evaluate(() => {
+    const css = getComputedStyle(document.documentElement);
+    return Object.fromEntries(['ground','raised','paper','muted','accent','accent-soft','accent-text','on-accent'].map(name => [name, css.getPropertyValue('--'+name).trim()]));
+  });
+  // Explicit mode selection avoids depending on the machine's OS setting.
+  const switchMode = page.getByTestId('theme-toggle');
+  for (const dark of [false, true]) {
+    const shown = await switchMode.getAttribute('data-shows');
+    if ((shown === 'sun') !== dark) await switchMode.click();
+    const palette = await colors();
+    for (const [a, b] of [['paper','ground'],['muted','ground'],['muted','raised'],['accent-text','accent-soft'],['on-accent','accent']]) {
+      assert.ok(contrastRatio(palette[a], palette[b]) >= 4.5, `${dark ? 'dark' : 'light'} ${a}/${b}`);
+    }
+  }
+});
+
+test('Calendar and Library view buttons announce the active choice without tab-only keyboard rules', async () => {
+  await go('/calendar');
+  const views = page.getByRole('group', { name: 'Calendar views' });
+  await page.getByRole('link', { name: 'Add to calendar' }).waitFor();
+  const deadlines = views.getByRole('button', { name: 'Deadline Calendar' });
+  await deadlines.focus();
+  await page.keyboard.press('Enter');
+  await views.getByRole('button', { name: 'Deadline Calendar', pressed: true }).waitFor();
+  await go('/library');
+  const personal = page.getByRole('group', { name: 'Library view' }).getByRole('button', { name: 'Personal library' });
+  await personal.focus();
+  await page.keyboard.press('Space');
+  await page.getByRole('group', { name: 'Library view' }).getByRole('button', { name: 'Personal library', pressed: true }).waitFor();
+});
+
+
+test('site-wide audit: the main non-editor tools fit phone and desktop views in both themes', async () => {
+  await go('/settings/appearance');
+  const views = [
+    '/courses', '/courses/schedule', '/courses/gpa', '/library', '/import-from-files',
+    '/planner', '/calendar', '/calendar?view=plan', '/calendar?view=deadlines',
+    '/calendar/print-study-plan', '/search', '/notes', '/notes/citations', '/notes/draft-review',
+    '/record', '/study', '/study/reference', '/study/focus', '/cards', '/practice', '/exams',
+    '/progress', '/trash', '/settings', '/settings/school', '/settings/appearance', '/help',
+  ];
+  const problems = [];
+  for (const [width, theme, size] of [[320, 'light', 'standard'], [390, 'dark', 'standard'], [1280, 'light', 'standard'], [320, 'dark', 'larger']]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.evaluate(([value, textSize]) => {
+      localStorage.setItem('study-forge-theme', value);
+      localStorage.setItem('study-forge-text', textSize);
+    }, [theme, size]);
+    await page.reload();
+    for (const route of views) {
+      await go(route);
+      await page.locator('main h1').first().waitFor();
+      await page.waitForFunction(([theme, size]) => document.documentElement.dataset.theme === theme
+        && document.documentElement.dataset.text === size, [theme, size]);
+      if (!(await noOverflow())) problems.push(`${route} at ${width} (${theme}, ${size})`);
+      if (await page.getByRole('heading', { name: /Something went wrong/ }).count()) problems.push(`${route} rendered an error boundary`);
+      if (await page.getByRole('heading', { name: "This page doesn't exist", exact: true }).count()) problems.push(`${route} did not resolve`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});

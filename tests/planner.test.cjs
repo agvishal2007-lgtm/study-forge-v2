@@ -137,7 +137,7 @@ test('the empty planner explains itself, and the form checks before saving', asy
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Accounting' }).waitFor();
   await nav('Planner');
-  await page.getByText('ordered by what moves your grade most').waitFor();
+  await page.getByText('Add an assignment, exam, or other deadline to get started').waitFor();
   await page.getByRole('button', { name: 'Add item' }).click();
   await page.getByRole('button', { name: 'Save item' }).click();
   await page.getByTestId('planner-problems').getByText('Enter a name').waitFor();
@@ -148,7 +148,7 @@ test('the empty planner explains itself, and the form checks before saving', asy
   await page.getByTestId('planner-problems').getByText('Add a due date to go with the time').waitFor();
   await page.getByTestId('planner-problems').getByText('Enter estimated hours').waitFor();
   await page.getByRole('link', { name: 'Cancel' }).click();
-  await page.getByText('ordered by what moves your grade most').waitFor();
+  await page.getByText('Add an assignment, exam, or other deadline to get started').waitFor();
 });
 
 test('an assignment link and pasted instructions both require review before saving', async () => {

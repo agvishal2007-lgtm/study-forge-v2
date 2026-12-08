@@ -427,7 +427,7 @@ File search now reads the words inside image files and scanned (image-only) PDFs
 
 ## Lecture transcripts
 
-A recording (audio or video) can be turned into text from its viewer: Make a transcript runs a speech model (Whisper tiny, English) entirely on the device, so nothing is uploaded. The model downloads the first time and is cached, so later transcripts work offline. It reads in windows to show real progress and keep memory bounded on long recordings. The transcript is shown, can be copied or remade or deleted, and is wired into search like any other text. Transcripts are kept in a backup but, like recordings, are not saved online. It's slower and rougher than paid services, especially on long or noisy audio.
+A recording (audio or video) can be turned into text from its viewer: Make a transcript runs a speech model (Whisper tiny, English) on the device and does not send audio to a speech service. The model downloads the first time and is cached, so later transcripts work offline. It reads in windows to show real progress and keep memory bounded on long recordings. The transcript is shown, can be copied or remade or deleted, and is wired into search like any other text. Backups include transcripts. Account sync can also copy saved transcript text across devices for signed-in users; recording files sync separately only when optional file sync is enabled. It's slower and rougher than paid services, especially on long or noisy audio.
 
 NOTE: the speech model's host is blocked from the build environment, so the actual transcription couldn't be run here. The whole flow around it is tested with the model stubbed in the test build; the real speech recognition's quality and speed are unverified until the owner tries it on a device.
 

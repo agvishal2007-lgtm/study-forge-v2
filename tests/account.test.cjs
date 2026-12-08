@@ -740,42 +740,33 @@ test('a pin made on the phone and the look chosen on the laptop reach the other 
   await laptop.getByRole('button', { name: 'Unpin', exact: true }).waitFor({ timeout: 15000 });
 });
 
-test('Trash has exactly one home at every width, and never two', async () => {
-  /*
-   * On a computer Trash lives at the bottom of the side menu; where there is no side menu it lives
-   * in the account menu. Having it in both at once is a duplicate that leaves a student wondering
-   * whether the two lead to the same place — and hiding it from both would strand it. The two
-   * breakpoints are paired for that reason, so this checks both sides of the pair.
-   */
-  const laptop = await device('laptop');
-  const seen = async () => {
-    const sidebar = await laptop.getByTestId('nav-trash').isVisible().catch(() => false);
+test('Trash has one navigation shortcut on desktop and one under More on phones', async () => {
+  const laptop = await device('trash-navigation-laptop', { ...ALICE, uid: 'trash-navigation-fixture' });
+  await signIn(laptop);
+  const checkAccount = async () => {
     await openMenu(laptop);
-    const entry = laptop.getByTestId('account-dropdown').getByRole('link', { name: 'Trash', exact: true });
-    const inMenu = (await entry.count()) > 0 && await entry.isVisible().catch(() => false);
-    const box = inMenu ? await entry.boundingBox() : null;
+    assert.equal(await laptop.getByTestId('account-dropdown').getByRole('link', { name: 'Trash', exact: true }).count(), 0);
     await laptop.getByRole('button', { name: /Account menu for/ }).click();
     await laptop.getByTestId('account-dropdown').waitFor({ state: 'detached' });
-    return { sidebar, inMenu, height: box?.height ?? 0 };
   };
-
   await laptop.setViewportSize({ width: 1280, height: 800 });
-  const wide = await seen();
-  assert.equal(wide.sidebar, true, 'the side menu should hold Trash on a computer');
-  assert.equal(wide.inMenu, false, 'the account menu should not duplicate it on a computer');
-
+  assert.equal(await laptop.getByTestId('nav-trash').isVisible(), true);
+  await checkAccount();
   for (const width of [393, 360]) {
     await laptop.setViewportSize({ width, height: 760 });
-    const narrow = await seen();
-    assert.equal(narrow.sidebar, false, `the side menu is hidden at ${width}px`);
-    assert.equal(narrow.inMenu, true, `Trash must still be reachable at ${width}px`);
-    assert.ok(narrow.height >= 36, `Trash is too small to tap at ${width}px: ${narrow.height}px`);
+    await checkAccount();
+    assert.equal(await laptop.getByTestId('nav-trash').isVisible(), false);
+    const more = laptop.getByRole('button', { name: 'More', exact: true });
+    await more.click();
+    const trash = laptop.getByTestId('nav-more-sheet').getByRole('link', { name: 'Trash', exact: true });
+    assert.ok((await trash.boundingBox()).height >= 44);
+    await laptop.keyboard.press('Escape');
+    assert.equal(await more.evaluate(button => document.activeElement === button), true);
   }
   await laptop.setViewportSize({ width: 1280, height: 800 });
-
-  // And the page itself still works, whichever way it was reached.
-  await laptop.goto(`${URL_BASE}#/trash`);
+  await laptop.getByTestId('nav-trash').click();
   await laptop.getByRole('heading', { name: 'Trash', level: 1 }).waitFor();
+  await close('trash-navigation-laptop');
 });
 
 test('class and university wording follows the same account between laptop and phone', async () => {
@@ -1054,15 +1045,15 @@ test('after signing in with Google, that calendar connects in one tap, and other
   await page.getByRole('heading', { name: 'Planner', exact: true }).waitFor();
   await page.getByRole('link', { name: 'Quiz 1', exact: true }).first().waitFor();
   await nav(page, 'Calendar');
-  await page.getByRole('tab', { name: 'Plan Calendar' }).click();
+  await page.getByRole('button', { name: 'Plan Calendar' }).click();
   await page.locator(`[data-date="${soon}"]`).getByText('ECO 231').waitFor();
   assert.equal(await page.getByText('Sam birthday').count(), 0, 'calendars that are not for school stay out');
-  await page.getByRole('tab', { name: 'Deadline Calendar' }).click();
+  await page.getByRole('button', { name: 'Deadline Calendar' }).click();
   await page.locator(`[data-date="${soon}"]`).getByText('Quiz 1').waitFor();
   await page.getByRole('link', { name: 'Google Calendar', exact: true }).waitFor();
 
   events['student@gmail.com'][0].summary = 'ECO 231 moved';
-  await page.getByRole('button', { name: 'Get the latest' }).click();
+  await page.getByRole('button', { name: 'Refresh calendars' }).click();
   await page.getByTestId('calendar-update-note').getByText('1 updated').waitFor();
   await page.reload();
   await page.getByRole('heading', { name: 'Study Forge Calendar', exact: true }).waitFor();

@@ -7,6 +7,8 @@ import { CourseTemplateTools } from '../components/CourseTemplates';
 import { MaterialList } from '../components/MaterialList';
 import { SaveLinkForm } from '../components/SaveLinkForm';
 import { NewNoteButton, NoteList } from '../components/NoteList';
+import { listPlannerItems } from '../data/planner';
+import { isDone } from '../data/plannerRules';
 import { listNotes } from '../data/notes';
 import { useStillHere } from '../components/useStillHere';
 import { groupTopics } from '../data/courseRules';
@@ -45,6 +47,9 @@ export function CourseDetailPage() {
     };
   }, [id]);
 
+  const { data: planner, error: plannerError } = useLive(listPlannerItems);
+  const assignments = (planner ?? []).filter(item => item.courseId === id && item.type === 'Assignment' && !item.hiddenFromList)
+    .sort((a, b) => Number(isDone(a)) - Number(isDone(b)) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || a.title.localeCompare(b.title));
   if (error) return <div className="page"><p className="error" role="alert">This course couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const { timetable, course, topics, archivedTopics, materials, links, notes } = data;
@@ -66,6 +71,24 @@ export function CourseDetailPage() {
   const loose = materials.filter((material) => !placeOf(material));
   const groups = groupTopics(topics);
 
+  const ready = course.status === 'active';
+  const courseQuery = new URLSearchParams({ course: course.id }).toString();
+  const jump = (section: string) => {
+    const heading = document.getElementById(section);
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.scrollIntoView({ block: 'start', behavior: 'auto' });
+    heading.focus({ preventScroll: true });
+  };
+  const destinations = [
+    { id: 'course-assignments', title: 'Assignments', detail: planner ? `${assignments.filter(item => !isDone(item)).length} open` : 'Planner' },
+    { id: 'course-files', title: 'Files', detail: `${materials.length} saved` },
+    { id: 'course-notes', title: 'Notes', detail: `${notes.length} written` },
+    { id: 'course-topics', title: 'Topics', detail: `${topics.length} active` },
+    { id: 'course-study-tools', title: 'Study tools', detail: 'Practice and review' },
+    { id: 'grades-heading', title: school.level === 'elementary' ? 'Class progress' : 'Grades', detail: 'Recorded results' },
+  ];
+
   return (
     <div className="page" style={{ '--spine': course.color } as React.CSSProperties}>
       <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: course.name }]} />
@@ -84,6 +107,11 @@ export function CourseDetailPage() {
           <button className="text-button danger-text" onClick={() => leave(() => setCourseStatus(course.id, 'trashed'))}>Move to Trash</button>
         </div>
       </header>
+      <nav className="course-shortcuts" aria-label={`In this ${words.course}`}>
+        {destinations.map(item => <button type="button" key={item.id} onClick={() => jump(item.id)}>
+          <strong>{item.title}</strong><span aria-hidden="true">{item.detail}</span>
+        </button>)}
+      </nav>
       {failure && <p className="error" role="alert">{failure}</p>}
 
       {editingCourse && (
@@ -163,6 +191,16 @@ export function CourseDetailPage() {
       )}
       {editingCourse && <CourseTemplateTools courseId={course.id} courseName={course.name} />}
 
+      <section aria-labelledby="course-assignments">
+        <h2 id="course-assignments">Assignments</h2>
+        {course.status === 'active' && <p><Link className="button" to={`/planner/new?course=${encodeURIComponent(course.id)}&setup=1`}>Add assignment</Link></p>}
+        {plannerError && <p role="alert">This {words.course}’s assignments could not be loaded.</p>}
+        {assignments.length
+          ? <ul className="plain-list">{assignments.slice(0, 8).map(item => <li key={item.id}><Link to={`/planner/${encodeURIComponent(item.id)}`}>{item.title}</Link></li>)}</ul>
+          : planner && <p className="muted">No assignments listed for this {words.course} yet.</p>}
+        <p><Link to={`/planner?course=${course.id}`}>Assignments and exams for this {words.course}</Link></p>
+      </section>
+
       <section aria-labelledby="course-files">
         <h2 id="course-files">Files</h2>
         <AddFiles courseId={course.id} />
@@ -171,11 +209,6 @@ export function CourseDetailPage() {
           <summary>Save a link for this {words.course}</summary>
           <SaveLinkForm courseId={course.id} />
         </details>
-        <p><Link to={`/record?course=${course.id}`}>Record a lecture for this {words.course}</Link></p>
-        <p><Link to={`/study?course=${course.id}`}>Study this {words.course}</Link></p>
-        <p><Link to={`/planner?course=${course.id}`}>Assignments and exams for this {words.course}</Link></p>
-        <p><Link to={`/cards?course=${course.id}`}>Flashcards for this {words.course}</Link></p>
-        <p><Link to={`/practice?course=${course.id}`}>Practice for this {words.course}</Link></p>
         {loose.length > 0
           ? <MaterialList materials={loose} />
           : topics.length === 0 && <p className="muted">No files in this course yet.</p>}
@@ -187,6 +220,19 @@ export function CourseDetailPage() {
         {notes.some((note) => !note.topicId)
           ? <NoteList notes={notes.filter((note) => !note.topicId)} />
           : notes.length === 0 && <p className="muted">No notes in this course yet.</p>}
+      </section>
+
+      <section aria-labelledby="course-study-tools">
+        <h2 id="course-study-tools">Learn and review</h2>
+        <p className="muted small">Open a tool with this {words.course} already selected.</p>
+        <div className="course-tool-links">
+          {ready && <Link to={`/record?${courseQuery}`}>Record a lecture for this {words.course}</Link>}
+          <Link to={`/study?${courseQuery}`}>Study this {words.course}</Link>
+          <Link to={`/cards?${courseQuery}`}>Flashcards for this {words.course}</Link>
+          <Link to={`/practice?${courseQuery}`}>Practice for this {words.course}</Link>
+          <Link to={`/calendar?${courseQuery}`}>Calendar for this {words.course}</Link>
+          <Link to={`/settings/install?${courseQuery}&go=offline-packs`}>Offline study packs</Link>
+        </div>
       </section>
 
       <GradesSection courseId={course.id} />

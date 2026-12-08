@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { listCardProgress, listCards, listDecks } from '../data/flashcards';
 import { isDue } from '../data/flashcardRules';
 import { CRAM_MODES, examScore, improvement, pendingChecks, revisionChecklist, type CramMode } from '../data/examRules';
+import { examTopicGaps, examTopicPracticePath, type ExamTopicStatus } from '../data/examTopicGaps';
 import { listExamResults, loadExamInProgress } from '../data/exams';
 import { listPlannerItems } from '../data/planner';
 import { comparePlanner, describeDue, groupOf, isDone, localNow } from '../data/plannerRules';
@@ -12,8 +13,15 @@ import { listAllCourses } from '../data/store';
 import { useLive } from '../data/useLive';
 import { ExamSplitPlan } from './ExamSplitPlan';
 import { topicLabeler } from './PracticePage';
+import './exam-topic-gaps.css';
 
 const plural = (value: number, word: string) => `${value} ${word}${value === 1 ? '' : 's'}`;
+
+const TOPIC_GROUPS: { id: ExamTopicStatus; name: string; empty: string; action: string }[] = [
+  { id: 'needs-practice', name: 'Needs practice', empty: 'No gaps in topics you’ve started.', action: 'Practice this topic' },
+  { id: 'unpracticed', name: 'Not practiced', empty: 'Every topic has at least one practice answer.', action: 'Start practice' },
+  { id: 'reviewed', name: 'Reviewed', empty: 'No topics with all saved questions correct yet.', action: 'Review again' },
+];
 
 export function ExamHallPage() {
   const navigate = useNavigate();
@@ -37,7 +45,9 @@ export function ExamHallPage() {
   const latest = latestAnswers(scopedAttempts);
   const answered = inScope.filter((question) => latest.has(question.id));
   const mistakes = mistakesIn(inScope, scopedAttempts);
-  const weak = weakTopics(inScope, scopedAttempts, topicLabeler(sets, topics));
+  const labelTopic = topicLabeler(sets, topics);
+  const weak = weakTopics(inScope, scopedAttempts, labelTopic);
+  const gaps = examTopicGaps(inScope, scopedAttempts, labelTopic);
   const accuracy = accuracyOf(answered.map((question) => latest.get(question.id)!));
   const deckIds = new Set(decks.filter((deck) => !courseId || deck.courseId === courseId).map((deck) => deck.id));
   const cardsDue = cards.filter((card) => deckIds.has(card.deckId) && isDue(progress.get(card.id), now.date)).length;
@@ -53,9 +63,10 @@ export function ExamHallPage() {
 
   return (
     <div className="page dashboard">
-      <header>
-        <h1>Exam Hall</h1>
+      <header className="workspace-page-head">
+        <div><span className="workspace-eyebrow">Review</span><h1>Exam Hall</h1>
         <p className="muted">Everything for getting ready: mock exams, quick review, and what's left to do.</p>
+        </div>
       </header>
       {inProgress && <p className="notice" data-testid="exam-in-progress">You have a mock exam in progress. <Link to="/exams/run">Go back to it</Link></p>}
       <label className="search exam-course">Course
@@ -73,6 +84,34 @@ export function ExamHallPage() {
         <div className="dash-tile"><b>{scopedResults.length}</b><span>Mock exams</span></div>
       </div>
       <p className="muted file-meta">These count your saved work. They can't predict your grade, so Study Forge doesn't give a readiness score.</p>
+
+      <section className="dash-card" aria-labelledby="exam-topic-heading" data-testid="exam-topic-gaps">
+        <h2 id="exam-topic-heading">What to practice next</h2>
+        <p className="dash-note">Based on your latest practice answer to each saved question. These topics show what to revisit, not what will be on your exam.</p>
+        {gaps.length === 0
+          ? <p className="muted">No saved questions in this view yet. <Link to="/practice">Open Practice</Link> to add some.</p>
+          : <div className="exam-topic-groups">
+            {TOPIC_GROUPS.map(group => {
+              const rows = gaps.filter(topic => topic.status === group.id);
+              return <section className="exam-topic-group" key={group.id} aria-labelledby={`exam-topic-${group.id}`}>
+                <h3 id={`exam-topic-${group.id}`}>{group.name} ({rows.length})</h3>
+                {rows.length === 0 ? <p className="muted small">{group.empty}</p> : <ul className="plain-list">
+                  {rows.map(topic => <li key={topic.label}>
+                    <strong>{topic.label}</strong>
+                    <p className="muted small">
+                      {topic.answered} of {topic.total} answered · {topic.correct} correct
+                      {topic.notFullyCorrect > 0 ? ` · ${topic.notFullyCorrect} not fully correct` : ''}
+                      {topic.unattempted > 0 ? ` · ${topic.unattempted} unanswered` : ''}
+                    </p>
+                    <Link to={examTopicPracticePath(topic.label, courseId)} aria-label={`${group.action}: ${topic.label}`}>
+                      {group.action}
+                    </Link>
+                  </li>)}
+                </ul>}
+              </section>;
+            })}
+          </div>}
+      </section>
 
       <ExamSplitPlan items={planner} courses={courses} now={now} />
 

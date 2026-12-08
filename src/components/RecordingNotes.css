@@ -1,0 +1,83 @@
+.recording-notes .lecture-listening {
+  min-width: 0;
+  margin-block: .65rem;
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.recording-notes .lecture-section-picker,
+.recording-notes .lecture-player-tools > label {
+  min-width: 0;
+}
+
+.recording-notes .lecture-section-picker > label {
+  display: grid;
+  gap: .25rem;
+}
+
+.recording-notes .lecture-section-picker select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.recording-notes .lecture-player-tools {
+  align-items: end;
+  margin-top: .85rem;
+  gap: .5rem;
+}
+
+.recording-notes .lecture-player-tools > label {
+  width: max-content;
+  max-width: 100%;
+}
+
+.recording-notes :is(.lecture-player-tools, .lecture-section-actions, .lecture-review-shortcuts, .lecture-export) .button {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.recording-notes .lecture-review-shortcuts {
+  gap: .45rem;
+  margin: .65rem 0;
+}
+
+.recording-notes .lecture-review-panel {
+  min-width: 0;
+  scroll-margin-block-start: 5rem;
+}
+
+.recording-notes .lecture-follow-toggle {
+  min-height: 44px;
+  margin-bottom: .45rem;
+}
+
+.recording-notes .lecture-review-panel:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: .25rem;
+}
+
+.recording-notes .lecture-export {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: .75rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 560px) {
+  .recording-notes .lecture-player-tools > label {
+    flex-basis: 100%;
+  }
+
+  .recording-notes .lecture-player-tools select {
+    width: min(100%, 12rem);
+  }
+}
+
+@media print {
+  html.printing-notes .recording-notes .review-layout { grid-template-columns: minmax(0, 1fr); }
+  html.printing-notes .recording-notes :is(.lecture-listening, .lecture-review-shortcuts, .lecture-export, .lecture-review-filters, .lecture-transcript-panel, .lecture-study-panel) {
+    display: none;
+  }
+}

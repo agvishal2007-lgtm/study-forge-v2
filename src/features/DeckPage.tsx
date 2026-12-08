@@ -1,4 +1,4 @@
-import { savedStudySource, studySource } from '../data/readingCards';
+import { savedStudySource, savedStudySourceLabel, studySource } from '../data/readingCards';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BulkPaste } from '../components/BulkPaste';
@@ -135,7 +135,7 @@ export function DeckPage() {
           <button className="text-button danger-text" onClick={() => setRemoveDeck(true)}>Delete deck</button>
         </div>
       </header>
-      {source && <p>{savedStudySource(source) ? <Link to={source}>{source.startsWith('/notes/') ? 'Open source note' : 'Open source file'}</Link> : <a href={source} target="_blank" rel="noopener noreferrer">Open reading source</a>}</p>}
+      {source && <p>{savedStudySource(source) ? <Link to={source}>{savedStudySourceLabel(source)}</Link> : <a href={source} target="_blank" rel="noopener noreferrer">Open reading source</a>}</p>}
       {course && <p className="muted">{course.name}</p>}
       {editingDeck && (
         <form className="card-form" onSubmit={(event) => void saveDeck(event)}>

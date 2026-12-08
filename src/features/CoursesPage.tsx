@@ -26,10 +26,19 @@ export function CoursesPage() {
   const showTerms = groups.length > 1 || Boolean(groups[0]?.term);
   return (
     <div className="page">
-      <div className="section-head">
-        <h1>{words.Courses}</h1>
-        <ImportReviewNotice />
-      </div>
+      <header className="workspace-page-head">
+        <div>
+          <span className="workspace-eyebrow">Plan</span>
+          <h1>{words.Courses}</h1>
+          <p className="muted">Open a {words.course} to find its assignments, schedule, and materials.</p>
+        </div>
+        {data && data.courses.length > 0 && <button type="button" className="button primary" onClick={() => {
+          const heading = document.getElementById('add-course');
+          heading?.scrollIntoView({ block: 'start' });
+          heading?.focus({ preventScroll: true });
+        }}>Add a {words.course}</button>}
+      </header>
+      <ImportReviewNotice />
       <p className="muted small">
         <Link to="/courses/schedule" data-testid="my-schedule">My daily schedule</Link>
         {allowsAccounts(school.level) && <> · <Link to="/classroom" data-testid="classroom-link">Google Classroom</Link></>}
@@ -80,7 +89,7 @@ export function CoursesPage() {
       ))}
 
       <section aria-labelledby="add-course" data-tour="add-course">
-        <h2 id="add-course">Add a {words.course}</h2>
+        <h2 id="add-course" tabIndex={-1}>Add a {words.course}</h2>
         <NewCourseForm />
       </section>
 

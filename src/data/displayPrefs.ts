@@ -18,6 +18,7 @@ export type CompletedLook = 'visible' | 'struck' | 'hidden';
 export type Grouping = 'due' | 'section';
 /** Whether work found in a connected calendar becomes a task by itself. */
 export type AutoWork = 'on' | 'off';
+export type WorkspaceView = 'full' | 'simple';
 
 /*
  * Per-feature choices for the study tools. Each one of these changes what actually happens — the
@@ -49,6 +50,7 @@ export type LiveTranscript = 'on' | 'off';
  */
 
 export interface DisplayPrefs {
+  workspaceView: WorkspaceView;
   text: TextSize;
   motion: Motion;
   density: Density;
@@ -65,6 +67,7 @@ export interface DisplayPrefs {
 }
 
 const KEYS = {
+  workspaceView: 'study-forge-workspace-view',
   text: 'study-forge-text', motion: 'study-forge-motion', density: 'study-forge-density',
   completed: 'study-forge-completed', grouping: 'study-forge-grouping', autoWork: 'study-forge-auto-work',
   cardOrder: 'study-forge-card-order', cardSide: 'study-forge-card-side',
@@ -73,6 +76,7 @@ const KEYS = {
   liveTranscript: 'study-forge-live-transcript',
 } as const;
 const DEFAULTS: DisplayPrefs = {
+  workspaceView: 'full',
   text: 'standard', motion: 'device', density: 'comfortable', completed: 'visible', grouping: 'due',
   autoWork: 'on',
   // Defaults chosen to be what the app already did, so nobody's habits change by an upgrade.
@@ -84,6 +88,7 @@ const DEFAULTS: DisplayPrefs = {
   liveTranscript: 'on',
 };
 const ALLOWED = {
+  workspaceView: ['full', 'simple'],
   text: ['standard', 'large', 'larger'],
   motion: ['device', 'reduce'],
   density: ['comfortable', 'compact'],
@@ -111,6 +116,7 @@ function read(): DisplayPrefs {
     }
   };
   return {
+    workspaceView: pick('workspaceView'),
     text: pick('text'), motion: pick('motion'), density: pick('density'), completed: pick('completed'),
     grouping: pick('grouping'), autoWork: pick('autoWork'), cardOrder: pick('cardOrder'),
     cardSide: pick('cardSide'), practiceOrder: pick('practiceOrder'), explanations: pick('explanations'),
@@ -130,6 +136,7 @@ export function applyDisplayPrefs(prefs: DisplayPrefs = current) {
 }
 
 export function setDisplayPref<K extends keyof DisplayPrefs>(key: K, value: DisplayPrefs[K]) {
+  if (!(ALLOWED[key] as readonly string[]).includes(value)) return;
   try {
     localStorage.setItem(KEYS[key], value);
   } catch {

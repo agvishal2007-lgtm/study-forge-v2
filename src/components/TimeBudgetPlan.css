@@ -1,0 +1,25 @@
+.time-budget-plan summary h2 { display: inline; }
+.time-budget-plan .time-budget-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .5rem .75rem;
+  margin-block: .85rem;
+}
+.time-budget-plan .time-budget-form label { width: min(100%, 10rem); }
+.time-budget-plan .time-budget-totals {
+  padding: .55rem .7rem;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--accent-soft);
+  overflow-wrap: anywhere;
+}
+.time-budget-plan .time-budget-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+.time-budget-plan .time-budget-columns section { min-width: 0; }
+.time-budget-plan .time-budget-rows { margin: .35rem 0 0; }
+.time-budget-plan .time-budget-rows li { padding-block: .35rem; border-block-start: 1px solid var(--line); overflow-wrap: anywhere; }
+.time-budget-plan .time-budget-rows span { display: block; }

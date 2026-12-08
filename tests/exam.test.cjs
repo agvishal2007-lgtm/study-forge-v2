@@ -120,7 +120,7 @@ const startExam = async (minutes) => {
 };
 
 before(async () => {
-  server = spawn('npx', ['vite', 'preview', '--port', '4187', '--strictPort'], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
+  server = spawn('npx', ['vite', 'preview', '--port', '4187', '--strictPort', '--outDir', process.env.SF_TEST_OUT_DIR || 'dist'], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
   for (let i = 0; i < 60; i++) {
     try { if ((await fetch(URL_BASE)).ok) break; } catch { /* still starting */ }
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -314,10 +314,10 @@ test('Exam Hall can be limited to one course', async () => {
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology' }).waitFor();
   await nav('Exam Hall');
-  await page.getByLabel('Course').selectOption({ label: 'Biology' });
+  await page.locator('.exam-course select').selectOption({ label: 'Biology' });
   assert.equal(await page.getByTestId('evidence-answered').innerText(), '0/0');
   await page.getByTestId('exam-scores').getByText('No mock exams yet').waitFor();
-  await page.getByLabel('Course').selectOption({ label: 'All courses' });
+  await page.locator('.exam-course select').selectOption({ label: 'All courses' });
   await page.getByText('Biology').count();
 });
 
@@ -427,5 +427,64 @@ test('Exam Hall previews three assessments and flags time gaps without changing 
     assert.equal(await preview.getByRole('link', { name: 'Accounting exam', exact: true }).count(), 0);
   } finally {
     await nextContext.close();
+  }
+});
+
+test('retrying an exam uses only its checked misses still in the question bank', async () => {
+  const retryContext = await chromium.launchPersistentContext(path.join(work, 'exam-retry'), { serviceWorkers: 'block' });
+  try {
+    await returningStudent(retryContext);
+    const tab = retryContext.pages()[0] ?? await retryContext.newPage();
+    await tab.goto(URL_BASE + '#/practice');
+    await tab.getByRole('heading', { name: 'Practice', exact: true }).waitFor();
+    await tab.evaluate(async () => {
+      const request = indexedDB.open('study-forge');
+      const db = await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const tx = db.transaction(['practiceSets', 'practiceQuestions', 'practiceAttempts', 'examResults', 'studyState'], 'readwrite');
+      const at = Date.now();
+      tx.objectStore('practiceSets').put({ id: 'retry-set', name: 'Quiz practice', courseId: null, topicId: null, createdAt: at, updatedAt: at });
+      for (const id of ['checked-miss', 'pending', 'correct', 'unrelated']) {
+        tx.objectStore('practiceQuestions').put({
+          id, setId: 'retry-set', prompt: id, kind: 'multiple', options: ['Wrong', 'Right'], correctOption: 1,
+          accepted: [], modelAnswer: '', topic: '', explanation: '', source: '', createdAt: at, updatedAt: at,
+        });
+      }
+      tx.objectStore('practiceAttempts').put({
+        id: 'other-attempt', questionId: 'unrelated', setId: 'retry-set', sessionId: 'elsewhere', answer: 'Wrong',
+        result: 'wrong', selfChecked: false, confidence: null, at, updatedAt: at,
+      });
+      tx.objectStore('studyState').put({ id: 'practiceSession', updatedAt: at, value: {
+        id: 'open-practice', url: '/practice/session?set=retry-set', questionIds: ['unrelated'], position: 0,
+        attemptId: 'answer-in-progress', draft: '', selected: 0, confidence: null, checking: false, answer: '',
+      } });
+      tx.objectStore('examResults').put({
+        id: 'retake-this', name: 'Quiz with checked and unchecked items', courseId: null,
+        durationMinutes: null, startedAt: at, finishedAt: at, timedOut: false, updatedAt: at,
+        items: [['checked-miss', 'wrong'], ['removed', 'wrong'], ['pending', null], ['correct', 'correct']].map(([id, result]) => ({
+          questionId: id, setId: 'retry-set', kind: 'multiple', prompt: id, answer: 'Wrong',
+          correctText: 'Right', explanation: '', source: '', topic: '', result,
+        })),
+      });
+      await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+      db.close();
+    });
+    await tab.goto(URL_BASE + '#/exams/result/retake-this');
+    await tab.getByRole('heading', { name: 'Quiz with checked and unchecked items' }).waitFor();
+    await tab.getByRole('link', { name: 'Practice your mistakes' }).click();
+    await tab.getByRole('link', { name: 'Resume unfinished practice' }).click();
+    await tab.getByTestId('practice-question').getByText('unrelated', { exact: true }).waitFor();
+    assert.equal(await tab.getByRole('radio', { name: 'Wrong', exact: true }).isChecked(), true, 'the original draft was kept');
+    await tab.goto(URL_BASE + '#/exams/result/retake-this');
+    await tab.getByRole('link', { name: 'Practice your mistakes' }).click();
+    await tab.getByRole('button', { name: 'Start retry instead' }).click();
+    await tab.getByTestId('practice-question').getByText('checked-miss', { exact: true }).waitFor();
+    assert.match(await tab.getByTestId('practice-left').innerText(), /^1 left/);
+    await tab.reload();
+    await tab.getByTestId('practice-question').getByText('checked-miss', { exact: true }).waitFor();
+  } finally {
+    await retryContext.close();
   }
 });

@@ -2,6 +2,7 @@ import { getDb, notifyChanged } from './db';
 import { clearStudyState, readStudyState, writeStudyState } from './studyState';
 import type { PracticeAttempt, PracticeQuestion, PracticeSet, Topic } from './types';
 import { moveToTrash } from './trash';
+import { RETRY_KEY } from './practiceRetryRules';
 
 
 export const listPracticeSets = async (): Promise<PracticeSet[]> => {
@@ -76,8 +77,15 @@ export async function deletePracticeQuestion(id: string): Promise<void> {
 
 /** Saves one answer. If this attempt was already saved, the first one stands, so nothing counts twice. */
 export async function recordAttempt(attempt: PracticeAttempt): Promise<void> {
-  const tx = (await getDb()).transaction('practiceAttempts', 'readwrite');
-  if (!(await tx.store.getKey(attempt.id))) await tx.store.put(attempt);
+  const tx = (await getDb()).transaction(['practiceAttempts', 'studyState'], 'readwrite');
+  const attempts = tx.objectStore('practiceAttempts');
+  if (!(await attempts.getKey(attempt.id))) {
+    await attempts.put(attempt);
+    if (attempt.result === 'correct') {
+      const queue = tx.objectStore('studyState');
+      await queue.delete(RETRY_KEY + attempt.questionId);
+    }
+  }
   await tx.done;
   notifyChanged();
 }

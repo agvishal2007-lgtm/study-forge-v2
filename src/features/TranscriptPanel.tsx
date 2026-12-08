@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { materialStudyPath } from '../data/materialStudySource';
 import { StudyRecap } from '../components/StudyRecap';
 import { deleteTranscript, getTranscript, saveTranscript } from '../data/transcripts';
@@ -15,34 +15,44 @@ const STAGE_WORDS: Record<TranscribeProgress['stage'], string> = {
   listening: 'Listening to your recording',
 };
 
-export function TranscriptPanel({ material, blob }: { material: Material; blob: Blob | null }) {
+export function TranscriptPanel({ material, blob, show = false }: { material: Material; blob: Blob | null; show?: boolean }) {
+  const navigate = useNavigate();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!show || !heading.current) return;
+    heading.current.focus({ preventScroll: true });
+    heading.current.scrollIntoView({ block: 'start' });
+  }, [show]);
   const { data: transcript, loading } = useLive(() => getTranscript(material.id), [material.id]);
   const [progress, setProgress] = useState<TranscribeProgress | null>(null);
   const [problem, setProblem] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState(false);
-  const active = useRef(false);
+  const active = useRef<symbol | null>(null);
   const startedOnce = useRef(false);
-  useEffect(() => () => { active.current = false; }, []);
+  useEffect(() => () => { active.current = null; }, []);
 
-  const run = () => {
+  const run = (draftNotes = false) => {
     if (!blob || active.current) return;
-    active.current = true;
+    const token = Symbol();
+    active.current = token;
+    const stillActive = () => active.current === token;
     setProblem('');
     setProgress({ stage: 'preparing', percent: 0 });
-    transcribe(blob, (next) => { if (active.current) setProgress(next); }, () => active.current)
+    transcribe(blob, (next) => { if (stillActive()) setProgress(next); }, stillActive)
       .then(async ({ text, segments }) => {
-        if (!active.current) return;
+        if (!stillActive()) return;
         if (!text) {
           setProblem('No words were found in this recording.');
           return;
         }
         await saveTranscript(material.id, text, TRANSCRIBE_MODEL, segments);
+        if (draftNotes && stillActive()) navigate(materialStudyPath(material.id, true, undefined, 'notes'));
       })
       .catch((error: unknown) => {
-        if (active.current) setProblem(error instanceof TranscribeError ? error.message : `The transcript couldn't be made. ${(error as Error).message}`);
+        if (stillActive()) setProblem(error instanceof TranscribeError ? error.message : `The transcript couldn't be made. ${(error as Error).message}`);
       })
-      .finally(() => { active.current = false; setProgress(null); });
+      .finally(() => { if (stillActive()) { active.current = null; setProgress(null); } });
   };
 
   /*
@@ -65,11 +75,11 @@ export function TranscriptPanel({ material, blob }: { material: Material; blob: 
 
   return (
     <section className="file-notes transcript-panel" aria-labelledby="transcript-heading" data-testid="transcript-panel">
-      <h2 id="transcript-heading">Transcript</h2>
+      <h2 id="transcript-heading" ref={heading} tabIndex={-1}>{transcript ? 'Transcript tools' : 'Transcript setup'}</h2>
       {!loading && !transcript && !working && !blob && <p className="muted small">Restore the recording to this device to make a transcript.</p>}
       {!loading && !transcript && !working && blob && (
         <div className="notice">
-          <p>Turn this recording into text you can read and search. It happens on your device, so nothing is uploaded. The first time, it downloads a speech model, which needs internet. It can be slow on long recordings, and it's rougher than paid tools, especially with background noise.</p>
+          <p>Turn this recording into text you can read and search. The speech model runs on your device, so your audio isn’t sent to a speech service. If you sign in, saved transcript text can sync across devices. The first time, it downloads a speech model, which needs internet. It can be slow on long recordings, and it's rougher than paid tools, especially with background noise.</p>
           {isDeviceOnly() && (
             <p data-testid="transcript-device-only">
               <strong>One thing to know:</strong> your school setting keeps everything on this device, and your
@@ -78,14 +88,17 @@ export function TranscriptPanel({ material, blob }: { material: Material; blob: 
               If you would rather nothing reached out at all, don't make a transcript.
             </p>
           )}
-          <button className="button primary" onClick={run} data-testid="make-transcript">Make a transcript</button>
+          <div className="row-actions">
+            <button className="button primary" onClick={() => run()} data-testid="make-transcript">Make a transcript</button>
+            {material.status !== 'trashed' && <button className="button" onClick={() => run(true)}>Transcribe and draft notes</button>}
+          </div>
         </div>
       )}
       {working && (
         <div className="backup-progress" role="status" data-testid="transcript-progress">
           <p>{STAGE_WORDS[progress.stage]}{progress.stage !== 'preparing' ? `, ${progress.percent}%` : '…'}</p>
           <div className="meter"><span style={{ width: `${progress.stage === 'preparing' ? 5 : progress.percent}%` }} /></div>
-          <p className="row-actions"><button className="button" onClick={() => { active.current = false; setProgress(null); }}>Stop</button></p>
+          <p className="row-actions"><button className="button" onClick={() => { active.current = null; setProgress(null); }}>Stop</button></p>
         </div>
       )}
       {problem && <p className="error" role="alert" data-testid="transcript-problem">{problem}</p>}
@@ -105,8 +118,11 @@ export function TranscriptPanel({ material, blob }: { material: Material; blob: 
                 setProblem('Copying failed. You can select the text instead.');
               }
             }}>{copied ? 'Copied' : 'Copy'}</button>
-            {blob && <button className="button" onClick={run}>Make it again</button>}
-            {transcript.text.trim() && material.status !== 'trashed' && <Link className="button" to={materialStudyPath(material.id, true)}>Make study materials from transcript</Link>}
+            {blob && <button className="button" onClick={() => run()}>Make it again</button>}
+            {transcript.text.trim() && material.status !== 'trashed' && <>
+              <Link className="button primary" to={materialStudyPath(material.id, true, undefined, 'notes')}>Draft notes from transcript</Link>
+              <Link className="button" to={materialStudyPath(material.id, true)}>Make study materials from transcript</Link>
+            </>}
             <button className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete transcript</button>
           </div>
           <StudyRecap key={material.id} title={material.name} text={transcript.text} sourcePath={`/files/${encodeURIComponent(material.id)}`} />

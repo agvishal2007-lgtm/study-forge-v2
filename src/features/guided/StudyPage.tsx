@@ -5,11 +5,13 @@ import { countLesson, recommendNext, STATUS_LABEL } from '../../data/mastery';
 import { addSampleLesson } from '../../data/sampleLesson';
 import { listAllCourses } from '../../data/store';
 import { useLive } from '../../data/useLive';
+import { matchesCourseScope, scopedPath } from '../../data/courseScope';
 import { levelWordFor } from '../../data/courseKinds';
 
 export function StudyPage() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const scope = params.get('course') ?? '';
   const [title, setTitle] = useState('');
   /*
    * Empty until the student has either picked a course that says what kind it is, or chosen a word
@@ -18,7 +20,7 @@ export function StudyPage() {
    * never overwrites it.
    */
   const [label, setLabel] = useState('');
-  const [courseId, setCourseId] = useState(params.get('course') ?? '');
+  const [courseId, setCourseId] = useState(scope === 'none' ? '' : scope);
   const [failure, setFailure] = useState('');
   const { data, error } = useLive(async () => {
     const [courses, lessons, checkpoints, progress] = await Promise.all([listAllCourses(), listLessons(), listCheckpoints(), listProgress()]);
@@ -35,17 +37,40 @@ export function StudyPage() {
   if (!data) return <p className="page muted">Loading…</p>;
 
   const { courses, lessons, checkpoints, progress } = data;
-  const next = recommendNext(lessons, checkpoints, progress);
-  const needsReview = checkpoints.filter((checkpoint) => progress.get(checkpoint.id)?.status === 'needs-review');
+  const shownLessons = lessons.filter(lesson => matchesCourseScope(lesson.courseId, scope));
+  const visibleIds = new Set(shownLessons.map(lesson => lesson.id));
+  const shownCheckpoints = checkpoints.filter(checkpoint => visibleIds.has(checkpoint.lessonId));
+  const next = recommendNext(shownLessons, shownCheckpoints, progress);
+  const needsReview = shownCheckpoints.filter(checkpoint => progress.get(checkpoint.id)?.status === 'needs-review');
+  const scopedCourse = courses.find(course => course.id === scope);
   const groups = [...courses.map((course) => ({ id: course.id as string | null, name: course.name, color: course.color })), { id: null, name: 'No course', color: 'var(--line)' }]
-    .map((group) => ({ ...group, lessons: lessons.filter((lesson) => lesson.courseId === group.id) }))
+    .map((group) => ({ ...group, lessons: shownLessons.filter((lesson) => lesson.courseId === group.id) }))
     .filter((group) => group.lessons.length > 0);
 
   return (
     <div className="page">
-      <h1>Study</h1>
-      <p className="muted" data-tour="study-intro">Learn one small piece at a time: first the idea, then an example, then practice, then explain it in your own words.</p>
-      <div className="session-actions"><Link className="button quiet" to={`/study/import${courseId ? `?course=${courseId}` : ''}`}>Import a lesson</Link><Link className="button quiet" to="/study/focus">Focus timer</Link><Link className="button quiet" to="/study/reference">Unit and formula sheets</Link></div>
+      <header className="workspace-page-head">
+        <div><span className="workspace-eyebrow">Learn and capture</span><h1>Study</h1>
+          <p className="muted" data-tour="study-intro">Learn one piece at a time. Work through the idea, try an example, then explain it in your own words.</p>
+        </div>
+      </header>
+      {(courses.length > 0 || scope) && <label className="workspace-search">Show study lessons
+        <select aria-label="Show study lessons" value={scope} onChange={event => {
+          const value = event.target.value;
+          setParams(current => {
+            const updated = new URLSearchParams(current);
+            if (value) updated.set('course', value); else updated.delete('course');
+            return updated;
+          });
+          setCourseId(value === 'none' ? '' : value);
+        }}>
+          <option value="">All courses and unfiled lessons</option>
+          {courses.map(course => <option value={course.id} key={course.id}>{course.name}</option>)}
+          <option value="none">Unfiled lessons</option>
+        </select>
+      </label>}
+      {scopedCourse && <p className="muted small"><Link to={`/courses/${encodeURIComponent(scopedCourse.id)}`}>Back to {scopedCourse.name}</Link></p>}
+      {scope && shownLessons.length === 0 && <p className="workspace-empty">No lessons in this selection yet. Write one below or show all lessons.</p>}
       {failure && <p className="error" role="alert">{failure}</p>}
 
       {next && (
@@ -70,6 +95,11 @@ export function StudyPage() {
         </section>
       )}
 
+      <nav className="workspace-tools" aria-label="Study tools">
+        <Link to={scopedPath("/study/import", courseId)}>Import a lesson</Link>
+        <Link to="/study/focus">Focus timer</Link>
+        <Link to="/study/reference">Unit and formula sheets</Link>
+      </nav>
       {groups.map((group) => {
         const completed = group.lessons.filter((lesson) => countLesson(checkpoints.filter((c) => c.lessonId === lesson.id), progress).completed).length;
         return (

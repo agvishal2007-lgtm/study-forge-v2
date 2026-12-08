@@ -1,0 +1,122 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { readFile } = require('node:fs/promises');
+const { chromium } = require('playwright');
+const returningStudent = require('./returningStudent.cjs');
+
+const base = 'http://localhost:4289/';
+const pdfFormat = 'application/pdf';
+
+test('a rubric keeps its original PDF in course Files with byte-for-byte download, while text-only changes stay separate', async () => {
+  const outDir = process.env.SF_RUBRIC_TEST_DIST || 'dist';
+  const server = spawn('npx', ['vite', 'preview', '--outDir', outDir, '--port', '4289', '--strictPort'], { stdio: 'ignore', detached: true });
+  let browser;
+  try {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try { if ((await fetch(base)).ok) break; } catch { /* starting */ }
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    browser = await chromium.launch();
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    await returningStudent(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base + '#/courses');
+    await page.getByLabel('Course name').fill('Quantitative methods');
+    await page.getByRole('button', { name: 'Create course' }).click();
+    await page.getByRole('heading', { name: 'Quantitative methods', exact: true }).waitFor();
+    await page.goto(base + '#/planner/new');
+    const course = page.getByRole('combobox', { name: 'Course', exact: true });
+    const courseId = await course.selectOption({ label: 'Quantitative methods' }).then(ids => ids[0]);
+    await page.getByLabel('Name', { exact: true }).fill('Sample report with rubrics');
+    await page.getByLabel('Due date', { exact: true }).fill('2028-03-01');
+    const instructions = 'Original directions must stay the same.';
+    await page.getByPlaceholder('Pages 40 to 52, odd problems only').fill(instructions);
+    await page.getByRole('button', { name: 'Save item' }).click();
+    await page.getByRole('link', { name: 'Sample report with rubrics', exact: true }).click();
+    const section = page.getByTestId('assignment-rubrics');
+    const file = section.getByLabel('Choose a rubric file');
+    const name = section.getByLabel('Rubric name');
+    const note = section.getByRole('textbox', { name: 'Rubric text' });
+    const save = section.getByRole('button', { name: 'Save rubric', exact: true });
+    const restored = 'Screenshots 10 points. Explain your reasoning.';
+    const stored = () => page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('study-forge');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      try {
+        const tx = db.transaction(['plannerItems', 'materials'], 'readonly');
+        const rows = store => new Promise((resolve, reject) => {
+          const request = tx.objectStore(store).getAll();
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        const [items, files] = await Promise.all([rows('plannerItems'), rows('materials')]);
+        return { item: items.find(item => item.title === 'Sample report with rubrics'), files };
+      } finally {
+        db.close();
+      }
+    });
+    const fixture = await context.newPage();
+    await fixture.setContent('<p>' + restored + '</p>');
+    const pdf = await fixture.pdf();
+    await fixture.close();
+    await note.fill('Do not overwrite this yet.');
+    await file.setInputFiles({ name: 'Instructor rubric.pdf', mimeType: pdfFormat, buffer: pdf });
+    const apply = section.getByRole('button', { name: 'Replace rubric text with file text' });
+    await apply.waitFor();
+    assert.equal(await note.inputValue(), 'Do not overwrite this yet.');
+    assert.ok(await save.isDisabled());
+    assert.deepEqual((await stored()).files, [], 'Preview makes no file writes');
+    await apply.click();
+    assert.equal(await note.inputValue(), restored);
+    await note.fill(restored + '\nCite two sources.');
+    await save.click();
+    await section.getByText('Rubric saved to this assignment. The original PDF is in Files.').waitFor();
+    const initial = await stored();
+    assert.equal(initial.files.length, 1);
+    assert.equal(initial.files[0].courseId, courseId);
+    assert.equal(initial.files[0].topicId, null);
+    assert.equal(initial.files[0].name, 'Instructor rubric.pdf');
+    assert.equal(initial.item.rubrics[0].sourceMaterialId, initial.files[0].id);
+    assert.deepEqual(initial.item.materialIds, [initial.files[0].id]);
+    await name.fill('Presentation rubric');
+    await note.fill(Array.from({ length: 1001 }, (_, i) => 'Row ' + i).join('\n'));
+    await section.getByText(/exceeds 40,000 characters or 1,000/).waitFor();
+    assert.ok(await save.isDisabled());
+    await note.fill('Structure and citations: 25 points.');
+    await save.click();
+    await section.getByText('Rubric saved to this assignment.').waitFor();
+    await file.setInputFiles({ name: 'Same PDF with a different filename.pdf', mimeType: pdfFormat, buffer: pdf });
+    await section.getByRole('button', { name: 'Use extracted rubric text' }).click();
+    await name.fill('Alternate interpretation of the same rubric');
+    await save.click();
+    await section.getByText('Rubric saved to this assignment. The original PDF is in Files.').waitFor();
+    assert.equal((await stored()).files.length, 1, 'The same verified bytes are not copied twice');
+    await page.reload();
+    await section.getByText('Instructor rubric', { exact: true }).click();
+    await section.getByText(/Screenshots 10 points.*Cite two sources/s).waitFor();
+    await section.getByText('Presentation rubric', { exact: true }).click();
+    await section.getByText('Structure and citations: 25 points.', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Due date', { exact: true }).inputValue(), '2028-03-01');
+    assert.equal(await page.getByPlaceholder('Pages 40 to 52, odd problems only').inputValue(), instructions);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    const originalLink = section.getByRole('link', { name: 'Open original PDF', exact: true });
+    assert.ok((await originalLink.getAttribute('href')).endsWith('/files/' + initial.files[0].id));
+    await originalLink.click();
+    await page.getByRole('heading', { name: 'Instructor rubric.pdf', exact: true }).waitFor();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Download', exact: true }).click();
+    const download = await downloadPromise;
+    assert.deepEqual(await readFile(await download.path()), pdf, 'The original, not a reconstructed PDF, is downloadable');
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    if (server.pid) try { process.kill(-server.pid, 'SIGTERM'); } catch { /* already closed */ }
+  }
+});

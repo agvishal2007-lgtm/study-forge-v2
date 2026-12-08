@@ -17,13 +17,42 @@ export function safeReadingSource(value: unknown): string {
 
 /** Same-app identifiers never carry private note text or an external destination. */
 export function savedNoteSource(value: unknown): string {
-  return typeof value === 'string' && /^\/notes\/[a-zA-Z0-9_-]{1,180}$/.test(value) ? value : '';
+  return typeof value === 'string' && /^\/notes\/[a-zA-Z0-9_-]{1,180}$/u.exec(value)?.[0] === value ? value : '';
 }
 
 export function savedFileSource(value: unknown): string {
-  return typeof value === 'string' && /^\/files\/[a-zA-Z0-9_-]{1,180}$/.test(value) ? value : '';
+  return typeof value === 'string' && /^\/files\/[a-zA-Z0-9_-]{1,180}$/u.exec(value)?.[0] === value ? value : '';
 }
-export const savedStudySource = (value: unknown): string => savedNoteSource(value) || savedFileSource(value);
+const sourceIdPattern = /^[a-zA-Z0-9_-]{1,180}$/u;
+const MAX_RECORDING_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function recordingSourceTime(value: unknown): number | null {
+  if (typeof value === 'string' && /^(?:0|[1-9][0-9]{0,8})$/u.exec(value)?.[0] !== value) return null;
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const ms = Number(value);
+  return Number.isSafeInteger(ms) && ms >= 0 && ms <= MAX_RECORDING_MS ? ms : null;
+}
+
+export function lectureSectionSource(materialId: unknown, sectionId: unknown, timeMs: unknown): `/files/${string}` | '' {
+  const atMs = recordingSourceTime(timeMs);
+  return typeof materialId === 'string' && sourceIdPattern.exec(materialId)?.[0] === materialId && typeof sectionId === 'string' && sourceIdPattern.exec(sectionId)?.[0] === sectionId && atMs !== null
+    ? `/files/${materialId}?atMs=${atMs}&section=${sectionId}` : '';
+}
+
+export function savedLectureSectionSource(value: unknown): string {
+  // Only the generated same-app route is accepted, never arbitrary query parameters,
+  // external/encoded destinations, duplicate keys, human-readable heading text, or fragments.
+  if (typeof value !== 'string') return '';
+  const parts = /^\/files\/([a-zA-Z0-9_-]{1,180})\?atMs=([0-9]{1,9})&section=([a-zA-Z0-9_-]{1,180})$/u.exec(value);
+  if (!parts || parts[0] !== value) return '';
+  return lectureSectionSource(parts[1], parts[3], parts[2]);
+}
+
+export function savedStudySourceLabel(source: string): string {
+  return savedLectureSectionSource(source) ? 'Open source lecture section' : savedNoteSource(source) ? 'Open source note' : 'Open source file';
+}
+
+export const savedStudySource = (value: unknown): string => savedNoteSource(value) || savedFileSource(value) || savedLectureSectionSource(value);
 export const studySource = (value: unknown): string => savedStudySource(value) || safeReadingSource(value);
 
 const stop = new Set(['according', 'another', 'because', 'between', 'different', 'following', 'including', 'sometimes', 'therefore', 'through', 'without', 'whatever']);

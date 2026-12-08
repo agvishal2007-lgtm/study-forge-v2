@@ -6,14 +6,6 @@ import { NAV_ICONS } from './components/NavIcons';
 import { WalkthroughProvider } from './features/walkthrough/Walkthrough';
 import { CalculatorProvider } from './components/calculator/CalculatorWindow';
 import { TermsPage } from './features/TermsPage';
-import { AcademyHome } from './features/academy/AcademyHome';
-import { LessonPage as AcademyLesson } from './features/academy/LessonPage';
-import { SemesterPage } from './features/SemesterPage';
-import { SchoolYearsPage } from './features/SchoolYearsPage';
-import { TimetablePage } from './features/TimetablePage';
-import { TestPrepPage } from './features/TestPrepPage';
-import { ImportReviewPage } from './features/ImportReviewPage';
-import { ClassroomPage } from './features/ClassroomPage';
 import { AgreementPage } from './features/AgreementPage';
 import { agreedNow, subscribeAgreement } from './data/agreement';
 import { RecorderProvider, RecordingBar } from './components/Recorder';
@@ -41,17 +33,14 @@ import { HomePage } from './features/HomePage';
 import { isNewVisitor, WELCOME_SEEN_EVENT } from './data/firstVisit';
 import { showsExamTools, useSchool, useSchoolWords } from './data/schoolLevel';
 import { getActiveAccount } from './data/account';
+import { setDisplayPref, useDisplayPrefs } from './data/displayPrefs';
+import './features/SimpleMode.css';
 
 /** Every way into an account. These render on their own page, outside the dashboard. */
 const AUTH_ROUTES = ['/auth', '/login', '/signup', '/sign-in', '/sign-up', '/forgot-password', '/forgot-email', '/account-recovery'];
-import { CitationPage } from './features/CitationPage';
-import { DraftReviewPage } from './features/DraftReviewPage';
 import { SearchPage } from './features/SearchPage';
-import { CramPage } from './features/CramPage';
 import { ExamHallPage } from './features/ExamHallPage';
 import { ExamResultPage } from './features/ExamResultPage';
-import { ExamRunPage } from './features/ExamRunPage';
-import { ExamStartPage } from './features/ExamStartPage';
 import { DeckPage } from './features/DeckPage';
 import { MatchCardsPage } from './features/MatchCardsPage';
 import { FlashcardsPage } from './features/FlashcardsPage';
@@ -63,12 +52,10 @@ import { PlannerItemPage } from './features/PlannerItemPage';
 import { PlannerPage } from './features/PlannerPage';
 import { CalendarEventPage } from './features/CalendarEventPage';
 import { CalendarPage } from './features/CalendarPage';
-import { GoogleCalendarPage } from './features/GoogleCalendarPage';
 import { ProgressPage } from './features/ProgressPage';
 import { TrashPage } from './features/TrashPage';
 import { chooseStartingRetention } from './data/trashPolicy';
 import { sweepTrashWhenIdle } from './data/trashRows';
-import { SchedulePage } from './features/SchedulePage';
 import { SettingsPage } from './features/SettingsPage';
 import { TodayPage } from './features/TodayPage';
 
@@ -81,8 +68,25 @@ const StudyReferencePage = lazy(() => import('./features/StudyReferencePage').th
 const PrintStudyPlanPage = lazy(() => import('./features/PrintStudyPlanPage').then((module) => ({ default: module.PrintStudyPlanPage })));
 const GpaCalculatorPage = lazy(() => import('./features/GpaCalculatorPage').then((module) => ({ default: module.GpaCalculatorPage })));
 
+// Less frequent tools load on their own route. The built service worker still caches the chunks offline.
+const AcademyHome = lazy(() => import('./features/academy/AcademyHome').then(module => ({ default: module.AcademyHome })));
+const SemesterPage = lazy(() => import('./features/SemesterPage').then(module => ({ default: module.SemesterPage })));
+const SchoolYearsPage = lazy(() => import('./features/SchoolYearsPage').then(module => ({ default: module.SchoolYearsPage })));
+const TimetablePage = lazy(() => import('./features/TimetablePage').then(module => ({ default: module.TimetablePage })));
+const TestPrepPage = lazy(() => import('./features/TestPrepPage').then(module => ({ default: module.TestPrepPage })));
+const ImportReviewPage = lazy(() => import('./features/ImportReviewPage').then(module => ({ default: module.ImportReviewPage })));
+const ClassroomPage = lazy(() => import('./features/ClassroomPage').then(module => ({ default: module.ClassroomPage })));
+const CitationPage = lazy(() => import('./features/CitationPage').then(module => ({ default: module.CitationPage })));
+const DraftReviewPage = lazy(() => import('./features/DraftReviewPage').then(module => ({ default: module.DraftReviewPage })));
+const CramPage = lazy(() => import('./features/CramPage').then(module => ({ default: module.CramPage })));
+const ExamStartPage = lazy(() => import('./features/ExamStartPage').then(module => ({ default: module.ExamStartPage })));
+const ExamRunPage = lazy(() => import('./features/ExamRunPage').then(module => ({ default: module.ExamRunPage })));
+const GoogleCalendarPage = lazy(() => import('./features/GoogleCalendarPage').then(module => ({ default: module.GoogleCalendarPage })));
+const SchedulePage = lazy(() => import('./features/SchedulePage').then(module => ({ default: module.SchedulePage })));
+const AcademyLesson = lazy(() => import('./features/academy/LessonPage').then(module => ({ default: module.LessonPage })));
+
 /* Grouped so the sidebar reads in three short blocks instead of one long list. The group names
- * only show on a computer; the phone bar stays one sliding row. */
+ * show in the desktop sidebar and in the phone’s More panel. */
 const MAIN_LINKS = [
   { to: '/', label: 'Today', end: true, group: 'Plan' },
   { to: '/courses', label: 'Courses', end: false, group: 'Plan' },
@@ -147,41 +151,29 @@ export function App() {
   const agreed = useSyncExternalStore(subscribeAgreement, agreedNow);
   const school = useSchool();
   const words = useSchoolWords();
+  const simpleMode = useDisplayPrefs().workspaceView === 'simple';
   const [updateBlocked, setUpdateBlocked] = useState(false);
-  /*
-   * On a phone the bar holds more sections than fit, so it slides. A fade on whichever edge has
-   * more sections hidden past it shows that there's more to slide to.
-   */
-  const linksRef = useRef<HTMLDivElement>(null);
   // The phone's More sheet: closes on moving to another screen, on Escape, and on a tap outside it.
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
   useEffect(() => setMoreOpen(false), [pathname]);
+  useEffect(() => setMoreOpen(false), [simpleMode]);
   useEffect(() => {
     if (!moreOpen) return;
     const away = (event: PointerEvent) => { if (!moreRef.current?.contains(event.target as Node)) setMoreOpen(false); };
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMoreOpen(false); };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMoreOpen(false);
+      moreButton.current?.focus();
+    };
+    const panel = moreRef.current?.querySelector('#nav-more-sheet');
+    const first = panel?.querySelector<HTMLAnchorElement>('a[aria-current="page"]') ?? panel?.querySelector<HTMLAnchorElement>('a');
+    first?.focus({ preventScroll: true });
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', escape); };
   }, [moreOpen]);
-  useEffect(() => {
-    const bar = linksRef.current;
-    if (!bar) return;
-    const mark = () => {
-      const slides = bar.scrollWidth > bar.clientWidth + 1;
-      bar.dataset.moreLeft = String(slides && bar.scrollLeft > 4);
-      bar.dataset.moreRight = String(slides && bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4);
-    };
-    mark();
-    bar.addEventListener('scroll', mark, { passive: true });
-    window.addEventListener('resize', mark);
-    return () => { bar.removeEventListener('scroll', mark); window.removeEventListener('resize', mark); };
-  });
-  useEffect(() => {
-    // On a phone the bar slides, so the current section is kept in view.
-    document.querySelector('.nav-links a.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [pathname]);
   useEffect(() => {
     const show = () => setUpdateBlocked(true);
     window.addEventListener('study-forge-update-blocked', show);
@@ -189,6 +181,12 @@ export function App() {
   }, []);
   const shownLinks = MAIN_LINKS.filter((link) => showsExamTools(school.level) || link.to !== '/exams');
   const extraLinks = shownLinks.filter((link) => !PHONE_BAR.includes(link.to));
+  const groups = [...new Set(shownLinks.map(link => link.group))];
+  const goFromMore = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    setMoreOpen(false);
+    requestAnimationFrame(() => document.getElementById('content')?.focus({ preventScroll: true }));
+  };
   const labelOf = (link: typeof MAIN_LINKS[number]) => (link.to === '/courses' ? words.Courses : link.label);
   const moreActive = pathname === '/trash' || extraLinks.some((link) => pathname === link.to || pathname.startsWith(`${link.to}/`));
   // The way in is its own page. It never borrows the student dashboard's shell: no main navigation,
@@ -235,7 +233,7 @@ export function App() {
     <RecorderProvider>
     <WalkthroughProvider>
     <CalculatorProvider>
-      <div className="shell">
+      <div className="shell" data-simple-mode={simpleMode || undefined}>
         <a className="skip" href="#content" onClick={(event) => {
           event.preventDefault();
           document.getElementById('content')?.focus();
@@ -245,28 +243,46 @@ export function App() {
             <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
             Study Forge
           </NavLink>
-          <div className="nav-links" ref={linksRef}>
+          <div className="nav-links">
             {shownLinks.map((link, index) => (
               <Fragment key={link.to}>
                 {(index === 0 || shownLinks[index - 1].group !== link.group) && <span className="nav-group" aria-hidden="true">{link.group}</span>}
-                <NavLink to={link.to} end={link.end} className={({ isActive }) => [isActive ? 'active' : '', PHONE_BAR.includes(link.to) ? '' : 'nav-extra'].filter(Boolean).join(' ') || undefined}>{NAV_ICONS[link.to]}<span>{labelOf(link)}</span></NavLink>
+                <NavLink to={link.to} end={link.end} aria-label={link.to === '/cards' ? labelOf(link) : undefined}
+                  className={({ isActive }) => [isActive ? 'active' : '', PHONE_BAR.includes(link.to) ? '' : 'nav-extra'].filter(Boolean).join(' ') || undefined}>
+                  {NAV_ICONS[link.to]}<span className={link.to === '/cards' ? 'nav-long-label' : undefined}>{labelOf(link)}</span>
+                  {link.to === '/cards' && <span className="nav-short-label" aria-hidden="true">Cards</span>}
+                </NavLink>
               </Fragment>
             ))}
             <div className="nav-more" ref={moreRef}>
-              <button type="button" className={moreActive ? 'nav-more-button active' : 'nav-more-button'} aria-expanded={moreOpen} aria-controls="nav-more-sheet" onClick={() => setMoreOpen(!moreOpen)}>
+              <button type="button" ref={moreButton} className={moreActive ? 'nav-more-button active' : 'nav-more-button'} aria-expanded={moreOpen} aria-controls={moreOpen ? 'nav-more-sheet' : undefined} onClick={() => setMoreOpen(!moreOpen)}>
                 {MORE_ICON}<span>More</span>
               </button>
               {moreOpen && (
                 <div className="nav-more-sheet" id="nav-more-sheet" data-testid="nav-more-sheet">
-                  {extraLinks.map((link) => (
-                    <NavLink key={link.to} to={link.to} end={link.end}>{NAV_ICONS[link.to]}<span>{labelOf(link)}</span></NavLink>
-                  ))}
-                  <NavLink to="/trash">{NAV_ICONS['/trash']}<span>Trash</span></NavLink>
+                  <div className="nav-sheet-title">More in Study Forge</div>
+                  {groups.map(group => {
+                    const links = extraLinks.filter(link => link.group === group);
+                    return links.length ? <div className="nav-sheet-group" key={group} role="group" aria-label={group}>
+                      <span aria-hidden="true">{group}</span>
+                      <div>{links.map(link => <NavLink key={link.to} to={link.to} end={link.end} onClick={goFromMore}>
+                        {NAV_ICONS[link.to]}<span>{labelOf(link)}</span>
+                      </NavLink>)}</div>
+                    </div> : null;
+                  })}
+                  <div className="nav-sheet-group" role="group" aria-label="Manage">
+                    <span aria-hidden="true">Manage</span>
+                    <div><NavLink to="/trash" onClick={goFromMore}>{NAV_ICONS['/trash']}<span>Trash</span></NavLink></div>
+                  </div>
+                  {simpleMode && <button type="button" className="button quiet simple-menu-full" onClick={() => {
+                    setDisplayPref('workspaceView', 'full');
+                    requestAnimationFrame(() => document.getElementById('content')?.focus({ preventScroll: true }));
+                  }}>Switch to Full view</button>}
                 </div>
               )}
             </div>
           </div>
-          {/* Trash is its own place, apart from the sections. On a phone it's in the account menu and Settings instead, so the bottom bar stays short. */}
+          {/* Trash is its own place, apart from the sections. On a phone the same destination lives under More. */}
           <NavLink to="/trash" className="nav-trash" data-testid="nav-trash">{NAV_ICONS['/trash']}<span>Trash</span></NavLink>
         </nav>
         <div className="workspace">

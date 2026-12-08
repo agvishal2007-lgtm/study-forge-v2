@@ -280,7 +280,8 @@ test('reading note and quiz rules preserve exact excerpts, avoid invented answer
 
 test('reading notes retain reviewed excerpts and their original link after saving and reopening', async () => {
   await page.goto(url + '#/notes');
-  await page.getByRole('link', { name: 'Make study notes from a reading' }).click();
+  await openSummary('Make notes from class material');
+  await page.getByRole('link', { name: 'Paste an excerpt or upload a readable file' }).click();
   await openSummary('Preview study notes from this reading');
   await page.getByLabel('Note title').fill('Water systems study notes');
   await page.getByLabel(/Reading source/).fill('https://example.edu/history/water?token=secret#page');
@@ -289,7 +290,8 @@ test('reading notes retain reviewed excerpts and their original link after savin
   await page.getByText('Irrigation — Early farmers used irrigation to carry water to their communities.').waitFor();
   await page.getByRole('link', { name: 'Back', exact: true }).click();
   assert.equal(await page.getByRole('link', { name: 'Water systems study notes', exact: true }).count(), 0);
-  await page.getByRole('link', { name: 'Make study notes from a reading' }).click();
+  await openSummary('Make notes from class material');
+  await page.getByRole('link', { name: 'Paste an excerpt or upload a readable file' }).click();
   await openSummary('Preview study notes from this reading');
   await page.getByLabel('Note title').fill('Water systems study notes');
   await page.getByLabel(/Reading source/).fill('https://example.edu/history/water?token=secret#page');
@@ -402,7 +404,13 @@ test('saved Library text opens as the selected source and stays linked after con
   const link = page.getByRole('link', { name: 'Photosynthesis handout.txt', exact: true });
   const fileHref = await link.getAttribute('href');
   const fileId = fileHref.split('/').at(-1);
-  await page.goto(url + '#/cards/import?reading=1&output=notes&material=' + fileId);
+  await page.getByRole('button', { name: 'Clear finished' }).click();
+  await page.goto(url + '#/notes');
+  await openSummary('Make notes from class material');
+  await page.getByLabel('Saved source', { exact: true }).selectOption('file:' + fileId);
+  assert.equal(await page.getByLabel('Saved source', { exact: true }).locator('option:checked').innerText(), 'Photosynthesis handout.txt');
+  await page.getByRole('link', { name: 'Preview new notes' }).click();
+  await page.waitForFunction(id => new URLSearchParams(location.hash.split('?')[1]).get('material') === id, fileId);
   await openSummary('Preview study notes from this file');
   assert.equal(await page.getByLabel('List of excerpts to import').inputValue(), content);
   await page.getByRole('button', { name: 'Save study note' }).click();

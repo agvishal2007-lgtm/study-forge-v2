@@ -1,5 +1,6 @@
+import { scopedPath } from '../data/courseScope';
 import { formatWhen } from '../data/dateFormat';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { PROVIDER_ACTION } from '../data/eventDetails';
 import { Link, useSearchParams } from 'react-router-dom';
 import { allowsAccounts, useSchool, useSchoolWords } from '../data/schoolLevel';
@@ -10,7 +11,7 @@ import { getActiveAccount } from '../data/account';
 import { CalendarError, hasGoogleAccess, prepareGoogle } from '../data/googleCalendar';
 import { getLatestFromGoogle, reportWords } from '../data/googleConnect';
 import { listPlannerItems } from '../data/planner';
-import { describeDue, isDone, localNow } from '../data/plannerRules';
+import { describeDue, isDone, isValidDate, localNow } from '../data/plannerRules';
 import { listAllCourses } from '../data/store';
 import type { CalendarEvent, Course, PlannerItem } from '../data/types';
 import { useLive } from '../data/useLive';
@@ -114,21 +115,40 @@ interface CellItem {
   status?: WorkStatus;
 }
 
-function MonthView({ month, items, today, selected, onSelect, onMonth, label, addTo }: { month: string; items: Map<string, CellItem[]>; today: string; selected: string; onSelect: (date: string) => void; onMonth: (month: string) => void; label: string; addTo: (date: string) => string }) {
+function MonthView({ month, items, today, selected, onSelect, onMonth, label, addTo }: { month: string; items: Map<string, CellItem[]>; today: string; selected: string; onSelect: (date: string) => void; onMonth: (month: string, day?: string) => void; label: string; addTo: (date: string) => string }) {
   const chosen = items.get(selected) ?? [];
+  const grid = useRef<HTMLDivElement>(null);
+  const help = useId();
+  const [lastFocus, setLastFocus] = useState<{ date: string; month: string } | null>(null);
+  const weeks = monthGrid(month);
+  const dates = weeks.flat();
+  const tabStop = lastFocus?.month === month && dates.includes(lastFocus.date) ? lastFocus.date
+    : dates.includes(selected) ? selected : dates.find(date => monthOf(date) === month);
+  const moveAcross = (event: KeyboardEvent<HTMLButtonElement>, date: string) => {
+    const current = dates.indexOf(date);
+    const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1
+      : event.key === 'ArrowUp' ? -7 : event.key === 'ArrowDown' ? 7
+        : event.key === 'Home' ? (event.ctrlKey ? -current : -(current % 7))
+          : event.key === 'End' ? (event.ctrlKey ? dates.length - 1 - current : 6 - current % 7) : null;
+    if (step === null || current < 0) return;
+    event.preventDefault();
+    const next = dates[Math.min(dates.length - 1, Math.max(0, current + step))];
+    grid.current?.querySelector<HTMLButtonElement>(`[data-date="${next}"]`)?.focus();
+  };
   return (
     <section aria-label={label} data-testid="month-view">
       <div className="month-head">
         <h2 data-testid="month-title">{words(`${month}-01`, { month: 'long', year: 'numeric' })}</h2>
         <div className="month-nav">
           <button className="button" onClick={() => onMonth(shiftMonth(month, -1))} aria-label="Previous month">Back</button>
-          <button className="button" onClick={() => { onMonth(monthOf(today)); onSelect(today); }}>Today</button>
+          <button className="button" onClick={() => onMonth(monthOf(today), today)}>Today</button>
           <button className="button" onClick={() => onMonth(shiftMonth(month, 1))} aria-label="Next month">Next</button>
         </div>
       </div>
-      <div className="month-grid" role="grid" aria-label={words(`${month}-01`, { month: 'long', year: 'numeric' })}>
+      <p className="sr-only" id={help}>Use arrow keys to move between dates, or Enter to select the date.</p>
+      <div className="month-grid" ref={grid} role="grid" aria-describedby={help} aria-label={words(`${month}-01`, { month: 'long', year: 'numeric' })}>
         <div className="month-row month-weekdays" role="row">{WEEKDAYS.map((day) => <span key={day} role="columnheader">{day}</span>)}</div>
-        {monthGrid(month).map((week) => (
+        {weeks.map((week) => (
           <div className="month-row" role="row" key={week[0]}>
             {week.map((date) => {
               const dayItems = items.get(date) ?? [];
@@ -143,7 +163,10 @@ function MonthView({ month, items, today, selected, onSelect, onMonth, label, ad
                   data-selected={date === selected ? 'true' : undefined}
                   data-off={dayItems.some((item) => item.noClasses) ? 'true' : undefined}
                   aria-label={`${words(date, { weekday: 'long', month: 'long', day: 'numeric' })}, ${dayItems.length} ${dayItems.length === 1 ? 'item' : 'items'}`}
-                  aria-pressed={date === selected}
+                  aria-selected={date === selected}
+                  tabIndex={date === tabStop ? 0 : -1}
+                  onFocus={() => setLastFocus({ date, month })}
+                  onKeyDown={event => moveAcross(event, date)}
                   onClick={() => onSelect(date)}
                 >
                   <b>{Number(date.slice(8))}</b>
@@ -219,11 +242,14 @@ export function CalendarPage() {
   const today = localNow().date;
   const view = (VIEWS.some((entry) => entry.id === params.get('view')) ? params.get('view') : 'today') as View;
   const courseFilter = params.get('course') ?? '';
-  const month = /^\d{4}-\d{2}$/.test(params.get('month') ?? '') ? params.get('month') as string : monthOf(today);
+  const requestedDay = params.get('day') ?? '';
+  const requestedMonth = params.get('month') ?? '';
+  const day = isValidDate(requestedDay) ? requestedDay : '';
+  const month = isValidDate(`${requestedMonth}-01`) ? requestedMonth : monthOf(day || today);
+  const selected = view === 'today' ? today : day || (month === monthOf(today) ? today : `${month}-01`);
   const [googleReady, setGoogleReady] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [updateNote, setUpdateNote] = useState('');
-  const [selected, setSelected] = useState(/^\d{4}-\d{2}-\d{2}$/.test(params.get('day') ?? '') ? params.get('day') as string : today);
   const { data, error } = useLive(async () => {
     const [events, planner, courses, connection] = await Promise.all([listCalendarEvents(), listPlannerItems(), listAllCourses(), getGoogleConnection()]);
     return { events, planner, courses, connection };
@@ -280,35 +306,25 @@ export function CalendarPage() {
 
   return (
     <div className="page calendar-page">
-      <div className="section-head calendar-head">
-        <h1>Study Forge Calendar</h1>
-        <div className="calendar-actions" data-tour="calendar-add">
-          {connected ? (
-            <>
-              {/* Set up once; after that you mostly add the odd event and pull new Canvas work. */}
-              <Link className="button primary" to={`/calendar/event/new?date=${selected}`}>Add to calendar</Link>
-              <button className="button" onClick={getLatest} disabled={updating || !googleReady}>{updating ? 'Updating…' : 'Get the latest'}</button>
-              {/* Set-up places, visited rarely once things are connected, so they sit quietly beside the main two. */}
-              <span className="calendar-quiet">
-                <Link to="/calendar/google">Google Calendar</Link>
-                <Link to="/calendar/schedule">Add class schedule</Link>
-              </span>
-            </>
-          ) : (
-            <>
-              <Link className="button primary" to="/calendar/schedule">Add class schedule</Link>
-              <Link className="button" to={`/calendar/event/new?date=${selected}`}>Add to calendar</Link>
-              {googleAllowed && <span className="calendar-quiet"><Link to="/calendar/google">Connect Google Calendar</Link></span>}
-            </>
-          )}
+      <header className="workspace-page-head calendar-head">
+        <div><span className="workspace-eyebrow">Plan</span><h1>Study Forge Calendar</h1>
+          <p className="muted">Plan Calendar shows when you’ll work. Deadline Calendar shows when work is due.</p>
         </div>
-      </div>
-      <p><Link to={`/calendar/print-study-plan?date=${selected}`}>Make a printable study schedule</Link></p>
+        <div className="calendar-actions" data-tour="calendar-add">
+          <Link className="button primary" to={scopedPath(`/calendar/event/new?date=${selected}`, courseFilter)}>Add to calendar</Link>
+          {connected && <button className="button" onClick={getLatest} disabled={updating || !googleReady}>{updating ? 'Refreshing…' : 'Refresh calendars'}</button>}
+        </div>
+      </header>
+      <nav className="workspace-tools" aria-label="Calendar tools">
+        <Link to="/calendar/schedule">Add class schedule</Link>
+        {(connected || googleAllowed) && <Link to="/calendar/google">{connected ? 'Google Calendar' : 'Connect Google Calendar'}</Link>}
+        <Link to={`/calendar/print-study-plan?date=${selected}`}>Make a printable study schedule</Link>
+      </nav>
       {updateNote && <p className="notice" role="status" data-testid="calendar-update-note">{updateNote}</p>}
       <div className="calendar-tools">
-        <div className="calendar-tabs" role="tablist" aria-label="Calendar views">
+        <div className="calendar-tabs" role="group" aria-label="Calendar views">
           {VIEWS.map((entry) => (
-            <button key={entry.id} role="tab" aria-selected={view === entry.id} className="calendar-tab" onClick={() => change({ view: entry.id })}>{entry.label}</button>
+            <button key={entry.id} type="button" aria-pressed={view === entry.id} className="calendar-tab" onClick={() => change({ view: entry.id })}>{entry.label}</button>
           ))}
         </div>
         <label className="calendar-filter">{words.Course}
@@ -319,8 +335,8 @@ export function CalendarPage() {
         </label>
       </div>
       {view === 'today' && <TodayView events={events} deadlines={planner} courses={courses} today={today} />}
-      {view === 'plan' && <MonthView label="Plan Calendar" month={month} items={planItems} today={today} selected={selected} onSelect={setSelected} onMonth={(next) => change({ month: next })} addTo={(date) => `/calendar/event/new?date=${date}`} />}
-      {view === 'deadlines' && <MonthView label="Deadline Calendar" month={month} items={deadlineItems} today={today} selected={selected} onSelect={setSelected} onMonth={(next) => change({ month: next })} addTo={(date) => `/planner/new?date=${date}`} />}
+      {view === 'plan' && <MonthView label="Plan Calendar" month={month} items={planItems} today={today} selected={selected} onSelect={date => change({ day: date, month })} onMonth={(next, date) => change({ month: next, day: date ?? '' })} addTo={(date) => scopedPath(`/calendar/event/new?date=${date}`, courseFilter)} />}
+      {view === 'deadlines' && <MonthView label="Deadline Calendar" month={month} items={deadlineItems} today={today} selected={selected} onSelect={date => change({ day: date, month })} onMonth={(next, date) => change({ month: next, day: date ?? '' })} addTo={(date) => scopedPath(`/planner/new?date=${date}`, courseFilter)} />}
     </div>
   );
 }

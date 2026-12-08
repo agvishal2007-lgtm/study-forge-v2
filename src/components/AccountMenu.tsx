@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { SmartAdd } from './SmartAdd';
 import { SOUNDS, anyPlaying, isPlaying, masterVolume, playSound, savedMix, setMasterVolume, soundInfo, stopAll, stopSound, subscribeFocus } from '../data/focusSounds';
 import { setTodoPanelOpen, subscribeTodoPanel, todoPanelOpen } from './TodoPanel';
@@ -281,14 +281,6 @@ function SignedIn() {
           <p className="account-email">{account.email}</p>
           {syncLine && <p className="muted account-sync">{syncLine}</p>}
           <Link className="dropdown-item" to="/settings" onClick={() => setOpen(false)}>Settings</Link>
-          {/*
-            * Trash only here on the screens that have no sidebar. On a computer it lives at the
-            * bottom of the side menu, and having it in both places is a duplicate that makes a
-            * student wonder whether the two lead to the same place. The breakpoint matches the
-            * one that hides the sidebar's Trash, so there is always exactly one route to it and
-            * never none.
-            */}
-          <Link className="dropdown-item no-sidebar-only" to="/trash" onClick={() => setOpen(false)}>Trash</Link>
           <button className="dropdown-item" onClick={() => void signOut()}>Sign out</button>
         </div>
       )}
@@ -297,14 +289,45 @@ function SignedIn() {
   );
 }
 
+// A shortcut to the existing Search screen, not a second search index or dialog.
+const SEARCH_SHORTCUT_PAGES = new Set(['/', '/courses', '/library', '/planner', '/calendar', '/study', '/notes', '/cards', '/practice', '/exams', '/progress', '/trash', '/search']);
+function WorkspaceSearchLink() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const hotkey = /Mac|iPad|iPhone/i.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
+  useEffect(() => {
+    const focusSearch = () => document.getElementById('study-forge-search-input')?.focus();
+    const handler = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || event.isComposing || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey
+        || event.key.toLowerCase() !== 'k' || !SEARCH_SHORTCUT_PAGES.has(location.pathname)) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable], [role="textbox"]')) return;
+      if (document.querySelector('dialog[open], [data-testid="tour-card"]')) return;
+      event.preventDefault();
+      if (location.pathname === '/search') focusSearch();
+      else navigate('/search', { state: { shortcutSearchFocus: true } });
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [location.pathname, navigate]);
+  useEffect(() => {
+    if (location.pathname !== '/search' || !location.state?.shortcutSearchFocus) return;
+    const frame = requestAnimationFrame(() => document.getElementById('study-forge-search-input')?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [location.pathname, location.key, location.state]);
+
+  return <Link className="icon-button topbar-search" to="/search" aria-label="Search" title={`Search (${hotkey})`} aria-keyshortcuts="Control+K Meta+K">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+    <span aria-hidden="true">Search</span><kbd aria-hidden="true">{hotkey}</kbd>
+  </Link>;
+}
+
 /** The top-right corner on every screen. */
 export function AccountMenu() {
   return (
     <nav className="topbar" aria-label="Account">
       <SmartAdd />
-      <Link className="icon-button" to="/search" aria-label="Search" title="Search">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
-      </Link>
+      <WorkspaceSearchLink />
       {/*
         * Eight controls plus the account button do not fit a phone: at 393px the + button sat at
         * x = -19 and at 320px both + and Search were off the screen entirely — the "I can't even

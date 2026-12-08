@@ -91,7 +91,7 @@ export function CitationPage() {
       <h1>Citation generator</h1>
       <p className="muted">Format a book or web page for your reference list. Copy the details from the source so the citation reflects what you used.</p>
       {error && <p className="error" role="alert">Saved citation lists couldn’t be loaded. {error.message}</p>}
-      {data && <CitationLists lists={lists} selected={selected} onSelect={setSelectedId} requireSelection={research} />}
+      {data && <CitationLists lists={lists} selected={selected} onSelect={setSelectedId} assignments={assignments} requireSelection={research} />}
       <form className="planner-group" onSubmit={(event) => { event.preventDefault(); setReviewed(true); setMessage(''); }}>
         <div className="form-row">
           <label>Citation style

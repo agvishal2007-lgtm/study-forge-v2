@@ -7,6 +7,7 @@ import { GROUP_LABEL, groupBySection, groupItems, isDone, localNow } from '../da
 import { setDisplayPref, useDisplayPrefs } from '../data/displayPrefs';
 import { listAllCourses } from '../data/store';
 import { listAllGradeCategories } from '../data/grades';
+import { matchesCourseScope, scopedPath } from '../data/courseScope';
 import { useLive } from '../data/useLive';
 import { SyllabusImport } from './SyllabusImport';
 import { PriorityView } from './PriorityView';
@@ -16,12 +17,22 @@ import { savedMode, saveMode, savedPinned, savePinned, savedWeights, saveWeights
 export function PlannerPage() {
   const words = useSchoolWords();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [courseId, setCourseId] = useState(params.get('course') ?? '');
-  // Three views over the same records: what's left, what's finished, or everything. Nothing is
-  // copied or duplicated to make a view — each one is a filter over the one planner list.
-  const [show, setShow] = useState<'all' | 'todo' | 'done' | 'hidden'>(params.get('show') === 'done' ? 'done' : params.get('show') === 'hidden' ? 'hidden' : 'all');
-  const [kind, setKind] = useState<'all' | 'course' | 'personal'>('all');
+  const [params, setParams] = useSearchParams();
+  const courseId = params.get('course') ?? '';
+  const requestedShow = params.get('show');
+  const requestedKind = params.get('kind');
+  const show = requestedShow === 'todo' || requestedShow === 'done' || requestedShow === 'hidden' ? requestedShow : 'all';
+  const kind = requestedKind === 'course' || requestedKind === 'personal' ? requestedKind : 'all';
+  // The URL remembers the view only. Changing it does not touch any Planner records.
+  const changeFilters = (values: Record<'course' | 'show' | 'kind', string> | Partial<Record<'course' | 'show' | 'kind', string>>) => {
+    setParams(current => {
+      const updated = new URLSearchParams(current);
+      Object.entries(values).forEach(([key, value]) => {
+        if (value && value !== 'all') updated.set(key, value); else updated.delete(key);
+      });
+      return updated;
+    }, { replace: true });
+  };
   const { completed, grouping } = useDisplayPrefs();
   const [mode, setMode] = useState<PriorityMode>(savedMode);
   const [weights, setWeights] = useState(savedWeights);
@@ -37,7 +48,7 @@ export function PlannerPage() {
   const shown = data.items.filter((item) => {
     // Anything taken off the list is out of every view but the one for finding it again.
     if (Boolean(item.hiddenFromList) !== (show === 'hidden')) return false;
-    if (courseId && (courseId === 'none' ? Boolean(item.courseId) : item.courseId !== courseId)) return false;
+    if (!matchesCourseScope(item.courseId, courseId)) return false;
     if (kind === 'course' && !item.courseId) return false;
     if (kind === 'personal' && item.courseId) return false;
     const finished = isDone(item);
@@ -52,18 +63,22 @@ export function PlannerPage() {
   const bySection = grouping === 'section';
   return (
     <div className="page">
-      <h1>Planner</h1>
-      <p className="muted">Assignments, exams, and everything else with a deadline.</p>
-      <div className="session-actions">
+      <header className="workspace-page-head">
+        <div><span className="workspace-eyebrow">Plan</span><h1>Planner</h1>
+          <p className="muted">Keep assignments, exams, and deadlines together.</p></div>
         <span data-tour="add-planner">
-          <button className="button primary" onClick={() => navigate(`/planner/new${courseId && courseId !== 'none' ? `?course=${courseId}` : ''}`)}>Add item</button>
+          <button className="button primary" onClick={() => navigate(scopedPath('/planner/new', courseId === 'none' ? '' : courseId))}>Add item</button>
         </span>
-        <Link className="button" to={`/planner/new?import=1${courseId && courseId !== 'none' ? `&course=${encodeURIComponent(courseId)}` : ''}`}>Import assignment</Link>
-      </div>
+      </header>
+      <nav className="workspace-tools" aria-label="Planner tools">
+        <Link to={scopedPath('/planner/new?import=1', courseId === 'none' ? '' : courseId)}>Import assignment</Link>
+      </nav>
       <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} initiallyOpen={params.get('syllabus') === '1'} />
+      {data.items.length > 0 && <fieldset className="workspace-filters">
+        <legend>Filter and sort</legend>
       {data.items.length > 0 && (
         <label className="search">Show
-          <select value={show} aria-label="Show" onChange={(event) => setShow(event.target.value as typeof show)} data-testid="show-filter">
+          <select value={show} aria-label="Show" onChange={event => changeFilters({ show: event.target.value })} data-testid="show-filter">
             <option value="all">Everything</option>
             <option value="todo">Still to do</option>
             <option value="done">Done{doneCount > 0 ? '' : ' (nothing yet)'}</option>
@@ -73,7 +88,7 @@ export function PlannerPage() {
       )}
       {data.items.length > 0 && (
         <label className="search">Kind
-          <select value={kind} aria-label="Kind" onChange={(event) => setKind(event.target.value as typeof kind)} data-testid="kind-filter">
+          <select value={kind} aria-label="Kind" onChange={event => changeFilters({ kind: event.target.value })} data-testid="kind-filter">
             <option value="all">{words.Course} work and personal</option>
             <option value="course">{words.Course} work</option>
             <option value="personal">Personal</option>
@@ -82,7 +97,7 @@ export function PlannerPage() {
       )}
       {data.items.length > 0 && (
         <label className="search">{words.Course}
-          <select value={courseId} aria-label={words.Course} onChange={(event) => setCourseId(event.target.value)}>
+          <select value={courseId} aria-label={words.Course} onChange={event => changeFilters({ course: event.target.value })}>
             <option value="">All {words.courses}</option>
             {data.courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
             <option value="none">No {words.course}</option>
@@ -118,7 +133,12 @@ export function PlannerPage() {
           </select>
         </label>
       )}
-      {data.items.length === 0 && <p className="muted planner-empty">Every deadline you add lands here, ordered by what moves your grade most — not just by what is due soonest. Start from a <Link to="/courses">{words.course}</Link> if you would rather.</p>}
+      {(courseId || kind !== 'all' || show !== 'all') && <div className="planner-filter-status">
+        <span className="muted small" role="status">{shown.length} {shown.length === 1 ? 'item' : 'items'} shown</span>
+        <button type="button" className="text-button" onClick={() => changeFilters({ course: '', show: 'all', kind: 'all' })}>Clear filters</button>
+      </div>}
+      </fieldset>}
+      {data.items.length === 0 && <p className="muted planner-empty">Add an assignment, exam, or other deadline to get started. Once you have items, you can change how they’re ordered. Start from a <Link to="/courses">{words.course}</Link> if you would rather.</p>}
       {data.items.length > 0 && shown.length === 0 && (
         <p className="muted planner-empty" data-testid="planner-none">
           {show === 'done' ? "Nothing is ticked off yet." : show === 'todo' ? "Nothing left to do here." : show === 'hidden' ? "Nothing has been taken off your list." : `Nothing here for this ${words.course}.`}
@@ -127,7 +147,7 @@ export function PlannerPage() {
       {show === 'all' && completed === 'hidden' && doneCount > 0 && (
         <p className="muted small" data-testid="hidden-note">
           {doneCount === 1 ? '1 finished task is' : `${doneCount} finished tasks are`} set aside.{' '}
-          <button className="text-button" type="button" onClick={() => setShow('done')}>See what's done</button>
+          <button className="text-button" type="button" onClick={() => changeFilters({ show: 'done' })}>See what's done</button>
         </p>
       )}
       {mode === 'due' && bySection

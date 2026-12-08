@@ -176,7 +176,7 @@ function visibleBox(element: Element): Box {
 const sameBox = (a: Box | null, b: Box | null) =>
   a === b || (!!a && !!b && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height && a.radius === b.radius);
 
-interface CardPlace { top: number; left: number; width: number }
+interface CardPlace { top: number; left: number; width: number; maxHeight?: number }
 
 /**
  * Puts the explanation right beside the part when there's room: below or above a wide part,
@@ -204,7 +204,10 @@ function placeCard(box: Box | null, heightAt: (width: number) => number): CardPl
   };
   const side = (where: 'right' | 'left') => {
     const room = where === 'right' ? screenW - (box.left + box.width) - CARD_GAP - margin : box.left - CARD_GAP - margin;
-    if (room < CARD_MIN_SIDE_WIDTH) return null;
+    // A landscape phone has enough room beside a part for a compact scrollable card,
+    // even if neither side has the usual desktop minimum width.
+    const minimum = screenH < 480 && screenW >= 720 ? 200 : CARD_MIN_SIDE_WIDTH;
+    if (room < minimum) return null;
     const width = Math.min(full, room);
     const height = heightAt(width);
     if (height > screenH - margin * 2) return null;
@@ -218,6 +221,17 @@ function placeCard(box: Box | null, heightAt: (width: number) => number): CardPl
   for (const attempt of order) {
     const place = attempt();
     if (place) return place;
+  }
+  if (screenH < 480 && screenW > screenH) {
+    // Keep the progress and buttons visible while the text scrolls inside the card.
+    // A wide target can leave enough height above or below even when the natural card is taller.
+    const after = box.top + box.height + CARD_GAP;
+    const belowRoom = Math.floor(screenH - after - margin);
+    const aboveRoom = Math.floor(box.top - CARD_GAP - margin);
+    const maxHeight = Math.max(belowRoom, aboveRoom);
+    if (maxHeight >= 148) {
+      return { top: belowRoom >= aboveRoom ? after : margin, left: clampLeft(box.left, full), width: full, maxHeight };
+    }
   }
   // Nothing fits beside it, so the card sits along the top or bottom edge, whichever covers less.
   const atBottom = screenH - fullHeight - margin;
@@ -383,14 +397,19 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
       const element = card.current;
       if (!element) return;
       const before = element.style.width;
+      const beforeMax = element.style.maxHeight;
+      element.style.maxHeight = '';
       const heightAt = (width: number) => {
         element.style.width = `${width}px`;
         return element.offsetHeight;
       };
       const spot = placeCard(box, heightAt);
-      const place = { ...spot, height: heightAt(spot.width) };
+      const height = heightAt(spot.width);
+      const place = { ...spot, height: Math.min(height, spot.maxHeight ?? Infinity) };
       element.style.width = before;
-      setCardPosition((now) => (now && now.top === place.top && now.left === place.left && now.width === place.width && now.height === place.height ? now : place));
+      element.style.maxHeight = beforeMax;
+      setCardPosition((now) => (now && now.top === place.top && now.left === place.left && now.width === place.width
+        && now.height === place.height && now.maxHeight === place.maxHeight ? now : place));
     };
     measure();
     window.addEventListener('resize', measure);
@@ -513,7 +532,7 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
         data-action-pending={nextLocked}
         data-trying={trying && !notFound}
         data-hands-on={handsOn && !notFound}
-        style={cardPosition ? { top: cardPosition.top, left: cardPosition.left, width: cardPosition.width } : { visibility: 'hidden', top: 0, left: 0 }}
+        style={cardPosition ? { top: cardPosition.top, left: cardPosition.left, width: cardPosition.width, maxHeight: cardPosition.maxHeight } : { visibility: 'hidden', top: 0, left: 0 }}
       >
         <button className="tour-close" aria-label="Close walkthrough" title="Close walkthrough" onClick={onPause}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

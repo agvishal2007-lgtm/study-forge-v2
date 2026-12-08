@@ -1,5 +1,6 @@
+import { validLectureSlide, type LectureSlide } from './lectureSlides';
 import { getDb, notifyChanged } from './db';
-import type { Note } from './types';
+import type { LectureMark, Note } from './types';
 import { plainNote } from './noteFormat';
 import { moveToTrash } from './trash';
 
@@ -50,7 +51,8 @@ export function noteLabel(note: Pick<Note, 'title' | 'body'>): string {
 }
 
 /** A note pinned to a moment of a recording. */
-export async function addMomentNote(where: { materialId?: string | null; recordingId?: string | null; courseId: string | null; topicId: string | null }, atMs: number, quote = '', segmentId: string | null = null): Promise<Note> {
+export async function addMomentNote(where: { materialId?: string | null; recordingId?: string | null; courseId: string | null; topicId: string | null }, atMs: number, quote = '', segmentId: string | null = null, lectureMark?: LectureMark, lectureSlide?: LectureSlide): Promise<Note> {
+  if (lectureSlide && !validLectureSlide(lectureSlide)) throw new Error('Choose a valid page or slide.');
   const now = Date.now();
   const note: Note = {
     id: crypto.randomUUID(),
@@ -60,7 +62,9 @@ export async function addMomentNote(where: { materialId?: string | null; recordi
     topicId: where.topicId,
     materialId: where.materialId ?? null,
     recordingId: where.recordingId ?? null,
-    atMs: Math.max(0, Math.round(atMs)),
+    atMs: Number.isFinite(atMs) ? Math.max(0, Math.round(atMs)) : 0,
+    ...(lectureMark ? { lectureMark } : {}),
+    ...(lectureSlide ? { lectureSlide } : {}),
     quote,
     segmentId,
     createdAt: now,
@@ -69,6 +73,30 @@ export async function addMomentNote(where: { materialId?: string | null; recordi
   await (await getDb()).put('notes', note);
   notifyChanged();
   return note;
+}
+
+// Patch just the draft text in the same transaction that reads the current note. If recording
+// finalization has already attached the note to its file, the attachment stays intact.
+export async function saveMomentNoteBody(id: string, body: string): Promise<void> {
+  const tx = (await getDb()).transaction('notes', 'readwrite');
+  const note = await tx.store.get(id);
+  if (note && typeof note.atMs === 'number' && note.body !== body) {
+    await tx.store.put({ ...note, body, updatedAt: Math.max(Date.now(), note.updatedAt + 1) });
+  }
+  await tx.done;
+  if (note && note.body !== body) notifyChanged();
+}
+
+export async function setLectureNoteReviewed(id: string, reviewed: boolean): Promise<void> {
+  const tx = (await getDb()).transaction('notes', 'readwrite');
+  const note = await tx.store.get(id);
+  if (!note || (note.lectureMark !== 'question' && note.lectureMark !== 'review')) {
+    await tx.done;
+    throw new Error('That review note no longer exists.');
+  }
+  await tx.store.put({ ...note, lectureReviewed: reviewed, updatedAt: Math.max(Date.now(), note.updatedAt + 1) });
+  await tx.done;
+  notifyChanged();
 }
 
 /** When a recording is saved, its moment notes move over to it, keeping their times. */

@@ -258,6 +258,44 @@ test('choosing to start goes to the dashboard, and the welcome page stops taking
   await page.close();
 });
 
+test('a first-time phone visitor can write before adding a course, with no form or consent shortcuts', async () => {
+  const page = await open({ width: 320, height: 650 }, null, true);
+  try {
+    await page.goto(URL_BASE);
+    const start = page.getByRole('button', { name: 'Start using it', exact: true });
+    await start.waitFor();
+    assert.equal(await start.count(), 1);
+    await start.click();
+    const terms = page.getByLabel('I have read and agree to the Terms of Use');
+    const privacy = page.getByLabel('I have read and agree to the Privacy Policy');
+    assert.equal(await terms.isDisabled(), true);
+    assert.equal(await privacy.isDisabled(), true);
+    await page.getByTestId('open-terms').click();
+    await page.getByTestId('read-terms').getByRole('button', { name: 'Done reading' }).click();
+    await page.waitForFunction(() => document.activeElement?.id === 'agree-terms');
+    assert.equal(await terms.isChecked(), false);
+    await terms.check();
+    await page.getByRole('status').getByText(/1 of 2 accepted/).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), true);
+    await page.getByTestId('open-privacy').click();
+    await page.getByTestId('read-privacy').getByRole('button', { name: 'Done reading' }).click();
+    await privacy.check();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('heading', { name: 'Start with one course' }).waitFor();
+    assert.equal(await page.getByLabel('Course name').isVisible(), true);
+    assert.equal(await page.getByLabel('Course code (optional)').isVisible(), false);
+    await page.getByText('Optional details', { exact: true }).click();
+    assert.equal(await page.getByLabel('Course code (optional)').isVisible(), true);
+    await page.getByRole('button', { name: 'Write a note first' }).click();
+    await page.getByLabel('Your note').fill('My first note needs no course.');
+    await page.getByTestId('note-done').click();
+    await page.getByRole('heading', { name: /^Today/, level: 1 }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+  } finally {
+    await page.close();
+  }
+});
+
 test('a student who already has work never sees it, account or no account', async () => {
   const page = await open({ width: 1280, height: 900 }, null, true, true);
   await page.goto(`${URL_BASE}#/courses`);

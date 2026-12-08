@@ -5,6 +5,7 @@ import { createDeck, listCardProgress, listCards, listDecks } from '../data/flas
 import { isDue, isWeak } from '../data/flashcardRules';
 import { localNow } from '../data/plannerRules';
 import { listAllCourses } from '../data/store';
+import { matchesCourseScope, scopedPath } from '../data/courseScope';
 import { useLive } from '../data/useLive';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -12,8 +13,13 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 export function FlashcardsPage() {
   const words = useSchoolWords();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [courseId, setCourseId] = useState(params.get('course') ?? '');
+  const [params, setParams] = useSearchParams();
+  const courseId = params.get('course') ?? '';
+  const setCourseId = (id: string) => setParams(current => {
+    const updated = new URLSearchParams(current);
+    if (id) updated.set('course', id); else updated.delete('course');
+    return updated;
+  });
   const [name, setName] = useState('');
   const [failure, setFailure] = useState('');
   const { data, error } = useLive(async () => {
@@ -23,8 +29,11 @@ export function FlashcardsPage() {
   if (error) return <div className="page"><h1>Flashcards</h1><p className="error" role="alert">Your flashcards couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const today = localNow().date;
-  const shown = data.decks.filter((deck) => !courseId || (courseId === 'none' ? !deck.courseId : deck.courseId === courseId));
-  const allDue = data.cards.filter((card) => isDue(data.progress.get(card.id), today)).length;
+  const shown = data.decks.filter(deck => matchesCourseScope(deck.courseId, courseId));
+  const shownIds = new Set(shown.map(deck => deck.id));
+  const shownCards = data.cards.filter(card => shownIds.has(card.deckId));
+  const allDue = shownCards.filter(card => isDue(data.progress.get(card.id), today)).length;
+  const scopedCourse = data.courses.find(course => course.id === courseId);
 
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -42,30 +51,28 @@ export function FlashcardsPage() {
 
   return (
     <div className="page">
-      <h1>Flashcards</h1>
-      <p className="muted">Write cards, test yourself, and review each one just before you'd forget it.</p>
-      {data.cards.length > 0 && (
-        <p className="session-actions">
-          {allDue > 0
-            ? <Link className="button primary" to="/cards/review" data-testid="review-all">Review {plural(allDue, 'card')} due</Link>
-            : <span data-testid="nothing-due">Nothing due today.</span>}
-        </p>
-      )}
-      <form className="inline-form" onSubmit={(event) => void create(event)} data-tour="new-deck">
-        <label>New deck<input value={name} onChange={(event) => { setName(event.target.value); setFailure(''); }} placeholder="Chapter 3 terms" /></label>
-        <button className="button primary" type="submit">Create deck</button>
-      </form>
-      <p><Link className="button" to="/cards/import?reading=1">Make flashcards from a reading</Link></p>
-      {failure && <p className="error" role="alert">{failure}</p>}
-      {data.decks.length > 0 && (
+      <header className="workspace-page-head">
+        <div><span className="workspace-eyebrow">Review</span><h1>Flashcards</h1>
+          <p className="muted">Review cards that are due or build a deck from your material.</p>
+          {scopedCourse && <p className="muted small">Showing decks for <Link to={`/courses/${encodeURIComponent(scopedCourse.id)}`}>{scopedCourse.name}</Link>.</p>}</div>
+        {allDue > 0 && <Link className="button primary" to={scopedPath("/cards/review", courseId)} data-testid="review-all">Review {plural(allDue, 'card')} due</Link>}
+      </header>
+      {(data.decks.length > 0 || courseId) && (
         <label className="search">Show
-          <select value={courseId} onChange={(event) => setCourseId(event.target.value)}>
+          <select aria-label="Show" value={courseId} onChange={(event) => setCourseId(event.target.value)}>
             <option value="">All {words.courses}</option>
             {data.courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
             <option value="none">No {words.course}</option>
           </select>
         </label>
       )}
+      {shownCards.length > 0 && allDue === 0 && <p className="workspace-inline-help" data-testid="nothing-due">Nothing due today.</p>}
+      <form className="inline-form" onSubmit={(event) => void create(event)} data-tour="new-deck">
+        <label>New deck<input value={name} onChange={(event) => { setName(event.target.value); setFailure(''); }} placeholder="Chapter 3 terms" /></label>
+        <button className={allDue > 0 ? "button" : "button primary"} type="submit">Create deck</button>
+      </form>
+      <nav className="workspace-tools" aria-label="Flashcard tools"><Link to={scopedPath("/cards/import?reading=1", courseId === "none" ? "" : courseId)}>Make flashcards from a reading</Link></nav>
+      {failure && <p className="error" role="alert">{failure}</p>}
       {data.decks.length === 0 && <p className="muted planner-empty">No decks yet. Name your first one above, then add cards to it.</p>}
       {data.decks.length > 0 && shown.length === 0 && <p className="muted planner-empty">No decks for this course.</p>}
       <ul className="planner-list">

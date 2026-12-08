@@ -1,7 +1,9 @@
-import { studySource } from './readingCards';
+import { lectureSectionSource, savedLectureSectionSource, studySource } from './readingCards';
 import { downloadZip } from 'client-zip';
 import { readBlob, SaveCancelled } from './blobs';
 import { getDb, notifyChanged } from './db';
+import { validLectureSlide } from './lectureSlides';
+import { isLectureMark } from './momentRules';
 import { noteLabel } from './notes';
 import { listUnfinished } from './recordings';
 import { findByHash, getStorageStatus, hashFile, storeMaterial } from './store';
@@ -9,9 +11,10 @@ import { LINK_CATEGORIES, type LinkCategory } from './linkRules';
 import {
   CALENDAR_KINDS, PLAN_PRIORITIES, type CalendarEvent, type StudyDay, type StudyTime, type ResourceLink, type GradeCategory, type Transcript, OLD_YELLOW, PLANNER_PRIORITIES, PLANNER_STATUSES, PLANNER_TYPES, SPINE_COLORS, type PlannerItem, type ExamResult, type ExamItem, type PracticeAttempt, type PracticeQuestion, type PracticeSet, CONFIDENCE_LEVELS, DIFFICULTY_LEVELS, PRACTICE_KINDS, type CardProgress, type Deck, type Flashcard, CARD_RATINGS,
   type AnswerRecord, type Checkpoint, type CheckpointProgress, type Course, type ExplanationRecord, type GuidedQuestion,
-  type KeyPointRating, type Lesson, type Material, type MasteryStatus, type Note, type QuestionKind, type Reteach, type Topic,
+  cleanPlannerRubrics, type KeyPointRating, type Lesson, type Material, type MasteryStatus, type Note, type QuestionKind, type Reteach, type Topic,
 } from './types';
 import { isValidDate } from './plannerRules';
+import { assignmentGoogleFile } from './assignmentGoogleFile';
 import { NotAZip, readZipEntries, type ZipEntry } from './zipReader';
 
 /**
@@ -132,6 +135,42 @@ async function checkBackup(file: Blob, expected: string[]): Promise<void> {
   if (absent.length > 0) throw new BackupError(`The backup is missing ${absent.length} item(s). Create it again.`);
 }
 
+/**
+ * A large in-memory Response.blob() can fail on a retry even though its source files are safe.
+ * Stage only the generated archive on disk when there is no save picker. Nothing is written into
+ * the user's file store. Keep the staging file long enough for the browser's download to open it.
+ */
+const STAGED_BACKUP_TTL = 24 * 60 * 60 * 1000;
+async function stagingFolder(): Promise<FileSystemDirectoryHandle | null> {
+  try {
+    return await (await navigator.storage.getDirectory()).getDirectoryHandle('temporary-backup-downloads', { create: true });
+  } catch (error) {
+    if (error instanceof DOMException && ['SecurityError', 'NotAllowedError', 'NotSupportedError'].includes(error.name)) return null;
+    throw error;
+  }
+}
+
+async function stagedDownload(dir: FileSystemDirectoryHandle, stream: ReadableStream<Uint8Array>, signal: AbortSignal) {
+  // A tab can close before its timer. Clean only this app's stale generated archives, never originals.
+  const stale = Date.now() - STAGED_BACKUP_TTL;
+  for await (const name of dir.keys()) {
+    const savedAt = /^backup-(\d+)-[a-f0-9-]{36}\.zip$/u.exec(name)?.[1];
+    if (savedAt && Number(savedAt) < stale) await dir.removeEntry(name).catch(() => undefined);
+  }
+  signal.throwIfAborted();
+  const key = `backup-${Date.now()}-${crypto.randomUUID()}.zip`;
+  const clear = () => dir.removeEntry(key).catch(() => undefined);
+  try {
+    const file = await dir.getFileHandle(key, { create: true });
+    await stream.pipeTo(await file.createWritable(), { signal });
+    signal.throwIfAborted();
+    return { blob: await file.getFile(), clear };
+  } catch (error) {
+    await clear();
+    throw error;
+  }
+}
+
 /** Creates the backup. Before anything happens, the student picks where it goes, if the browser allows it. */
 export async function createBackup(signal: AbortSignal, onProgress: (bytes: number, total: number) => void): Promise<BackupResult> {
   const name = `Study Forge backup ${new Date().toISOString().slice(0, 10)}.zip`;
@@ -228,14 +267,27 @@ export async function createBackup(signal: AbortSignal, onProgress: (bytes: numb
     await counted.pipeTo(writable, { signal });
     await checkBackup(await handle.getFile(), expected);
   } else {
-    const blob = await new Response(counted, { headers: { 'Content-Type': 'application/zip' } }).blob();
-    await checkBackup(blob, expected);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    const disk = typeof navigator.storage?.getDirectory === 'function'
+      && typeof FileSystemFileHandle !== 'undefined' && 'createWritable' in FileSystemFileHandle.prototype;
+    const directory = disk ? await stagingFolder() : null;
+    const staged = directory ? await stagedDownload(directory, counted, signal) : null;
+    try {
+      const blob = staged?.blob ?? await new Response(counted, { headers: { 'Content-Type': 'application/zip' } }).blob();
+      await checkBackup(blob, expected);
+      signal.throwIfAborted();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        void staged?.clear();
+      }, 60_000);
+    } catch (error) {
+      await staged?.clear();
+      throw error;
+    }
   }
 
   await db.put('meta', manifest.createdAt, LAST_BACKUP_KEY);
@@ -278,7 +330,14 @@ function cleanNote(raw: unknown): Note | null {
   if (!isObject(raw) || !isText(raw.id) || !raw.id || !isText(raw.title) || !isText(raw.body)) return null;
   if (!isOptionalId(raw.courseId) || !isOptionalId(raw.topicId) || !isOptionalId(raw.materialId)) return null;
   if (!isTime(raw.createdAt) || !isTime(raw.updatedAt)) return null;
-  return { id: raw.id, title: raw.title, body: raw.body, courseId: raw.courseId, topicId: raw.topicId, materialId: raw.materialId, createdAt: raw.createdAt, updatedAt: raw.updatedAt };
+  return { id: raw.id, title: raw.title, body: raw.body, courseId: raw.courseId, topicId: raw.topicId, materialId: raw.materialId, createdAt: raw.createdAt, updatedAt: raw.updatedAt,
+    ...(isTime(raw.atMs) ? { atMs: raw.atMs, quote: isText(raw.quote) ? raw.quote : '', segmentId: isText(raw.segmentId) ? raw.segmentId : null,
+      ...(isLectureMark(raw.lectureMark) ? { lectureMark: raw.lectureMark } : {}),
+      ...(validLectureSlide(raw.lectureSlide) ? { lectureSlide: raw.lectureSlide } : {}),
+      ...(raw.lectureReviewed === true ? { lectureReviewed: true } : {}),
+    } : {}),
+    ...(typeof raw.page === 'number' && Number.isSafeInteger(raw.page) && raw.page > 0 ? { page: raw.page } : {}),
+  };
 }
 
 function cleanMaterial(raw: unknown): BackupManifest['materials'][number] | null {
@@ -384,6 +443,7 @@ function cleanProgress(raw: unknown): CheckpointProgress | null {
 function cleanPlannerItem(raw: unknown): PlannerItem | null {
   if (!isObject(raw) || !isText(raw.id) || !raw.id || !isText(raw.title) || !isOptionalId(raw.courseId) || !isTime(raw.createdAt)) return null;
   const pick = <T extends string>(list: readonly T[], value: unknown, fallback: T): T => (list.includes(value as T) ? value as T : fallback);
+  const workUrl = assignmentGoogleFile(raw.googleWorkUrl)?.url;
   return {
     id: raw.id,
     title: raw.title,
@@ -398,6 +458,11 @@ function cleanPlannerItem(raw: unknown): PlannerItem | null {
     earnedPoints: typeof raw.earnedPoints === 'number' && Number.isFinite(raw.earnedPoints) && raw.earnedPoints >= 0 ? raw.earnedPoints : null,
     categoryId: isOptionalId(raw.categoryId) ? (raw.categoryId as string | null) : null,
     details: isText(raw.details) ? raw.details : '',
+    ...(workUrl ? { googleWorkUrl: workUrl } : {}),
+    ...(isObject(raw.lectureMoment) && isText(raw.lectureMoment.materialId) && isTime(raw.lectureMoment.atMs)
+      ? { lectureMoment: { materialId: raw.lectureMoment.materialId, atMs: raw.lectureMoment.atMs } } : {}),
+    ...(Array.isArray(raw.materialIds) ? { materialIds: [...new Set(raw.materialIds.filter((id): id is string => typeof id === 'string' && !!id && id.length <= 256))].slice(0, 200) } : {}),
+    ...(raw.rubrics === undefined ? {} : { rubrics: cleanPlannerRubrics(raw.rubrics) }),
     createdAt: raw.createdAt,
     updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : raw.createdAt,
     ...(isText(raw.sourceId) && raw.sourceId ? { sourceId: raw.sourceId } : {}),
@@ -433,7 +498,14 @@ function cleanCalendarEvent(raw: unknown): CalendarEvent | null {
 
 function cleanTranscript(raw: unknown): Transcript | null {
   if (!isObject(raw) || !isText(raw.materialId) || !raw.materialId || !isText(raw.text)) return null;
-  return { materialId: raw.materialId, text: raw.text, model: isText(raw.model) ? raw.model : '', createdAt: isTime(raw.createdAt) ? raw.createdAt : Date.now(), updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : 0 };
+  const segments = Array.isArray(raw.segments) ? raw.segments.flatMap(part => {
+    if (!isObject(part) || !isText(part.id) || !part.id || !isText(part.text) || !isTime(part.startMs)
+      || !isTime(part.endMs) || part.endMs < part.startMs) return [];
+    return [{ id: part.id, text: part.text, startMs: part.startMs, endMs: part.endMs,
+      ...(isText(part.originalText) ? { originalText: part.originalText } : {}) }];
+  }) : undefined;
+  return { materialId: raw.materialId, text: raw.text, ...(segments?.length ? { segments } : {}),
+    model: isText(raw.model) ? raw.model : '', createdAt: isTime(raw.createdAt) ? raw.createdAt : Date.now(), updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : 0 };
 }
 
 function cleanStudyDay(raw: unknown): StudyDay | null {
@@ -748,22 +820,57 @@ export async function restoreBackup(
     onProgress(done, total);
   }
 
+  // An ID is not evidence that a local file or heading is the one in this backup.
+  // Section sources follow what was actually restored or matched, without updating existing work.
+  const filingMaterial = (materialId: string | null) => materialId ? fileIds.get(materialId) ?? null : null;
+  const sameHeading = (current: Note | undefined, saved: Note) =>
+    Boolean(current && current.lectureMark === 'heading' && current.title === saved.title && current.body === saved.body
+      && current.atMs === saved.atMs && current.materialId === filingMaterial(saved.materialId));
+  const backupNoteId = (note: Note) => `${note.id}-backup-${note.updatedAt}`;
+  const headingIds = new Map<string, string>();
+  for (const note of manifest.notes) {
+    if (note.lectureMark !== 'heading') continue;
+    const current = await db.get('notes', note.id);
+    headingIds.set(note.id, current && !sameHeading(current, note) ? backupNoteId(note) : note.id);
+  }
+  const backedUpFiles = new Set(manifest.materials.map(material => material.id));
+  const remapSection = (source: string) => {
+    const trusted = savedLectureSectionSource(source);
+    if (!trusted) return source;
+    const [file, search] = trusted.split('?');
+    const id = file.slice('/files/'.length);
+    const next = fileIds.get(id) ?? (backedUpFiles.has(id) ? null : id);
+    if (!next) return 'Lecture source unavailable in this backup';
+    const info = new URLSearchParams(search);
+    const headingId = info.get('section')!;
+    const mappedHeading = headingIds.get(headingId) ?? headingId;
+    return lectureSectionSource(next, mappedHeading, info.get('atMs'))
+      || lectureSectionSource(next, 'heading-unavailable', info.get('atMs'))
+      || 'Lecture source unavailable in this backup';
+  };
+
   for (const note of manifest.notes) {
     const current = await db.get('notes', note.id);
-    if (current && current.title === note.title && current.body === note.body) {
+    const body = note.lectureMark === 'heading' ? note.body
+      : note.body.replace(/^Reading source: ([^\n]+)(?=\n## Study excerpts(?:\n|$))/, (_, source: string) => 'Reading source: ' + remapSection(source));
+    if (current && (note.lectureMark === 'heading' ? sameHeading(current, note) : current.title === note.title && current.body === body)) {
       report.notesAlreadyHere += 1;
       continue;
     }
     const courseId = courseOrNull(note.courseId);
+    const { lectureSlide, ...baseNote } = note;
+    const slideFile = lectureSlide ? fileIds.get(lectureSlide.materialId) : undefined;
     const restored: Note = {
-      ...note,
+      ...baseNote,
+      body,
+      ...(slideFile && lectureSlide ? { lectureSlide: { ...lectureSlide, materialId: slideFile } } : {}),
       courseId,
       topicId: topicOrNull(note.topicId, courseId),
-      materialId: note.materialId ? fileIds.get(note.materialId) ?? null : null,
+      materialId: filingMaterial(note.materialId),
     };
     if (current) {
       // The copy's id is fixed for this version, so restoring again doesn't pile up more copies.
-      const copyId = `${note.id}-backup-${note.updatedAt}`;
+      const copyId = backupNoteId(note);
       if (await db.getKey('notes', copyId)) {
         report.notesAlreadyHere += 1;
       } else {
@@ -797,14 +904,25 @@ export async function restoreBackup(
   }
   for (const item of manifest.plannerItems) {
     if (!(await db.getKey('plannerItems', item.id))) {
-      await db.put('plannerItems', { ...item, courseId: courseOrNull(item.courseId) });
+      const materialIds = item.materialIds?.flatMap(id => fileIds.get(id) ?? []);
+      const rubrics = item.rubrics?.map(({ sourceMaterialId, ...rubric }) => {
+        const restoredId = sourceMaterialId ? fileIds.get(sourceMaterialId) : undefined;
+        return restoredId ? { ...rubric, sourceMaterialId: restoredId } : rubric;
+      });
+      const { lectureMoment: previousMoment, ...saved } = item;
+      const recordingId = previousMoment ? fileIds.get(previousMoment.materialId) : undefined;
+      await db.put('plannerItems', { ...saved, courseId: courseOrNull(item.courseId),
+        ...(materialIds ? { materialIds: [...new Set(materialIds)] } : {}), ...(rubrics ? { rubrics } : {}),
+        ...(recordingId && previousMoment ? { lectureMoment: { ...previousMoment, materialId: recordingId } } : {}) });
       report.plannerAdded += 1;
     }
   }
   for (const deck of manifest.decks) {
     if (!(await db.getKey('decks', deck.id))) {
       const courseId = courseOrNull(deck.courseId);
-      await db.put('decks', { ...deck, courseId, topicId: topicOrNull(deck.topicId, courseId) });
+      const { sourceUrl, ...baseDeck } = deck;
+      const source = sourceUrl ? studySource(remapSection(sourceUrl)) : '';
+      await db.put('decks', { ...baseDeck, ...(source ? { sourceUrl: source } : {}), courseId, topicId: topicOrNull(deck.topicId, courseId) });
     }
   }
   const newCards = new Set<string>();
@@ -827,13 +945,13 @@ export async function restoreBackup(
   }
   for (const question of manifest.practiceQuestions) {
     if ((await db.getKey('practiceSets', question.setId)) && !(await db.getKey('practiceQuestions', question.id))) {
-      await db.put('practiceQuestions', question);
+      await db.put('practiceQuestions', { ...question, source: remapSection(question.source) });
       report.practiceAdded += 1;
     }
   }
   for (const result of manifest.examResults) {
     if (!(await db.getKey('examResults', result.id))) {
-      await db.put('examResults', { ...result, courseId: courseOrNull(result.courseId) });
+      await db.put('examResults', { ...result, courseId: courseOrNull(result.courseId), items: result.items.map(item => ({ ...item, source: remapSection(item.source) })) });
       report.examsAdded += 1;
     }
   }
@@ -863,7 +981,8 @@ export async function restoreBackup(
     if (!(await db.getKey('studyTime', span.id))) await db.put('studyTime', span);
   }
   for (const transcript of manifest.transcripts) {
-    if (!(await db.getKey('transcripts', transcript.materialId))) await db.put('transcripts', transcript);
+    const materialId = fileIds.get(transcript.materialId) ?? transcript.materialId;
+    if (!(await db.getKey('transcripts', materialId))) await db.put('transcripts', { ...transcript, materialId });
   }
   // Answers are added, never replaced, and only for questions that are here.
   for (const attempt of manifest.practiceAttempts) {

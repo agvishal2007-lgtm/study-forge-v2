@@ -90,11 +90,17 @@ test('Plan comes before Learn and capture, then Review, on desktop and in the ph
 
     await page.setViewportSize({ width: 390, height: 844 });
     const bar = nav.locator('.nav-links');
-    assert.deepEqual(await bar.locator(':scope > a:visible').allTextContents(), ['Today', 'Courses', 'Planner', 'Flashcards']);
+    assert.deepEqual(await bar.locator(':scope > a:visible').allInnerTexts(), ['Today', 'Courses', 'Planner', 'Flashcards']);
     await bar.getByRole('button', { name: 'More', exact: true }).click();
     assert.deepEqual(await bar.getByTestId('nav-more-sheet').getByRole('link').allTextContents(), [
       'Library', 'Calendar', 'Study', 'Notes', 'Record', 'Practice', 'Exam Hall', 'Progress', 'Trash',
     ]);
+    await page.setViewportSize({ width: 320, height: 760 });
+    await page.evaluate(() => localStorage.setItem('study-forge-text', 'larger'));
+    await page.reload();
+    const cards = bar.getByRole('link', { name: 'Flashcards', exact: true });
+    await cards.waitFor();
+    assert.equal(await cards.innerText(), 'Cards');
   } finally { await context.close(); }
 });
 

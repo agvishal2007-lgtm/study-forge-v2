@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import type { StudyPodcastTurn } from '../data/studyLecture';
+import { StudyPodcastPlayer, type PodcastSource } from './StudyPodcastPlayer';
 
 type Progress = { stage: 'render'; current: number; total: number } | { stage: 'done'; file: Blob } | { stage: 'error' };
 
-export function RecapAudioExport({ script, source }: { script: string; source: string }) {
+export function RecapAudioExport({ script, source, lessonChapter, podcastTurns, podcastSource }: { script: string; source: string; lessonChapter?: string; podcastTurns?: StudyPodcastTurn[]; podcastSource?: PodcastSource }) {
+  const content = lessonChapter ? 'this source-based chapter' : 'your selected excerpts';
+  const playback = podcastTurns ? 'the chapter script' : lessonChapter ? 'Play chapter in this tab' : 'Play recap in this tab';
   const worker = useRef<Worker | null>(null);
   const timing = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentUrl = useRef('');
@@ -31,7 +35,7 @@ export function RecapAudioExport({ script, source }: { script: string; source: s
         if (worker.current !== active) return;
         stop();
         setBusy('');
-        setProblem('This device could not make an audio file. Try again on Wi-Fi or a computer, or use Play recap in this tab.');
+        setProblem(`This device could not make an audio file. Try again on Wi-Fi or a computer, or use ${playback}.`);
       };
       timing.current = setTimeout(fail, 5 * 60_000);
       active.onerror = fail;
@@ -49,7 +53,7 @@ export function RecapAudioExport({ script, source }: { script: string; source: s
         stop();
         setBusy('');
       };
-      active.postMessage({ script, source, assets: new URL('./study-voice/', window.location.href).href });
+      active.postMessage({ script, source, turns: podcastTurns, assets: new URL('./study-voice/', window.location.href).href });
     } catch {
       stop();
       setBusy('');
@@ -58,14 +62,15 @@ export function RecapAudioExport({ script, source }: { script: string; source: s
   }
   return (
     <details>
-      <summary>Make an audio file for offline listening</summary>
-      <p className="muted small">The first use downloads an English voice model (about 115 MB including its player), so use Wi-Fi. The voice reads your selected excerpts on this device; your study text is not sent to a generation server. It may be slow on a phone.</p>
-      {!url && !busy && <button type="button" className="button" onClick={makeAudio}>Make audio file</button>}
+      <summary>{podcastTurns ? 'Make two-voice podcast audio for offline listening' : lessonChapter ? 'Make a chapter audio file for offline listening' : 'Make an audio file for offline listening'}</summary>
+      <p className="muted small">The first use downloads an English voice model (about 115 MB including its player), so use Wi-Fi. The voice reads {content} on this device; your study text is not sent to a generation server. It may be slow on a phone.</p>
+      {!url && !busy && <button type="button" className="button" onClick={makeAudio}>{podcastTurns ? 'Make podcast audio file' : lessonChapter ? 'Make chapter audio file' : 'Make audio file'}</button>}
       {busy && <div className="row-actions"><p role="status">{busy}</p><button type="button" className="button" onClick={() => { stop(); setBusy(''); }}>Cancel audio export</button></div>}
       {problem && <p className="error" role="alert">{problem}</p>}
       {url && <div data-testid="recap-audio-file">
-        <audio aria-label="Generated study audio" controls preload="metadata" src={url} />
-        <p><a className="button" href={url} download="study-forge-recap.wav">Download audio (.wav)</a></p>
+        {podcastSource ? <StudyPodcastPlayer url={url} source={source} podcast={podcastSource} />
+          : <audio aria-label="Generated study audio" controls preload="metadata" src={url} />}
+        <p><a className="button" href={url} download={podcastTurns ? `study-forge-podcast-chapter-${lessonChapter}.wav` : lessonChapter ? `study-forge-lesson-chapter-${lessonChapter}.wav` : 'study-forge-recap.wav'}>{podcastTurns ? 'Download podcast audio (.wav)' : lessonChapter ? 'Download chapter audio (.wav)' : 'Download audio (.wav)'}</a></p>
         <p className="muted small">On iPhone, save it to Files and open it in your usual audio player. Playback while locked depends on that player.</p>
       </div>}
     </details>

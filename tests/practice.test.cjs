@@ -115,7 +115,7 @@ const submit = () => page.getByRole('button', { name: 'Submit answer' }).click()
 const nextQuestion = () => page.getByRole('button', { name: /Next question|See results/ }).click();
 
 before(async () => {
-  server = spawn('npx', ['vite', 'preview', '--port', '4184', '--strictPort'], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
+  server = spawn('npx', ['vite', 'preview', '--port', '4184', '--strictPort', '--outDir', process.env.SF_TEST_OUT_DIR || 'dist'], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
   for (let i = 0; i < 60; i++) {
     try { if ((await fetch(URL_BASE)).ok) break; } catch { /* still starting */ }
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -472,4 +472,56 @@ test('it works on a phone, with every destination in reach', async () => {
 
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
+});
+
+test('a retry date uses local midnight and excludes removed or unchecked questions', async () => {
+  const { retryDate, retryMisses, validRetry } = await import('../src/data/practiceRetryRules.ts');
+  const now = new Date(2026, 11, 31, 23, 45).getTime();
+  assert.equal(retryDate(now, 1), new Date(2027, 0, 1).getTime());
+  assert.equal(retryDate(now, 3), new Date(2027, 0, 3).getTime());
+  const rows = [['wrong', 'wrong'], ['partial', 'partial'], ['right', 'correct'], ['pending', null], ['gone', 'wrong'], ['wrong', 'wrong']]
+    .map(([questionId, result]) => ({ questionId, result }));
+  assert.deepEqual(retryMisses(rows, new Set(['wrong','partial','right','pending'])), ['wrong','partial']);
+  assert.equal(validRetry({ id: 'reviewSession', value: now }), null);
+  assert.equal(validRetry({ id: 'practice-retry-a', value: {} }), null);
+  assert.deepEqual(validRetry({ id: 'practice-retry-a', value: now }), { questionId: 'a', dueAt: now });
+});
+
+test('a missed question scheduled on a phone comes back on its due date, survives reload, and leaves the queue when answered correctly', async () => {
+  await open('retry-queue', { width: 360, height: 800 });
+  await page.clock.setFixedTime(new Date(2026, 11, 7, 16));
+  await nav('Practice');
+  await page.getByLabel('New practice set').fill('Later practice');
+  await page.getByRole('button', { name: 'Create set' }).click();
+  await page.getByRole('heading', { name: 'Later practice' }).waitFor();
+  await addChoice('Question scheduled for another day');
+  await page.getByRole('link', { name: 'Start practice' }).click();
+  await page.getByRole('radio', { name: 'Assets', exact: true }).check();
+  await submit();
+  await page.getByTestId('practice-feedback').getByText('Assets equal liabilities plus equity.').waitFor();
+  await nextQuestion();
+  await page.getByText('Schedule a retry', { exact: true }).click();
+  await page.getByRole('button', { name: 'In 3 days' }).click();
+  await page.getByRole('status').filter({ hasText: '1 question scheduled for Dec 10, 2026.' }).waitFor();
+  await page.getByRole('button', { name: 'Tomorrow' }).click();
+  await page.getByRole('status').filter({ hasText: '1 question scheduled for Dec 8, 2026.' }).waitFor();
+  await page.getByRole('link', { name: 'Open Practice' }).click();
+  const queue = page.getByTestId('scheduled-retries');
+  await queue.getByText('Next retry: Dec 8, 2026.').waitFor();
+  assert.equal(await queue.getByRole('link', { name: /^Retry/ }).count(), 0);
+  await page.reload();
+  await queue.getByText('Next retry: Dec 8, 2026.').waitFor();
+  await page.clock.setFixedTime(new Date(2026, 11, 8, 8));
+  await page.reload();
+  await queue.getByRole('link', { name: 'Retry 1 question' }).click();
+  await page.getByTestId('practice-question').getByText('Question scheduled for another day').waitFor();
+  await page.reload();
+  await page.getByTestId('practice-question').getByText('Question scheduled for another day').waitFor();
+  await page.getByRole('radio', { name: 'Equity', exact: true }).check();
+  await submit();
+  await page.getByTestId('practice-feedback').waitFor();
+  await nextQuestion();
+  await nav('Practice');
+  await page.getByRole('heading', { name: 'Practice', exact: true }).waitFor();
+  assert.equal(await queue.count(), 0);
 });

@@ -129,6 +129,7 @@ after(async () => {
 test('set up a realistic study library, including a recording', async () => {
   await open();
   await page.getByLabel('Course name').fill('Biology / 101');
+  await page.getByText('Optional details', { exact: true }).click();
   await page.getByLabel('Course code').fill('BIO 101');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology / 101' }).waitFor();
@@ -319,6 +320,114 @@ with zipfile.ZipFile(dst, 'w') as b:
   });
 }
 
+test('a restored lecture keeps typed headings, review state, linked slides, and recording timestamps', async () => {
+  const crafted = rewriteZip(__filename, `
+import hashlib
+audio, slides = b'fixture audio', b'fixture slide deck'
+def asset(id, name, mime, data):
+  return {'id':id,'name':name,'path':'Files/'+name,'mimeType':mime,'hash':hashlib.sha256(data).hexdigest(),
+    'size':len(data),'courseId':None,'topicId':None,'createdAt':3}
+def note(id, body, **extra):
+  return {'id':id,'title':'','body':body,'courseId':None,'topicId':None,'materialId':'lecture','createdAt':3,'updatedAt':4,**extra}
+manifest = {'format':'study-forge-backup','version':11,'createdAt':5,'courses':[],'topics':[],
+  'materials':[asset('lecture','Lecture.webm','audio/webm',audio),asset('deck','Deck.pdf','application/pdf',slides)],
+  'notes':[note('heading','Thermochemistry',atMs=12345,lectureMark='heading'),
+    note('question','Check sign conventions',atMs=23000,lectureMark='question',lectureReviewed=True),
+    note('slide','',atMs=24000,lectureSlide={'materialId':'deck','page':2})],
+  'transcripts':[{'materialId':'lecture','text':'Energy is conserved.','model':'fixture','createdAt':3,'updatedAt':4,
+    'segments':[{'id':'corrected','startMs':12000,'endMs':18000,'text':'Energy is conserved.','originalText':'Energy is concerned.'}]}]}
+with zipfile.ZipFile(dst, 'w') as b:
+  b.writestr('study-forge-backup.json', json.dumps(manifest))
+  b.writestr('Files/Lecture.webm', audio)
+  b.writestr('Files/Deck.pdf', slides)
+`);
+  await open();
+  assert.match(await restore(crafted), /2 files, 3 notes/);
+  const saved = await page.evaluate(() => new Promise((resolve,reject) => {
+    const request = indexedDB.open('study-forge');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const txn = db.transaction(['notes','materials','transcripts']);
+      const notes = txn.objectStore('notes').getAll(), files = txn.objectStore('materials').getAll(), transcripts = txn.objectStore('transcripts').getAll();
+      txn.oncomplete = () => { db.close(); resolve({ notes:notes.result, files:files.result, transcripts:transcripts.result }); };
+      txn.onerror = () => reject(txn.error);
+    };
+  }));
+  const heading = saved.notes.find(note=>note.id==='heading');
+  const question = saved.notes.find(note=>note.id==='question');
+  const slide = saved.notes.find(note=>note.id==='slide');
+  assert.equal(heading.atMs,12345);
+  assert.equal(heading.lectureMark,'heading');
+  assert.equal(question.lectureReviewed,true);
+  assert.equal(slide.lectureSlide.page,2);
+  assert.equal(slide.lectureSlide.materialId,saved.files.find(file=>file.name==='Deck.pdf').id);
+  assert.equal(slide.materialId,saved.files.find(file=>file.name==='Lecture.webm').id);
+  const transcript = saved.transcripts.find(item=>item.materialId===slide.materialId);
+  assert.equal(transcript.segments[0].startMs,12000);
+  assert.equal(transcript.segments[0].originalText,'Energy is concerned.');
+});
+
+test('restored lecture materials point at the restored recording and heading, not conflicting local records', async () => {
+  const crafted = path.join(fs.mkdtempSync(path.join(work, 'provenance-')), 'provenance.zip');
+  python(`
+import zipfile, json, hashlib, sys
+audio = b'A unique recording payload for the source collision fixture.'
+old = '/files/lecture-original?atMs=5000&section=heading-original'
+def note(id, title, body, **metadata):
+    return {'id': id, 'title': title, 'body': body, 'courseId': None, 'topicId': None, 'materialId': 'lecture-original', 'createdAt': 1, 'updatedAt': 7, **metadata}
+m = {'format': 'study-forge-backup', 'version': 11, 'createdAt': 9, 'courses': [], 'topics': [],
+     'materials': [{'id': 'lecture-original', 'name': 'Restored lecture.webm', 'path': 'Files/Restored.webm', 'mimeType': 'audio/webm', 'hash': hashlib.sha256(audio).hexdigest(), 'size': len(audio), 'courseId': None, 'topicId': None, 'createdAt': 1}],
+     'notes': [note('heading-original','', 'Mechanisms', atMs=5000, lectureMark='heading'), note('generated-note','Review', 'Reading source: '+old+'\\n## Study excerpts\\n- Passage')],
+     'decks': [{'id':'generated-deck','name':'Lecture cards','courseId':None,'topicId':None,'sourceUrl':old,'createdAt':1}],
+     'practiceSets':[{'id':'generated-set','name':'Lecture quiz','courseId':None,'topicId':None,'createdAt':1}],
+     'practiceQuestions':[{'id':'generated-question','setId':'generated-set','kind':'definition','prompt':'Recall a detail','source':old,'createdAt':1}],
+     'examResults':[{'id':'generated-result','name':'Lecture test','courseId':None,'startedAt':1,'finishedAt':2,'items':[{'questionId':'generated-question','prompt':'Recall a detail','kind':'definition','source':old}]}]}
+with zipfile.ZipFile(sys.argv[1], 'w') as z:
+    z.writestr('study-forge-backup.json', json.dumps(m))
+    z.writestr('Files/Restored.webm', audio)
+`, crafted);
+  await open();
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('study-forge');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(['materials','notes'], 'readwrite');
+      tx.objectStore('materials').put({ id:'lecture-original', name:'A different local recording.webm', kind:'upload',
+        hash:'different-local-hash', url:'', mimeType:'audio/webm', size:1, courseId:null, topicId:null, status:'active', createdAt:1, updatedAt:1 });
+      tx.objectStore('notes').put({ id:'heading-original', title:'', body:'Mechanisms', lectureMark:'heading',
+        atMs:3000, materialId:'lecture-original', courseId:null, topicId:null, createdAt:1, updatedAt:1 });
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    };
+  }));
+  assert.match(await restore(crafted), /1 file/);
+  const saved = await page.evaluate(() => new Promise((resolve,reject) => {
+    const request = indexedDB.open('study-forge');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const keys = ['materials','notes','decks','practiceQuestions','examResults'];
+      const tx = db.transaction(keys);
+      const requests = keys.map(key => tx.objectStore(key).getAll());
+      tx.oncomplete = () => { db.close(); resolve(Object.fromEntries(keys.map((key,index) => [key, requests[index].result]))); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    };
+  }));
+  const file = saved.materials.find(row => row.name === 'Restored lecture.webm');
+  const heading = saved.notes.find(row => row.id === 'heading-original-backup-7');
+  const source = `/files/${file.id}?atMs=5000&section=${heading.id}`;
+  assert.notEqual(file.id, 'lecture-original');
+  assert.equal(heading.materialId, file.id);
+  assert.equal(saved.notes.find(row => row.id === 'heading-original').atMs, 3000, 'the existing local heading is not overwritten');
+  assert.match(saved.notes.find(row => row.id === 'generated-note').body, /^Reading source: /);
+  assert.equal(saved.notes.find(row => row.id === 'generated-note').body.split('\n')[0], 'Reading source: ' + source);
+  assert.equal(saved.decks.find(row => row.id === 'generated-deck').sourceUrl, source);
+  assert.equal(saved.practiceQuestions.find(row => row.id === 'generated-question').source, source);
+  assert.equal(saved.examResults.find(row => row.id === 'generated-result').items[0].source, source);
+});
+
 test('unsafe values in a backup are neutralized', async () => {
   const crafted = rewriteZip(backupPath, `
 manifest = {'format': 'study-forge-backup', 'version': 1, 'createdAt': 5,
@@ -428,6 +537,19 @@ test('cancelling a large backup or restore stops cleanly', async () => {
   await page.getByText('The backup was cancelled').waitFor({ timeout: 60000 });
   await page.waitForTimeout(500);
   assert.equal(downloads, 0);
+  const stagedAfterCancel = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    try {
+      const staged = await root.getDirectoryHandle('temporary-backup-downloads');
+      const entries = [];
+      for await (const name of staged.keys()) entries.push(name);
+      return entries;
+    } catch (problem) {
+      if (problem.name !== 'NotFoundError') throw problem;
+      return [];
+    }
+  });
+  assert.deepEqual(stagedAfterCancel, [], 'cancelled backup leaves no temporary file behind');
   assert.equal(await page.getByTestId('backup-summary').getByText("You haven't made a backup yet").count(), 1);
   page.removeAllListeners('download');
 

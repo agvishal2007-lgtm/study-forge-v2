@@ -1,0 +1,67 @@
+/* Keep the existing dashboard and routes intact. The tour can always show its Full view targets. */
+body:not(.tour-active) [data-simple-mode='true'] [data-full-dashboard],
+body.tour-active .today-simple-tools {
+  display: none;
+}
+
+.today-view-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.today-view-row .today-view-switch { min-height: 44px; white-space: normal; text-align: start; }
+.today-view-row > h1 { min-width: 0; overflow-wrap: anywhere; }
+.today-simple-tools { min-width: 0; }
+.today-simple-tools .dash-done { min-height: 44px; }
+.today-simple-links { display: flex; flex-wrap: wrap; gap: .15rem 1.1rem; margin-top: .35rem; }
+.today-simple-links a { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; }
+.today-simple-links svg { flex: none; }
+.simple-menu-full { width: 100%; min-height: 44px; margin-top: .25rem; white-space: normal; }
+
+@container (max-width: 26rem) {
+  /* Keep the class name on a narrow screen: it tells you which class's work to open. */
+  .today-simple-tools .dash-from {
+    display: block;
+    grid-column: 1;
+    grid-row: 4;
+    text-align: start;
+    max-width: none;
+  }
+  .today-simple-tools .dash-done { grid-row: 2 / span 3; }
+}
+
+/* The phone already uses the same four links and More. On desktop, collapse in place so the
+   full list is scrollable even when text size is large or the browser window is short. */
+@media (min-width: 721px) {
+  body:not(.tour-active) [data-simple-mode='true'] .nav-links > .nav-extra,
+  body:not(.tour-active) [data-simple-mode='true'] .nav-group,
+  body:not(.tour-active) [data-simple-mode='true'] .nav .nav-trash {
+    display: none;
+  }
+  body:not(.tour-active) [data-simple-mode='true'] .nav-more {
+    display: block;
+  }
+  [data-simple-mode='true'] .nav-more-button {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    gap: .7rem;
+    padding: .45rem .8rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  [data-simple-mode='true'] .nav-more-button:hover { background: var(--raised-hover); color: var(--paper); }
+  [data-simple-mode='true'] .nav-more-button.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 650; }
+  [data-simple-mode='true'] .nav-more-sheet { margin-top: .4rem; border: 1px solid var(--line); border-radius: 12px; }
+  [data-simple-mode='true'] .nav-sheet-group > div { grid-template-columns: minmax(0, 1fr); }
+  [data-simple-mode='true'] .nav-more-sheet a { white-space: normal; min-width: 0; }
+  [data-simple-mode='true'] .nav-more-sheet a span { overflow-wrap: anywhere; }
+}

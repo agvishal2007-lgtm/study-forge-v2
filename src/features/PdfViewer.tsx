@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as pdfjs from 'pdfjs-dist';
 import { getReading, saveReading } from '../data/reading';
 import { addBookmark, currentSection, flattenOutline, removeBookmark, startingPage, type OutlineEntry, type Reading } from '../data/readingRules';
@@ -17,6 +17,8 @@ export const GOTO_PAGE = 'study-forge-goto-page';
  */
 export function PdfViewer({ blob, onFail, initialPage = null, materialId, onNotePage }: { blob: Blob; onFail: (message: string) => void; initialPage?: number | null; materialId?: string; onNotePage?: (page: number) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
+  const [previewWidth, setPreviewWidth] = useState(0);
   const [doc, setDoc] = useState<pdfjs.PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(initialPage ?? 1);
   const [zoom, setZoom] = useState(1);
@@ -95,7 +97,21 @@ export function PdfViewer({ blob, onFail, initialPage = null, materialId, onNote
   }, [doc]);
 
   useEffect(() => {
-    if (!doc || !canvas.current) return;
+    const frame = preview.current;
+    if (!doc || !frame) return;
+    const measure = () => {
+      // The phone's Notes tab hides the reader without unmounting it. Keep the previous
+      // width until the file becomes visible again, rather than drawing a zero-width page.
+      if (frame.clientWidth > 0) setPreviewWidth(frame.clientWidth);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [doc]);
+
+  useEffect(() => {
+    if (!doc || !canvas.current || !previewWidth) return;
     const target = canvas.current;
     let task: ReturnType<pdfjs.PDFPageProxy['render']> | null = null;
     let active = true;
@@ -103,9 +119,8 @@ export function PdfViewer({ blob, onFail, initialPage = null, materialId, onNote
       try {
         const pdfPage = await doc.getPage(page);
         if (!active) return;
-        const available = target.parentElement?.clientWidth ?? 800;
         const base = pdfPage.getViewport({ scale: 1 });
-        const scale = (Math.min(available, 900) / base.width) * zoom;
+        const scale = (Math.min(previewWidth, 900) / base.width) * zoom;
         const ratio = window.devicePixelRatio || 1;
         const viewport = pdfPage.getViewport({ scale: scale * ratio });
         target.width = viewport.width;
@@ -123,7 +138,7 @@ export function PdfViewer({ blob, onFail, initialPage = null, materialId, onNote
       task?.cancel();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, page, zoom]);
+  }, [doc, page, zoom, previewWidth]);
 
   if (!doc) return <p className="muted">Opening PDF…</p>;
   const marked = reading?.bookmarks.find((mark) => mark.page === page);
@@ -136,17 +151,24 @@ export function PdfViewer({ blob, onFail, initialPage = null, materialId, onNote
     <>
       {resumed && <p className="notice" role="status" data-testid="resumed">Picked up where you left off, on page {resumed}. <button className="text-button" onClick={() => { setPage(1); setResumed(null); }}>Start from page 1</button></p>}
       <div className="tools" role="group" aria-label="PDF controls">
-        <button className="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous page</button>
-        <span role="status">Page {page} of {doc.numPages}</span>
-        <button className="button" disabled={page >= doc.numPages} onClick={() => setPage(page + 1)}>Next page</button>
-        <button className="button" disabled={zoom <= 0.5} onClick={() => setZoom(zoom - 0.25)} aria-label="Zoom out">−</button>
-        <span>{Math.round(zoom * 100)}%</span>
-        <button className="button" disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.25)} aria-label="Zoom in">+</button>
+        <div className="file-viewer-pager">
+          <button className="button" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Previous page">‹ <span>Previous</span></button>
+          <span role="status">Page {page} of {doc.numPages}</span>
+          <button className="button" disabled={page >= doc.numPages} onClick={() => setPage(page + 1)} aria-label="Next page"><span>Next</span> ›</button>
+        </div>
+        <div className="file-viewer-zoom">
+          <button className="button" disabled={zoom <= 0.5} onClick={() => setZoom(zoom - 0.25)} aria-label="Zoom out">−</button>
+          <span>{Math.round(zoom * 100)}%</span>
+          <button className="button" disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.25)} aria-label="Zoom in">+</button>
+        </div>
         <form className="goto-page" onSubmit={(event) => { event.preventDefault(); const wanted = Number(goTo); if (Number.isInteger(wanted) && wanted >= 1 && wanted <= doc.numPages) { setPage(wanted); setGoTo(''); } }}>
           <label className="sr-only" htmlFor="goto-page">Go to page</label>
           <input id="goto-page" inputMode="numeric" value={goTo} onChange={(event) => setGoTo(event.target.value.replace(/\D/g, ''))} placeholder="Page" aria-label="Go to page" />
           <button className="button" type="submit" disabled={!goTo}>Go</button>
         </form>
+      </div>
+      <div ref={preview} className="pdf-stage file-viewer-pdf" role="region" aria-label="PDF page preview" tabIndex={0}>
+        <canvas ref={canvas} data-testid="pdf-canvas" aria-label={`Page ${page} of the PDF`} data-fit={zoom <= 1} style={{ '--pdf-fit-zoom': zoom } as CSSProperties} />
       </div>
       {materialId && (
         <div className="book-tools" data-testid="book-tools">
@@ -189,7 +211,6 @@ export function PdfViewer({ blob, onFail, initialPage = null, materialId, onNote
           </details>
         </div>
       )}
-      <div className="pdf-stage"><canvas ref={canvas} data-testid="pdf-canvas" aria-label={`Page ${page} of the PDF`} /></div>
     </>
   );
 }

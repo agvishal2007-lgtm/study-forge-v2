@@ -2,7 +2,7 @@
 // screen the student is on, and it never decides for them: every suggestion can be corrected.
 import type { Course, Topic } from './types.ts';
 
-export type AddKind = 'link' | 'file' | 'note' | 'todo' | 'deck' | 'questions' | 'recording' | 'course' | 'topic';
+export type AddKind = 'link' | 'file' | 'note' | 'todo' | 'deck' | 'questions' | 'recording' | 'course' | 'topic' | 'assignment' | 'event';
 
 export interface AddChoice {
   kind: AddKind;
@@ -13,16 +13,24 @@ export interface AddChoice {
   needsCourse: boolean;
 }
 
-/** The order a student is most likely to want, not the order the code was written in. */
+export const ADD_GROUPS = [
+  { label: 'Capture', kinds: ['file', 'link', 'note', 'recording'] },
+  { label: 'Plan', kinds: ['todo', 'assignment', 'event'] },
+  { label: 'Learn and review', kinds: ['deck', 'questions'] },
+  { label: 'Organize', kinds: ['topic', 'course'] },
+] satisfies { label: string; kinds: AddKind[] }[];
+
 export const ADD_CHOICES: AddChoice[] = [
-  { kind: 'file', label: 'File', hint: 'Upload from this device. It stays on this device.', needsCourse: false },
-  { kind: 'link', label: 'Link', hint: 'Save a web page, a reading, or a Google or Canvas document.', needsCourse: false },
+  { kind: 'file', label: 'File', hint: 'Upload or choose a file from this device.', needsCourse: false },
+  { kind: 'link', label: 'Link', hint: 'Save a page, reading, or document address.', needsCourse: false },
   { kind: 'note', label: 'Note', hint: 'Write something now.', needsCourse: false },
-  { kind: 'todo', label: 'To-do', hint: 'Something to get done. Just the task and which list — no form to fill in.', needsCourse: false },
-  { kind: 'deck', label: 'Flashcards', hint: 'Start a deck.', needsCourse: false },
-  { kind: 'questions', label: 'Question set', hint: 'Start a set to practise with.', needsCourse: false },
   { kind: 'recording', label: 'Recording', hint: 'Record a lecture or a thought.', needsCourse: false },
-  { kind: 'topic', label: 'Topic', hint: 'Add a chapter, week or unit to a course.', needsCourse: true },
+  { kind: 'todo', label: 'To-do', hint: 'Write down a quick task, with a date if you want.', needsCourse: false },
+  { kind: 'assignment', label: 'Assignment', hint: 'Keep instructions, deadlines, and work together.', needsCourse: false },
+  { kind: 'event', label: 'Calendar event', hint: 'Add a class, meeting, or study block.', needsCourse: false },
+  { kind: 'deck', label: 'Flashcards', hint: 'Start a deck.', needsCourse: false },
+  { kind: 'questions', label: 'Question set', hint: 'Start a set to practice with.', needsCourse: false },
+  { kind: 'topic', label: 'Topic', hint: 'Add a chapter, week, or unit.', needsCourse: true },
   { kind: 'course', label: 'Course', hint: 'Start a new course.', needsCourse: false },
 ];
 
@@ -33,7 +41,8 @@ export const ADD_LABEL: Record<AddKind, string> = Object.fromEntries(
 /** The course the address itself names. Anything else is a guess and is treated as one. */
 export function courseFromPath(pathname: string): string | null {
   const match = /^\/courses\/([^/?#]+)/.exec(pathname);
-  return match ? decodeURIComponent(match[1]) : null;
+  try { return match ? decodeURIComponent(match[1]) : null; }
+  catch { return null; }
 }
 
 export interface Place {
@@ -47,14 +56,18 @@ export interface Place {
  * use, so a binned or archived course is never proposed, and a topic must belong to the course.
  */
 export function suggestPlace(
-  { pathname, remembered, courses, topics }:
-  { pathname: string; remembered?: Place | null; courses: Course[]; topics: Topic[] },
+  { pathname, context, remembered, courses, topics }:
+  { pathname: string; context?: Place | null; remembered?: Place | null; courses: Course[]; topics: Topic[] },
 ): Place {
   const usable = (id: string | null) => Boolean(id) && courses.some((course) => course.id === id && course.status === 'active');
   const fromPath = courseFromPath(pathname);
-  const courseId = usable(fromPath) ? fromPath : usable(remembered?.courseId ?? null) ? remembered!.courseId : null;
-  // A topic is only carried over when it is still part of the course being suggested.
-  const topic = topics.find((entry) => entry.id === (remembered?.topicId ?? null) && entry.courseId === courseId && entry.status === 'active');
+  const courseId = usable(fromPath) ? fromPath
+    : usable(context?.courseId ?? null) ? context!.courseId
+      : usable(remembered?.courseId ?? null) ? remembered!.courseId : null;
+  // Prefer the current file/filter's topic. Don't carry a remembered topic across courses.
+  const topicId = context?.courseId === courseId && context.topicId
+    ? context.topicId : remembered?.courseId === courseId ? remembered?.topicId ?? null : null;
+  const topic = topics.find((entry) => entry.id === topicId && entry.courseId === courseId && entry.status === 'active');
   return { courseId, topicId: topic ? topic.id : null };
 }
 
@@ -73,6 +86,8 @@ export function destination(kind: AddKind, place: Place): string | null {
     // Made in the dialog itself: the full planner form was overwhelming for writing down a task.
     case 'todo': return null;
     case 'recording': return withQuery('/record');
+    case 'assignment': return withQuery('/planner/new', course);
+    case 'event': return withQuery('/calendar/event/new', course);
     case 'course': return '/courses';
     case 'topic': return place.courseId ? `/courses/${encodeURIComponent(place.courseId)}` : null;
     default: return null;

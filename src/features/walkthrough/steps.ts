@@ -58,7 +58,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Your sections',
     body: 'Use the menu down the side to move between the parts of Study Forge. Trash sits at the bottom of it.',
     phone: {
-      body: 'Tap along this bar to move between the parts of Study Forge. It slides sideways, so swipe it to reach the rest.',
+      body: 'Use Today, Courses, Planner, or Flashcards here. Tap More for the rest, including Trash.',
     },
   },
   {
@@ -75,7 +75,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Your account',
     body: 'Signing in is optional. Log in with email, Google, Microsoft or Yahoo, and your work syncs to your other devices by itself. Once you’re signed in, the badge here shows whether everything is synced.',
     phone: {
-      body: 'Signing in is optional. Tap here to log in with email, Google, Microsoft or Yahoo, and your work syncs to your other devices by itself. Once you’re signed in, this is also where Trash lives.',
+      body: 'Signing in is optional. Tap here to log in with email, Google, Microsoft or Yahoo, and your work syncs to your other devices by itself. You can find Trash under More in the bottom navigation.',
     },
   },
   {
@@ -174,13 +174,13 @@ export const TOUR_STEPS: TourStep[] = [
     body: 'Anything you delete anywhere in Study Forge waits in Trash, at the bottom of the menu down the side. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
     phone: {
       target: ['[aria-labelledby=trash-heading]', '[data-tour=account]'],
-      body: 'Anything you delete anywhere in Study Forge waits in Trash. On a phone you reach it with Open Trash here in Settings, or from your account menu at the top once you are signed in. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
+      body: 'Anything you delete anywhere in Study Forge waits in Trash. On a phone you reach it with Open Trash here in Settings, or from More in the bottom navigation. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
     },
   },
   {
     id: 'search',
     route: '/search',
-    target: ['[data-tour="search-box"]'],
+    target: ['[data-tour="search-box"] input', '[data-tour="search-box"]'],
     title: 'Search everything',
     body: 'Search your notes, files, flashcards, practice, planner and lessons, including the words inside PDFs, documents and pictures.',
   },

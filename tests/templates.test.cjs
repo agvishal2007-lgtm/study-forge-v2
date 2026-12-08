@@ -209,7 +209,7 @@ test('personal library shelves group things beyond one course, without copying o
   await page.getByRole('button', { name: 'Put on shelf' }).click();
   await page.getByRole('status').getByText('Put 1 item on Writing and citation.').first().waitFor();
   assert.match(await page.locator('.files li', { hasText: 'APA guide' }).innerText(), /Shelf: Writing and citation/);
-  await page.getByRole('tab', { name: 'Personal library' }).click();
+  await page.getByRole('button', { name: 'Personal library' }).click();
   const personal = page.getByTestId('personal-library');
   await personal.getByRole('heading', { name: /Writing and citation/ }).waitFor();
   assert.match(await personal.locator('section', { hasText: 'Writing and citation' }).innerText(), /APA guide/);

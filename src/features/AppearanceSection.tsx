@@ -130,6 +130,12 @@ export function AppearanceSection() {
       )}
       <DateTimeChoices />
       <Choices
+        name="workspaceView"
+        label="Workspace view"
+        options={[{ value: 'full', label: 'Full view' }, { value: 'simple', label: 'Simple Mode' }]}
+        hint="Simple Mode shows one next step on Today and puts less-used tools under More. You can switch back at any time. Your work and tools stay available."
+      />
+      <Choices
         name="text"
         label="Text size"
         options={[{ value: 'standard', label: 'Standard' }, { value: 'large', label: 'Large' }, { value: 'larger', label: 'Larger' }]}

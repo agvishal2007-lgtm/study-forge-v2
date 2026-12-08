@@ -6,20 +6,27 @@ import { describeInterval, dueQueue, isWeak, outcome } from '../data/flashcardRu
 import { getDisplayPrefs, useDisplayPrefs } from '../data/displayPrefs';
 import { inChosenOrder, sidesFor } from '../data/studyToolRules';
 import { localNow } from '../data/plannerRules';
+import { matchesCourseScope, scopedPath } from '../data/courseScope';
 import { useStudyClock } from '../data/studyClock';
 import { CARD_RATINGS, type CardProgress, type CardRating, type Flashcard } from '../data/types';
 
 type Mode = 'due' | 'practice' | 'weak';
 
 export function ReviewPage() {
+  const { search } = useLocation();
+  return <ReviewSession key={search} />;
+}
+
+function ReviewSession() {
   const [params] = useSearchParams();
   const { pathname, search } = useLocation();
   const url = `${pathname}${search}`;
   const [removed, setRemoved] = useState(0);
   const deckId = params.get('deck');
+  const courseId = params.get('course') ?? '';
   const mode: Mode = params.get('mode') === 'practice' ? 'practice' : params.get('mode') === 'weak' ? 'weak' : 'due';
   const saves = mode === 'due';
-  useStudyClock(params.get('course'));
+  useStudyClock(courseId === 'none' ? null : courseId || null);
   const [queue, setQueue] = useState<Flashcard[] | null>(null);
   const [progress, setProgress] = useState<Map<string, CardProgress>>(new Map());
   const [deckNames, setDeckNames] = useState<Map<string, string>>(new Map());
@@ -41,9 +48,11 @@ export function ReviewPage() {
     let active = true;
     Promise.all([listCards(), listCardProgress(), listDecks(), loadReviewSession()]).then(([cards, saved, decks, resumed]) => {
       if (!active) return;
+      const courseDecks = courseId ? new Set(decks.filter(deck => matchesCourseScope(deck.courseId, courseId)).map(deck => deck.id)) : null;
+      const inDeck = cards.filter(card => (!deckId || card.deckId === deckId) && (!courseDecks || courseDecks.has(card.deckId)));
       // The same review left part-way picks up where it stopped. A card deleted since is skipped, and said so.
       if (resumed && resumed.url === url && resumed.cardIds.length > 0 && Date.now() - (resumed.savedAt ?? 0) < REVIEW_RESUME_MS) {
-        const byId = new Map(cards.map((entry) => [entry.id, entry]));
+        const byId = new Map(inDeck.map((entry) => [entry.id, entry]));
         const left = resumed.cardIds.flatMap((id) => (byId.has(id) ? [byId.get(id) as Flashcard] : []));
         if (left.length > 0) {
           setProgress(saved);
@@ -54,9 +63,6 @@ export function ReviewPage() {
           return;
         }
       }
-      const courseId = params.get('course');
-      const courseDecks = courseId ? new Set(decks.filter((deck) => deck.courseId === courseId).map((deck) => deck.id)) : null;
-      const inDeck = cards.filter((card) => (!deckId || card.deckId === deckId) && (!courseDecks || courseDecks.has(card.deckId)));
       setProgress(saved);
       setDeckNames(new Map(decks.map((deck) => [deck.id, deck.name])));
       /*
@@ -72,7 +78,7 @@ export function ReviewPage() {
       else setQueue(inChosenOrder([...inDeck].sort((a, b) => a.createdAt - b.createdAt), order, seed));
     }).catch((error: Error) => { if (active) setLoadFailure(error.message); });
     return () => { active = false; };
-  }, [deckId, mode]);
+  }, [deckId, mode, courseId, url]);
 
   const card = queue?.[0];
   const prefs = useDisplayPrefs();
@@ -128,7 +134,7 @@ export function ReviewPage() {
   if (loadFailure) return <div className="page"><h1>Flashcards</h1><p className="error" role="alert">Your cards couldn't be loaded. {loadFailure}</p></div>;
   if (!queue) return <p className="page muted">Loading…</p>;
   const reviewed = CARD_RATINGS.reduce((sum, rating) => sum + tally[rating], 0);
-  const back = deckId ? `/cards/${deckId}` : '/cards';
+  const back = deckId ? `/cards/${deckId}` : scopedPath('/cards', courseId);
 
   if (!card) {
     return (

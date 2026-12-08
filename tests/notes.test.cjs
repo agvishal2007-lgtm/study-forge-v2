@@ -268,6 +268,76 @@ test('a note opened by accident can be cancelled, and Done saves and leaves', as
   await page.locator('main').getByRole('link', { name: /Quick thought/ }).first().waitFor();
 });
 
+test('video links keep approved start times and reject credentials or unrelated domains', async () => {
+  const { parseVideoSource, parseVideoTime, videoMomentUrl, readVideoNote, videoNoteBody, videoStudyText } = await import('../src/data/videoNotes.ts');
+  const video = parseVideoSource('https://youtu.be/abcABC123_4?si=private-share-context&t=1h2m3s&autoplay=1');
+  assert.deepEqual(video, { provider: 'YouTube', id: 'abcABC123_4', seconds: 3723 });
+  assert.equal(videoMomentUrl(video), 'https://www.youtube.com/watch?v=abcABC123_4&t=3723s');
+  assert.equal(videoMomentUrl(parseVideoSource('https://player.vimeo.com/video/81400335#t=1m2s')), 'https://vimeo.com/81400335#t=62s');
+  for (const bad of [
+    'javascript:alert(1)', 'http://youtu.be/abcABC123_4', 'https://youtube.com.attacker.invalid/watch?v=abcABC123_4',
+    'https://site.invalid@youtube.com/watch?v=abcABC123_4', 'https://vimeo.com/81400335? h=private'.replace(' ', ''),
+    'https://vimeo.com/81400335/privatetoken', 'https://youtu.be/abcABC123_4/other', 'https://youtu.be:8443/abcABC123_4',
+  ]) assert.equal(parseVideoSource(bad), null, bad);
+  assert.equal(parseVideoTime('1:02:03'), 3723);
+  assert.equal(parseVideoTime('12:60'), null);
+  assert.equal(parseVideoTime('24:00:00'), null);
+  assert.equal(parseVideoTime('90'), 90);
+  const body = videoNoteBody(video, 62, 'First note.') + '\nVideo moment 0:10: Earlier note.';
+  assert.deepEqual(readVideoNote(body).moments.map(item => item.seconds), [10, 62]);
+  assert.equal(videoStudyText(body), 'First note.\nEarlier note.');
+});
+
+test('save and reopen several moments from one video link on a phone without contacting the provider', async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const thirdPartyRequests = [];
+  const listen = request => {
+    if (/youtube\.com|youtu\.be|vimeo\.com/u.test(request.url())) thirdPartyRequests.push(request.url());
+  };
+  page.on('request', listen);
+  try {
+    await page.goto(`${URL_BASE}#/notes`);
+    const form = page.getByTestId('new-video-lecture-note');
+    await form.getByText('Take notes from a video link', { exact: true }).click();
+    await form.getByLabel('Video link').fill('https://youtu.be/abcABC123_4?t=5m12s&si=omit-this');
+    await form.getByLabel('Lecture title').fill('Eclipse lecture');
+    await form.getByLabel('Note for this moment').fill('The Moon blocks sunlight during a solar eclipse.');
+    await form.getByRole('button', { name: 'Save video note' }).click();
+    const timeline = page.getByTestId('video-lecture-timeline');
+    const initial = timeline.getByRole('link', { name: 'Open video at 5:12' });
+    await initial.waitFor();
+    assert.equal(await initial.getAttribute('href'), 'https://www.youtube.com/watch?v=abcABC123_4&t=312s');
+    assert.equal(await initial.getAttribute('rel'), 'noopener noreferrer');
+    await timeline.getByLabel('Timestamp for another moment').fill('0:60');
+    await timeline.getByLabel('Note for another moment').fill('The umbra is the darkest part of a shadow.');
+    await timeline.getByRole('button', { name: 'Add video moment' }).click();
+    await timeline.getByRole('alert').getByText(/Enter a time/).waitFor();
+    await timeline.getByLabel('Timestamp for another moment').fill('0:42');
+    await timeline.getByRole('button', { name: 'Add video moment' }).click();
+    await timeline.getByRole('link', { name: 'Open video at 0:42' }).waitFor();
+    await page.getByTestId('save-status').getByText('Saved', { exact: true }).waitFor();
+    await page.reload();
+    await timeline.getByRole('link', { name: 'Open video at 0:42' }).waitFor();
+    assert.deepEqual(await timeline.locator('ol a').allTextContents(), ['0:42', '5:12']);
+    const [download] = await Promise.all([page.waitForEvent('download'), timeline.getByRole('button', { name: 'Download notes (.md)' }).click()]);
+    const markdown = fs.readFileSync(await download.path(), 'utf8');
+    assert.match(markdown, /# Eclipse lecture/);
+    assert.match(markdown, /\[0:42\]\(https:\/\/www\.youtube\.com\/watch\?v=abcABC123_4&t=42s\)/);
+    assert.doesNotMatch(markdown, /omit-this/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+    await page.getByRole('link', { name: 'Make study materials', exact: true }).click();
+    await page.getByText('Preview cards from this note', { exact: true }).click();
+    const plain = await page.getByLabel('List of cards to import').inputValue();
+    assert.match(plain, /blocks sunlight/);
+    assert.match(plain, /darkest part/);
+    assert.doesNotMatch(plain, /https:|Video moment|omit-this/u);
+    assert.deepEqual(thirdPartyRequests, []);
+  } finally {
+    page.off('request', listen);
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
+});
+
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });

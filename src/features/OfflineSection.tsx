@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
+import { OfflinePacksSection } from './OfflinePacksSection';
 import { getOfflineState, installApp, subscribeOffline } from '../data/offline';
 
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -7,6 +8,7 @@ const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfo
 export function OfflineSection() {
   const { supported, ready, canInstall, installed } = useSyncExternalStore(subscribeOffline, getOfflineState);
   return (
+    <>
     <section aria-labelledby="offline-heading" data-tour="offline" className="phone-install-guide">
       <h2 id="offline-heading">Install Study Forge</h2>
       <p>No App Store or payment. Open Study Forge from its own icon.</p>
@@ -50,5 +52,7 @@ export function OfflineSection() {
         </ol>
       </details>
     </section>
+    <OfflinePacksSection appReady={ready} appSupported={supported} />
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import './TodayRefresh.css';
 import { listFocusSessions } from '../data/focusTimer';
 import { formatWhen } from '../data/dateFormat';
 import { useState } from 'react';
@@ -6,7 +7,7 @@ import { useWalkthrough } from './walkthrough/Walkthrough';
 import { Link } from 'react-router-dom';
 import { MaterialList } from '../components/MaterialList';
 import { NewCourseForm } from '../components/NewCourseForm';
-import { NoteList } from '../components/NoteList';
+import { NewNoteButton, NoteList } from '../components/NoteList';
 import { Shelf } from '../components/Shelf';
 import { getLastBackupAt } from '../data/backup';
 import { daySummary, nextStep } from '../data/dashboard';
@@ -40,9 +41,12 @@ import { MissedStudy, StartStudying, WeekLookBack, WeekWorkload } from '../compo
 import { lastWeek, missedStudyBlocks, startStudying, weekWorkload } from '../data/workloadRules';
 import { loadPracticeSession, savedQuestionIds } from '../data/practice';
 import { StudySuggestions } from '../components/StudySuggestions';
+import { TimeBudgetPlan } from '../components/TimeBudgetPlan';
 import { cleanSteps } from '../data/stepRules';
 import { loadReviewSession, REVIEW_RESUME_MS } from '../data/flashcards';
 import { totalsByDay } from '../data/progressRules';
+import { setDisplayPref, useDisplayPrefs } from '../data/displayPrefs';
+import { NAV_ICONS } from '../components/NavIcons';
 
 const isZero = (value: string | number) => value === 0 || value === '—' || value === '0m';
 
@@ -83,6 +87,14 @@ function DeadlineRows({ items, courses }: { items: PlannerItem[]; courses: Cours
   );
 }
 
+function ViewModeButton({ simple }: { simple: boolean }) {
+  return (
+    <button className="button quiet today-view-switch" type="button" onClick={() => setDisplayPref('workspaceView', simple ? 'full' : 'simple')}>
+      {simple ? 'Switch to Full view' : 'Try Simple Mode'}
+    </button>
+  );
+}
+
 export function TodayPage() {
   const { start } = useWalkthrough();
   const [askedToKeep, setAskedToKeep] = useState(false);
@@ -100,6 +112,7 @@ export function TodayPage() {
   // only sometimes, which React doesn't allow.
   const school = useSchool();
   const words = useSchoolWords();
+  const simple = useDisplayPrefs().workspaceView === 'simple';
 
   if (error) return <div className="page"><h1>Today</h1><p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
@@ -118,11 +131,23 @@ export function TodayPage() {
 
   if (courses.length === 0 && materials.length === 0 && unfinished.length === 0 && notes.length === 0 && plannerItems.length === 0 && cards.length === 0 && decks.length === 0 && practiceSets.length === 0 && calendarEvents.length === 0) {
     return (
-      <div className="page welcome">
-        <h1>Start with one {school.level === 'elementary' ? 'subject' : words.course}</h1>
-        <p>Keep your files, notes, and recordings together in one place.</p>
-        <NewCourseForm />
-        <p className="first-offer"><button className="button quiet" onClick={start}>New here? Take the walkthrough</button></p>
+      <div className="page welcome today-welcome">
+        <div className="today-welcome-intro">
+          <div className="today-view-row">
+            <p className="today-kicker">Get set up</p>
+            <ViewModeButton simple={simple} />
+          </div>
+          <h1>Start with one {school.level === 'elementary' ? 'subject' : words.course}</h1>
+          <p>Keep your files, notes, and recordings together in one place. You can add the rest later.</p>
+        </div>
+        <NewCourseForm simple />
+        <div className="first-run-other">
+          <p className="muted small">You don’t need a {words.course} to get started.</p>
+          <div className="row-actions">
+            <NewNoteButton label="Write a note first" />
+            <button className="button quiet" onClick={start}>New here? Take the walkthrough</button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -177,6 +202,21 @@ export function TodayPage() {
     nextCheckpoint: next ? { id: next.checkpoint.id, title: next.checkpoint.title } : null,
     hasPracticeQuestions: practiceQuestions.length > 0,
   });
+  const summary = daySummary({
+    overdue: overdue.length,
+    dueSoon: dueSoon.length,
+    cardsDue: dueCards.length,
+    firstOverdue: overdue.length ? firstWork?.title : undefined,
+    firstDue: dueSoon[0]?.title,
+    nextLesson: next?.checkpoint.title,
+  });
+  // The summary and main action should not tell the student to start two different things.
+  const summaryMatchesAction = firstWork
+    ? choice.to === `/planner/${firstWork.id}` || choice.label === `Practise for ${firstWork.title}`
+    : dueCards.length > 0 ? choice.label.startsWith('Review ') : choice.label.startsWith('Study ');
+  const summaryText = summaryMatchesAction
+    ? summary
+    : summary.replace(/\. (?:Start with|You could study) [\s\S]*$/, '.');
   const look = lastWeek({
     today: now.date,
     studiedDays: studied,
@@ -220,10 +260,19 @@ export function TodayPage() {
   const todaySlots = !schoolIsClosed && useDailySchedule && timetable
     ? slotsAfterSpecial(classSlots(timetable, scheduleDay, courses.map((course) => course.id)), special)
     : [];
+  const simpleWork = [...overdue, ...dueSoon].slice(0, 3);
+  const weekHours = week.reduce((value, day) => value + day.estimatedHours, 0);
+  const weekUnestimated = week.reduce((value, day) => value + day.unestimated, 0);
+  const sourceCourse = firstWork?.courseId && courses.find((course) => course.id === firstWork.courseId);
+  const linkedSource = materials.find((material) => firstWork?.materialIds?.includes(material.id));
+  const simpleHeading = school.level === 'middle' ? 'My checklist' : school.level === 'high' ? `What’s due across ${words.courses}` : 'Workload and sources';
   return (
-    <div className="page dashboard">
-      <header>
-        <h1>Today: {dateWords}{blockDay !== null ? <span className="block-day" data-testid="block-day"> · {dayLabel(school.rotation, blockDay)} day</span> : null}</h1>
+    <div className="page dashboard today-dashboard">
+      <header className="today-hero">
+        <div className="today-view-row">
+          <h1>Today: {dateWords}{blockDay !== null ? <span className="block-day" data-testid="block-day"> · {dayLabel(school.rotation, blockDay)} day</span> : null}</h1>
+          <ViewModeButton simple={simple} />
+        </div>
         {special && (
           <p className="muted small" data-testid="special-today">
             <b>{describeSpecial(special, timetable?.periodNames ?? [])}</b>
@@ -240,228 +289,275 @@ export function TodayPage() {
             {words.Courses} today: {meetingToday.map((course) => course.name).join(', ')}
           </p>
         )}
-        <p className="dash-lead" data-testid="day-summary">
-          {daySummary({
-            overdue: overdue.length,
-            dueSoon: dueSoon.length,
-            cardsDue: dueCards.length,
-            firstOverdue: overdue[0]?.title,
-            firstDue: dueSoon[0]?.title,
-            nextLesson: next?.checkpoint.title,
-          })}
-        </p>
+        <p className="dash-lead" data-testid="day-summary">{simple && school.level === 'elementary' ? 'One thing to start with.' : summaryText}</p>
+        <StartStudying choice={choice} />
       </header>
-      {unfinished.length > 0 && (
-        <p className="notice">
-          A recording was interrupted, and what was captured is safe. <Link to="/record">Save or discard it</Link>
-        </p>
-      )}
-      {backupDue && (
-        <p className="notice" data-testid="backup-reminder">
-          {lastBackup === null ? "You haven't backed up yet." : "It's been a while since your last backup."} Unless you sync them through Google Drive, your files are only on this device. <Link to="/settings/account?go=backup">Create a backup</Link>
-        </p>
-      )}
-      {materials.length > 0 && storage.persisted === false && (
-        <p className="notice">
-          Your browser may clear saved files if this device runs low on space.{' '}
-          <button className="text-button" onClick={async () => { await requestKeepFiles(); setAskedToKeep(true); }}>Ask to keep them</button>
-          {askedToKeep && <span> The browser didn't agree yet. It may need you to use the site more or install it.</span>}
-        </p>
-      )}
 
-      <StartStudying choice={choice} />
-      <StudySuggestions
-        inputs={{
-          today: now.date,
-          primaryTo: choice.to,
-          pausedPractice: practiceSession && !practiceSession.endedEarly ? { url: practiceSession.url, position: practiceSession.position, total: practiceSession.questionIds.length } : null,
-          pausedReview: reviewSession && Date.now() - (reviewSession.savedAt ?? 0) < REVIEW_RESUME_MS ? { url: reviewSession.url, left: reviewSession.cardIds.length } : null,
-          cardsDue: dueCards.length,
-          tests: plannerItems.filter((item) => !isDone(item) && item.dueDate && (item.type === 'Exam' || item.type === 'Quiz')).map((item) => ({ id: item.id, title: item.title, dueDate: item.dueDate })),
-          hasPracticeQuestions: practiceQuestions.length > 0,
-          savedQuestions: savedIds.filter((id) => practiceQuestions.some((question) => question.id === id)).length,
-          mistakes: practiceMistakes.length,
-          weakTopic: weak[0] ? { label: weak[0].label, answered: weak[0].answered, percent: weak[0].percent } : null,
-          lessonsToReview: toReview,
-          nextCheckpoint: next ? { id: next.checkpoint.id, title: next.checkpoint.title } : null,
-          steps: plannerItems.filter((item) => !isDone(item)).flatMap((item) => {
-            const step = cleanSteps(item.steps).find((entry) => !entry.done);
-            return step ? [{ itemId: item.id, itemTitle: item.title, stepId: step.id, stepTitle: step.title, targetDate: step.targetDate }] : [];
-          }),
-        }}
-      />
-
-      <div className="dash-tiles">
-        {tiles.map((tile) => (
-          // A zero is shown quieter, so the numbers that need something stand out.
-          <Link key={tile.id} className={isZero(tile.value) ? 'dash-tile zero' : 'dash-tile'} to={tile.to} data-testid={`tile-${tile.id}`}>
-            <b>{tile.value}</b>
-            <span>{tile.label}</span>
-          </Link>
-        ))}
-      </div>
-
-      <div className="dash-actions">
-        <Link className="button" to="/library">Add a file</Link>
-        <Link className="button" to="/planner/new">Add a deadline</Link>
-        <Link className="button" to="/notes">Write a note</Link>
-        <Link className="button" to="/record">Record a lecture</Link>
-      </div>
-
-      <div className="dash-grid">
-        <section className="dash-card" aria-labelledby="plan-heading" data-testid="today-plan">
-          <div className="section-head">
-            <h2 id="plan-heading">Today's plan</h2>
-            <Link to="/calendar">See calendar</Link>
-          </div>
-          <p className="dash-note">Classes and plans still left today.</p>
-          {special?.effect !== 'no-classes' && noClasses.map((event) => <p key={event.id} className="notice">No classes today: {event.title}</p>)}
-          {plan.length > 0
-            ? (
-              <ul className="dash-rows">
-                {plan.slice(0, SHOWN_ROWS).map((event) => (
-                  <li key={event.id} className="dash-simple-row">
-                    <span className="dash-when">{describeTime(event)}</span>
-                    <Link className="dash-what" to={`/calendar/event/${event.id}`}>{event.title}</Link>
-                    <button className="button dash-done" aria-label={`Mark ${event.title} completed`} onClick={() => { void setEventCompleted(event.id, true); }}>Done</button>
-                  </li>
-                ))}
-              </ul>
-            )
-            : <p className="muted">{calendarEvents.length > 0 ? 'Nothing left on your plan today.' : <>Nothing here yet. <Link to="/calendar/schedule">Add your class schedule</Link>.</>}</p>}
-        </section>
-
-        <section className="dash-card" aria-labelledby="due-heading" data-testid="due-soon">
-          <div className="section-head">
-            <h2 id="due-heading">Due for class and school</h2>
-            <Link to="/planner">See all</Link>
-          </div>
-          <p className="dash-note">Everything due in the next 7 days, soonest first.</p>
-          {dueSoon.length > 0
-            ? <DeadlineRows items={dueSoon.slice(0, SHOWN_ROWS)} courses={courses} />
-            : <p className="muted">Nothing due in the next 7 days.</p>}
-          {dueSoon.length > SHOWN_ROWS && <p className="muted">And {dueSoon.length - SHOWN_ROWS} more in your <Link to="/planner">Planner</Link>.</p>}
-          {dueSoon.length > 1 && (
-            <p className="muted small" data-testid="today-order">
-              In your order: {PRIORITY_MODE_LABEL[order]}. <Link to="/planner">Change it in the Planner</Link>.
+      {(unfinished.length > 0 || backupDue || (materials.length > 0 && storage.persisted === false)) && (
+        <div className="today-alerts" role="group" aria-label="Storage and recording reminders">
+          {unfinished.length > 0 && (
+            <p className="notice">
+              A recording was interrupted, and what was captured is safe. <Link to="/record">Save or discard it</Link>
             </p>
           )}
-        </section>
+          {backupDue && (
+            <p className="notice" data-testid="backup-reminder">
+              {lastBackup === null ? "You haven't backed up yet." : "It's been a while since your last backup."} Unless you sync them through Google Drive, your files are only on this device. <Link to="/settings/account?go=backup">Create a backup</Link>
+            </p>
+          )}
+          {materials.length > 0 && storage.persisted === false && (
+            <p className="notice">
+              Your browser may clear saved files if this device runs low on space.{' '}
+              <button className="text-button" onClick={async () => { await requestKeepFiles(); setAskedToKeep(true); }}>Ask to keep them</button>
+              {askedToKeep && <span> The browser didn't agree yet. It may need you to use the site more or install it.</span>}
+            </p>
+          )}
+        </div>
+      )}
 
-        <WeekWorkload days={week} today={now.date} courses={courses} />
-        <MissedStudy blocks={missed} today={now.date} />
+      <nav className="dash-actions today-shortcuts" aria-label="Quick actions">
+        <span className="today-shortcuts-label" aria-hidden="true">Quick actions</span>
+        <Link className="button" to="/library">Add a file</Link>
+        <Link className="button" to="/planner/new">Add a deadline</Link>
+        <NewNoteButton label="Write a note" />
+        <Link className="button" to="/record">Record a lecture</Link>
+      </nav>
 
-        <section className="dash-card" aria-labelledby="cards-heading" data-testid="today-cards">
-          <div className="section-head">
-            <h2 id="cards-heading">Flashcards</h2>
-            <Link to="/cards">See all</Link>
-          </div>
-          <p className="dash-note">Cards that are new or due today.</p>
-          {dueCards.length > 0 && (
+      {simple && (
+        <section className="dash-card today-simple-tools" aria-labelledby="simple-today-tools">
+          {school.level === 'elementary' ? (
             <>
+              <h2 id="simple-today-tools">My school day</h2>
+              <div className="today-simple-links">
+                <Link to="/calendar">{NAV_ICONS['/calendar']} My schedule</Link>
+                <Link to="/planner">{NAV_ICONS['/planner']} My work</Link>
+                <Link to="/practice">{NAV_ICONS['/practice']} Practice at my pace</Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 id="simple-today-tools">{simpleHeading}</h2>
+              {school.level === 'college' && weekHours > 0 && (
+                <p className="muted">{formatDuration(Math.round(weekHours * 3600))} estimated for the next 7 days{weekUnestimated ? `; ${weekUnestimated} without an estimate` : ''}.</p>
+              )}
+              {simpleWork.length > 0 ? <DeadlineRows items={simpleWork} courses={courses} /> : <p className="muted">Nothing overdue or due in the next 7 days.</p>}
+              <div className="today-simple-links">
+                <Link to="/planner">{NAV_ICONS['/planner']} All work</Link>
+                <Link to="/calendar">{NAV_ICONS['/calendar']} Schedule</Link>
+                <Link to="/practice">{NAV_ICONS['/practice']} Untimed practice</Link>
+                {school.level === 'college' && (linkedSource
+                  ? <Link to={`/files/${encodeURIComponent(linkedSource.id)}`}>{NAV_ICONS['/library']} Open linked source</Link>
+                  : sourceCourse
+                    ? <Link to={`/courses/${encodeURIComponent(sourceCourse.id)}`}>{NAV_ICONS['/library']} {words.Course} materials</Link>
+                    : materials.length > 0 && <Link to="/library">{NAV_ICONS['/library']} Saved materials</Link>)}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      <section className="today-group" data-full-dashboard aria-label="Plan and deadlines">
+        <p className="today-kicker" aria-hidden="true">Plan and deadlines</p>
+        <div className="dash-grid">
+          <section className="dash-card" aria-labelledby="plan-heading" data-testid="today-plan">
+            <div className="section-head">
+              <h2 id="plan-heading">Today's plan</h2>
+              <Link to="/calendar">See calendar</Link>
+            </div>
+            <p className="dash-note">Classes and plans still left today.</p>
+            {special?.effect !== 'no-classes' && noClasses.map((event) => <p key={event.id} className="notice">No classes today: {event.title}</p>)}
+            {plan.length > 0
+              ? (
+                <ul className="dash-rows">
+                  {plan.slice(0, SHOWN_ROWS).map((event) => (
+                    <li key={event.id} className="dash-simple-row">
+                      <span className="dash-when">{describeTime(event)}</span>
+                      <Link className="dash-what" to={`/calendar/event/${event.id}`}>{event.title}</Link>
+                      <button className="button dash-done" aria-label={`Mark ${event.title} completed`} onClick={() => { void setEventCompleted(event.id, true); }}>Done</button>
+                    </li>
+                  ))}
+                </ul>
+              )
+              : <p className="muted">{calendarEvents.length > 0 ? 'Nothing left on your plan today.' : <>Nothing here yet. <Link to="/calendar/schedule">Add your class schedule</Link>.</>}</p>}
+          </section>
+
+          <section className="dash-card" aria-labelledby="due-heading" data-testid="due-soon">
+            <div className="section-head">
+              <h2 id="due-heading">Upcoming deadlines</h2>
+              <Link to="/planner">Open Planner</Link>
+            </div>
+            <p className="dash-note">Everything due in the next 7 days{order === 'due' ? ', soonest first.' : ', in your Planner order.'}</p>
+            {dueSoon.length > 0
+              ? <DeadlineRows items={dueSoon.slice(0, SHOWN_ROWS)} courses={courses} />
+              : <p className="muted">Nothing due in the next 7 days.</p>}
+            {dueSoon.length > SHOWN_ROWS && <p className="muted">And {dueSoon.length - SHOWN_ROWS} more in your <Link to="/planner">Planner</Link>.</p>}
+            {dueSoon.length > 1 && (
+              <p className="muted small" data-testid="today-order">
+                In your order: {PRIORITY_MODE_LABEL[order]}. <Link to="/planner">Change it in the Planner</Link>.
+              </p>
+            )}
+          </section>
+
+          <section className={`dash-card dash-wide${overdue.length ? ' today-overdue' : ''}`} aria-labelledby="overdue-heading" data-testid="overdue">
+            <h2 id="overdue-heading">Overdue work</h2>
+            <p className="dash-note">Items past their due date that are still open. Mark any you’ve already finished as done.</p>
+            {overdue.length > 0
+              ? <DeadlineRows items={overdue} courses={courses} />
+              : <p className="muted">Nothing overdue.</p>}
+          </section>
+
+          <TimeBudgetPlan items={plannerItems} mode={order} weights={savedWeights()} pinned={savedPinned()} categories={gradeCategories} now={now} />
+          <WeekWorkload days={week} today={now.date} courses={courses} />
+          <MissedStudy blocks={missed} today={now.date} />
+        </div>
+      </section>
+
+      <section className="today-group" data-full-dashboard aria-label="Study and review">
+        <p className="today-kicker" aria-hidden="true">Study and review</p>
+        <StudySuggestions
+          inputs={{
+            today: now.date,
+            primaryTo: choice.to,
+            pausedPractice: practiceSession && !practiceSession.endedEarly ? { url: practiceSession.url, position: practiceSession.position, total: practiceSession.questionIds.length } : null,
+            pausedReview: reviewSession && Date.now() - (reviewSession.savedAt ?? 0) < REVIEW_RESUME_MS ? { url: reviewSession.url, left: reviewSession.cardIds.length } : null,
+            cardsDue: dueCards.length,
+            tests: plannerItems.filter((item) => !isDone(item) && item.dueDate && (item.type === 'Exam' || item.type === 'Quiz')).map((item) => ({ id: item.id, title: item.title, dueDate: item.dueDate })),
+            hasPracticeQuestions: practiceQuestions.length > 0,
+            savedQuestions: savedIds.filter((id) => practiceQuestions.some((question) => question.id === id)).length,
+            mistakes: practiceMistakes.length,
+            weakTopic: weak[0] ? { label: weak[0].label, answered: weak[0].answered, percent: weak[0].percent } : null,
+            lessonsToReview: toReview,
+            nextCheckpoint: next ? { id: next.checkpoint.id, title: next.checkpoint.title } : null,
+            steps: plannerItems.filter((item) => !isDone(item)).flatMap((item) => {
+              const step = cleanSteps(item.steps).find((entry) => !entry.done);
+              return step ? [{ itemId: item.id, itemTitle: item.title, stepId: step.id, stepTitle: step.title, targetDate: step.targetDate }] : [];
+            }),
+          }}
+        />
+        <div className="dash-grid">
+          <section className="dash-card" aria-labelledby="cards-heading" data-testid="today-cards">
+            <div className="section-head">
+              <h2 id="cards-heading">Flashcards</h2>
+              <Link to="/cards">Open flashcards</Link>
+            </div>
+            <p className="dash-note">Cards that are new or due today.</p>
+            {dueCards.length > 0 && (
+              <>
+                <ul className="dash-rows">
+                  {decksDue.slice(0, 5).map(({ deck, due }) => (
+                    <li key={deck.id} className="dash-simple-row">
+                      <Link className="dash-what" to={`/cards/${deck.id}`}>{deck.name}</Link>
+                      <span className="dash-next">{due} due</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="session-actions"><Link className="button primary" to="/cards/review">Review {dueCards.length} {dueCards.length === 1 ? 'flashcard' : 'flashcards'}</Link></p>
+              </>
+            )}
+            {dueCards.length === 0 && <p className="muted">{cards.length > 0 ? 'Nothing due today.' : <>No cards yet. <Link to="/cards">Make your first deck</Link>.</>}</p>}
+          </section>
+
+          <section className="dash-card" aria-labelledby="practice-heading" data-testid="today-practice">
+            <div className="section-head">
+              <h2 id="practice-heading">Practice</h2>
+              <Link to="/practice">Open practice</Link>
+            </div>
+            <p className="dash-note">Your weakest topics, from your latest answers.</p>
+            {weak.length > 0 && (
               <ul className="dash-rows">
-                {decksDue.slice(0, 5).map(({ deck, due }) => (
-                  <li key={deck.id} className="dash-simple-row">
-                    <Link className="dash-what" to={`/cards/${deck.id}`}>{deck.name}</Link>
-                    <span className="dash-next">{due} due</span>
+                {weak.slice(0, 4).map((topic) => (
+                  <li key={topic.label} className="dash-simple-row">
+                    <Link className="dash-what" to={`/practice/session?mode=topic&topic=${encodeURIComponent(topic.label)}`}>{topic.label}</Link>
+                    <span className="dash-next">{topic.percent}%</span>
                   </li>
                 ))}
               </ul>
-              <p className="session-actions"><Link className="button primary" to="/cards/review">Review {dueCards.length} {dueCards.length === 1 ? 'flashcard' : 'flashcards'}</Link></p>
-            </>
-          )}
-          {dueCards.length === 0 && <p className="muted">{cards.length > 0 ? 'Nothing due today.' : <>No cards yet. <Link to="/cards">Make your first deck</Link>.</>}</p>}
-        </section>
-
-        <section className="dash-card" aria-labelledby="practice-heading" data-testid="today-practice">
-          <div className="section-head">
-            <h2 id="practice-heading">Practice</h2>
-            <Link to="/practice">See all</Link>
-          </div>
-          <p className="dash-note">Your weakest topics, from your latest answers.</p>
-          {weak.length > 0 && (
-            <ul className="dash-rows">
-              {weak.slice(0, 4).map((topic) => (
-                <li key={topic.label} className="dash-simple-row">
-                  <Link className="dash-what" to={`/practice/session?mode=topic&topic=${encodeURIComponent(topic.label)}`}>{topic.label}</Link>
-                  <span className="dash-next">{topic.percent}%</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {practiceMistakes.length > 0 && <p className="session-actions"><Link className="button primary" to="/practice/session?mode=mistakes">Review {practiceMistakes.length} {practiceMistakes.length === 1 ? 'mistake' : 'mistakes'}</Link></p>}
-          {practiceMistakes.length === 0 && <p className="muted">{practiceQuestions.length > 0 ? 'No mistakes to review.' : <>No questions yet. <Link to="/practice">Make your first set</Link>.</>}</p>}
-        </section>
-
-        <section className="dash-card next-up" aria-labelledby="next-heading" data-testid="next-up">
-          <div className="section-head">
-            <h2 id="next-heading">Study next</h2>
-            <Link to="/study">See all</Link>
-          </div>
-          {next
-            ? (
-              <>
-                {/* A suggestion to review goes to the review, not back into the lesson. */}
-                <p className="dash-next-title">
-                  <Link to={next.review ? `/study/checkpoints/${next.checkpoint.id}/review` : `/study/checkpoints/${next.checkpoint.id}`}>{next.checkpoint.title}</Link>
-                </p>
-                <p className="muted">{next.lesson.title}. {next.reason}</p>
-                {/* If they were part-way through it, say where — it is the thing that makes it easy to start again. */}
-                {nextLeftOff && <p className="muted small" data-testid="next-left-off">{nextLeftOff}</p>}
-              </>
-            )
-            : <p className="muted">No lessons waiting. <Link to="/study">Go to Study</Link> to add one.</p>}
-        </section>
-
-        <section className="dash-card" aria-labelledby="recent-heading">
-          <h2 id="recent-heading">Recent files</h2>
-          {materials.length > 0
-            ? <MaterialList materials={materials.slice(0, 4)} courses={courses} />
-            : <p className="muted">No files yet. Open a course and add your first one, or use the <Link to="/library">Library</Link>.</p>}
-        </section>
-
-        {notes.length > 0 && (
-          <section className="dash-card" aria-labelledby="recent-notes">
-            <h2 id="recent-notes">Recent notes</h2>
-            <NoteList notes={notes.slice(0, 4)} courses={courses} />
+            )}
+            {practiceMistakes.length > 0 && <p className="session-actions"><Link className="button primary" to="/practice/session?mode=mistakes">Review {practiceMistakes.length} {practiceMistakes.length === 1 ? 'mistake' : 'mistakes'}</Link></p>}
+            {practiceMistakes.length === 0 && <p className="muted">{practiceQuestions.length > 0 ? 'No mistakes to review.' : <>No questions yet. <Link to="/practice">Make your first set</Link>.</>}</p>}
           </section>
-        )}
 
-        <WeekLookBack look={look} cardsToday={{ reviewed: reviewedToday, due: dueCards.length }} />
-
-        <RecentActivity />
-
-        {courses.length > 0 && (
-          <section className="dash-card dash-wide" aria-labelledby="shelf-heading">
-            <h2 id="shelf-heading">Your {words.courses}</h2>
-            <Shelf courses={courses} materials={materials} />
+          <section className="dash-card next-up" aria-labelledby="next-heading" data-testid="next-up">
+            <div className="section-head">
+              <h2 id="next-heading">Study next</h2>
+              <Link to="/study">Open lessons</Link>
+            </div>
+            {next
+              ? (
+                <>
+                  {/* A suggestion to review goes to the review, not back into the lesson. */}
+                  <p className="dash-next-title">
+                    <Link to={next.review ? `/study/checkpoints/${next.checkpoint.id}/review` : `/study/checkpoints/${next.checkpoint.id}`}>{next.checkpoint.title}</Link>
+                  </p>
+                  <p className="muted">{next.lesson.title}. {next.reason}</p>
+                  {/* If they were part-way through it, say where — it is the thing that makes it easy to start again. */}
+                  {nextLeftOff && <p className="muted small" data-testid="next-left-off">{nextLeftOff}</p>}
+                </>
+              )
+              : <p className="muted">No lessons waiting. <Link to="/study">Go to Study</Link> to add one.</p>}
           </section>
-        )}
+        </div>
+      </section>
 
-        <section className="dash-card dash-wide" aria-labelledby="overdue-heading" data-testid="overdue">
-          <h2 id="overdue-heading">Still open from before</h2>
-          <p className="dash-note">Past their due dates and not marked done. Some may already be finished, so mark those done.</p>
-          {overdue.length > 0
-            ? <DeadlineRows items={overdue} courses={courses} />
-            : <p className="muted">Nothing overdue.</p>}
-        </section>
+      <section className="today-group" data-full-dashboard aria-label="Activity and progress">
+        <p className="today-kicker" aria-hidden="true">Activity and progress</p>
+        <div className="dash-tiles" role="group" aria-label="Activity and workload totals">
+          {tiles.map((tile) => (
+            // A zero is shown quieter, so the numbers that need something stand out.
+            <Link key={tile.id} className={isZero(tile.value) ? 'dash-tile zero' : 'dash-tile'} to={tile.to} data-testid={`tile-${tile.id}`}>
+              <b>{tile.value}</b>
+              <span>{tile.label}</span>
+            </Link>
+          ))}
+        </div>
+        <div className="dash-grid">
+          <WeekLookBack look={look} cardsToday={{ reviewed: reviewedToday, due: dueCards.length }} />
 
-        <section className="dash-card dash-wide" aria-labelledby="counts-heading" data-testid="what-this-counts">
-          {/* Folded away by default: it's reference, and the page is long without it. */}
-          <details className="dash-counts">
-          <summary><h2 id="counts-heading">What this counts</h2></summary>
-          <p className="dash-note">Every number comes from what you've saved. Study Forge never makes up assignments or dates.</p>
-          <dl className="dash-defs">
-            <dt>Due and overdue</dt><dd>Planner items that aren't Submitted, Waiting for Grade, or Completed.</dd>
-            <dt>Flashcards due</dt><dd>Cards you haven't reviewed yet, plus cards whose review date is today or earlier.</dd>
-            <dt>Weak cards</dt><dd>Your last answer was Again, or you've pressed Again twice or more and haven't since pressed Good or Easy enough to recover.</dd>
-            <dt>Practice accuracy</dt><dd>Your latest answer to each practice question. A partly right answer counts as half. Weak topics are under 70%.</dd>
-            <dt>Lessons to review</dt><dd>Lesson checkpoints marked Needs review from your answers.</dd>
-            <dt>Study streak</dt><dd>Days in a row with a flashcard review, a practice answer, a mock exam, lesson work, or a logged focus block.</dd>
-          </dl>
-          </details>
-        </section>
-      </div>
+          <section className="dash-card dash-wide" aria-labelledby="counts-heading" data-testid="what-this-counts">
+            {/* Folded away by default: it's reference, and the page is long without it. */}
+            <details className="dash-counts">
+            <summary><h2 id="counts-heading">What this counts</h2></summary>
+            <p className="dash-note">Every number comes from what you've saved. Study Forge never makes up assignments or dates.</p>
+            <dl className="dash-defs">
+              <dt>Due and overdue</dt><dd>Planner items that aren't Submitted, Waiting for Grade, or Completed.</dd>
+              <dt>Flashcards due</dt><dd>Cards you haven't reviewed yet, plus cards whose review date is today or earlier.</dd>
+              <dt>Weak cards</dt><dd>Your last answer was Again, or you've pressed Again twice or more and haven't since pressed Good or Easy enough to recover.</dd>
+              <dt>Practice accuracy</dt><dd>Your latest answer to each practice question. A partly right answer counts as half. Weak topics are under 70%.</dd>
+              <dt>Lessons to review</dt><dd>Lesson checkpoints marked Needs review from your answers.</dd>
+              <dt>Study streak</dt><dd>Days in a row with a flashcard review, a practice answer, a mock exam, lesson work, or a logged focus block.</dd>
+            </dl>
+            </details>
+          </section>
+        </div>
+      </section>
+
+      <section className="today-group" data-full-dashboard aria-label="Recent work">
+        <p className="today-kicker" aria-hidden="true">Recent work</p>
+        <div className="dash-grid">
+          <section className="dash-card" aria-labelledby="recent-heading">
+            <h2 id="recent-heading">Recent files</h2>
+            {materials.length > 0
+              ? <MaterialList materials={materials.slice(0, 4)} courses={courses} />
+              : <p className="muted">No files yet. Open a course and add your first one, or use the <Link to="/library">Library</Link>.</p>}
+          </section>
+
+          {notes.length > 0 && (
+            <section className="dash-card" aria-labelledby="recent-notes">
+              <h2 id="recent-notes">Recent notes</h2>
+              <NoteList notes={notes.slice(0, 4)} courses={courses} />
+            </section>
+          )}
+
+          <RecentActivity />
+
+          {courses.length > 0 && (
+            <section className="dash-card dash-wide" aria-labelledby="shelf-heading">
+              <h2 id="shelf-heading">Your {words.courses}</h2>
+              <Shelf courses={courses} materials={materials} />
+            </section>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

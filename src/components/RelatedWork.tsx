@@ -5,7 +5,8 @@ import { isDone } from '../data/plannerRules';
 import { setAssignmentLink } from '../data/reading';
 import { listAllMaterials } from '../data/store';
 import { useLive } from '../data/useLive';
-import { listCitationLists } from '../data/citationLists';
+import { listCitationLists, updateAssignmentResearch } from '../data/citationLists';
+import { ConfirmDialog } from './ConfirmDialog';
 import { CitationText } from '../features/CitationLists';
 
 /** On a file: the assignments it's linked to, and a way to link it to another. Dates are never touched. */
@@ -60,15 +61,36 @@ export function LinkedFiles({ itemId }: { itemId: string }) {
         ? <p className="muted small">None yet. Open a file or link and use Link to an assignment.</p>
         : <ul className="plain-list">{files.map((file) => <li key={file.id}><Link to={`/files/${file.id}`}>{file.name}</Link></li>)}</ul>}
     </section>
-    <AssignmentResearchSources itemId={itemId} />
+    <AssignmentResearchSources key={itemId} itemId={itemId} />
     </>
   );
 }
 
 function AssignmentResearchSources({ itemId }: { itemId: string }) {
   const { data, error } = useLive(listCitationLists);
+  type SourceEdit = { id: string; original: string };
+  const [edit, setEdit] = useState<SourceEdit | null>(null);
+  const [draft, setDraft] = useState('');
+  const [unlinking, setUnlinking] = useState<SourceEdit | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const [failure, setFailure] = useState('');
   const entries = (data ?? []).flatMap((list) => list.citations.flatMap((entry) => entry.research?.assignmentId === itemId
     ? [{ ...entry, research: entry.research, listName: list.name }] : []));
+  const change = async (source: SourceEdit, action: { claim: string } | { unlink: true }) => {
+    setBusy(true);
+    setStatus('');
+    setFailure('');
+    try {
+      await updateAssignmentResearch(source.id, itemId, source.original, action);
+      setStatus('unlink' in action ? 'Source unlinked. Your citation and evidence note are still in the saved list.' : 'Evidence note saved.');
+      setEdit(null);
+    } catch (problem) {
+      setFailure(problem instanceof Error ? problem.message : 'Couldn’t update this source.');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <section className="related-work" aria-labelledby="research-sources-heading" data-testid="assignment-research">
       <h2 id="research-sources-heading">Research sources</h2>
@@ -76,12 +98,43 @@ function AssignmentResearchSources({ itemId }: { itemId: string }) {
       {error && <p role="alert">Saved citations couldn’t be loaded.</p>}
       {data && entries.length === 0 && <p className="muted small">No research sources linked yet.</p>}
       {entries.length > 0 && <ul className="plain-list">
-        {entries.map((entry) => <li key={entry.id}>
-          <p style={{ overflowWrap: 'anywhere' }}><CitationText parts={entry.parts} /></p>
-          {entry.research.claim && <p>Supports: {entry.research.claim}</p>}
-          <p className="muted small">In {entry.listName} · <a href={entry.research.url} target="_blank" rel="noopener noreferrer">Open source</a></p>
-        </li>)}
+        {entries.map((entry) => {
+          const source = { id: entry.id, original: entry.research.claim };
+          return <li key={entry.id}>
+            <p style={{ overflowWrap: 'anywhere' }}><CitationText parts={entry.parts} /></p>
+            {entry.research.claim && <p>Supports: {entry.research.claim}</p>}
+            <p className="muted small">In {entry.listName} · <a href={entry.research.url} target="_blank" rel="noopener noreferrer">Open source</a></p>
+            {edit?.id === entry.id
+              ? <form onSubmit={(event) => { event.preventDefault(); if (!busy) void change(edit, { claim: draft }); }}>
+                <label>What claim does this source support?
+                  <textarea rows={2} maxLength={600} value={draft} onChange={(event) => setDraft(event.target.value)} />
+                </label>
+                <div className="session-actions">
+                  <button type="submit" className="button" disabled={busy || draft.trim() === edit.original}>Save evidence note</button>
+                  <button type="button" className="button quiet" disabled={busy} onClick={() => { setEdit(null); setFailure(''); }}>Cancel</button>
+                </div>
+              </form>
+              : <div className="session-actions">
+                <button type="button" className="button quiet" disabled={busy || !!edit} onClick={() => { setFailure(''); setStatus(''); setDraft(source.original); setEdit(source); }}>
+                  {source.original ? 'Edit evidence note' : 'Add evidence note'}
+                </button>
+                <button type="button" className="button quiet" disabled={busy || !!edit} onClick={() => { setFailure(''); setStatus(''); setUnlinking(source); }}>
+                  Unlink from assignment
+                </button>
+              </div>}
+          </li>;
+        })}
       </ul>}
+      {status && <p role="status">{status}</p>}
+      {failure && <p role="alert" className="error">{failure}</p>}
+      {unlinking && <ConfirmDialog
+        title="Unlink this research source?"
+        confirmLabel="Unlink source"
+        onCancel={() => setUnlinking(null)}
+        onConfirm={() => { void change(unlinking, { unlink: true }); setUnlinking(null); }}
+      >
+        The citation and its evidence note will stay in the saved citation list.
+      </ConfirmDialog>}
     </section>
   );
 }

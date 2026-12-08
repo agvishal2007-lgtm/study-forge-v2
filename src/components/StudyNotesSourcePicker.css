@@ -1,0 +1,15 @@
+.study-notes-picker {
+  margin-block: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+}
+.study-notes-picker > summary { padding: .8rem 1rem; font-weight: 660; cursor: pointer; }
+.study-notes-picker-content { padding: 0 1rem 1rem; max-width: 48rem; }
+.study-notes-picker-content p { margin: .3rem 0 .9rem; }
+.study-notes-picker-content select { display: block; width: 100%; min-width: 0; }
+.study-notes-picker-content .study-notes-source-action { margin-block: .7rem; }
+@media (max-width: 720px) {
+  .study-notes-picker > summary, .study-notes-picker-content select, .study-notes-picker-content .button { min-height: 44px; }
+}
+#transcript-heading { scroll-margin-top: 5rem; }

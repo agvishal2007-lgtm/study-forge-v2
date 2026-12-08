@@ -7,7 +7,7 @@ import type { PasteResult } from '../data/pasteRules';
  * spreadsheet or a review sheet, shows what it found before anything is saved, and saves them
  * together. A file (text, Word, PDF or spreadsheet) can be read into the box instead of pasting.
  */
-export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, testId, summary, instructions, formatHint, controls, previewAll = false, blocked = false, initialText = '', buttonLabel, describeSkipped, savedSource = false }: {
+export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, testId, summary, instructions, formatHint, controls, previewAll = false, blocked = false, initialText = '', buttonLabel, describeSkipped, savedSource = false, defaultOpen = false }: {
   noun: string;
   plural: string;
   example: string;
@@ -25,6 +25,7 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
   buttonLabel?: string;
   describeSkipped?: string;
   savedSource?: boolean;
+  defaultOpen?: boolean;
 }) {
   const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
@@ -65,7 +66,7 @@ export function BulkPaste<T>({ noun, plural, example, parse, describe, onAdd, te
   };
 
   return (
-    <details className="bulk-paste" data-testid={testId}>
+    <details className="bulk-paste" data-testid={testId} open={defaultOpen}>
       <summary>{summary ?? `Import ${plural} from a list or file`}</summary>
       <p className="muted small">
         {instructions ?? `Copy ${plural} from a chat, your notes, Quizlet, a spreadsheet or a review sheet, and paste them below. You'll see every one before anything is saved.`}

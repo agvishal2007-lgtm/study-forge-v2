@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AddFiles } from '../components/AddFiles';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MaterialList } from '../components/MaterialList';
@@ -23,7 +24,19 @@ export function LibraryPage() {
   const [outcome, setOutcome] = useState<{ text: string; partial: boolean } | null>(null);
   const [moveCourse, setMoveCourse] = useState('');
   const [moveTopic, setMoveTopic] = useState('');
-  const [view, setView] = useState<'all' | 'personal'>('all');
+  const [params, setParams] = useSearchParams();
+  const requestedView = params.get('view');
+  const view = requestedView === 'personal' || requestedView === 'unfiled' ? requestedView : 'all';
+  const changeView = (next: 'all' | 'personal' | 'unfiled') => {
+    if (next === view) return;
+    setSelected(new Set());
+    setOutcome(null);
+    setParams(current => {
+      const changed = new URLSearchParams(current);
+      if (next === 'all') changed.delete('view'); else changed.set('view', next);
+      return changed;
+    });
+  };
   const [shelfName, setShelfName] = useState('');
   const { data, error } = useLive(async () => {
     const [courses, materials, archived] = await Promise.all([listAllCourses(), listMaterials(), listMaterials('archived')]);
@@ -32,9 +45,13 @@ export function LibraryPage() {
   const { data: topics } = useLive(() => (moveCourse ? listTopics(moveCourse) : Promise.resolve([])), [moveCourse]);
 
   const needle = query.trim().toLowerCase();
-  const shown = useMemo(() => pinnedFirst(data?.materials.filter((material) =>
-    (view === 'all' || (material.shelf ?? '').trim() || !material.courseId)
-    && (material.name.toLowerCase().includes(needle) || material.url.toLowerCase().includes(needle) || (material.shelf ?? '').toLowerCase().includes(needle))) ?? []), [data, needle, view]);
+  const unfiledCount = looseItems(data?.materials ?? []).length;
+  const shown = useMemo(() => pinnedFirst(data?.materials.filter(material => {
+    const shelf = Boolean(material.shelf?.trim());
+    const inView = view === 'all' || (view === 'unfiled' ? !material.courseId && !shelf : shelf || !material.courseId);
+    return inView && (material.name.toLowerCase().includes(needle) || material.url.toLowerCase().includes(needle)
+      || (material.shelf ?? '').toLowerCase().includes(needle));
+  }) ?? []), [data, needle, view]);
   // Only what is on screen can be selected, so a search never acts on things the student can't see.
   const picked = shown.filter((item) => selected.has(item.id));
   const allShownPicked = shown.length > 0 && picked.length === shown.length;
@@ -65,23 +82,30 @@ export function LibraryPage() {
 
   return (
     <div className="page">
-      <h1>Library</h1>
-      <div className="calc-tabs library-views" role="tablist" aria-label="Library view">
-        <button type="button" role="tab" className="button" aria-selected={view === 'all'} onClick={() => setView('all')}>Everything</button>
-        <button type="button" role="tab" className="button" aria-selected={view === 'personal'} onClick={() => setView('personal')}>Personal library</button>
+      <header className="workspace-page-head">
+        <div><span className="workspace-eyebrow">Plan</span><h1>Library</h1>
+          <p className="muted">Find your saved files, links, and recordings.</p></div>
+      </header>
+      {data && data.materials.length > 0 && (
+        <label className="workspace-search">Find a file or link<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+      )}
+      <div className="calc-tabs library-views" role="group" aria-label="Library view">
+        <button type="button" className="button" aria-pressed={view === 'all'} onClick={() => changeView('all')}>Everything</button>
+        <button type="button" className="button" aria-pressed={view === 'personal'} onClick={() => changeView('personal')}>Personal library</button>
+        <button type="button" className="button" aria-pressed={view === 'unfiled'} onClick={() => changeView('unfiled')}>
+          Needs filing{data && <span className="library-count" aria-hidden="true">{unfiledCount}</span>}
+        </button>
       </div>
       <p className="muted">{view === 'all'
         ? 'Every file and saved link, across all your courses.'
-        : 'Things worth keeping beyond one course, on shelves you name: research papers, career information, writing guides, references. Shelving never copies or moves anything; a shelved item stays in its courses too.'}</p>
+        : view === 'unfiled' ? 'Files and links without a primary course or shelf. Select what you want to file; nothing moves on its own.'
+          : 'Keep resources on named shelves. Shelving doesn’t copy the file or take it out of its course.'}</p>
       <AddFiles />
       <details className="link-adder">
         <summary>Save a link instead</summary>
         <SaveLinkForm />
       </details>
       {error && <p className="error" role="alert">Your files couldn't be loaded. {error.message}</p>}
-      {data && data.materials.length > 0 && (
-        <label className="search">Find a file or link<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-      )}
 
       {data && shown.length > 0 && (
         <div className="bulk-bar" role="region" aria-label="Act on several at once">
@@ -92,7 +116,7 @@ export function LibraryPage() {
               onChange={() => setSelected(allShownPicked ? new Set() : new Set(shown.map((item) => item.id)))}
             />
             {allShownPicked
-              ? `All ${shown.length} ${needle ? 'matching your search' : 'in the Library'} selected`
+              ? `All ${shown.length} ${needle ? 'matching your search' : view === 'all' ? 'in the Library' : 'in this view'} selected`
               : `Select all ${shown.length}${needle ? ' matching your search' : ''}`}
           </label>
           <span className="bulk-count" aria-live="polite">{picked.length ? `${picked.length} selected` : 'None selected'}</span>
@@ -130,7 +154,13 @@ export function LibraryPage() {
 
       {data && view === 'all' && (shown.length > 0
         ? <MaterialList materials={shown} courses={data.courses} selected={selected} onToggle={toggle} />
-        : <p className="muted">{data.materials.length ? 'Nothing matches that search.' : 'Your slides, readings and recordings will live here, together and searchable.'}</p>)}
+        : <p className="workspace-empty">{data.materials.length ? 'Nothing matches that search.' : 'Your slides, readings and recordings will live here, together and searchable.'}</p>)}
+
+      {data && view === 'unfiled' && <div data-testid="library-unfiled">
+        {shown.length > 0
+          ? <MaterialList materials={shown} courses={data.courses} selected={selected} onToggle={toggle} />
+          : <p className="workspace-empty">{unfiledCount ? 'No unfiled items match that search.' : 'Nothing needs filing right now.'}</p>}
+      </div>}
 
       {data && view === 'personal' && (
         <div data-testid="personal-library">

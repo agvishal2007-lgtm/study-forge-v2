@@ -1,4 +1,4 @@
-import { savedStudySource } from '../data/readingCards';
+import { savedStudySource, savedStudySourceLabel } from '../data/readingCards';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -8,6 +8,9 @@ import { checkExamAnswer, deleteExamResult, getExamResult } from '../data/exams'
 import { formatDate } from '../data/format';
 import { useLive } from '../data/useLive';
 import type { PracticeResult } from '../data/types';
+import { listPracticeQuestions } from '../data/practice';
+import { retryMisses } from '../data/practiceRetryRules';
+import { PracticeRetrySchedule } from '../components/PracticeRetrySchedule';
 
 const LABEL: Record<PracticeResult, string> = { correct: 'Correct', partial: 'Partly right', wrong: 'Wrong' };
 
@@ -17,11 +20,16 @@ export function ExamResultPage() {
   const stillHere = useStillHere();
   const [failure, setFailure] = useState('');
   const [confirm, setConfirm] = useState(false);
-  const { data: result, loading } = useLive(() => getExamResult(id), [id]);
+  const { data, loading } = useLive(async () => {
+    const [result, questions] = await Promise.all([getExamResult(id), listPracticeQuestions()]);
+    return { result, available: new Set(questions.map(question => question.id)) };
+  }, [id]);
+  const result = data?.result;
   if (loading && !result) return <p className="page muted">Loading…</p>;
   if (!result) return <div className="page"><h1>This exam isn't here</h1><Link to="/exams">Go to Exam Hall</Link></div>;
   const score = examScore(result.items);
   const pending = pendingChecks(result.items);
+  const missedIds = retryMisses(result.items, data.available);
   const count = (value: PracticeResult) => result.items.filter((item) => item.result === value).length;
   const check = (questionId: string, verdict: PracticeResult) => {
     setFailure('');
@@ -45,7 +53,8 @@ export function ExamResultPage() {
         ? <p className="exam-score" data-testid="exam-score">{score}%</p>
         : <p className="notice" data-testid="exam-pending">Check {pending} written {pending === 1 ? 'answer' : 'answers'} below to see your score.</p>}
       <p className="muted" data-testid="exam-tally">{count('correct')} correct, {count('partial')} partly right, {count('wrong')} wrong out of {result.items.length}. A partly right answer counts as half.</p>
-      {count('wrong') + count('partial') > 0 && <p><Link className="button primary" to={`/practice/session?mode=mistakes${result.courseId ? `&course=${result.courseId}` : ''}`}>Practice your mistakes</Link></p>}
+      {missedIds.length > 0 && <p><Link className="button primary" to={`/practice/session?mode=exam-retry&exam=${encodeURIComponent(result.id)}`}>Practice your mistakes</Link></p>}
+      <PracticeRetrySchedule key={result.id} questionIds={missedIds} courseId={result.courseId ?? ''} />
       <ol className="exam-review">
         {ordered.map((item) => (
           <li key={item.questionId} className="session-card" data-testid="exam-item" data-result={item.result ?? 'pending'}>
@@ -56,7 +65,7 @@ export function ExamResultPage() {
             <p className="card-text">{item.correctText}</p>
             {item.explanation && <><p className="flashcard-label">Why</p><p className="card-text">{item.explanation}</p></>}
             {item.source && <p className="muted file-meta">Source: {savedStudySource(item.source)
-              ? <Link to={savedStudySource(item.source)}>{item.source.startsWith('/notes/') ? 'Open source note' : 'Open source file'}</Link>
+              ? <Link to={savedStudySource(item.source)}>{savedStudySourceLabel(item.source)}</Link>
               : item.source}</p>}
             {item.result === null
               ? (

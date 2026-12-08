@@ -1,12 +1,15 @@
 import { useSchoolWords } from '../data/schoolLevel';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createPracticeSet, listAllTopics, listPracticeAttempts, listPracticeQuestions, listPracticeSets, loadPracticeSession, savedQuestionIds } from '../data/practice';
 import { accuracyOf, latestAnswers, mistakesIn, weakTopics, WEAK_BELOW_PERCENT } from '../data/practiceRules';
 import { listAllCourses } from '../data/store';
 import type { PracticeQuestion, PracticeSet, Topic } from '../data/types';
+import { matchesCourseScope, scopedPath } from '../data/courseScope';
 import { useLive } from '../data/useLive';
 import { useSchool } from '../data/schoolLevel';
+import { listPracticeRetries, unschedulePracticeRetry } from '../data/practiceRetries';
+import { formatDate } from '../data/format';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -24,28 +27,50 @@ export function PracticePage() {
   // Read with the other hooks, above any early exit.
   const level = useSchool().level;
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [courseId, setCourseId] = useState(params.get('course') ?? '');
+  const [params, setParams] = useSearchParams();
+  const courseId = params.get('course') ?? '';
+  const setCourseId = (id: string) => setParams(current => {
+    const updated = new URLSearchParams(current);
+    if (id) updated.set('course', id); else updated.delete('course');
+    return updated;
+  });
   const [name, setName] = useState('');
   const [failure, setFailure] = useState('');
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const checkTime = () => setNow(Date.now());
+    const timer = window.setInterval(checkTime, 30_000);
+    window.addEventListener('focus', checkTime);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', checkTime); };
+  }, []);
   const { data, error } = useLive(async () => {
-    const [sets, questions, attempts, courses, topics, session, saved] = await Promise.all([
-      listPracticeSets(), listPracticeQuestions(), listPracticeAttempts(), listAllCourses(), listAllTopics(), loadPracticeSession(), savedQuestionIds(),
+    const [sets, questions, attempts, courses, topics, session, saved, retries] = await Promise.all([
+      listPracticeSets(), listPracticeQuestions(), listPracticeAttempts(), listAllCourses(), listAllTopics(), loadPracticeSession(), savedQuestionIds(), listPracticeRetries(),
     ]);
-    return { sets, questions, attempts, courses, topics, session, saved };
+    return { sets, questions, attempts, courses, topics, session, saved, retries };
   });
   if (error) return <div className="page"><h1>Practice</h1><p className="error" role="alert">Your practice sets couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const { sets, questions, attempts, courses, topics, session } = data;
-  // A finished session is kept only so its results survive a reload; there is nothing to pick up.
-  const unfinished = session && !session.endedEarly && session.position < session.questionIds.length ? session : null;
-  // Saved questions that still exist; one removed since simply drops off.
-  const savedCount = data.saved.filter((id) => questions.some((question) => question.id === id)).length;
-  const shownSets = sets.filter((set) => !courseId || (courseId === 'none' ? !set.courseId : set.courseId === courseId));
-  const latest = latestAnswers(attempts);
-  const mistakes = mistakesIn(questions, attempts);
-  const weak = weakTopics(questions, attempts, topicLabeler(sets, topics));
+  const shownSets = sets.filter(set => matchesCourseScope(set.courseId, courseId));
+  const scopedSetIds = new Set(shownSets.map(set => set.id));
+  const scopedQuestions = questions.filter(question => scopedSetIds.has(question.setId));
+  const scopedQuestionIds = new Set(scopedQuestions.map(question => question.id));
+  const scopedAttempts = attempts.filter(attempt => scopedQuestionIds.has(attempt.questionId));
+  const scopedCourse = courses.find(course => course.id === courseId);
+  // An unrelated session must not masquerade as belonging to the course shown here.
+  const unfinished = session && !session.endedEarly && session.position < session.questionIds.length
+    && (!courseId || session.questionIds.slice(session.position).every(id => scopedQuestionIds.has(id))) ? session : null;
+  const savedCount = data.saved.filter(id => scopedQuestionIds.has(id)).length;
+  const latest = latestAnswers(scopedAttempts);
+  const mistakes = mistakesIn(scopedQuestions, scopedAttempts);
+  const weak = weakTopics(scopedQuestions, scopedAttempts, topicLabeler(sets, topics));
   const accuracy = accuracyOf([...latest.values()]);
+  const questionById = new Map(scopedQuestions.map(question => [question.id, question]));
+  const retries = data.retries.filter(retry => questionById.has(retry.questionId));
+  const readyRetries = retries.filter(retry => retry.dueAt <= now).length;
+  const nextRetry = retries.find(retry => retry.dueAt > now);
+  const retryPath = scopedPath('/practice/session?mode=retry', courseId);
 
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -63,21 +88,48 @@ export function PracticePage() {
 
   return (
     <div className="page">
-      <h1>Practice</h1>
-      {level !== 'elementary' && (
-        <p className="muted small" data-testid="prep-link">
-          Preparing for the SAT or PSAT? <Link to="/test-prep">SAT and PSAT practice</Link> has questions
-          by topic, with the working shown, and somewhere to keep your practice test scores.
-        </p>
+      <header className="workspace-page-head">
+        <div><span className="workspace-eyebrow">Review</span><h1>Practice</h1>
+          <p className="muted">Try questions without your notes, then revisit what you missed.</p>
+          {scopedCourse && <p className="muted small">Showing work for <Link to={`/courses/${encodeURIComponent(scopedCourse.id)}`}>{scopedCourse.name}</Link>.</p>}
+          {unfinished && <p className="muted small">Question {unfinished.position + 1} of {unfinished.questionIds.length} in your current session</p>}
+        </div>
+        {unfinished && <Link className="button primary" to={unfinished.url} data-testid="resume-practice">Pick up where you left off</Link>}
+      </header>
+      {(sets.length > 0 || courseId) && (
+        <label className="search">Show
+          <select aria-label="Show" value={courseId} onChange={(event) => setCourseId(event.target.value)}>
+            <option value="">All {words.courses}</option>
+            {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+            <option value="none">No {words.course}</option>
+          </select>
+        </label>
       )}
-      <p className="muted">Answer questions without your notes, see what you missed, and repeat your weak topics.</p>
-      {unfinished && (
-        <p className="session-actions">
-          <Link className="button primary" to={unfinished.url} data-testid="resume-practice">Pick up where you left off</Link>
-          <span className="muted"> Question {unfinished.position + 1} of {unfinished.questionIds.length}</span>
-        </p>
+      {savedCount > 0 && <p className="session-actions"><Link className="button" to={scopedPath("/practice/session?mode=saved", courseId)} data-testid="saved-questions">Saved for later ({savedCount})</Link></p>}
+      {retries.length > 0 && (
+        <section aria-labelledby="scheduled-retries" data-testid="scheduled-retries">
+          <h2 id="scheduled-retries">Scheduled retries</h2>
+          {readyRetries > 0 && <p className="session-actions">
+            <Link className="button primary" to={retryPath}>Retry {plural(readyRetries, 'question')}</Link>
+          </p>}
+          {nextRetry && <p className="muted">Next retry: {formatDate(nextRetry.dueAt)}.</p>}
+          <details>
+            <summary>Manage {plural(retries.length, 'scheduled question')}</summary>
+            <ul className="planner-list">
+              {retries.map(retry => (
+                <li className="planner-row" key={retry.questionId}>
+                  <div className="planner-main">
+                    <strong>{questionById.get(retry.questionId)?.prompt}</strong>
+                    <span className="planner-due">{retry.dueAt <= now ? 'Ready now' : formatDate(retry.dueAt)}</span>
+                  </div>
+                  <button type="button" className="text-button" aria-label={`Remove retry: ${questionById.get(retry.questionId)?.prompt}`}
+                    onClick={() => void unschedulePracticeRetry(retry.questionId).catch(() => setFailure('The retry could not be removed. Try again.'))}>Remove</button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
       )}
-      {savedCount > 0 && <p className="session-actions"><Link className="button" to="/practice/session?mode=saved" data-testid="saved-questions">Saved for later ({savedCount})</Link></p>}
       {latest.size > 0 && (
         <div className="dash-tiles practice-tiles">
           <div className="dash-tile" data-testid="practice-accuracy"><b>{accuracy}%</b><span>Accuracy</span></div>
@@ -85,7 +137,7 @@ export function PracticePage() {
           <div className="dash-tile" data-testid="practice-mistakes"><b>{mistakes.length}</b><span>To fix</span></div>
         </div>
       )}
-      {mistakes.length > 0 && <p className="session-actions"><Link className="button" to="/practice/session?mode=mistakes">Review {plural(mistakes.length, 'mistake')}</Link></p>}
+      {mistakes.length > 0 && <p className="session-actions"><Link className="button" to={scopedPath("/practice/session?mode=mistakes", courseId)}>Review {plural(mistakes.length, 'mistake')}</Link></p>}
       {weak.length > 0 && (
         <section aria-labelledby="weak-heading" data-testid="weak-topics">
           <h2 id="weak-heading">Weak topics</h2>
@@ -97,7 +149,7 @@ export function PracticePage() {
                   <strong>{topic.label}</strong>
                   <span className="planner-due">{topic.percent}% across {plural(topic.answered, 'question')}</span>
                 </div>
-                <Link className="button" to={`/practice/session?mode=topic&topic=${encodeURIComponent(topic.label)}`} aria-label={`Practice ${topic.label}`}>Practice</Link>
+                <Link className="button" to={scopedPath(`/practice/session?mode=topic&topic=${encodeURIComponent(topic.label)}`, courseId)} aria-label={`Practice ${topic.label}`}>Practice</Link>
               </li>
             ))}
           </ul>
@@ -105,19 +157,13 @@ export function PracticePage() {
       )}
       <form className="inline-form" onSubmit={(event) => void create(event)} data-tour="new-practice">
         <label>New practice set<input value={name} onChange={(event) => { setName(event.target.value); setFailure(''); }} placeholder="Chapter 3 review" /></label>
-        <button className="button primary" type="submit">Create set</button>
+        <button className={unfinished ? "button" : "button primary"} type="submit">Create set</button>
       </form>
-      <p className="session-actions"><Link className="button quiet" to="/cards/import?reading=1&amp;output=quiz">Make a practice quiz from a reading</Link></p>
+      <nav className="workspace-tools" aria-label="Practice tools">
+        <Link to={scopedPath("/cards/import?reading=1&output=quiz", courseId === "none" ? "" : courseId)}>Make a practice quiz from a reading</Link>
+        {level !== 'elementary' && <span data-testid="prep-link"><Link to="/test-prep">SAT and PSAT practice</Link></span>}
+      </nav>
       {failure && <p className="error" role="alert">{failure}</p>}
-      {sets.length > 0 && (
-        <label className="search">Show
-          <select value={courseId} onChange={(event) => setCourseId(event.target.value)}>
-            <option value="">All {words.courses}</option>
-            {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
-            <option value="none">No {words.course}</option>
-          </select>
-        </label>
-      )}
       {sets.length === 0 && <p className="muted planner-empty">No practice sets yet. Name your first one above, then add questions to it.</p>}
       {sets.length > 0 && shownSets.length === 0 && <p className="muted planner-empty">No practice sets for this course.</p>}
       <ul className="planner-list">
