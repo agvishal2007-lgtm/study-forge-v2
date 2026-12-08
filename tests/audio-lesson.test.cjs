@@ -192,10 +192,7 @@ test('two-voice podcast pauses for a source question, resumes at that instant, a
       availability: async () => 'available',
       create: async () => ({
         prompt: async (request) => {
-          const { question, evidence } = JSON.parse(request);
-          if (question.includes('photosynthesis')) return JSON.stringify({ lines: [{
-            citation: 1, answer: 'Plants use light to make sugars.', quote: evidence[0].text,
-          }] });
+          const { question } = JSON.parse(request);
           return JSON.stringify({ lines: [{ citation: 1, answer: 'Water can move through narrow spaces.', quote:
             question.includes('Neptune') ? 'This made-up quote is absent.' : quote }] });
         },
@@ -206,13 +203,12 @@ test('two-voice podcast pauses for a source question, resumes at that instant, a
   await question.press('Enter');
   await lesson.getByText('Water can move through narrow spaces.', { exact:true }).waitFor();
   let searched = 0;
-  await page.route('https://en.wikipedia.org/w/api.php?**', async route => {
+  await page.context().route('https://www.google.com/search?**', async route => {
     searched++;
     const parameters = new URL(route.request().url()).searchParams;
-    assert.equal(parameters.get('gsrsearch'), 'photosynthesis');
+    assert.equal(parameters.get('q'), 'photosynthesis -site:wikipedia.org');
     assert.doesNotMatch(route.request().url(), /capillary|podcast-questions/i);
-    await route.fulfill({ json: { query: { pages: [{ title:'Photosynthesis', ns:0, pageid:23046,
-      extract:'In photosynthesis, plants use light energy to make sugars.', index:1 }] } } });
+    await route.fulfill({ contentType:'text/html', body:'<h1>Public Google search test</h1>' });
   });
   await lesson.getByText('Search the web separately', { exact:true }).click();
   const web = lesson.getByRole('searchbox', { name:'Public search terms' });
@@ -220,11 +216,12 @@ test('two-voice podcast pauses for a source question, resumes at that instant, a
   assert.equal(searched, 0);
   await web.fill('photosynthesis');
   assert.equal(searched, 0);
-  await lesson.getByRole('button', { name:'Search Wikipedia' }).click();
-  await lesson.getByText('Plants use light to make sugars.', { exact:true }).waitFor();
+  const google = lesson.getByRole('link', { name:'Search Google (new tab)' });
+  const [googleTab] = await Promise.all([page.waitForEvent('popup'), google.click()]);
+  await googleTab.getByRole('heading', { name:'Public Google search test' }).waitFor();
+  await googleTab.close();
   assert.equal(searched, 1);
-  assert.equal(await lesson.getByRole('link', { name:'Photosynthesis (new tab)' }).getAttribute('href'), 'https://en.wikipedia.org/?curid=23046');
-  await page.unroute('https://en.wikipedia.org/w/api.php?**');
+  await page.context().unroute('https://www.google.com/search?**');
   const sourceLink = lesson.getByRole('link', { name:'Open original source (new tab)' });
   assert.match(await sourceLink.getAttribute('href'), /#\/files\//);
   const [sourceTab] = await Promise.all([page.waitForEvent('popup'), sourceLink.click()]);

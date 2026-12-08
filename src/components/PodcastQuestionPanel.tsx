@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { answerPodcastQuestion, type LocalPodcastAnswer } from '../data/podcastAnswers';
 import { findPodcastExcerpts, type PodcastExcerpt } from '../data/podcastQuestions';
-import { podcastBroaderWebUrl, searchPodcastWeb, type PodcastWebResult } from '../data/podcastWebSearch';
+import { podcastGoogleSearchUrl } from '../data/podcastWebSearch';
 import type { StudyLectureChapter } from '../data/studyLecture';
 import styles from './StudyPodcastPlayer.module.css';
 
@@ -13,7 +13,6 @@ export type PodcastSource = {
 };
 
 type SourceAnswer = { exact: PodcastExcerpt[]; candidates: PodcastExcerpt[]; model?: LocalPodcastAnswer };
-type WebAnswer = { results: PodcastWebResult[]; model?: LocalPodcastAnswer };
 
 export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
   podcast: PodcastSource; source: string; paused?: boolean; actions?: ReactNode;
@@ -25,12 +24,9 @@ export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
   const [result, setResult] = useState<SourceAnswer | null>(null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
-  const [webResult, setWebResult] = useState<WebAnswer | null>(null);
-  const [webError, setWebError] = useState('');
-  const [webBusy, setWebBusy] = useState(false);
+  const google = podcastGoogleSearchUrl(query);
   const sourceRequest = useRef<AbortController | undefined>(undefined);
-  const webRequest = useRef<AbortController | undefined>(undefined);
-  useEffect(() => () => { sourceRequest.current?.abort(); webRequest.current?.abort(); }, []);
+  useEffect(() => () => { sourceRequest.current?.abort(); }, []);
 
   async function ask(allowDownload = false) {
     if (!question.trim()) return;
@@ -46,28 +42,6 @@ export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
     if (request.signal.aborted) return;
     setResult({ exact, candidates, model: answer });
     setBusy(false);
-  }
-
-  async function search() {
-    if (!query.trim()) return;
-    webRequest.current?.abort();
-    const request = new AbortController();
-    webRequest.current = request;
-    setWebBusy(true);
-    setWebResult(null);
-    setWebError('');
-    try {
-      const results = await searchPodcastWeb(query, AbortSignal.any([request.signal, AbortSignal.timeout(12_000)]));
-      if (request.signal.aborted) return;
-      setWebResult({ results });
-      const model = await answerPodcastQuestion(query, results.map(item => item.excerpt),
-        AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]));
-      if (!request.signal.aborted) setWebResult({ results, model });
-    } catch {
-      if (!request.signal.aborted) setWebError('Wikipedia search didn’t load. Check your connection, try again, or open the broader web search.');
-    } finally {
-      if (!request.signal.aborted) setWebBusy(false);
-    }
   }
 
   function lectureLink(excerpt: PodcastExcerpt, quote = excerpt.text) {
@@ -119,30 +93,14 @@ export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
     </div>
     <details className={styles.web}>
       <summary>Search the web separately</summary>
-      <p className="muted small">Only the search terms you enter here are sent to Wikipedia. Your question and study material aren’t sent automatically.</p>
-      <form onSubmit={event => { event.preventDefault(); void search(); }}>
-        <label htmlFor={searchId}>Public search terms</label>
-        <input id={searchId} type="search" maxLength={160} value={query}
-          onChange={event => { webRequest.current?.abort(); setQuery(event.target.value); setWebResult(null); setWebError(''); setWebBusy(false); }}
-          placeholder="e.g., condensation and dew point" />
-        <button className="button" type="submit" disabled={!query.trim() || webBusy}>Search Wikipedia</button>
-        {query.trim() && <a href={podcastBroaderWebUrl(query)} target="_blank" rel="noopener noreferrer">Search the wider web (new tab)</a>}
-      </form>
-      <div aria-live="polite">
-        {webBusy && <p>Checking public sources…</p>}
-        {webError && <p>{webError}</p>}
-        {webResult && (webResult.results.length ? <>
-          <p><strong>Public web results from Wikipedia</strong></p>
-          {webResult.model?.status === 'answer' ? <ol className={styles.matches}>{webResult.model.lines.map((line, index) => {
-            const item = webResult.results[line.citation - 1];
-            return <li key={index}><p>{line.answer}</p><blockquote>{line.quote}</blockquote>
-              <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title} (new tab)</a></li>;
-          })}</ol> : <ol className={styles.matches}>{webResult.results.map(item => <li key={item.url}>
-            <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title} (new tab)</a>
-            <blockquote>{item.excerpt}</blockquote>
-          </li>)}</ol>}
-        </> : <p>No public results found. Try a shorter search or use the wider web link.</p>)}
-      </div>
+      <p className="muted small">Open Google to check outside sources. Only what you type here goes to Google, not your lecture, notes, or original question.</p>
+      <label htmlFor={searchId}>Public search terms</label>
+      <input id={searchId} type="search" maxLength={160} value={query}
+        onChange={event => setQuery(event.target.value)}
+        placeholder="e.g., condensation and dew point" />
+      <p>{google
+        ? <a className="button" href={google} target="_blank" rel="noopener noreferrer">Search Google (new tab)</a>
+        : <span className="muted small">Enter a topic to search Google.</span>}</p>
     </details>
     {actions && <div className={styles.actions}>{actions}</div>}
   </section>;
