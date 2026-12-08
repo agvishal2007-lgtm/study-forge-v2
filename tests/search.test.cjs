@@ -224,7 +224,7 @@ test('a note can be formatted with the toolbar and keys, and it saves', async ()
 });
 
 test('Preview shows the formatting, and nothing in a note can run', async () => {
-  await page.getByRole('button', { name: 'Preview' }).click();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
   const view = page.getByTestId('note-view');
   assert.equal(await view.locator('strong').innerText(), 'Mitochondria');
   assert.equal(await view.locator('em').innerText(), 'word');
