@@ -12,6 +12,9 @@ import { useStudyClock } from '../data/studyClock';
 import { CONFIDENCE_LEVELS, DIFFICULTY_LEVELS, PRACTICE_KIND_LABEL, type Confidence, type PracticeAttempt, type PracticeKind, type PracticeQuestion, type PracticeResult } from '../data/types';
 import { topicLabeler } from './PracticePage';
 import { CalculatorButton } from '../components/calculator/CalculatorWindow';
+import { PracticeReviewNote } from '../components/PracticeReviewNote';
+import { listAllCourses } from '../data/store';
+import type { Course, PracticeSet } from '../data/types';
 
 const newId = () => crypto.randomUUID();
 /** Practical session lengths. A longer list is offered as these, or all of it. */
@@ -36,6 +39,8 @@ export function PracticeSessionPage() {
   const [session, setSession] = useState<PracticeSession | null>(null);
   const [questions, setQuestions] = useState<Map<string, PracticeQuestion>>(new Map());
   const [attempts, setAttempts] = useState<Map<string, PracticeAttempt>>(new Map());
+  const [practiceSets, setPracticeSets] = useState<Map<string, PracticeSet>>(new Map());
+  const [practiceCourses, setPracticeCourses] = useState<Map<string, Course>>(new Map());
   const [loaded, setLoaded] = useState(false);
   // A long list waits here until the student chooses how many to do.
   const [pool, setPool] = useState<string[] | null>(null);
@@ -51,13 +56,15 @@ export function PracticeSessionPage() {
     setLoaded(false);
     setSession(null);
     (async () => {
-      const [resumed, allQuestions, allAttempts, sets, topics, bookmarked] = await Promise.all([
-        loadPracticeSession(), listPracticeQuestions(), listPracticeAttempts(), listPracticeSets(), listAllTopics(), savedQuestionIds(),
+      const [resumed, allQuestions, allAttempts, sets, topics, bookmarked, courses] = await Promise.all([
+        loadPracticeSession(), listPracticeQuestions(), listPracticeAttempts(), listPracticeSets(), listAllTopics(), savedQuestionIds(), listAllCourses(),
       ]);
       if (!active) return;
       setQuestions(new Map(allQuestions.map((question) => [question.id, question])));
       setAttempts(new Map(allAttempts.map((attempt) => [attempt.id, attempt])));
       setSaved(new Set(bookmarked));
+      setPracticeSets(new Map(sets.map((set) => [set.id, set])));
+      setPracticeCourses(new Map(courses.map((course) => [course.id, course])));
       const present = new Set(allQuestions.map((question) => question.id));
       // Coming back to the same session picks up where it stopped. A question removed since is
       // skipped and said so, rather than throwing the whole session and its answers away.
@@ -204,6 +211,7 @@ export function PracticeSessionPage() {
             </ul>
           </section>
         )}
+        <PracticeReviewNote key={session.id} attempts={results} questions={questions} sets={practiceSets} courses={practiceCourses} />
         <p className="muted">This counts answers, not mastery. Getting a question right once doesn't mean it's learned.</p>
         <div className="session-actions">
           {missed > 0 && <Link className="button primary" onClick={() => void clearPracticeSession()} to={`/practice/session?mode=mistakes${setId ? `&set=${setId}` : ''}`}>Practice what you missed</Link>}

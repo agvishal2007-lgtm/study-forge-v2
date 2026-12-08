@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { materialStudyPath } from '../data/materialStudySource';
+import { StudyRecap } from '../components/StudyRecap';
 import { deleteTranscript, getTranscript, saveTranscript } from '../data/transcripts';
 import { TRANSCRIBE_MODEL, TranscribeError, transcribe, type TranscribeProgress } from '../data/transcribe';
 import type { Material } from '../data/types';
@@ -12,7 +15,7 @@ const STAGE_WORDS: Record<TranscribeProgress['stage'], string> = {
   listening: 'Listening to your recording',
 };
 
-export function TranscriptPanel({ material, blob }: { material: Material; blob: Blob }) {
+export function TranscriptPanel({ material, blob }: { material: Material; blob: Blob | null }) {
   const { data: transcript, loading } = useLive(() => getTranscript(material.id), [material.id]);
   const [progress, setProgress] = useState<TranscribeProgress | null>(null);
   const [problem, setProblem] = useState('');
@@ -23,7 +26,7 @@ export function TranscriptPanel({ material, blob }: { material: Material; blob: 
   useEffect(() => () => { active.current = false; }, []);
 
   const run = () => {
-    if (active.current) return;
+    if (!blob || active.current) return;
     active.current = true;
     setProblem('');
     setProgress({ stage: 'preparing', percent: 0 });
@@ -50,20 +53,21 @@ export function TranscriptPanel({ material, blob }: { material: Material; blob: 
    * for the same reason — nobody should pay that cost without choosing to.
    */
   useEffect(() => {
-    if (startedOnce.current || loading || transcript || progress) return;
+    if (!blob || startedOnce.current || loading || transcript || progress) return;
     if (getDisplayPrefs().autoTranscript !== 'on') return;
     startedOnce.current = true;
     run();
     // run is stable for this panel, and this must fire once per recording rather than on each change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, transcript]);
+  }, [blob, loading, transcript]);
 
   const working = progress !== null;
 
   return (
     <section className="file-notes transcript-panel" aria-labelledby="transcript-heading" data-testid="transcript-panel">
       <h2 id="transcript-heading">Transcript</h2>
-      {!loading && !transcript && !working && (
+      {!loading && !transcript && !working && !blob && <p className="muted small">Restore the recording to this device to make a transcript.</p>}
+      {!loading && !transcript && !working && blob && (
         <div className="notice">
           <p>Turn this recording into text you can read and search. It happens on your device, so nothing is uploaded. The first time, it downloads a speech model, which needs internet. It can be slow on long recordings, and it's rougher than paid tools, especially with background noise.</p>
           {isDeviceOnly() && (
@@ -101,9 +105,11 @@ export function TranscriptPanel({ material, blob }: { material: Material; blob: 
                 setProblem('Copying failed. You can select the text instead.');
               }
             }}>{copied ? 'Copied' : 'Copy'}</button>
-            <button className="button" onClick={run}>Make it again</button>
+            {blob && <button className="button" onClick={run}>Make it again</button>}
+            {transcript.text.trim() && material.status !== 'trashed' && <Link className="button" to={materialStudyPath(material.id, true)}>Make study materials from transcript</Link>}
             <button className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete transcript</button>
           </div>
+          <StudyRecap key={material.id} title={material.name} text={transcript.text} sourcePath={`/files/${encodeURIComponent(material.id)}`} />
           {confirmDelete && (
             <div className="notice" role="alertdialog" aria-label="Delete transcript">
               <p>Delete this transcript? The recording is kept.</p>

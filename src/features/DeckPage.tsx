@@ -1,7 +1,8 @@
-import { safeReadingSource } from '../data/readingCards';
+import { savedStudySource, studySource } from '../data/readingCards';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BulkPaste } from '../components/BulkPaste';
+import { DeckReviewNote } from '../components/DeckReviewNote';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { parseCards } from '../data/pasteRules';
 import { useStillHere } from '../components/useStillHere';
@@ -61,6 +62,7 @@ export function DeckPage() {
     return { deck, cards, progress, courses };
   }, [id]);
   const [front, setFront] = useState('');
+  const [reviewNote, setReviewNote] = useState(false);
   const [back, setBack] = useState('');
   const [failure, setFailure] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export function DeckPage() {
   if (!data) return <p className="page muted">Loading…</p>;
   const { deck, cards, progress, courses } = data;
   if (!deck) return <div className="page"><h1>This deck doesn't exist</h1><Link to="/cards">Go to Flashcards</Link></div>;
-  const source = safeReadingSource(deck.sourceUrl);
+  const source = studySource(deck.sourceUrl);
   const today = localNow().date;
   const due = cards.filter((card) => isDue(progress.get(card.id), today)).length;
   const course = courses.find((entry) => entry.id === deck.courseId);
@@ -133,7 +135,7 @@ export function DeckPage() {
           <button className="text-button danger-text" onClick={() => setRemoveDeck(true)}>Delete deck</button>
         </div>
       </header>
-      {source && <p><a href={source} target="_blank" rel="noopener noreferrer">Open reading source</a></p>}
+      {source && <p>{savedStudySource(source) ? <Link to={source}>{source.startsWith('/notes/') ? 'Open source note' : 'Open source file'}</Link> : <a href={source} target="_blank" rel="noopener noreferrer">Open reading source</a>}</p>}
       {course && <p className="muted">{course.name}</p>}
       {editingDeck && (
         <form className="card-form" onSubmit={(event) => void saveDeck(event)}>
@@ -165,7 +167,11 @@ export function DeckPage() {
         {cards.length > 0 && <Link className="button" to={`/cards/review?deck=${deck.id}&mode=practice`}>Practice all</Link>}
         {matchableCards(cards).length >= MIN_MATCH_PAIRS && <Link className="button" to={`/cards/${deck.id}/match`}>Match cards</Link>}
         {cards.some((card) => isWeak(progress.get(card.id))) && <Link className="button" to={`/cards/review?deck=${deck.id}&mode=weak`}>Practice weak cards</Link>}
+        {cards.length > 0 && !reviewNote && <button className="button" type="button" onClick={() => setReviewNote(true)}>Make a review note</button>}
       </div>
+      {reviewNote && cards.length > 0 && <DeckReviewNote key={deck.id} deck={deck} cards={cards}
+        weak={new Set(cards.filter((card) => isWeak(progress.get(card.id))).map((card) => card.id))}
+        onClose={() => setReviewNote(false)} />}
       <section aria-labelledby="add-card-heading">
         <h2 id="add-card-heading">Add a card</h2>
         <p><Link to={`/cards/import?deck=${deck.id}`}>Make outline or fill-in-the-blank cards</Link></p>

@@ -1,4 +1,6 @@
+import { savedStudySource, safeReadingSource } from '../data/readingCards';
 import { ReadAloud } from '../components/ReadAloud';
+import { StudyRecap } from '../components/StudyRecap';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { getDisplayPrefs } from '../data/displayPrefs';
 import { opensWriting } from '../data/studyToolRules';
@@ -203,6 +205,11 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose }: {
   };
 
   const hasRecord = version.current !== null;
+  const sourceText = /^Reading source: ([^\n]+)\n## Study excerpts(?:\n|$)/.exec(draft.body)?.[1];
+  const readingSource = safeReadingSource(sourceText);
+  const internalSource = savedStudySource(sourceText);
+  const reverseSource = /^Study Forge (deck|practice): ([A-Za-z0-9_-]{1,128})(?:\r?\n|$)/.exec(draft.body);
+  const studySourceQuery = `/cards/import?reading=1&note=${encodeURIComponent(id)}`;
   return (
     <div className={frame}>
       <header className="viewer-head">
@@ -220,7 +227,16 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose }: {
         </div>
       </header>
 
-      {hasRecord && !panel && <div className="session-actions"><Link to={`/notes/${id}/writing-tools`} onClick={openTool}>Writing tools</Link><Link to={`/cards/import?note=${id}`} onClick={openTool}>Make flashcards</Link><ReadAloud text={plainNote(draft.body)} /></div>}
+      {hasRecord && !panel && <div className="session-actions">
+        <Link to={`/notes/${id}/writing-tools`} onClick={openTool}>Writing tools</Link>
+        <Link to={studySourceQuery} onClick={openTool}>Make study materials</Link>
+        <ReadAloud text={plainNote(draft.body)} />
+      </div>}
+      {hasRecord && !panel && <StudyRecap title={draft.title || 'your note'} text={plainNote(draft.body)} sourcePath={`/notes/${encodeURIComponent(id)}`} />}
+
+      {internalSource && <p className="muted small"><Link to={internalSource}>{internalSource.startsWith('/notes/') ? 'Open source note' : 'Open source file'}</Link></p>}
+      {reverseSource && <p className="muted small"><Link to={`/${reverseSource[1] === 'deck' ? 'cards' : 'practice'}/${reverseSource[2]}`}>{reverseSource[1] === 'deck' ? 'Open source deck' : 'Open source practice set'}</Link></p>}
+      {readingSource && <p className="muted small"><a href={readingSource} target="_blank" rel="noopener noreferrer">Open reading source</a></p>}
 
       {status === 'failed' && (
         <div className="error-box" role="alert">

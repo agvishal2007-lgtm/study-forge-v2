@@ -67,6 +67,9 @@ after(async () => {
 
 test('a recording can be turned into a transcript, which is then searchable', async () => {
   await addAudio();
+  const studyFromTranscript = page.getByRole('link', { name: 'Make study materials from transcript', exact: true });
+  assert.equal(await studyFromTranscript.count(), 0, 'audio cannot be used as study text without a transcript');
+  const materialId = new URL(page.url()).hash.split('/').at(-1);
   await page.evaluate(() => { window.__testTranscript = 'Today we covered how photosynthesis happens in the chloroplast.'; });
   await page.getByTestId('make-transcript').click();
   await page.getByTestId('transcript-text').waitFor();
@@ -75,7 +78,7 @@ test('a recording can be turned into a transcript, which is then searchable', as
   await page.reload();
   await page.getByTestId('transcript-text').waitFor();
   await transcriptWords(/chloroplast/).waitFor();
-
+  assert.equal(await studyFromTranscript.getAttribute('href'), '#/cards/import?reading=1&material=' + materialId + '&transcript=1');
   await page.goto(`${URL_BASE}#/search`);
   await page.getByLabel('Search everything').fill('chloroplast');
   const hit = page.getByTestId('search-Files').getByRole('link', { name: 'lecture.wav' });
@@ -122,6 +125,99 @@ test('a transcript is kept in a backup and comes back on restore', async () => {
   await fresh.getByLabel('Search everything').fill('elasticity');
   await fresh.getByTestId('search-Files').getByText('Transcript').first().waitFor();
   await second.close();
+});
+
+test('a saved transcript yields a local, source-linked study recap and downloadable WAV', async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${URL_BASE}#/library`);
+  await page.getByRole('link', { name: 'lecture.wav', exact: true }).click();
+  const recap = page.getByTestId('study-recap');
+  await recap.getByRole('button', { name: 'Preview recap' }).click();
+  await recap.getByRole('checkbox', { name: 'Elasticity measures how demand responds to price.' }).waitFor();
+  await recap.getByText('Read the recap script', { exact: true }).click();
+  await recap.getByText(/Say two ideas back in your own words/).waitFor();
+  await recap.getByRole('checkbox', { name: 'Include a recall prompt' }).uncheck();
+  assert.equal(await recap.getByText(/Say two ideas back in your own words/).count(), 0);
+  const [script] = await Promise.all([page.waitForEvent('download'), recap.getByRole('link', { name: 'Download recap script (.txt)' }).click()]);
+  assert.match(fs.readFileSync(await script.path(), 'utf8'), /Source in Study Forge: http:\/\/localhost:4198\/#\/files\//);
+  await recap.getByText('Make an audio file for offline listening', { exact: true }).click();
+  await recap.getByRole('button', { name: 'Make audio file' }).click();
+  const playable = recap.getByLabel('Generated study audio');
+  await playable.waitFor();
+  await page.waitForFunction(() => document.querySelector('audio[aria-label="Generated study audio"]')?.duration > 0);
+  const [audio] = await Promise.all([page.waitForEvent('download'), recap.getByRole('link', { name: 'Download audio (.wav)' }).click()]);
+  const bytes = fs.readFileSync(await audio.path());
+  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(bytes.toString('ascii', 8, 12), 'WAVE');
+  assert.match(bytes.toString('utf8'), /Source in Study Forge: http:\/\/localhost:4198\/#\/files\//);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+});
+
+test('a Library reading drafts source excerpts only after Preview, without changing the file', async () => {
+  const text = 'Forest shade makes some streams cooler. Cooler water can hold more dissolved oxygen.';
+  await page.goto(`${URL_BASE}#/library`);
+  await page.getByTestId('file-input').setInputFiles({ name:'stream-reading.txt', mimeType:'text/plain', buffer:Buffer.from(text) });
+  await page.getByRole('link', { name:'stream-reading.txt', exact:true }).click();
+  const recap = page.getByTestId('study-recap');
+  await recap.getByRole('button', { name:'Preview recap' }).waitFor();
+  assert.equal(await recap.getByRole('checkbox').count(), 0);
+  await recap.getByRole('button', { name:'Preview recap' }).click();
+  await recap.getByRole('checkbox', { name:'Cooler water can hold more dissolved oxygen.' }).waitFor();
+  await recap.getByRole('checkbox', { name:'Forest shade makes some streams cooler.' }).uncheck();
+  await recap.getByText('Read the recap script', { exact:true }).click();
+  await recap.getByText(/Point 1. Cooler water can hold more dissolved oxygen/).waitFor();
+  assert.equal(await recap.getByText(/Point 1. Forest shade/).count(), 0);
+  await page.getByText(text, { exact:true }).waitFor();
+});
+
+test('a saved note also yields a recap and survives without modifications', async () => {
+  await page.goto(`${URL_BASE}#/notes`);
+  await page.getByRole('button', { name:/New note/ }).first().click();
+  const text = 'Gravity pulls objects toward one another. Mass affects the strength of gravitational attraction.';
+  await page.getByLabel('Title').fill('Physics walk');
+  await page.locator('textarea.note-body').fill(text);
+  await page.getByTestId('save-status').getByText('Saved').waitFor();
+  const recap = page.getByTestId('study-recap');
+  await recap.getByRole('button', { name:'Preview recap' }).click();
+  await recap.getByRole('checkbox', { name:'Gravity pulls objects toward one another.' }).waitFor();
+  await page.reload();
+  assert.equal(await page.locator('textarea.note-body').inputValue(), text);
+  await page.getByTestId('study-recap').getByRole('button', { name:'Preview recap' }).waitFor();
+});
+
+test('the optional study voice runtime is not in the offline install manifest', () => {
+  const worker = fs.readFileSync(path.join(__dirname, '..', 'dist-account', 'sw.js'), 'utf8');
+  assert.doesNotMatch(worker, /study-voice\//);
+});
+
+test('a saved transcript remains a study source without recording bytes on this device', async () => {
+  await page.goto(`${URL_BASE}#/library`);
+  await page.getByRole('link', { name: 'lecture.wav', exact: true }).click();
+  const materialId = new URL(page.url()).hash.split('/').at(-1);
+  await page.getByTestId('audio-player').waitFor();
+  // Simulate synced metadata and transcript on a new device before the original bytes were pulled.
+  await page.evaluate(async (id) => {
+    const root = await navigator.storage.getDirectory();
+    const folder = await root.getDirectoryHandle('materials');
+    await folder.removeEntry(id);
+  }, materialId);
+  await page.reload();
+  await page.getByText(/This file is no longer on this device/).waitFor();
+  const study = page.getByRole('link', { name: 'Make study materials from transcript', exact: true });
+  assert.equal(await study.getAttribute('href'), '#/cards/import?reading=1&material=' + materialId + '&transcript=1');
+  assert.equal(await page.getByRole('button', { name: 'Make it again', exact: true }).count(), 0);
+  await study.click();
+  await page.getByLabel('What do you want to make?').selectOption('quiz');
+  const importer = page.getByTestId('outline-import');
+  await importer.locator('summary').click();
+  await importer.getByText(/Answer: responds/).waitFor();
+  await importer.getByRole('button', { name: 'Save practice quiz', exact: true }).click();
+  await page.getByRole('heading', { name: 'lecture.wav · Practice quiz', exact: true }).waitFor();
+  const original = page.getByRole('link', { name: 'Open source file', exact: true });
+  assert.equal(await original.getAttribute('href'), '#/files/' + materialId);
+  await original.click();
+  await page.getByText(/This file is no longer on this device/).waitFor();
 });
 
 test('no uncaught errors happened during the whole run', () => {

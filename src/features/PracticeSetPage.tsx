@@ -1,3 +1,4 @@
+import { savedStudySource } from '../data/readingCards';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BulkPaste } from '../components/BulkPaste';
@@ -130,6 +131,7 @@ export function PracticeSetPage() {
   if (!set) return <div className="page"><h1>This set doesn't exist</h1><Link to="/practice">Go to Practice</Link></div>;
   const course = courses.find((entry) => entry.id === set.courseId);
   const latest = latestAnswers(attempts);
+  const sources = [...new Set(questions.map((question) => savedStudySource(question.source)).filter(Boolean))];
   const kindsHere = PRACTICE_KINDS.filter((option) => questions.some((question) => question.kind === option));
 
   return (
@@ -148,6 +150,7 @@ export function PracticeSetPage() {
         </div>
       </header>
       {course && <p className="muted">{course.name}</p>}
+      {sources.length > 0 && <p className="session-actions">{sources.map((source, index) => <Link to={source} key={source}>{`Open source ${source.startsWith('/notes/') ? 'note' : 'file'}${sources.length > 1 ? ` ${index + 1}` : ''}`}</Link>)}</p>}
       {failure && <p className="error" role="alert">{failure}</p>}
       {editingSet && (
         <form className="card-form" onSubmit={async (event) => {

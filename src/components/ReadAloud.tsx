@@ -11,7 +11,9 @@ function speechChunks(text: string): string[] {
   return chunks;
 }
 
-export function ReadAloud({ text }: { text: string }) {
+export function ReadAloud({ text, startLabel = 'Read aloud', stopLabel = 'Stop reading', showUnavailable = false }: {
+  text: string; startLabel?: string; stopLabel?: string; showUnavailable?: boolean;
+}) {
   const speech = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
   const token = useRef(0);
   const own = useRef(false);
@@ -27,7 +29,10 @@ export function ReadAloud({ text }: { text: string }) {
     };
   }, [speech, text]);
 
-  if (!speech || !text.trim()) return null;
+  if (!text.trim()) return null;
+  if (!speech || typeof SpeechSynthesisUtterance === 'undefined') {
+    return showUnavailable ? <span className="muted small">This browser does not support playback. You can still download the text.</span> : null;
+  }
   const start = () => {
     const local = speech.getVoices().filter((voice) => voice.localService);
     const voiceChoice = local.find((voice) => voice.default) ?? local.find((voice) => voice.lang.toLowerCase().startsWith('en')) ?? local[0];
@@ -64,7 +69,7 @@ export function ReadAloud({ text }: { text: string }) {
         own.current = false;
         speech.cancel();
         setReading(false);
-      } : start}>{reading ? 'Stop reading' : 'Read aloud'}</button>
+      } : start}>{reading ? stopLabel : startLabel}</button>
       {error && <span role="status" className="error">{error}</span>}
     </>
   );

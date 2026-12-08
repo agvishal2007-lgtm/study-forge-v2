@@ -15,6 +15,17 @@ export function safeReadingSource(value: unknown): string {
   } catch { return ''; }
 }
 
+/** Same-app identifiers never carry private note text or an external destination. */
+export function savedNoteSource(value: unknown): string {
+  return typeof value === 'string' && /^\/notes\/[a-zA-Z0-9_-]{1,180}$/.test(value) ? value : '';
+}
+
+export function savedFileSource(value: unknown): string {
+  return typeof value === 'string' && /^\/files\/[a-zA-Z0-9_-]{1,180}$/.test(value) ? value : '';
+}
+export const savedStudySource = (value: unknown): string => savedNoteSource(value) || savedFileSource(value);
+export const studySource = (value: unknown): string => savedStudySource(value) || safeReadingSource(value);
+
 const stop = new Set(['according', 'another', 'because', 'between', 'different', 'following', 'including', 'sometimes', 'therefore', 'through', 'without', 'whatever']);
 
 /** A reading draft never asks a model for a fact. Answers are copied from the selection. */

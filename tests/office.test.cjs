@@ -101,7 +101,23 @@ test('a PowerPoint shows slides in order, with pictures and notes, and skips ris
   assert.equal(await slides.nth(0).locator('img').count(), 1, 'the drawing that could hold a script is left out');
   await slides.nth(0).locator('img').evaluate((image) => image.decode());
   assert.equal(await page.evaluate(() => window.__hacked), undefined);
+  const materialId = new URL(page.url()).hash.split('/').at(-1);
+  const study = page.getByRole('link', { name: 'Make study materials', exact: true });
+  assert.equal(await study.getAttribute('href'), '#/cards/import?reading=1&material=' + materialId);
+  const recap = page.getByTestId('study-recap');
+  await recap.getByRole('button', { name: 'Preview recap' }).click();
+  await recap.getByRole('checkbox', { name: 'Say this out loud' }).waitFor();
   await page.screenshot({ path: path.join(shots, 'viewer-powerpoint.png') });
+  await study.click();
+  await page.getByLabel('What do you want to make?').selectOption('notes');
+  const importer = page.getByTestId('outline-import');
+  await importer.locator('summary').click();
+  await importer.getByText(/Say this out loud/).first().waitFor();
+  await importer.getByRole('button', { name: 'Save study note', exact: true }).click();
+  assert.equal(await page.getByRole('link', { name: 'Open source file', exact: true }).getAttribute('href'), '#/files/' + materialId);
+  await page.getByRole('button', { name: 'Write', exact: true }).click();
+  const note = await page.locator('textarea.note-body').inputValue();
+  assert.match(note, /First in order continued[\s\S]*Say this out loud[\s\S]*Second in order/);
 });
 
 test('a damaged file and older formats explain themselves and keep the download', async () => {
@@ -150,4 +166,18 @@ test('they fit a phone', async () => {
 
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
+});
+
+test('PowerPoint directly imported for reading study preserves slide order and speaker notes', async () => {
+  await page.goto(URL_BASE + '#/cards/import?reading=1');
+  const importPanel = page.getByTestId('outline-import');
+  await importPanel.locator('summary').click();
+  const chooser = importPanel.locator('input[type=file]');
+  assert.match(await chooser.getAttribute('accept'), /\.pptx/);
+  await chooser.setInputFiles(path.join(work, 'lecture.pptx'));
+  const textarea = importPanel.locator('textarea');
+  await page.waitForFunction(() => document.querySelector('[data-testid=outline-import] textarea')?.value.includes('Say this out loud'));
+  const text = await textarea.inputValue();
+  assert.match(text, /First in order continued[\s\S]*Body words continued[\s\S]*Say this out loud[\s\S]*Second in order/);
+  assert.doesNotMatch(text, /window\.__hacked/);
 });

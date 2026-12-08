@@ -1,3 +1,4 @@
+import { savedStudySource } from '../data/readingCards';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -54,7 +55,9 @@ export function ExamResultPage() {
             <p className="flashcard-label">{item.kind === 'multiple' ? 'Correct answer' : 'Model answer'}</p>
             <p className="card-text">{item.correctText}</p>
             {item.explanation && <><p className="flashcard-label">Why</p><p className="card-text">{item.explanation}</p></>}
-            {item.source && <p className="muted file-meta">Source: {item.source}</p>}
+            {item.source && <p className="muted file-meta">Source: {savedStudySource(item.source)
+              ? <Link to={savedStudySource(item.source)}>{item.source.startsWith('/notes/') ? 'Open source note' : 'Open source file'}</Link>
+              : item.source}</p>}
             {item.result === null
               ? (
                 <div className="session-actions">
