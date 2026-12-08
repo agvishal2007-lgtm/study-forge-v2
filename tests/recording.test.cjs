@@ -210,7 +210,7 @@ test('notes typed during a lecture save as you go and come attached to the recor
   await body.waitFor();
   assert.match(await body.inputValue(), /Prophase: chromosomes condense/);
   // The equation is drawn as maths in the preview.
-  await page.getByRole('button', { name: 'Preview' }).click();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
   await page.locator('[data-testid=note-math] .katex').waitFor();
   // A lecture with nothing typed leaves no empty note behind.
   const before = await page.evaluate(() => new Promise((resolve) => {
