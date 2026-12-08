@@ -87,7 +87,8 @@ export function PracticeSessionPage() {
       const present = new Set(inScope.map(question => question.id));
       // A retry links to only the specific checked answers it came from.
       const exactMisses = mode === 'exam-retry' ? retryMisses(exam?.items ?? [], present)
-        : mode === 'session-retry' ? retryMisses(allAttempts.filter(attempt => attempt.sessionId === fromSession), present)
+        : mode === 'session-retry' ? retryMisses(allAttempts.filter(attempt => attempt.sessionId === fromSession)
+          .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id)), present)
         : null;
       const resumable = exactMisses ? new Set(exactMisses) : present;
       // Coming back to the same session picks up where it stopped. A question removed since is

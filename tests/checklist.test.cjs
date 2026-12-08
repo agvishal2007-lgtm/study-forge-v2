@@ -157,14 +157,14 @@ test('course work and personal tasks live together and can be told apart', async
   await page.goto(`${URL_BASE}#/planner`);
   await page.getByTestId('kind-filter').selectOption('personal');
   // Both were added without a course, so both are personal.
-  assert.ok(await row('Practice Excel').count(), 'personal tasks need no course');
+  await row('Practice Excel').waitFor();
   assert.equal(await row('Chapter 4 homework').count(), 0, 'course work is not personal');
   await page.getByTestId('kind-filter').selectOption('course');
-  assert.ok(await row('Chapter 4 homework').count(), 'course work is listed on its own');
+  await row('Chapter 4 homework').waitFor();
   assert.equal(await row('Practice Excel').count(), 0);
   await page.getByTestId('kind-filter').selectOption('all');
-  assert.ok(await row('Practice Excel').count());
-  assert.ok(await row('Chapter 4 homework').count());
+  await row('Practice Excel').waitFor();
+  await row('Chapter 4 homework').waitFor();
 });
 
 test('rapid ticking settles on what was asked for, and keyboard works', async () => {

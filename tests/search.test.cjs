@@ -155,7 +155,7 @@ let context;
 let page;
 const pageErrors = [];
 const nav = async (name) => {
-  const link = page.locator('.nav-links > a').filter({ hasText: new RegExp(`^${name}$`) });
+  const link = page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name, exact: true });
   const more = page.getByRole('button', { name: 'More', exact: true });
   if (!(await link.first().isVisible()) && (await more.isVisible())) {
     if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
