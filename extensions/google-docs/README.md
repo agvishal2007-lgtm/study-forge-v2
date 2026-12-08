@@ -1,10 +1,10 @@
-# Study Forge Rubric Companion
+# Study Forge Writing Companion
 
-Desktop Chrome extension that opens a side panel beside the **real Google Docs editor**. It works with an ordinary Chrome installation in developer mode; no Chrome Web Store listing or paid service is needed for this test build.
+Desktop Chrome extension that opens a side panel beside the **real Google Docs editor**. Rubric review is the first writing tool in this version. It works with an ordinary Chrome installation in developer mode; no Chrome Web Store listing or paid service is needed for this test build.
 
 ## Try it
 
-1. Unzip the Chrome extension package on a computer. In desktop Chrome visit `chrome://extensions`, turn on **Developer mode**, select **Load unpacked**, and choose the unpacked **Study Forge Rubric Companion** folder.
+1. Unzip the Chrome extension package on a computer. In desktop Chrome visit `chrome://extensions`, turn on **Developer mode**, select **Load unpacked**, and choose the unpacked **Study Forge Writing Companion** folder.
 2. Open a test Google Doc, click the Study Forge toolbar icon, and choose **Connect this Doc**. If Chrome doesn't prefill the current Doc, paste its **link**, not its text.
 3. Sign in to the right Google account in the connector window and select that same Doc. Leave the connector window open. Put the instructor’s rubric in the side panel, one criterion per line. If it has points, use a format such as `10 | Citation accuracy`.
 4. Continue editing the real Google Doc. After your edits save, click **Refresh from Google Docs**. Optional **Review my rubric when I refresh the Doc** runs the local review from that same button. Without that option, choose **Review draft** after refresh.

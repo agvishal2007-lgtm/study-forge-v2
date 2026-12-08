@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Study Forge Rubric Companion",
-  "version": "0.3.0",
-  "description": "Test a rubric beside your draft without changing your Google Doc.",
+  "name": "Study Forge Writing Companion",
+  "version": "0.3.1",
+  "description": "Review your writing beside the real Google Docs editor, starting with rubrics.",
   "minimum_chrome_version": "123",
   "permissions": [
     "sidePanel",
     "activeTab"
   ],
   "action": {
-    "default_title": "Study Forge Rubric Companion"
+    "default_title": "Study Forge Writing Companion"
   },
   "background": {
     "service_worker": "background.js"
