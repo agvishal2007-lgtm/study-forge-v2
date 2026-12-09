@@ -799,6 +799,14 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       feedback: 'Right. Choose the matching class and check the preview before saving deadlines. A regular file upload only saves the file.',
     },
     {
+      id: 'open-and-print-my-schedule',
+      title: 'Open and print My Schedule',
+      intro: 'Open Calendar → My Schedule to see your saved class timetable. Use Print schedule for a paper copy without the editing controls. A printable study plan is a separate tool.',
+      activity: find('Calendar', ['My Schedule', 'Add class schedule', 'Print a study plan'], 'My Schedule',
+        'You want a hard copy of your existing class timetable. What do you open first?', 'Open the saved timetable, then choose Print schedule.'),
+      feedback: 'Right. Printing keeps the saved timetable as it was. You can print it or save a PDF from your browser’s print dialog.',
+    },
+    {
       id: 'temporary-rubric-draft-review',
       title: 'Check a pasted draft against a saved rubric',
       intro: 'Save an instructor’s rubric under a Planner assignment. Open Check a draft from that rubric, or Check a draft against a rubric in Planner. Choose a saved rubric, then paste the text you want to check.',
@@ -819,6 +827,17 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
         'You want a new account with an email address. Which tab do you open?', 'You are making a new account, not returning to an old one.'),
       feedback: 'Right. If you already have an account, use Log In or the relevant recovery link. Files and recordings only follow you if you enable Google Drive sync.',
       tip: 'Elementary and Middle school workspaces are device-only and do not offer sign-in.',
+    },
+    {
+      id: 'classroom-connection',
+      title: 'Find and connect Google Classroom',
+      intro: 'Settings → Account → School connections keeps Google Classroom and Google Calendar available, even after you dismiss a prompt. They are separate, optional connections.',
+      activity: ask('You dismissed the Classroom prompt. Where can you connect later?',
+        ['Settings → Account → School connections', 'Both Google setup links stay available even when an offer is dismissed.'],
+        ['My Schedule', 'My Schedule holds your timetable and its print view.'],
+        ['Print a study plan', 'Printing does not connect any school accounts.']),
+      feedback: 'Right. Classroom access is read-only. You can review what to import, and school-managed accounts may need their administrator’s approval.',
+      tip: 'Elementary and Middle school workspaces stay on this device and do not show the Classroom connection.',
     },
     {
       id: 'layout-and-start-page',

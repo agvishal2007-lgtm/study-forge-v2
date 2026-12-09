@@ -4,6 +4,8 @@ import { Breadcrumbs } from '../components/Breadcrumbs';
 import { SpecialDays } from '../components/SpecialDays';
 import { dayLabel, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { listCourses } from '../data/store';
+import { formatClockTime } from '../data/dateFormat';
+import './TimetablePrint.css';
 import {
   MAX_PERIODS, addPeriod, blankTimetable, blockLength, blockTime, daysForCourse, getTimetable,
   periodName, removePeriod, renamePeriod, resizeTimetable, rotateDay, copyDay, saveTimetable,
@@ -41,7 +43,7 @@ export function TimetablePage() {
     return { courses, table };
   }, [cycle]);
 
-  if (error) return <div className="page"><h1>My daily schedule</h1><p className="error" role="alert">This couldn't be loaded. {error.message}</p></div>;
+  if (error) return <div className="page"><h1>My Schedule</h1><p className="error" role="alert">This couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const { courses, table: stored } = data;
   // A cycle that changed while this page was open reshapes what is on screen too, rather than
@@ -67,8 +69,8 @@ export function TimetablePage() {
   if (!table) {
     return (
       <div className="page">
-        <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'My daily schedule' }]} />
-        <h1>My daily schedule</h1>
+        <Breadcrumbs trail={[{ label: 'Calendar', to: '/calendar' }, { label: 'My Schedule' }]} />
+        <h1>My Schedule</h1>
         <p className="muted">Use this grid for the order of your school day. For meetings on specific dates or weekdays, <Link to="/calendar/schedule">add your class schedule to Calendar</Link>.</p>
         {!rotation && <p className="muted small">If your school uses rotating days, you can set them under <Link to="/settings/school?go=school">Settings → School</Link> before filling in the grid.</p>}
         <form
@@ -100,9 +102,13 @@ export function TimetablePage() {
   }
 
   return (
-    <div className="page">
-      <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'My daily schedule' }]} />
-      <h1>My daily schedule</h1>
+    <>
+    <div className="page timetable-screen">
+      <Breadcrumbs trail={[{ label: 'Calendar', to: '/calendar' }, { label: 'My Schedule' }]} />
+      <h1>My Schedule</h1>
+      <div className="row-actions">
+        <button className="button" type="button" onClick={() => window.print()}>Print schedule</button>
+      </div>
       <p className="muted">Use this grid for the order of your school day. For meetings on specific dates or weekdays, <Link to="/calendar/schedule">add your class schedule to Calendar</Link>.</p>
       <p className="muted small" data-testid="timetable-help">
         An empty slot is a real answer: a free period, lunch, or the day a class rotates off. If your
@@ -301,5 +307,36 @@ export function TimetablePage() {
         </section>
       )}
     </div>
+    <SchedulePrint table={table} dayName={dayName} courseNames={new Map(courses.map(({ id, name }) => [id, name]))} />
+    </>
   );
+}
+
+/** The print view is the current grid, without any editor controls or unrelated calendar events. */
+function SchedulePrint({ table, dayName, courseNames }: {
+  table: Timetable; dayName: (day: number) => string; courseNames: ReadonlyMap<string, string>;
+}) {
+  const displayTime = (time = '') => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? formatClockTime(time) : time.trim();
+  return <article className="timetable-print" data-testid="schedule-print">
+    <h1>My Schedule</h1>
+    {table.days.map((slots, day) => (
+      <section key={day}>
+        <table>
+          <caption>{dayName(day)}</caption>
+          <thead><tr><th scope="col">Block</th><th scope="col">Time</th><th scope="col">Class</th></tr></thead>
+          <tbody>{table.periodNames.map((_, block) => {
+            const time = blockTime(table, day, block);
+            const start = displayTime(time?.start);
+            const end = displayTime(time?.end);
+            const hours = start && end ? `${start} – ${end}` : start ? `From ${start}` : end ? `Until ${end}` : '—';
+            const course = slots[block];
+            return <tr key={block}>
+              <th scope="row">{periodName(table, block)}</th><td>{hours}</td>
+              <td>{course ? courseNames.get(course) ?? 'Class no longer available' : '—'}</td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </section>
+    ))}
+  </article>;
 }

@@ -108,7 +108,7 @@ test('with no internet, the site opens, reloads on an inner screen, and says it 
 test('a first visit to a separately loaded tool also works offline', async () => {
   assert.equal(await page.evaluate(() => navigator.onLine), false);
   for (const [route, label] of [
-    ['courses/schedule', 'My daily schedule'],
+    ['calendar/my-schedule', 'My Schedule'],
     ['notes/citations', 'Citation generator'],
     ['help', 'Study Forge Academy'],
   ]) {

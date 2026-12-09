@@ -1,0 +1,8 @@
+.classroom-offer {
+  margin-block: 1rem;
+  padding: .8rem 1rem;
+  border-radius: .85rem;
+  border: 1px solid var(--line-strong);
+}
+.classroom-offer p { margin: .2rem 0 .55rem; }
+.classroom-offer .row-actions { gap: .5rem; }

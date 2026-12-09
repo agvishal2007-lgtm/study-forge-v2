@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getActiveAccount } from '../data/account';
+import { allowsAccounts, useSchool } from '../data/schoolLevel';
 import { getGoogleConnection } from '../data/calendar';
 import { CalendarError, prepareGoogle } from '../data/googleCalendar';
 import { connectWithGuesses, reportWords, skipOffer, wasOfferSkipped } from '../data/googleConnect';
@@ -15,7 +16,8 @@ export function CalendarOffer() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [message, setMessage] = useState('');
-  const offering = Boolean(account?.usesGoogle && data && !data.connection && !data.skipped);
+  const allowed = allowsAccounts(useSchool().level);
+  const offering = Boolean(allowed && account?.usesGoogle && data && !data.connection && !data.skipped);
 
   useEffect(() => {
     if (!offering) return;
@@ -24,6 +26,7 @@ export function CalendarOffer() {
     return () => { active = false; };
   }, [offering]);
 
+  if (!allowed) return null;
   if (message) {
     return (
       <p className="site-notice calendar-offer" role="status" data-testid="calendar-offer-done">

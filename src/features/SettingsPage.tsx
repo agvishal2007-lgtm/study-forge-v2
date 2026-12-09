@@ -3,6 +3,7 @@ import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom';
 import { StudyToolsSection } from './StudyToolsSection';
 import { TrashKeepSection } from './TrashKeepSection';
 import { useState, type ReactElement } from 'react';
+import { SchoolConnectionsSettings } from '../components/ClassroomOffer';
 import { AccountSection } from './AccountSection';
 import { AppearanceSection } from './AppearanceSection';
 import { BackupSection } from './BackupSection';
@@ -64,7 +65,7 @@ const SECTIONS: Record<string, () => ReactElement> = {
   tools: () => <StudyToolsSection />,
   notifications: () => <><RemindersSection /><PermissionsSection /></>,
   install: () => <OfflineSection />,
-  account: () => <><AccountSection /><BackupSection /><StorageSection /></>,
+  account: () => <><AccountSection /><SchoolConnectionsSettings /><BackupSection /><StorageSection /></>,
 };
 
 /**

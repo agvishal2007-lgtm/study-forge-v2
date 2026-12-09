@@ -1071,6 +1071,8 @@ test('after signing in with Google, that calendar connects in one tap, and other
   await other.reload();
   await other.getByRole('button', { name: /Account menu for/ }).waitFor();
   assert.equal(await other.getByTestId('calendar-offer').count(), 0, 'not now is remembered');
+  await other.goto(URL_BASE + '#/settings/account');
+  assert.equal(await other.getByTestId('calendar-settings-link').getAttribute('href'), '#/calendar/google');
   await close('calendar-later');
 
   const microsoft = await device('calendar-microsoft', { uid: 'ms-uid', email: 'ms@outlook.com' });
@@ -1162,4 +1164,31 @@ test('a copy that arrives damaged in Drive is never marked as synced, and a good
 
 test('no uncaught errors happened on any device', () => {
   for (const [name, entry] of open) assert.deepEqual(entry.errors, [], name);
+});
+
+test('Classroom setup is a dismissible Courses prompt for eligible Google accounts and always opens from Account settings', async () => {
+  const profile = 'classroom-prompt';
+  const page = await device(profile, { uid: 'classroom-prompt-uid', email: 'student@gmail.com', usesGoogle: true });
+  try {
+    await signInButton(page).click();
+    await googleButton(page).click();
+    await page.getByRole('button', { name: /Account menu for/ }).waitFor();
+    assert.equal(await page.getByTestId('classroom-offer').count(), 0);
+    await nav(page, 'Courses');
+    const offer = page.getByTestId('classroom-offer');
+    const setup = offer.getByRole('link', { name: 'Set up Google Classroom' });
+    await setup.waitFor();
+    assert.equal(await setup.getAttribute('href'), '#/classroom');
+    assert.equal(await page.getByTestId('classroom-link').count(), 0);
+    await offer.getByRole('button', { name: 'Not now' }).click();
+    await offer.waitFor({ state: 'detached' });
+    await page.reload();
+    await page.getByRole('heading', { name: 'Courses', exact: true }).waitFor();
+    assert.equal(await offer.count(), 0);
+    await page.goto(URL_BASE + '#/settings/account');
+    const settings = page.getByRole('region', { name: 'School connections' });
+    assert.equal(await settings.getByTestId('calendar-settings-link').getAttribute('href'), '#/calendar/google');
+    await settings.getByTestId('classroom-link').click();
+    await page.getByRole('heading', { name: 'Google Classroom', exact: true }).waitFor();
+  } finally { await close(profile); }
 });

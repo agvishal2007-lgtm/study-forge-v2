@@ -168,8 +168,7 @@ export function CourseDetailPage() {
             <p className="muted small" data-testid="days-from-schedule">
               Days this class meets:{' '}
               <b>{daysForCourse(timetable, course.id).map((day) => dayLabel(rotation, day)).join(', ') || 'not in your schedule yet'}</b>.
-              {' '}This comes from <Link to="/courses/schedule">your daily schedule</Link>, so it is only
-              said in one place.
+              {' '}This comes from Calendar → My Schedule, so you only need to set it in one place.
             </p>
           )}
           {rotation && !timetableUsed(timetable) && (

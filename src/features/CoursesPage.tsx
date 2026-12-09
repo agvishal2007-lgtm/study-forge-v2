@@ -4,9 +4,10 @@ import { NewCourseForm } from '../components/NewCourseForm';
 import { MyTemplates } from '../components/CourseTemplates';
 import { Shelf } from '../components/Shelf';
 import { ALL_YEAR, groupCourses } from '../data/courseRules';
-import { allowsAccounts, showsTemplates, useSchool, useSchoolWords } from '../data/schoolLevel';
+import { showsTemplates, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { listCourses, listMaterials, moveCourse, setCourseStatus } from '../data/store';
 import { useLive } from '../data/useLive';
+import { ClassroomOffer } from '../components/ClassroomOffer';
 import { ImportReviewNotice } from '../components/ImportReviewNotice';
 
 export function CoursesPage() {
@@ -39,10 +40,7 @@ export function CoursesPage() {
         }}>Add a {words.course}</button>}
       </header>
       <ImportReviewNotice />
-      <p className="muted small">
-        <Link to="/courses/schedule" data-testid="my-schedule">My daily schedule</Link>
-        {allowsAccounts(school.level) && <> · <Link to="/classroom" data-testid="classroom-link">Google Classroom</Link></>}
-      </p>
+      <ClassroomOffer />
       {error && <p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p>}
       {data && data.courses.length > 1 && (
         <p>

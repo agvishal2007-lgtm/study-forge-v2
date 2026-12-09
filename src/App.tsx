@@ -315,7 +315,7 @@ export function App() {
                 <Route path="/courses/new-semester" element={<SemesterPage />} />
                 <Route path="/courses/gpa" element={<GpaCalculatorPage />} />
                 <Route path="/courses/years" element={<SchoolYearsPage />} />
-                <Route path="/courses/schedule" element={<TimetablePage />} />
+                <Route path="/courses/schedule" element={<Navigate to="/calendar/my-schedule" replace />} />
                 <Route path="/test-prep" element={<TestPrepPage />} />
                 <Route path="/courses/review" element={<ImportReviewPage />} />
                 <Route path="/classroom" element={<ClassroomPage />} />
@@ -326,6 +326,7 @@ export function App() {
                 <Route path="/calendar" element={<CalendarPage />} />
                 <Route path="/calendar/print-study-plan" element={<PrintStudyPlanPage />} />
                 <Route path="/calendar/schedule" element={<SchedulePage />} />
+                <Route path="/calendar/my-schedule" element={<TimetablePage />} />
                 <Route path="/calendar/google" element={<GoogleCalendarPage />} />
                 <Route path="/calendar/event/:id" element={<CalendarEventPage />} />
                 <Route path="/progress" element={<ProgressPage />} />

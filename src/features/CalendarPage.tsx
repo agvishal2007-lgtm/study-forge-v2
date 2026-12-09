@@ -316,9 +316,10 @@ export function CalendarPage() {
         </div>
       </header>
       <nav className="workspace-tools" aria-label="Calendar tools">
+        <Link className="button" to="/calendar/my-schedule" data-testid="calendar-my-schedule">My Schedule</Link>
         <Link className="button" to="/calendar/schedule">Add class schedule</Link>
         {(connected || googleAllowed) && <Link className="button" to="/calendar/google">{connected ? 'Google Calendar' : 'Connect Google Calendar'}</Link>}
-        <Link className="button" to={`/calendar/print-study-plan?date=${selected}`}>Make a printable study schedule</Link>
+        <Link className="button" to={`/calendar/print-study-plan?date=${selected}`}>Print a study plan</Link>
       </nav>
       {updateNote && <p className="notice" role="status" data-testid="calendar-update-note">{updateNote}</p>}
       <div className="calendar-tools">

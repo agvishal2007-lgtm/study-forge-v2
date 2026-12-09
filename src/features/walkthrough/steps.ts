@@ -90,7 +90,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/courses',
     target: ['[data-tour="add-course"]'],
     title: 'Courses',
-    body: 'Add each of your classes, starting blank or from a template such as Lecture, Lab, Writing or Math. Inside a course, topics hold its files, notes and recordings together. Edit course can say what kind of thing it is, which sets the word for its parts — Chapters, Modules, Sections. To name a term or add several classes at once, open Settings → School.',
+    body: 'Add each of your classes, starting blank or from a template such as Lecture, Lab, Writing or Math. Inside a course, topics hold its files, notes and recordings together. Edit course can say what kind of thing it is, which sets the word for its parts — Chapters, Modules, Sections. For optional Google Classroom or Google Calendar setup, use Settings → Account → School connections.',
     action: {
       isDone: hasAny('courses'),
       instruction: 'Try it: add one of your real classes, then press Create course.',
@@ -137,7 +137,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/calendar',
     target: ['[data-tour="calendar-add"]'],
     title: 'Your calendar',
-    body: 'See your classes, events and deadlines in one place. Add your class schedule from a picture or text, or connect Google Calendar to bring in classes and Canvas work.',
+    body: 'See your classes, events, and deadlines. Open My Schedule here to view and print your class timetable. Add class schedule imports a schedule; Connect Google Calendar brings in events from your account.',
   },
   {
     id: 'notes',

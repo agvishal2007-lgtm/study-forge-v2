@@ -258,6 +258,8 @@ test('the latest Academy lessons are discoverable and match the workspace contro
     ['lecture-notes-after','Fill in lecture notes after recording'],
     ['import-assignment-syllabus','Import an assignment or upload a syllabus'],
     ['temporary-rubric-draft-review','Check a pasted draft against a saved rubric'],
+    ['open-and-print-my-schedule','Open and print My Schedule'],
+    ['classroom-connection','Find and connect Google Classroom'],
     ['account-entrance','Sign in or keep using this device'],
     ['layout-and-start-page','Align headings and buttons, and choose your start page'],
   ]) {
