@@ -132,7 +132,7 @@ test('the entrance is readable in both themes', async () => {
     await page.locator('.auth-card').waitFor();
     await page.waitForFunction((want) => document.documentElement.getAttribute('data-theme') === want, theme);
     const shades = await page.evaluate(() => {
-      const card = getComputedStyle(document.querySelector('.auth-card')).backgroundColor;
+      const card = getComputedStyle(document.querySelector('.forge-account-form')).backgroundColor;
       const read = (selector) => getComputedStyle(document.querySelector(selector)).color;
       return { card, heading: read('.auth-card h1'), brand: read('.auth-brand'), page: getComputedStyle(document.querySelector('.auth-shell')).backgroundColor };
     });
@@ -333,6 +333,35 @@ test('the welcome page fits a phone and reads in both themes', async () => {
     }));
     assert.ok(contrastRatio(shades.heading, shades.ground) >= 4.5, `${theme}: the headline is ${contrastRatio(shades.heading, shades.ground).toFixed(2)}:1`);
     assert.ok(contrastRatio(shades.lead, shades.ground) >= 4.5, `${theme}: the opening line is ${contrastRatio(shades.lead, shades.ground).toFixed(2)}:1`);
+    await page.close();
+  }
+});
+
+test('the refreshed account layout layers a clear phone entrance and preserves keyboard controls', async () => {
+  for (const [width, height, theme] of [[320, 700, 'dark'], [390, 844, 'light'], [850, 900, 'light'], [1280, 900, 'dark']]) {
+    const page = await open({ width, height }, theme);
+    await page.goto(`${URL_BASE}#/login`);
+    await page.getByRole('button', { name: 'Continue with Yahoo' }).waitFor();
+    const tab = page.getByRole('link', { name: 'Log In', exact: true });
+    assert.equal(await tab.getAttribute('aria-current'), 'page');
+    await tab.focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.getByRole('link', { name: 'Sign Up', exact: true }).evaluate(node => node === document.activeElement), true);
+    const password = page.getByLabel('Password', { exact: true });
+    assert.equal(await password.getAttribute('autocomplete'), 'current-password');
+    await page.getByRole('checkbox', { name: 'Show password' }).check();
+    assert.equal(await password.getAttribute('type'), 'text');
+    await page.getByRole('checkbox', { name: 'Show password' }).uncheck();
+    assert.equal(await password.getAttribute('type'), 'password');
+    const measurements = await page.evaluate(() => {
+      const intro = document.querySelector('.forge-account-intro').getBoundingClientRect();
+      const form = document.querySelector('.forge-account-form').getBoundingClientRect();
+      return { stacked: form.y >= intro.bottom, panelGap: form.y - intro.bottom, panelTop: Math.abs(form.y - intro.y), overflow: document.querySelector('.auth-box').scrollWidth > window.innerWidth, providerHeight: document.querySelector('.forge-provider').getBoundingClientRect().height };
+    });
+    assert.equal(measurements.stacked, width <= 690);
+    assert.ok(width <= 690 ? measurements.panelGap <= 22 : measurements.panelTop <= 1);
+    assert.equal(measurements.overflow, false);
+    assert.ok(measurements.providerHeight >= 44);
     await page.close();
   }
 });

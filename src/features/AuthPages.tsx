@@ -6,6 +6,7 @@ import type { AccountBackend, AccountUser, LoginProvider } from '../data/account
 import { describeAuthFailure, looksLikeEmail, signUpProblems } from '../data/authMessages';
 import { forgetKnownAccounts, listKnownAccounts, rememberAccount } from '../data/knownAccounts';
 import { loadBackend } from '../data/sync';
+import './AccountEntrance.css';
 
 const PROVIDER_LABEL: Record<LoginProvider, string> = { google: 'Google', microsoft: 'Microsoft', yahoo: 'Yahoo' };
 
@@ -67,15 +68,29 @@ export function AuthTabsPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       </div>
     );
   }
-  return (
-    <>
-      <nav className="auth-tabs" aria-label="Log in or sign up">
-        <Link to="/login" className="auth-tab" aria-current={mode === 'sign-in' ? 'page' : undefined}>Log In</Link>
-        <Link to="/signup" className="auth-tab" aria-current={mode === 'sign-up' ? 'page' : undefined}>Sign Up</Link>
-      </nav>
-      <AuthPage mode={mode} />
-    </>
-  );
+  return <AuthPage mode={mode} />;
+}
+
+function ProviderMark({ provider }: { provider: LoginProvider }) {
+  if (provider === 'google') return <svg aria-hidden="true" focusable="false" width="19" height="19" viewBox="0 0 48 48">
+    <path fill="#4285F4" d="M43.6 24.5c0-1.43-.13-2.8-.36-4.13H24v7.8h11a9.4 9.4 0 0 1-4.08 6.16v5.12h6.58c3.85-3.54 6.1-8.75 6.1-14.95Z"/>
+    <path fill="#34A853" d="M24 44c5.5 0 10.12-1.82 13.5-4.94l-6.58-5.12c-1.82 1.22-4.14 1.94-6.92 1.94-5.32 0-9.83-3.6-11.44-8.44H5.78v5.28A20 20 0 0 0 24 44Z"/>
+    <path fill="#FBBC05" d="M12.56 27.44a12.02 12.02 0 0 1 0-6.88v-5.28H5.78a20 20 0 0 0 0 17.44l6.78-5.28Z"/>
+    <path fill="#EA4335" d="M24 12.12c3 0 5.66 1.03 7.8 3.03l5.83-5.83A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.78 15.28l6.78 5.28C14.17 15.72 18.68 12.12 24 12.12Z"/>
+  </svg>;
+  if (provider === 'microsoft') return <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24">
+    <path fill="#F25022" d="M0 0h11v11H0z"/><path fill="#7FBA00" d="M13 0h11v11H13z"/>
+    <path fill="#00A4EF" d="M0 13h11v11H0z"/><path fill="#FFB900" d="M13 13h11v11H13z"/>
+  </svg>;
+  return <span aria-hidden="true" className="forge-yahoo-mark" />;
+}
+
+function AccountGlyph({ kind = 'door' }: { kind?: 'door' | 'mail' | 'lock' }) {
+  return <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    {kind === 'mail' ? <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></>
+      : kind === 'lock' ? <><rect x="5" y="10" width="14" height="11" rx="3" /><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3" /></>
+      : <><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12h11m-4-4 4 4-4 4" /></>}
+  </svg>;
 }
 
 export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
@@ -125,40 +140,58 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   };
 
   return (
-    <div className="page auth-page">
-      <h1>{signingUp ? 'Create your account' : 'Sign in'}</h1>
-      <p className="muted">{signingUp ? 'Your courses, notes, and study progress then follow you between devices.' : 'Welcome back.'} An account is optional. Files and recordings stay on your device unless you choose to sync them through your Google Drive.</p>
-      {loadFailed && <p className="error" role="alert">Sign-in couldn't load. Check your internet connection, then reload this page.</p>}
-      <div className="auth-providers">
-        {(backend?.providers ?? ['google' as LoginProvider]).map((provider) => (
-          <button key={provider} className="button" disabled={!backend || busy} onClick={() => withProvider(provider)}>Continue with {PROVIDER_LABEL[provider]}</button>
-        ))}
-      </div>
-      <p className="auth-divider"><span>or use your email</span></p>
-      <form className="card-form" onSubmit={(event) => void withEmail(event)} noValidate>
-        <label>Email<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-        <label>Password
-          <input aria-label="Password" type={show ? 'text' : 'password'} autoComplete={signingUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} />
-        </label>
-        {signingUp && (
-          <label>Type the password again
-            <input aria-label="Type the password again" type={show ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} />
-          </label>
-        )}
-        <label className="auth-show"><input type="checkbox" checked={show} onChange={(event) => setShow(event.target.checked)} /> <span>Show password</span></label>
-        {problems.length > 0 && <div className="error-box" role="alert" data-testid="auth-problems"><ul>{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul></div>}
-        <div className="session-actions">
-          <button className="button primary" type="submit" disabled={!backend || busy}>{busy ? 'One moment…' : signingUp ? 'Create account' : 'Sign in'}</button>
+    <div className="page auth-page forge-account">
+      <div className="forge-account-intro">
+        <p className="forge-account-eyebrow">Study Forge workspace</p>
+        <h2>Pick up where you left off.</h2>
+        <p className="forge-account-summary">Sync your courses, notes, and study progress across devices.</p>
+        <div className="forge-account-art" aria-hidden="true">
+          <span className="forge-orbit forge-orbit-outer" />
+          <span className="forge-orbit forge-orbit-inner" />
+          <span className="forge-orbit-point" />
+          <svg viewBox="0 0 200 140" width="200" height="140" fill="none">
+            <path d="M20 42 100 14l80 28-80 28L20 42Z" fill="currentColor" fillOpacity=".17" stroke="currentColor" strokeWidth="2"/>
+            <path d="m20 65 80 28 80-28M20 88l80 28 80-28" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="m72 46 16 6 34-12" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
         </div>
-      </form>
-      <ul className="auth-links">
-        {signingUp
-          ? <li>Already have an account? <Link to="/login">Log in</Link></li>
-          : <li>New here? <Link to="/signup">Create an account</Link></li>}
-        <li><Link to="/forgot-password">Forgot your password?</Link></li>
-        <li><Link to="/account-recovery">Forgot which email you used?</Link></li>
-        <li><Link to="/privacy">Privacy Policy</Link> · <Link to="/terms">Terms of Use</Link></li>
-      </ul>
+        <p className="forge-account-local">An account is optional. Files and recordings stay on this device unless you turn on Google Drive sync.</p>
+      </div>
+      <section className="forge-account-form" aria-labelledby="forge-signin-heading">
+        <h1 id="forge-signin-heading">{signingUp ? 'Create your account' : 'Sign in'}</h1>
+        <nav className="auth-tabs" aria-label="Log in or sign up">
+          <Link to="/login" className="auth-tab" aria-current={!signingUp ? 'page' : undefined}>Log In</Link>
+          <Link to="/signup" className="auth-tab" aria-current={signingUp ? 'page' : undefined}>Sign Up</Link>
+        </nav>
+        {loadFailed && <p className="error" role="alert">Sign-in couldn't load. Check your internet connection, then reload this page.</p>}
+        <div className="auth-providers">
+          {(backend?.providers ?? ['google' as LoginProvider]).map((provider) => (
+            <button key={provider} type="button" className="button forge-provider" disabled={!backend || busy} onClick={() => withProvider(provider)}><span className="forge-provider-mark"><ProviderMark provider={provider} /></span>{'Continue with ' + PROVIDER_LABEL[provider]}</button>
+          ))}
+        </div>
+        <p className="auth-divider"><span>or use your email</span></p>
+        <form className="card-form" onSubmit={(event) => void withEmail(event)} noValidate>
+          <label>Email<span className="forge-account-field"><AccountGlyph kind="mail" /><input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} /></span></label>
+          <label>Password
+            <span className="forge-account-field"><AccountGlyph kind="lock" /><input aria-label="Password" type={show ? 'text' : 'password'} autoComplete={signingUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} /></span>
+          </label>
+          {signingUp && (
+            <label>Type the password again
+              <span className="forge-account-field"><AccountGlyph kind="lock" /><input aria-label="Type the password again" type={show ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} /></span>
+            </label>
+          )}
+          <label className="auth-show"><input type="checkbox" checked={show} onChange={(event) => setShow(event.target.checked)} /> <span>Show password</span></label>
+          {problems.length > 0 && <div className="error-box" role="alert" data-testid="auth-problems"><ul>{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul></div>}
+          <div className="session-actions">
+            <button className="button primary forge-auth-submit" type="submit" disabled={!backend || busy}><AccountGlyph />{busy ? 'One moment…' : signingUp ? 'Create account' : 'Sign in'}</button>
+          </div>
+        </form>
+        <ul className="auth-links">
+          <li><Link to="/forgot-password">Forgot your password?</Link></li>
+          <li><Link to="/account-recovery">Forgot which email you used?</Link></li>
+          <li><Link to="/privacy">Privacy Policy</Link> · <Link to="/terms">Terms of Use</Link></li>
+        </ul>
+      </section>
     </div>
   );
 }

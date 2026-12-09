@@ -1,0 +1,149 @@
+/* A dedicated account entrance, built with the same color choices as the workspace. */
+.auth-shell:has(.forge-account) {
+  background: radial-gradient(ellipse at 14% 8%, var(--accent-soft) 0, transparent 53%), var(--ground);
+}
+.auth-box:has(.forge-account) { max-width: 62rem; }
+.auth-box:has(.forge-account) > .auth-brand {
+  margin-bottom: clamp(.75rem, 3vw, 1.45rem);
+}
+.auth-card:has(.forge-account) { border: 0; background: transparent; box-shadow: none; padding: 0; }
+.auth-card .forge-account {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(.75rem, 2vw, 1.25rem);
+}
+.forge-account-intro, .forge-account-form {
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 1.4rem;
+  padding: clamp(1rem, 3.6vw, 2.1rem);
+}
+.forge-account-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: linear-gradient(142deg, var(--accent-soft), var(--raised) 97%);
+}
+.forge-account-eyebrow {
+  margin-block: 0 .65rem;
+  color: var(--accent-text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.forge-account-intro h2 {
+  font-size: clamp(1.45rem, 3.5vw, 2.8rem);
+  line-height: 1.1;
+  margin-block: 0;
+}
+.forge-account-summary { color: var(--muted); }
+.forge-account-local {
+  margin: auto 0 0;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: .75rem;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.forge-account-art {
+  position: relative;
+  isolation: isolate;
+  inline-size: min(100%, 22rem);
+  min-block-size: 15rem;
+  flex: 1 1 15rem;
+  margin: .6rem auto;
+  display: grid;
+  place-items: center;
+  color: var(--accent-text);
+  pointer-events: none;
+}
+.forge-account-art svg { z-index: 1; max-width: 80%; }
+.forge-orbit, .forge-orbit-point { position: absolute; border-radius: 50%; }
+.forge-orbit { inline-size: 77%; block-size: 55%; border: 1px dashed var(--line-strong); transform: rotate(-28deg); }
+.forge-orbit-inner { inline-size: 57%; block-size: 41%; transform: rotate(28deg); border-style: solid; }
+.forge-orbit-point { inline-size: .55rem; block-size: .55rem; background: var(--accent); inset: 35% auto auto 78%; }
+
+.forge-account-form {
+  background: var(--raised);
+  box-shadow: var(--shadow-sm);
+}
+.auth-card .forge-account > .forge-account-form { margin-block-start: 0; }
+.forge-account-form h1 { font-size: var(--fs-h1-sm); text-align: center; }
+.auth-card .forge-account-form .auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .25rem;
+  margin: 1rem 0;
+  padding: .25rem;
+  background: var(--ground);
+  border: 1px solid var(--line-strong);
+  border-radius: 2rem;
+}
+.forge-account-form .auth-tab {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: .35rem .2rem;
+  text-align: center;
+  border-radius: 2rem;
+  line-height: 1.2;
+}
+.forge-account-form .auth-tab:hover { background: var(--raised-hover); }
+.forge-account-form .auth-tab[aria-current='page'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+.forge-account-form .auth-providers { margin-top: 0; }
+.forge-account-form .forge-provider {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: flex-start;
+  gap: .65rem;
+  min-height: 48px;
+  background: var(--field);
+  border-color: var(--line-strong);
+  border-radius: .9rem;
+}
+.forge-account-form .forge-provider:hover:not(:disabled) { background: var(--raised-hover); }
+.forge-provider-mark {
+  flex: 0 0 1.8rem;
+  block-size: 1.8rem;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border-radius: .45rem;
+}
+.forge-yahoo-mark { font-size: 1rem; line-height: 1; font-style: italic; color: #6001d2; }
+.forge-yahoo-mark::before { content: 'y!'; }
+.forge-account-field { position: relative; display: block; }
+.forge-account-field > svg { position: absolute; z-index: 1; inset: 50% auto auto .75rem; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
+.forge-account-form .forge-account-field > input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  border-radius: .9rem;
+  padding-inline-start: 2.5rem;
+}
+.forge-account-form .forge-auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  width: 100%;
+  min-height: 50px;
+  border-radius: 2rem;
+}
+.forge-account-form .auth-links { font-size: var(--fs-sm); gap: 0 .6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.forge-account-form .auth-links li:last-child { grid-column: 1 / -1; margin-top: .4rem; }
+.forge-account-form .auth-links a { display: inline-flex; min-height: 44px; align-items: center; }
+@media (max-width: 690px) {
+  .auth-box:has(.forge-account) { max-width: 34rem; }
+  .auth-card .forge-account { grid-template-columns: minmax(0, 1fr); }
+  .forge-account-intro { padding: .85rem 1rem; border-radius: 1rem; }
+  .forge-account-art { display: none; }
+  .forge-account-summary { margin-block: .25rem .4rem; }
+  .forge-account-local { padding-block-start: .5rem; }
+  .forge-account-form { border-radius: 1rem; }
+}
