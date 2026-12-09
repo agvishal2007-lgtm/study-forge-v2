@@ -254,7 +254,7 @@ export function TodayPage() {
   // one the school actually used rather than one that has quietly slipped along.
   const special = specialOn(specialDays, now.date);
   const schoolIsClosed = special?.effect === 'no-classes' || noClasses.length > 0;
-  const blockDay = school.rotation && !schoolIsClosed
+  const blockDay = school.level !== 'college' && school.rotation && !schoolIsClosed
     ? rotationDayOn(school.rotation, now.date, datesThatDontMoveTheCycle(specialDays, classClosures(calendarEvents)))
     : null;
   // Which classes meet today. Shown only once the student has said which days any class meets:
@@ -265,7 +265,7 @@ export function TodayPage() {
   // which classes are in it. The ticked-days version stays for anyone who hasn't filled one in.
   const named = (id: string) => courses.find((course) => course.id === id)?.name ?? '';
   const scheduleDay = school.rotation ? blockDay : SCHOOL_WEEK.includes(weekdayOf(now.date)) ? 0 : null;
-  const useDailySchedule = timetableUsed(timetable);
+  const useDailySchedule = school.level !== 'college' && timetableUsed(timetable);
   const todaySlots = !schoolIsClosed && useDailySchedule && timetable
     ? slotsAfterSpecial(classSlots(timetable, scheduleDay, courses.map((course) => course.id)), special)
     : [];
@@ -357,7 +357,7 @@ export function TodayPage() {
             <>
               <h2 id="simple-today-tools">My school day</h2>
               <div className="today-simple-links">
-                <Link to="/calendar">{NAV_ICONS['/calendar']} My schedule</Link>
+                <Link to="/calendar/my-schedule">{NAV_ICONS['/calendar']} My schedule</Link>
                 <Link to="/planner">{NAV_ICONS['/planner']} My work</Link>
                 <Link to="/practice">{NAV_ICONS['/practice']} Practice at my pace</Link>
               </div>
@@ -406,7 +406,7 @@ export function TodayPage() {
                   ))}
                 </ul>
               )
-              : <p className="muted">{calendarEvents.length > 0 ? 'Nothing left on your plan today.' : <>Nothing here yet. <Link to="/calendar/schedule">Add your class schedule</Link>.</>}</p>}
+              : <p className="muted">{calendarEvents.length > 0 ? 'Nothing left on your plan today.' : <>Nothing here yet. <Link to="/schedule">Open Schedule</Link>.</>}</p>}
           </section>
 
           <section className="dash-card" aria-labelledby="due-heading" data-testid="due-soon">

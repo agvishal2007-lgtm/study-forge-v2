@@ -33,10 +33,12 @@ export function SchedulePage() {
   const navigate = useNavigate();
   const school = useSchool();
   const words = useSchoolWords();
+  const college = school.level === 'college';
+  const example = { elementary: 'Reading M T W R F 9:00–9:30 AM', middle: 'Life Science MWF 9:00–9:45 AM', high: 'Algebra I MWF 10:00–10:50 AM', college: 'ACC 211 TR 9:30–10:50 AM Business 101' }[school.level];
   const younger = school.level === 'elementary' || school.level === 'middle';
-  const manualName = { elementary: 'Subject', middle: 'Class name', high: 'Class name', college: 'Name' }[school.level];
+  const manualName = { elementary: 'Subject', middle: 'Class name', high: 'Class name', college: 'Course name or code' }[school.level];
   const manualExample = { elementary: 'Reading', middle: 'Life Science', high: 'Algebra I', college: 'ACC 211 Financial Accounting' }[school.level];
-  const manualPlace = { elementary: 'Room (optional)', middle: 'Classroom or room number (optional)', high: 'Room or building (optional)', college: 'Place' }[school.level];
+  const manualPlace = { elementary: 'Room (optional)', middle: 'Classroom or room number (optional)', high: 'Room or building (optional)', college: 'Building, room, or online (optional)' }[school.level];
   const { data, error: scheduleLoadError } = useLive(async () => {
     const [courses, events, specialDays] = await Promise.all([listCourses(), listCalendarEvents(), listSpecialDays()]);
     return { courses, events, specialDays };
@@ -53,6 +55,7 @@ export function SchedulePage() {
   const [problems, setProblems] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [report, setReport] = useState('');
+  const [savedWeek, setSavedWeek] = useState(today);
 
   const [picture, setPicture] = useState('');
   const [reading, setReading] = useState<number | null>(null);
@@ -210,6 +213,7 @@ export function SchedulePage() {
       }
       const result = await saveClasses(classes);
       const meetings = result.added + result.updated;
+      setSavedWeek(classes.flatMap(entry => entry.dates ?? []).sort()[0] ?? today);
       setReport(`Saved ${classes.length} ${classes.length === 1 ? 'class' : 'classes'} with ${meetings} ${meetings === 1 ? 'meeting' : 'meetings'}.${result.alreadyThere > 0 ? ` ${result.alreadyThere} were already there from Google Calendar.` : ''}`);
       setRows([]);
       setText('');
@@ -227,12 +231,16 @@ export function SchedulePage() {
   return (
     <div className="page schedule-page">
       <h1>Add class schedule</h1>
-      <p className="muted">Choose a picture or file, or paste your schedule. Review the classes and dates before saving.</p>
+      <p className="muted">Import your schedule or enter {college ? 'course meetings' : 'classes'} by hand. Review the dates before saving.</p>
+      <div className="row-actions"><Link className="button" to="/schedule">Back to Schedule</Link></div>
       {scheduleLoadError && <p className="error" role="alert">Couldn’t load your classes or calendar. {scheduleLoadError.message}</p>}
       {report && (
         <div className="notice" role="status" data-testid="schedule-saved">
           <p>{report} Add breaks and holidays as No classes items, so you can see those days clearly.</p>
-          <p className="session-actions"><button className="button primary" onClick={() => navigate('/calendar?view=plan')}>See Plan Calendar</button></p>
+          <div className="session-actions">
+            {college && <Link className="button primary" to={`/calendar/my-schedule?day=${savedWeek}`}>See My Schedule</Link>}
+            <button className="button" onClick={() => navigate('/calendar?view=plan')}>See Plan Calendar</button>
+          </div>
         </div>
       )}
       <div
@@ -295,13 +303,12 @@ export function SchedulePage() {
           disabled={reading !== null || readingDocument || saving}
           onChange={(event) => setText(event.target.value)}
           rows={8}
-          placeholder={'ECO 231 - Microeconomics\nMoWeFr 10:00AM - 10:50AM   Bliss Hall 123\n\nBUS 200 TR 2:00-3:20pm Business 101'}
+          placeholder={example}
         />
       </label>
       <div className="session-actions">
         <button className="button primary" onClick={() => readIt()} disabled={!text.trim() || reading !== null || readingDocument || saving}>Read my schedule</button>
         <button className="button" disabled={reading !== null || readingDocument || saving} onClick={addManualRow}>Add a class by hand</button>
-        <Link to="/calendar">Back to Calendar</Link>
       </div>
       {read && rows.length === 0 && <p className="notice" data-testid="schedule-none">No classes were found. Each class needs its days and times, such as MWF 10:00-10:50 AM. A weekly grid is hard to read, so try a list view if your school has one. You can also fix the text above and read it again, or add a class by hand.</p>}
       {unread.length > 0 && (
@@ -313,7 +320,7 @@ export function SchedulePage() {
       {rows.length > 0 && (
         <section aria-label="Check your classes" data-testid="schedule-rows">
           <h2>{rows.every((row) => row.manual) && school.level === 'elementary' ? 'Build the school day' : 'Check your classes'}</h2>
-          {rows.some((row) => row.manual) && <p className="muted small">Add each subject or class as a block. Use a separate block when it meets at a different time.{younger ? ' You can leave both times blank for an untimed block.' : ''}</p>}
+          {rows.some((row) => row.manual) && <p className="muted small">{college ? 'Add one row for each meeting pattern. For example, if a lab and lecture meet at different times, enter them separately.' : 'Add a separate row when a class or subject meets at a different time.'}{younger ? ' You can leave both times blank for an untimed class.' : ''}</p>}
           {picture && (
             <details className="schedule-preview" open>
               <summary>Your picture</summary>
@@ -334,7 +341,7 @@ export function SchedulePage() {
                 setCustomRotation({ ...rotation, weekdays: SCHOOL_WEEK });
                 change(row.key, { manual: { ...row.manual!, pattern: 'school-days' } });
               }}>Select Monday through Friday</button>}
-              {row.manual ? <ClassMeetingPattern id={row.key} index={index + 1} value={{ ...row.manual, days: row.days }} rotation={rotation} onChange={({ days, ...manual }) => change(row.key, {
+              {row.manual ? <ClassMeetingPattern id={row.key} index={index + 1} value={{ ...row.manual, days: row.days }} rotation={rotation} offerRotation={!college || Boolean(school.rotation)} onChange={({ days, ...manual }) => change(row.key, {
                 days: days ?? row.days, manual: { ...row.manual!, ...manual },
               })} /> : <WeekdayChoices name={`Days for class ${index + 1}`} values={row.days} onChange={(days) => change(row.key, { days })} />}
               {row.manual && previews[index].dates.length > 0 && <details className="link-adder">

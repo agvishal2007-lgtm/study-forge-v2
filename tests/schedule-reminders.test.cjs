@@ -37,6 +37,7 @@ after(async () => {
 
 test('a school can name its own days, and today says which it is', async () => {
   await page.goto(`${URL_BASE}#/settings/school`);
+  await page.getByTestId('school-level').selectOption('high');
   await page.getByTestId('block-on').check();
   await page.goto(`${URL_BASE}#/calendar/my-schedule`);
   await page.getByTestId('block-naming').selectOption('custom');
@@ -56,8 +57,8 @@ test('a school can name its own days, and today says which it is', async () => {
 test('a class that skips a day of the cycle drops off that day, and comes back on its own', async () => {
   await page.goto(`${URL_BASE}#/courses`);
   await revealCourseForm(page);
-  await page.getByLabel('Course name').fill('Biology');
-  await page.getByRole('button', { name: 'Create course' }).click();
+  await page.getByLabel('Class name').fill('Biology');
+  await page.getByRole('button', { name: 'Create class' }).click();
   await page.getByRole('heading', { name: 'Biology', level: 1 }).waitFor();
   await page.getByRole('button', { name: 'Edit course' }).click();
   const form = page.getByTestId('edit-course');

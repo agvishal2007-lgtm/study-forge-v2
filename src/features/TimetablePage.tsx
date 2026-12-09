@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { CollegeSchedule } from './CollegeSchedule';
 import { Link } from 'react-router-dom';
 import { CalendarViewLinks } from '../components/WorkspaceViewLinks';
 import { SpecialDays } from '../components/SpecialDays';
@@ -22,8 +23,16 @@ import { useLive } from '../data/useLive';
  * on the day it rotates off, an advisory nobody else has. So this asks only two things: what the
  * blocks of your day are called, and what is in each one on each day of your cycle.
  */
-export function TimetablePage() {
-  const rotation = useSchool().rotation;
+export function TimetablePage({ legacy = false }: { legacy?: boolean }) {
+  const { level } = useSchool();
+  return level === 'college' && !legacy ? <CollegeSchedule /> : <SchoolTimetable legacy={legacy} />;
+}
+
+function SchoolTimetable({ legacy }: { legacy: boolean }) {
+  const { level, rotation } = useSchool();
+  const elementary = level === 'elementary';
+  const slot = elementary ? 'entry' : level === 'middle' || !rotation ? 'period' : 'block';
+  const slotTitle = slot[0].toUpperCase() + slot.slice(1);
   const words = useSchoolWords();
   const cycle = rotation?.length ?? 1;
   const [saving, setSaving] = useState('');
@@ -75,34 +84,40 @@ export function TimetablePage() {
 
   // Until the student says how long their day is, there is no grid: a starter grid would be a guess
   // about their school, and the whole point of this screen is that nothing is guessed.
+  if (legacy && !table) return <div className="page">
+    <h1>Saved timetable</h1>
+    <p className="muted">There isn’t a previously saved timetable on this device.</p>
+    <Link className="button" to="/calendar/my-schedule">Back to My Schedule</Link>
+  </div>;
+
   if (!table) {
     return (
       <div className="page">
         <h1>My Schedule</h1>
         <CalendarViewLinks active="schedule" />
-        <p className="muted">Use this grid for the order of your school day. For meetings on specific dates or weekdays, <Link to="/calendar/schedule">add your class schedule to Calendar</Link>.</p>
+        <p className="muted">{elementary ? "Build a daily routine with subjects, specials, and breaks." : "Use this timetable for the order of classes in your school day."}</p>
         {rotation ? <ScheduleRotation rotation={rotation} /> : <p className="muted small">If your school uses rotating days, turn on the switch in <Link to="/settings/school?go=school">Settings → School</Link>, then return here to set up the cycle.</p>}
         <form
           className="stack-form"
           data-testid="timetable-setup"
           onSubmit={(event) => {
             event.preventDefault();
-            const count = Number(new FormData(event.currentTarget).get('blocks'));
+            const count = elementary ? 1 : Number(new FormData(event.currentTarget).get('blocks'));
             if (!Number.isInteger(count) || count < 1 || count > MAX_PERIODS) {
-              setSaving(`Say how many blocks your day has, from 1 to ${MAX_PERIODS}.`);
+              setSaving(`Choose how many ${slot}s your day has, from 1 to ${MAX_PERIODS}.`);
               return;
             }
             keep(blankTimetable(Array.from({ length: count }, () => ''), cycle));
           }}
         >
-          <label>
-            How many blocks are in your day?
+          {!elementary && <><label>
+            How many {slot}s are in your day?
             <input name="blocks" type="number" min={1} max={MAX_PERIODS} data-testid="setup-blocks" required />
           </label>
           <p className="muted small">
             Count every slot you want to see, including lunch or an advisory if you want them on the
-            list. You can add or remove blocks afterwards without losing anything.
-          </p>
+            list. You can add or remove {slot}s afterwards.
+          </p></>}
           {saving && <p className="error" role="alert">{saving}</p>}
           <button className="button primary" type="submit">Start my schedule</button>
         </form>
@@ -117,17 +132,17 @@ export function TimetablePage() {
   return (
     <>
     <div className="page timetable-screen">
-      <h1>My Schedule</h1>
-      <CalendarViewLinks active="schedule" />
+      <h1>{legacy ? "Saved timetable" : "My Schedule"}</h1>
+      {legacy ? <Link className="button" to="/calendar/my-schedule">Back to My Schedule</Link> : <CalendarViewLinks active="schedule" />}
       <div className="row-actions">
         <button className="button" type="button" onClick={() => window.print()}>Print schedule</button>
       </div>
-      <p className="muted">Use this grid for the order of your school day. For meetings on specific dates or weekdays, <Link to="/calendar/schedule">add your class schedule to Calendar</Link>.</p>
-      <p className="muted small" data-testid="timetable-help">
+      <p className="muted">{elementary ? "Build a daily routine with subjects, specials, and breaks." : "Use this timetable for the order of classes in your school day."}</p>
+      {!elementary && <p className="muted small" data-testid="timetable-help">
         An empty slot is a real answer: a free period, lunch, or the day a class rotates off. If your
         classes move one block along each day, fill in the first day and then use <b>shifted one
         block</b> on the next — it is offered, never applied for you.
-      </p>
+      </p>}
       {rotation && <ScheduleRotation rotation={rotation} />}
       {!rotation && (
         <p className="muted small">
@@ -156,8 +171,8 @@ export function TimetablePage() {
       </p>
 
       <div className="field-row">
-        <label>
-          How many blocks are in your day?
+        {!elementary && !legacy && <label>
+          How many {slot}s are in your day?
           <input
             type="number"
             min={1}
@@ -170,20 +185,20 @@ export function TimetablePage() {
               keep(resizeTimetable(table, count, table.days.length));
             }}
           />
-        </label>
+        </label>}
         <button className="button" type="button" data-testid="add-period" onClick={() => keep(addPeriod(table))}>
-          Add a block
+          {elementary ? 'Add another entry' : `Add a ${slot}`}
         </button>
       </div>
 
-      {courses.length === 0 ? (
+      {courses.length === 0 && !elementary ? (
         <p className="muted">Add a {words.course} first and it will be here to choose. <Link to="/courses">Go to {words.Courses}</Link></p>
       ) : (
         <div className="table-scroll">
           <table className="timetable" data-testid="timetable">
             <thead>
               <tr>
-                <th scope="col">Block</th>
+                <th scope="col">{slotTitle}</th>
                 {Array.from({ length: cycle }, (_, day) => (
                   <th scope="col" key={day}>
                     {dayName(day)}
@@ -217,8 +232,8 @@ export function TimetablePage() {
                   <th scope="row">
                     <input
                       value={table.periodNames[period]}
-                      placeholder={`Period ${period + 1}`}
-                      aria-label={`Name of block ${period + 1}`}
+                      placeholder={elementary ? (period === 0 ? 'e.g., Homeroom' : 'e.g., Reading or recess') : `${slotTitle} ${period + 1}`}
+                      aria-label={`Name of ${slot} ${period + 1}`}
                       data-testid={`period-name-${period}`}
                       onChange={(event) => keep(renamePeriod(table, period, event.target.value))}
                     />
@@ -324,14 +339,14 @@ export function TimetablePage() {
         </section>
       )}
     </div>
-    <SchedulePrint table={visibleTable} dayName={dayName} courseNames={new Map(courses.map(({ id, name }) => [id, name]))} />
+    <SchedulePrint table={visibleTable} dayName={dayName} slotTitle={slotTitle} courseNames={new Map(courses.map(({ id, name }) => [id, name]))} />
     </>
   );
 }
 
 /** The print view is the current grid, without any editor controls or unrelated calendar events. */
-function SchedulePrint({ table, dayName, courseNames }: {
-  table: Timetable; dayName: (day: number) => string; courseNames: ReadonlyMap<string, string>;
+function SchedulePrint({ table, dayName, courseNames, slotTitle }: {
+  slotTitle: string; table: Timetable; dayName: (day: number) => string; courseNames: ReadonlyMap<string, string>;
 }) {
   const displayTime = (time = '') => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? formatClockTime(time) : time.trim();
   return <article className="timetable-print" data-testid="schedule-print">
@@ -340,7 +355,7 @@ function SchedulePrint({ table, dayName, courseNames }: {
       <section key={day}>
         <table>
           <caption>{dayName(day)}</caption>
-          <thead><tr><th scope="col">Block</th><th scope="col">Time</th><th scope="col">Class</th></tr></thead>
+          <thead><tr><th scope="col">{slotTitle}</th><th scope="col">Time</th><th scope="col">Class</th></tr></thead>
           <tbody>{table.periodNames.map((_, block) => {
             const time = blockTime(table, day, block);
             const start = displayTime(time?.start);

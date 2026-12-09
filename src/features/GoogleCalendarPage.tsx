@@ -166,7 +166,6 @@ export function GoogleCalendarPage() {
     <div className="page">
       <h1>Google Calendar</h1>
       <p>This school level keeps your work on this device.</p>
-      <Link to="/calendar/schedule">Add class schedule</Link>
     </div>
   );
   if (loadError) return <div className="page"><h1>Google Calendar</h1><p className="error" role="alert">This couldn't be loaded. {loadError.message}</p></div>;

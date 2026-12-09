@@ -30,7 +30,8 @@ test('print schedule uses current named blocks, classes and rotation times witho
     await page.getByRole('button', { name: 'Create course' }).click();
     await page.getByRole('heading', { name: 'Biology', exact: true }).waitFor();
     await page.goto(base + '#/settings/school');
-    await page.getByTestId('block-on').check();
+    await page.getByTestId('school-level').selectOption('high');
+  await page.getByTestId('block-on').check();
     await page.goto(base + '#/calendar/my-schedule');
     await page.getByTestId('block-length').selectOption('2');
     await page.goto(base + '#/courses/schedule');

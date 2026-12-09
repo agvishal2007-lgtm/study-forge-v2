@@ -21,16 +21,17 @@ export function WeekdayChoices({ name, values, onChange }: { name: string; value
   </div>;
 }
 
-export function ClassMeetingPattern({ id, index, value, rotation, onChange }: {
+export function ClassMeetingPattern({ id, index, value, rotation, offerRotation = true, onChange }: {
   id: string;
   index: number;
   value: ManualMeetings;
   rotation: Rotation;
+  offerRotation?: boolean;
   onChange: (changes: Partial<ManualMeetings>) => void;
 }) {
   return <>
     <div className="day-picks" role="group" aria-label={`Meeting pattern for class ${index}`}>
-      {options.map(({ value: pattern, label }) => <label className="day-pick" key={pattern}>
+      {options.filter(option => offerRotation || option.value !== 'rotation').map(({ value: pattern, label }) => <label className="day-pick" key={pattern}>
         <input type="radio" name={`pattern-${id}`} checked={value.pattern === pattern} onChange={() => onChange({ pattern })} /> {label}
       </label>)}
     </div>
@@ -49,8 +50,8 @@ export function ClassMeetingPattern({ id, index, value, rotation, onChange }: {
 
 export function RotationSetup({ rotation, onChange, usesCycle }: { rotation: Rotation; onChange: (next: Rotation) => void; usesCycle: boolean }) {
   return <fieldset className="schedule-row">
-    <legend>{usesCycle ? 'Rotation for this Calendar import' : 'School days for this Calendar import'}</legend>
-    <p className="muted small">These changes only apply to the classes you add here. To change your usual schedule, go to Settings → School.</p>
+    <legend>{usesCycle ? 'Rotation for these class meetings' : 'School days for these class meetings'}</legend>
+    <p className="muted small">These changes only apply to the classes you add here. Set up your usual rotation in Calendar → My Schedule.</p>
     <WeekdayChoices name="Days school is open" values={rotation.weekdays} onChange={(weekdays) => onChange({ ...rotation, weekdays })} />
     {usesCycle && <>
       <div className="form-row">

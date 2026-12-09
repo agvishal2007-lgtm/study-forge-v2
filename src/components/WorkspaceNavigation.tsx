@@ -15,7 +15,7 @@ const areas = [
 
 const isUnder = (pathname: string, route: string) => pathname === route || pathname.startsWith(`${route}/`);
 function areaFor(pathname: string): Area | undefined {
-  if (pathname === '/' || ['/courses', '/classroom', '/library', '/files', '/import-from-files', '/planner', '/calendar'].some(route => isUnder(pathname, route))) return 'plan';
+  if (pathname === '/' || ['/courses', '/classroom', '/library', '/files', '/import-from-files', '/planner', '/calendar', '/schedule'].some(route => isUnder(pathname, route))) return 'plan';
   if (pathname === '/learn' || ['/study', '/notes', '/record'].some(route => isUnder(pathname, route))) return 'learn';
   if (pathname === '/review' || ['/cards', '/practice', '/exams', '/test-prep', '/progress'].some(route => isUnder(pathname, route))) return 'review';
   if (pathname === '/manage' || ['/settings', '/trash', '/bin', '/help', '/academy', '/privacy', '/terms'].some(route => isUnder(pathname, route))) return 'manage';
@@ -63,6 +63,7 @@ export function SecondaryWorkspaceNavigation() {
       { key: '/courses', label: words.Courses, to: '/courses' },
       { key: '/planner', label: 'Planner', to: '/planner' },
       { key: '/calendar', label: 'Calendar', to: '/calendar' },
+      { key: '/schedule', label: 'Schedule', to: '/schedule' },
       { key: '/library', label: 'Library', to: '/library' },
     ];
     const tab = paths.find(item => isUnder(pathname, item.key))?.key

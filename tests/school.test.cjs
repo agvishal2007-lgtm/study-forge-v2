@@ -92,7 +92,7 @@ test('four workspaces contain the right tools on desktop and narrow phones', asy
       if (width === 320) await page.evaluate(() => { document.documentElement.dataset.text = 'larger'; });
       await bar.waitFor();
       assert.deepEqual(await bar.getByRole('link').allTextContents(), ['Plan', 'Learn & Capture', 'Review', 'Manage']);
-      const labels = [['Plan', ['Today','Courses','Planner','Calendar','Library']], ['Learn & Capture',['Study','Notes','Record','Study materials']], ['Review',['Flashcards','Practice','Exam Hall','Progress']], ['Manage',['Settings','Connections','Backups','Trash','Academy']]];
+      const labels = [['Plan', ['Today','Courses','Planner','Calendar','Schedule','Library']], ['Learn & Capture',['Study','Notes','Record','Study materials']], ['Review',['Flashcards','Practice','Exam Hall','Progress']], ['Manage',['Settings','Connections','Backups','Trash','Academy']]];
       for (const [area, expected] of labels) {
         const tab = mainTab(page, area);
         await tab.click();
@@ -201,9 +201,12 @@ test('phone navigation and schedule use the wording selected in School settings'
     await scheduleAction.click();
     await page.getByRole('heading', { name: 'My Schedule' }).waitFor();
     assert.equal(await views.getByRole('link', { name: 'My Schedule', exact: true }).getAttribute('aria-current'), 'page');
-    const imported = page.getByRole('link', { name: 'add your class schedule to Calendar' });
+    assert.equal(await page.getByTestId('timetable-setup').count(), 0);
+    assert.equal(await page.getByRole('link', { name: 'Add class schedule' }).count(), 0);
+    await page.getByRole('navigation', { name: 'Plan tools' }).getByRole('link', { name: 'Schedule', exact: true }).click();
+    const imported = page.getByRole('link', { name: 'Add class schedule', exact: true });
     await imported.waitFor();
-    assert.equal(await imported.getAttribute('href'), '#/calendar/schedule');
+    assert.equal(await imported.getAttribute('href'), '#/schedule/add');
     await chooseSchool(page, 'high');
     await page.getByTestId('course-label').selectOption('courses');
     await chooseSchool(page, 'middle');
@@ -214,7 +217,8 @@ test('phone navigation and schedule use the wording selected in School settings'
     await page.getByRole('heading', { name: 'Courses', level: 1 }).waitFor();
     assert.equal(await page.getByTestId('classroom-link').count(), 0);
     await page.goto(URL_BASE + '#/calendar');
-    await page.getByRole('link', { name: 'Add class schedule' }).waitFor();
+    await page.getByTestId('calendar-my-schedule').waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Add class schedule' }).count(), 0);
     assert.equal(await page.getByRole('link', { name: /Google Calendar/ }).count(), 0);
     await page.goto(URL_BASE + '#/settings/account');
     assert.equal(await page.getByTestId('classroom-link').count(), 0);
@@ -496,7 +500,8 @@ test('high school manual scheduling previews a named rotation and follows the ac
     await page.goto(URL_BASE + '#/calendar/schedule');
     await page.getByRole('button', { name: 'Add a class by hand' }).click();
     const row = page.getByTestId('schedule-row');
-    assert.equal(await row.getByRole('radio', { name: 'Rotating days' }).isChecked(), true);
+    assert.equal(await row.getByRole('radio', { name: 'Specific weekdays' }).isChecked(), true);
+    await row.getByRole('radio', { name: 'Rotating days' }).check();
     await page.getByLabel('First day of classes').fill('2028-03-06');
     await page.getByLabel('Last day of classes').fill('2028-03-13');
     await page.getByLabel('Date of a known A day').fill('2028-03-06');
@@ -550,4 +555,70 @@ test('rotation previews distinguish holidays that move the cycle from holidays t
   const closed = ['2028-03-07'];
   assert.deepEqual(manualMeetingDates(choice, range, { rotation, closed, skipCycle: closed }).dates, ['2028-03-08']);
   assert.deepEqual(manualMeetingDates(choice, range, { rotation, closed, skipCycle: [] }).dates, ['2028-03-10']);
+});
+
+test('college My Schedule shows separate meetings, not blocks, and prints the selected week', async () => {
+  const { context, page } = await fresh({ width: 320, height: 750 });
+  try {
+    await page.goto(URL_BASE + '#/calendar');
+    await page.getByTestId('calendar-my-schedule').click();
+    await page.getByText('No class meetings saved for this week', {exact: false}).waitFor();
+    assert.equal(await page.getByTestId('setup-blocks').count(), 0);
+    assert.equal(await page.getByTestId('schedule-picture').count(), 0);
+    await page.getByRole('navigation', {name: 'Plan tools'}).getByRole('link', {name: 'Schedule', exact: true}).click();
+    await page.getByRole('link', {name: 'Add class schedule'}).click();
+    await page.getByRole('button', {name: 'Add a class by hand'}).click();
+    await page.getByRole('button', {name: 'Add a class by hand'}).click();
+    const rows = page.getByTestId('schedule-row');
+    const [lecture, lab] = [rows.nth(0), rows.nth(1)];
+    assert.equal(await rows.getByRole('radio', {name: 'Rotating days'}).count(), 0);
+    for (const [row, name, days, starts, ends, place] of [
+      [lecture, 'Biology lecture', ['Tue', 'Fri'], '09:30', '10:50', 'Science 101'],
+      [lab, 'Biology lab', ['Thu'], '14:00', '16:00', 'Lab 210'],
+    ]) {
+      await row.getByLabel('Course name or code').fill(name);
+      for (const day of days) await row.getByRole('checkbox', {name: day, exact: true}).check();
+      await row.getByLabel('Starts').fill(starts);
+      await row.getByLabel('Ends').fill(ends);
+      await row.getByLabel('Building, room, or online (optional)').fill(place);
+    }
+    await page.getByLabel('First day of classes').fill('2028-03-06');
+    await page.getByLabel('Last day of classes').fill('2028-03-12');
+    await page.getByRole('button', {name: 'Save 2 classes'}).click();
+    await page.getByText(/Saved 2 classes with 3 meetings/).waitFor();
+    await page.getByRole('link', {name: 'See My Schedule'}).click();
+    await page.getByRole('heading', {name: /Thursday.*Mar.*9/}).waitFor();
+    assert.equal(await page.getByRole('link', {name: 'Biology lecture'}).count(), 2);
+    assert.equal(await page.getByRole('link', {name: 'Biology lab'}).count(), 1);
+    await page.locator('.timetable-screen').getByText(/2:00.*4:00.*Lab 210/).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+    await page.emulateMedia({media: 'print'});
+    assert.equal(await page.getByTestId('schedule-print').locator('tbody tr').count(), 3);
+    await page.emulateMedia({media: 'screen'});
+    await page.getByRole('button', {name: 'Next week'}).click();
+    await page.getByText('No class meetings saved for this week', {exact: false}).waitFor();
+  } finally { await context.close(); }
+});
+
+test('elementary builds a routine one entry at a time and middle school offers periods', async () => {
+  const { context, page } = await fresh({ width: 390, height: 844 });
+  try {
+    await chooseSchool(page, 'elementary');
+    await page.goto(URL_BASE + '#/calendar/my-schedule');
+    await page.getByTestId('timetable-setup').waitFor();
+    assert.equal(await page.getByTestId('setup-blocks').count(), 0);
+    await page.getByRole('button', {name: 'Start my schedule'}).click();
+    await page.getByTestId('period-name-0').fill('Homeroom');
+    await page.getByRole('button', {name: 'Add another entry'}).click();
+    await page.getByTestId('period-name-1').fill('Recess');
+    await page.getByTestId('timetable-save-state').filter({hasText: 'Schedule saved.'}).waitFor();
+    await page.reload();
+    assert.equal(await page.getByTestId('period-name-1').inputValue(), 'Recess');
+    const other = await fresh();
+    try {
+      await chooseSchool(other.page, 'middle');
+      await other.page.goto(URL_BASE + '#/calendar/my-schedule');
+      await other.page.getByLabel('How many periods are in your day?').waitFor();
+    } finally { await other.context.close(); }
+  } finally { await context.close(); }
 });

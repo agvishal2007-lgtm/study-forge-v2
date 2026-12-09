@@ -216,14 +216,15 @@ test('an empty calendar gives one entry point for each scheduling action', async
   await nav('Calendar');
   await page.getByRole('heading', { name: 'Study Forge Calendar', exact: true }).waitFor();
   const addSchedule = page.getByRole('link', { name: 'Add class schedule', exact: true });
-  await addSchedule.waitFor();
-  assert.equal(await addSchedule.count(), 1);
+  assert.equal(await addSchedule.count(), 0);
+  assert.equal(await page.getByRole('navigation', {name: 'Plan tools'}).getByRole('link', {name: 'Schedule', exact: true}).count(), 1);
   assert.equal(await page.getByRole('link', { name: 'Connect Google Calendar' }).count(), 1);
   await page.getByText('Nothing left on your plan today.').waitFor();
 });
 
 test('a pasted schedule is checked, saved, and shows on the calendar', async () => {
-  await page.getByRole('link', { name: 'Add class schedule' }).first().click();
+  await page.getByRole('navigation', {name: 'Plan tools'}).getByRole('link', {name: 'Schedule', exact: true}).click();
+  await page.getByRole('link', { name: 'Add class schedule' }).click();
   await page.getByLabel('Paste your schedule').fill('BUS 200 - Management\nMoWeFr 2:00PM - 2:50PM   Business 101\nSomething at Monday 99:99-99:99pm');
   await page.getByRole('button', { name: 'Read my schedule' }).click();
   await page.getByTestId('schedule-row').waitFor();

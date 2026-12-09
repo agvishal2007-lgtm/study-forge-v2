@@ -49,6 +49,7 @@ test('the schedule starts with a question, not a template', async () => {
   await addCourse('English');
   // A rotation of four days, so a class can sit in a different block on each.
   await page.goto(`${URL_BASE}#/settings/school`);
+  await page.getByTestId('school-level').selectOption('high');
   await page.getByTestId('block-on').check();
   await page.goto(`${URL_BASE}#/calendar/my-schedule`);
   await page.getByTestId('block-length').selectOption('4');

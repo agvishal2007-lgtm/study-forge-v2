@@ -174,6 +174,7 @@ test('wrong answers get a helpful nudge, and choices need an explicit Submit wit
 test('every lesson can be finished by doing it, and progress is kept after reloading', async () => {
   const ids = await page.evaluate(async () => [...document.querySelectorAll('a')].length >= 0);
   await page.goto(`${URL_BASE}#/help`);
+  await page.locator('.academy-lesson-list a').first().waitFor();
   const links = await page.locator('.academy-lesson-list a').evaluateAll((all) => all.map((a) => a.getAttribute('href').split('/').pop()));
   assert.equal(links.length, await lessonCount(), 'every lesson is reachable from the home page');
   assert.ok(links.length >= 40, `the Academy still has its lessons, found ${links.length}`);

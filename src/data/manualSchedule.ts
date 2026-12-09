@@ -6,8 +6,8 @@ import type { SchoolLevel } from './schoolLevelRules.ts';
 export type MeetingPattern = 'school-days' | 'weekly' | 'rotation' | 'dates';
 
 export function defaultMeetingPattern(level: SchoolLevel, hasRotation: boolean): MeetingPattern {
-  if (level === 'high' || (level === 'middle' && hasRotation)) return 'rotation';
-  return level === 'college' ? 'weekly' : 'school-days';
+  if ((level === 'high' || level === 'middle') && hasRotation) return 'rotation';
+  return level === 'college' || level === 'high' ? 'weekly' : 'school-days';
 }
 
 export interface ManualMeetings {

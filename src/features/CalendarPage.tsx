@@ -313,7 +313,6 @@ export function CalendarPage() {
       </header>
       <CalendarViewLinks active={view} />
       <nav className="workspace-tools" aria-label="Calendar tools">
-        <Link className="button" to="/calendar/schedule">Add class schedule</Link>
         {(connected || googleAllowed) && <Link className="button" to="/calendar/google">{connected ? 'Google Calendar' : 'Connect Google Calendar'}</Link>}
         <Link className="button" to={`/calendar/print-study-plan?date=${selected}`}>Print a study plan</Link>
       </nav>

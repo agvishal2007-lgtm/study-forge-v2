@@ -256,7 +256,7 @@ test('the My Schedule tab can return to Calendar without forgetting the selected
 test('site-wide audit: the main non-editor tools fit phone and desktop views in both themes', async () => {
   await go('/settings/appearance');
   const views = [
-    '/courses', '/calendar/my-schedule', '/courses/gpa', '/library', '/import-from-files',
+    '/courses', '/calendar/my-schedule', '/schedule', '/schedule/add', '/courses/gpa', '/library', '/import-from-files',
     '/planner', '/calendar', '/calendar?view=plan', '/calendar?view=deadlines',
     '/calendar/print-study-plan', '/search', '/notes', '/notes/citations', '/notes/draft-review',
     '/record', '/study', '/study/reference', '/study/focus', '/cards', '/practice', '/exams',

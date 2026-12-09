@@ -85,6 +85,7 @@ const CramPage = lazy(() => import('./features/CramPage').then(module => ({ defa
 const ExamStartPage = lazy(() => import('./features/ExamStartPage').then(module => ({ default: module.ExamStartPage })));
 const ExamRunPage = lazy(() => import('./features/ExamRunPage').then(module => ({ default: module.ExamRunPage })));
 const GoogleCalendarPage = lazy(() => import('./features/GoogleCalendarPage').then(module => ({ default: module.GoogleCalendarPage })));
+const ScheduleHomePage = lazy(() => import('./features/ScheduleHomePage').then(module => ({ default: module.ScheduleHomePage })));
 const SchedulePage = lazy(() => import('./features/SchedulePage').then(module => ({ default: module.SchedulePage })));
 const AcademyLesson = lazy(() => import('./features/academy/LessonPage').then(module => ({ default: module.LessonPage })));
 
@@ -225,7 +226,10 @@ export function App() {
                 <Route path="/files/:id" element={<ViewerPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
                 <Route path="/calendar/print-study-plan" element={<PrintStudyPlanPage />} />
-                <Route path="/calendar/schedule" element={<SchedulePage />} />
+                <Route path="/calendar/schedule" element={<Navigate to="/schedule/add" replace />} />
+                <Route path="/schedule" element={<ScheduleHomePage />} />
+                <Route path="/schedule/add" element={<SchedulePage />} />
+                <Route path="/schedule/saved-timetable" element={<TimetablePage legacy />} />
                 <Route path="/calendar/my-schedule" element={<TimetablePage />} />
                 <Route path="/calendar/google" element={<GoogleCalendarPage />} />
                 <Route path="/calendar/event/:id" element={<CalendarEventPage />} />

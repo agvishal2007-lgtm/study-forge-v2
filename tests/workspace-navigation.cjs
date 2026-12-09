@@ -1,6 +1,6 @@
 // Follow the real two-level workspace navigation rather than assuming every route is a main tab.
 const areas = {
-  Plan: ['Today', 'Courses', 'Classes', 'Planner', 'Calendar', 'Library'],
+  Plan: ['Today', 'Courses', 'Classes', 'Planner', 'Calendar', 'Schedule', 'Library'],
   'Learn & Capture': ['Study', 'Notes', 'Record', 'Study materials'],
   Review: ['Flashcards', 'Practice', 'Exam Hall', 'Progress'],
   Manage: ['Settings', 'Trash', 'Connections', 'Backups', 'Academy'],

@@ -280,9 +280,9 @@ export const MODULES: Module[] = [
       {
         id: 'calendar',
         title: 'Using the calendar',
-        intro: 'Calendar shows classes, events and deadlines by date. Use the My Schedule tab to build and print a repeating timetable, or use Add class schedule to import meetings.',
-        demo: { screen: screen('Calendar', ['Add to calendar', 'My Schedule', 'Add class schedule', 'Google Calendar']), highlight: 'Add class schedule', caption: 'Add class schedule can read a picture of your timetable.' },
-        activity: { type: 'find', screen: screen('Calendar', ['Google Calendar', 'Add to calendar', 'Add class schedule']), target: 'Add to calendar', prompt: 'You have a study group on Thursday at 6 pm. Tap the button to put it on your calendar.', hint: 'A one-off thing you want on your calendar is an event.' },
+        intro: 'Calendar shows classes, events and deadlines by date. Use My Schedule to view or print class meetings or a school timetable. Use Plan → Schedule → Add class schedule to import or enter meetings.',
+        demo: { screen: screen('Schedule', ['Add class schedule', 'My Schedule']), highlight: 'Add class schedule', caption: 'Add class schedule can read a picture of your timetable.' },
+        activity: { type: 'find', screen: screen('Calendar', ['Google Calendar', 'Add to calendar', 'My Schedule']), target: 'Add to calendar', prompt: 'You have a study group on Thursday at 6 pm. Tap the button to put it on your calendar.', hint: 'A one-off thing you want on your calendar is an event.' },
         feedback: 'Right. Events can belong to a course, and deadlines from the Planner show on the calendar by themselves.',
       },
       {
@@ -821,10 +821,10 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'open-and-print-my-schedule',
       title: 'Open and print My Schedule',
-      intro: 'Open Calendar → My Schedule to see your saved class timetable. Edits save automatically; look for “Schedule saved” before refreshing. Use Print schedule for a paper copy without the editing controls. A printable study plan is a separate tool.',
-      activity: find('Calendar', ['My Schedule', 'Add class schedule', 'Print a study plan'], 'My Schedule',
+      intro: 'Open Calendar → My Schedule to see college meetings by week or your school timetable. Choose Print schedule for a paper copy.',
+      activity: find('Calendar', ['My Schedule', 'Add to calendar', 'Print a study plan'], 'My Schedule',
         'You want a hard copy of your existing class timetable. What do you open first?', 'Open the saved timetable, then choose Print schedule.'),
-      feedback: 'Right. Printing keeps the saved timetable as it was. You can print it or save a PDF from your browser’s print dialog.',
+      feedback: 'Right. Print it or save a PDF from your browser’s print dialog. If you edited a school timetable, wait for “Schedule saved” first.',
     },
     {
       id: 'writing-helper',
