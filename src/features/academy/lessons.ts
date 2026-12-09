@@ -711,7 +711,7 @@ const ACCOUNT_MORE: Lesson[] = [
       ['Add Study Forge to your Home Screen and open it from there', 'On iPhone and iPad, notifications only work from the Home Screen.'],
       ['A paid account', 'Nothing is paid. It’s how Apple handles website notifications.'],
       ['Turning off Wi-Fi', 'That won’t help. Add it to the Home Screen.']),
-    feedback: 'Right. If anything says Blocked in Settings, tap it for the exact steps for your browser.',
+    feedback: 'Right. In Safari, open Share → Add to Home Screen, then open Study Forge from its icon. Settings → Install and offline has the installation steps and offline study packs.',
   },
   {
     id: 'appearance',
@@ -798,6 +798,14 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       activity: find('Planner', ['Add item', 'Import assignment', 'Upload Syllabus'], 'Upload Syllabus',
         'You have your course syllabus and want its class deadlines. Which action keeps it with the class?', 'Use the action named for the syllabus, not the single assignment.'),
       feedback: 'Right. Choose the matching class and check the preview before saving deadlines. A regular file upload only saves the file.',
+    },
+    {
+      id: 'link-assignment-research-source',
+      title: 'Link a research source to an assignment',
+      intro: 'Open a saved assignment in Planner. In Research sources, choose Add research source. Enter the original link and citation details. You can add a note about what the source supports.',
+      activity: find('Assignment', ['Add research source', 'Review a draft', 'Add directions'], 'Add research source',
+        'You found an article that supports a claim in your paper. Where do you link it?', 'Use Research sources on the saved assignment.'),
+      feedback: 'Right. Choose a citation list and use Save and link to assignment. Open source takes you back to the original; the citation does not verify the claim for you.',
     },
     {
       id: 'open-and-print-my-schedule',
