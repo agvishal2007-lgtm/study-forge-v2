@@ -264,6 +264,7 @@ test('long checkbox captions stay with their controls on narrow screens and larg
       ['settings/notifications', 'quiet-on'],
     ]) {
       await page.goto(URL_BASE + '#/' + route);
+      if (route === 'courses') await revealCourseForm(page);
       const control = page.getByTestId(id);
       await control.waitFor();
       await page.evaluate(() => { document.documentElement.dataset.text = 'larger'; });
