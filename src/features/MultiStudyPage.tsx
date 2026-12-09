@@ -199,7 +199,9 @@ function MultiStudyPageBody() {
             onChange={event => { const checked = event.target.checked; reset(); setSelected(before => checked ? [...before, item.key] : before.filter(key => key !== item.key)); }} />
           <span>{item.title}<small className="muted">{item.type}</small></span>
         </label></li>)}
-      </ul> : <p className="muted small">{data ? 'No matching notes or files.' : 'Finding your notes and files…'}</p>}
+      </ul> : !error && <p className="muted small">{data
+        ? (search || selectionCourse ? 'No sources match these filters.' : 'No sources yet. Open Library to add a file, or paste an excerpt below.')
+        : 'Finding your study sources…'}</p>}
       {matches.length > visible.length && <p className="muted small">Showing {visible.length} results. Narrow the search to find others.</p>}
       {selected.length > 0 && <div className="multi-study-selected"><strong>Selected</strong>
         {selected.map(key => <button className="button quiet" type="button" key={key}
@@ -212,8 +214,11 @@ function MultiStudyPageBody() {
           disabled={!hasPaste && chosen >= cap} onChange={event => { reset(); setPasted(event.target.value); }} /></label>
         <label>Original website link (optional)<input type="url" maxLength={2048} value={publicLink} onChange={event => { reset(); setPublicLink(event.target.value); }} /></label>
       </details>
-      <p role="status">{chosen} of {cap} sources selected.</p>
-      <Link to="/library">Upload a file or make a transcript in Library</Link>
+      <p role="status" data-testid="study-source-selection">{chosen === 0 ? 'No sources selected' : `${chosen} ${chosen === 1 ? 'source' : 'sources'} selected`}</p>
+      <p className="muted small">Choose up to {cap} sources. Pasted text counts as one source.</p>
+      <div className="session-actions">
+        <Link className="button multi-study-library" to="/library">Open Library</Link>
+      </div>
     </fieldset>
     <fieldset className="multi-study-card" disabled={busy}>
       <legend>2. Choose what to make</legend>

@@ -25,3 +25,5 @@
   max-inline-size: 100%;
   min-inline-size: 0;
 }
+
+.multi-study .multi-study-library { min-height: 44px; padding-inline: 1.25rem; text-decoration: none; }

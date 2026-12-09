@@ -708,6 +708,6 @@ test('the walkthrough keeps its saved step order and introduces the new workspac
   assert.ok(block('account').includes('Log In / Sign Up'));
   assert.match(block('library'), /Save to Files.*Study Reader/);
   assert.match(block('planner'), /Import assignment.*Upload Syllabus.*Review a draft.*Writing Helper/);
-  assert.match(block('study'), /Create from study materials.*up to six/);
+  assert.match(block('study'), /Create from study materials.*up to ten/);
   assert.match(block('finish'), /align headings and buttons separately/);
 });

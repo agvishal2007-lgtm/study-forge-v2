@@ -6,7 +6,7 @@ type PodcastInput = { id: string; title: string; body: string; sourcePath: strin
   resolveTimestamp?: (sourceStart: number) => { href: string; label: string } | null };
 type PassageSpan = { input: PodcastInput; start: number; end: number; at: number };
 
-export const MAX_MIXED_SOURCES = 6;
+export const MAX_MIXED_SOURCES = 10;
 
 function sourceLinkResolver(map: readonly PassageSpan[], base: string) {
   return (offset: number, quote: string): { href: string; label: string } | null => {

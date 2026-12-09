@@ -116,7 +116,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/study',
     target: ['[data-tour="study-intro"]'],
     title: 'Study',
-    body: 'Work through a lesson, practice it, then explain it in your own words. Or choose Create from study materials to mix up to six saved sources and make notes, flashcards, practice questions, or a short podcast. In the podcast player, ask about the sources or download the audio.',
+    body: 'Work through a lesson, practice it, then explain it in your own words. Or choose Create from study materials to mix up to ten sources and make notes, flashcards, practice questions, or a short podcast. In the podcast player, ask about the sources or download the audio.',
   },
   {
     id: 'flashcards',

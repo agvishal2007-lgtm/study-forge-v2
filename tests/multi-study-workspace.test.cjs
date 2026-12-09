@@ -124,3 +124,52 @@ test('an unreadable selected file blocks the preview instead of silently droppin
   await page.getByRole('alert').getByText(/cannot read study text/).waitFor();
   assert.equal(await page.getByRole('heading',{ name:'Study notes preview' }).count(),0);
 });
+
+test('empty source picker explains the limit separately and offers a phone-sized Library button', async t => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 760 }, serviceWorkers: 'block' });
+  t.after(() => context.close());
+  await returningStudent(context);
+  const page = await context.newPage();
+  await page.goto(base + '#/study/create');
+  await page.getByText(/No sources yet/).waitFor();
+  await page.getByTestId('study-source-selection').filter({ hasText: /^No sources selected$/ }).waitFor();
+  await page.getByText('Choose up to 10 sources. Pasted text counts as one source.').waitFor();
+  const button = page.getByRole('link', { name: 'Open Library', exact: true });
+  assert.ok(await button.evaluate(el => el.classList.contains('button') && el.getBoundingClientRect().height >= 44
+    && getComputedStyle(el).textDecorationLine === 'none' && el.getBoundingClientRect().right <= innerWidth));
+  await button.click();
+  await page.getByRole('heading', { name: 'Library', exact: true }).waitFor();
+});
+
+test('ten sources work across practice and podcasts and the eleventh stays unselected', async t => {
+  const page = await fixture(t);
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('study-forge');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result, tx = db.transaction('notes', 'readwrite');
+      tx.onerror = () => reject(tx.error);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      for (let i = 1; i <= 11; i++) tx.objectStore('notes').put({
+        id: 'limit-note-' + i, title: 'Source ' + i, body: 'Source number ' + i + ' has a unique passage about studying the natural world.',
+        createdAt: 20, updatedAt: 20, courseId: null, topicId: null, materialId: null,
+      });
+    };
+  }));
+  await page.reload();
+  for (let i = 1; i <= 10; i++) await page.getByRole('checkbox', { name: 'Source ' + i, exact: true }).check();
+  assert.equal(await page.getByTestId('study-source-selection').innerText(), '10 sources selected');
+  assert.equal(await page.getByRole('checkbox', { name: 'Source 11', exact: true }).isDisabled(), true);
+  await page.getByText('Add pasted text or a web excerpt', { exact: true }).click();
+  assert.equal(await page.getByLabel('Text to study').isDisabled(), true);
+  await page.getByLabel('Output').selectOption('notes');
+  await page.getByRole('button', { name: 'Preview from selected sources' }).click();
+  await page.getByRole('region', { name: 'Study notes preview' }).getByText('Source 10', { exact: true }).first().waitFor();
+  await page.getByLabel('Output').selectOption('podcast');
+  await page.getByText('Read the episode script', { exact: true }).click();
+  await page.getByText(/Source number 10 has a unique passage/).first().waitFor();
+  await page.getByRole('button', { name: 'Remove Source 10', exact: true }).click();
+  await page.getByLabel('Text to study').fill('This is another readable excerpt for studying.');
+  assert.equal(await page.getByTestId('study-source-selection').innerText(), '10 sources selected');
+  assert.equal(await page.getByRole('checkbox', { name: 'Source 11', exact: true }).isDisabled(), true);
+});

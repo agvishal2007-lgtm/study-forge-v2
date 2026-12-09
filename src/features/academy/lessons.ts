@@ -748,7 +748,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'combine-study-materials',
       title: 'Make study material from one source or several',
-      intro: 'Open Create from study materials in Study or Library. Combine up to six readable files, notes, transcripts, card decks, practice sets, or pasted excerpts. Preview notes, a quiz, flashcards, a practice test, or a short podcast.',
+      intro: 'Open Create from study materials in Study or Library. Combine up to ten readable files, notes, transcripts, card decks, practice sets, or pasted excerpts. Pasted text counts as one source. Preview your output before saving.',
       demo: { screen: screen('Study', ['Create from study materials', 'Focus timer']), highlight: 'Create from study materials', caption: 'Start here on Study, or from a file, note, course, or the Library.' },
       activity: ask('Can you combine an Excel table, class notes, and a WAV recording?',
         ['Yes, when the recording has a saved transcript and the other sources are readable', 'The recording contributes its saved transcript, not untranscribed audio.'],
