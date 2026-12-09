@@ -77,7 +77,6 @@ test('the site can be installed', () => {
 });
 
 test('Settings says when the site is ready for offline use', async () => {
-  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Offline course');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Offline course' }).waitFor();

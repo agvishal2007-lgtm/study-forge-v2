@@ -279,15 +279,15 @@ test('the planner can be filtered by course, and a course links to its items', a
   assert.equal(await syllabus.getByLabel('Save to course', { exact: true }).inputValue(), '');
   await page.getByLabel('Course', { exact: true }).selectOption({ label: 'Accounting' });
   await page.getByRole('link', { name: 'Midterm', exact: true }).waitFor();
-  assert.equal(await page.getByRole('link', { name: 'Final paper', exact: true }).count(), 0);
+  await page.getByRole('link', { name: 'Final paper', exact: true }).waitFor({ state: 'hidden' });
   await page.getByLabel('Course', { exact: true }).selectOption({ label: 'No course' });
   await page.getByRole('link', { name: 'Final paper', exact: true }).waitFor();
-  assert.equal(await page.getByRole('link', { name: 'Midterm', exact: true }).count(), 0);
+  await page.getByRole('link', { name: 'Midterm', exact: true }).waitFor({ state: 'hidden' });
   await nav('Courses');
   await page.getByRole('link', { name: /Accounting/ }).click();
   await page.getByRole('link', { name: 'Assignments and exams for this course' }).click();
   await page.getByRole('link', { name: 'Midterm', exact: true }).waitFor();
-  assert.equal(await page.getByRole('link', { name: 'Final paper', exact: true }).count(), 0);
+  await page.getByRole('link', { name: 'Final paper', exact: true }).waitFor({ state: 'hidden' });
 });
 
 test('editing keeps what was entered, and an unchanged date never shifts', async () => {

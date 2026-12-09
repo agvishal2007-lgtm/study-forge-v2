@@ -133,7 +133,6 @@ after(async () => {
 });
 
 test('with nothing saved, Exam Hall claims nothing', async () => {
-  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Accounting');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Accounting' }).waitFor();
