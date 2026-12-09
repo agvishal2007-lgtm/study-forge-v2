@@ -90,7 +90,7 @@ export const MODULES: Module[] = [
           ],
         },
         feedback: 'Your classes are grouped under the term you name, so next year\u2019s stay apart from this year\u2019s. Change your school any time in Settings.',
-        tip: 'Use the rotation switch in Settings → School for A/B days or another cycle. Elementary and Middle school cannot sync, so make a backup from Settings to keep a copy of your work.',
+        tip: 'Turn on rotation in Settings → School. In Calendar → My Schedule, choose the cycle and a known school day, then assign classes to the right blocks. Elementary and Middle school cannot sync, so make a backup from Settings to keep a copy of your work.',
       },
       {
         id: 'create-course',

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { SpecialDays } from '../components/SpecialDays';
+import { ScheduleRotation } from './ScheduleRotation';
 import { dayLabel, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { listCourses } from '../data/store';
 import { formatClockTime } from '../data/dateFormat';
@@ -39,9 +40,8 @@ export function TimetablePage() {
     // Nothing is assumed about the shape of a day, so there is no starter grid: until the student
     // says how many blocks their day has, there is nothing to show them.
     const [courses, saved] = await Promise.all([listCourses(), getTimetable()]);
-    const table = saved && saved.days.length === cycle ? saved : saved ? resizeTimetable(saved, saved.periodNames.length, cycle) : null;
-    return { courses, table };
-  }, [cycle]);
+    return { courses, table: saved };
+  });
 
   if (error) return <div className="page"><h1>My Schedule</h1><p className="error" role="alert">This couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
@@ -49,7 +49,8 @@ export function TimetablePage() {
   // A cycle that changed while this page was open reshapes what is on screen too, rather than
   // leaving a grid with the wrong number of columns.
   const working = local ?? stored;
-  const table = working && working.days.length !== cycle ? resizeTimetable(working, working.periodNames.length, cycle) : working;
+  // Keep days that are masked when a rotation is shortened or turned off.
+  const table = working && working.days.length < cycle ? resizeTimetable(working, working.periodNames.length, cycle) : working;
 
   const keep = (next: Timetable, message = '') => {
     setNotice(message);
@@ -72,7 +73,7 @@ export function TimetablePage() {
         <Breadcrumbs trail={[{ label: 'Calendar', to: '/calendar' }, { label: 'My Schedule' }]} />
         <h1>My Schedule</h1>
         <p className="muted">Use this grid for the order of your school day. For meetings on specific dates or weekdays, <Link to="/calendar/schedule">add your class schedule to Calendar</Link>.</p>
-        {!rotation && <p className="muted small">If your school uses rotating days, you can set them under <Link to="/settings/school?go=school">Settings → School</Link> before filling in the grid.</p>}
+        {rotation ? <ScheduleRotation rotation={rotation} /> : <p className="muted small">If your school uses rotating days, turn on the switch in <Link to="/settings/school?go=school">Settings → School</Link>, then return here to set up the cycle.</p>}
         <form
           className="stack-form"
           data-testid="timetable-setup"
@@ -101,6 +102,10 @@ export function TimetablePage() {
     );
   }
 
+  const visibleTable = table.days.length > cycle
+    ? { ...table, days: table.days.slice(0, cycle), times: table.times?.slice(0, cycle) }
+    : table;
+
   return (
     <>
     <div className="page timetable-screen">
@@ -115,9 +120,10 @@ export function TimetablePage() {
         classes move one block along each day, fill in the first day and then use <b>shifted one
         block</b> on the next — it is offered, never applied for you.
       </p>
+      {rotation && <ScheduleRotation rotation={rotation} />}
       {!rotation && (
         <p className="muted small">
-          The grid has one column. If your school uses rotating days, set them under <Link to="/settings/school?go=school">Settings → School</Link> to see a column for each day.
+          The grid has one column. If your school uses rotating days, turn on the switch in <Link to="/settings/school?go=school">Settings → School</Link>, then return here to set up the cycle.
         </p>
       )}
       {saving && <p className="error" role="alert">{saving}</p>}
@@ -150,7 +156,7 @@ export function TimetablePage() {
             onChange={(event) => {
               const count = Number(event.target.value);
               if (!Number.isInteger(count) || count < 1 || count > MAX_PERIODS) return;
-              keep(resizeTimetable(table, count, cycle));
+              keep(resizeTimetable(table, count, table.days.length));
             }}
           />
         </label>
@@ -291,7 +297,7 @@ export function TimetablePage() {
           <p className="muted small">Worked out from the grid above, so there is nothing to keep in step by hand.</p>
           <ul className="plain-list" data-testid="course-days">
             {courses.map((course) => {
-              const days = daysForCourse(table, course.id);
+              const days = daysForCourse(visibleTable, course.id);
               return (
                 <li key={course.id}>
                   <b>{course.name}</b>{' — '}
@@ -307,7 +313,7 @@ export function TimetablePage() {
         </section>
       )}
     </div>
-    <SchedulePrint table={table} dayName={dayName} courseNames={new Map(courses.map(({ id, name }) => [id, name]))} />
+    <SchedulePrint table={visibleTable} dayName={dayName} courseNames={new Map(courses.map(({ id, name }) => [id, name]))} />
     </>
   );
 }

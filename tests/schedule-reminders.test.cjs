@@ -37,6 +37,7 @@ after(async () => {
 test('a school can name its own days, and today says which it is', async () => {
   await page.goto(`${URL_BASE}#/settings/school`);
   await page.getByTestId('block-on').check();
+  await page.goto(`${URL_BASE}#/calendar/my-schedule`);
   await page.getByTestId('block-naming').selectOption('custom');
   const names = page.getByTestId('block-names').locator('input');
   await names.nth(0).fill('Maroon');
@@ -68,13 +69,13 @@ test('a class that skips a day of the cycle drops off that day, and comes back o
   assert.match(await page.getByTestId('block-day').innerText(), /Maroon day/);
   await page.getByTestId('classes-today').filter({ hasText: 'Biology' }).waitFor();
   // On the day it doesn't meet, it isn't listed — and nothing claims there are classes.
-  await page.goto(`${URL_BASE}#/settings/school`);
+  await page.goto(`${URL_BASE}#/calendar/my-schedule`);
   await page.getByTestId('block-today').selectOption('1');
   await page.goto(`${URL_BASE}#/`);
   assert.match(await page.getByTestId('block-day').innerText(), /Gold day/);
   assert.equal(await page.getByTestId('classes-today').count(), 0);
   // Put the cycle back where the rest of the run expects it.
-  await page.goto(`${URL_BASE}#/settings/school`);
+  await page.goto(`${URL_BASE}#/calendar/my-schedule`);
   await page.getByTestId('block-today').selectOption('0');
   await page.getByTestId('block-state').filter({ hasText: 'Maroon' }).waitFor();
 });

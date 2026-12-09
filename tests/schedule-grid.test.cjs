@@ -48,6 +48,7 @@ test('the schedule starts with a question, not a template', async () => {
   // A rotation of four days, so a class can sit in a different block on each.
   await page.goto(`${URL_BASE}#/settings/school`);
   await page.getByTestId('block-on').check();
+  await page.goto(`${URL_BASE}#/calendar/my-schedule`);
   await page.getByTestId('block-length').selectOption('4');
   await page.getByTestId('block-today').selectOption('0');
 
@@ -112,6 +113,26 @@ test('a class can move one block along each day and drop on the day it rotates o
   await page.getByTestId('course-days').filter({ hasText: 'Biology — A, B' }).waitFor();
 });
 
+test('turning rotation off and back on keeps its cycle and other day assignments', async () => {
+  await page.goto(`${URL_BASE}#/settings/school`);
+  await page.getByTestId('block-on').uncheck();
+  assert.equal(await page.getByTestId('schedule-rotation').count(), 0);
+  await page.goto(`${URL_BASE}#/calendar/my-schedule`);
+  const grid = page.getByTestId('timetable');
+  await grid.waitFor();
+  assert.equal(await grid.locator('thead th').count(), 2, 'only one day is shown while rotation is off');
+  await page.getByTestId('period-name-0').fill('Morning');
+  await page.getByTestId('period-name-0').fill('Homeroom');
+  await page.reload();
+  assert.equal(await page.getByTestId('period-name-0').inputValue(), 'Homeroom');
+  await page.goto(`${URL_BASE}#/settings/school`);
+  await page.getByTestId('block-on').check();
+  await page.goto(`${URL_BASE}#/calendar/my-schedule`);
+  assert.equal(await page.getByTestId('block-length').inputValue(), '4');
+  await page.getByTestId('course-days').filter({ hasText: 'Biology — A, B' }).waitFor();
+  assert.equal(await grid.locator('thead th').count(), 5);
+});
+
 test('today reads the real day: its blocks, in order, with the times given', async () => {
   await page.goto(`${URL_BASE}#/`);
   await page.getByTestId('block-day').filter({ hasText: 'A day' }).waitFor();
@@ -151,9 +172,9 @@ test('a day the school did not count does not move the rotation along', async ()
   assert.equal(await stop.isChecked(), true, 'it should start by carrying on, since schools differ');
   await stop.uncheck();
   // Today keeps the letter it had; what changes is every school day after it, which is the point.
-  await page.goto(`${URL_BASE}#/settings/school`);
+  await page.goto(`${URL_BASE}#/calendar/my-schedule`);
   await page.getByTestId('block-state').filter({ hasText: 'A day' }).waitFor();
-  // Settings and Today must never disagree about what day it is.
+  // Calendar and Today must never disagree about what day it is.
   await page.goto(`${URL_BASE}#/`);
   await page.getByTestId('block-day').filter({ hasText: 'A day' }).waitFor();
   await page.goto(`${URL_BASE}#/courses/schedule`);
@@ -187,7 +208,7 @@ test('a Calendar closure pauses the rotation and hides the normal schedule on To
   await page.getByLabel('Type').selectOption('No classes');
   await page.getByRole('button', { name: /save/i }).click();
   await page.getByText(/School closed/).first().waitFor();
-  await page.goto(URL_BASE + '#/settings/school');
+  await page.goto(URL_BASE + '#/calendar/my-schedule');
   await page.getByTestId('block-state').filter({ hasText: 'School is closed today' }).waitFor();
   assert.equal(await page.getByTestId('block-today').isEnabled(), false);
   await page.goto(URL_BASE + '#/');

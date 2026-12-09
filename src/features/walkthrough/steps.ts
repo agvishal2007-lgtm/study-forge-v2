@@ -137,7 +137,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/calendar',
     target: ['[data-tour="calendar-add"]'],
     title: 'Your calendar',
-    body: 'See your classes, events, and deadlines. Open My Schedule here to view and print your class timetable. For an A/B or other rotating schedule, use the switch in Settings → School. Add class schedule imports a schedule; Connect Google Calendar brings in events from your account.',
+    body: 'See your classes, events, and deadlines. Open My Schedule here to view and print your class timetable. For an A/B or other rotating schedule, turn it on in Settings → School, then choose the days and assign classes in Calendar → My Schedule. Add class schedule imports a schedule; Connect Google Calendar brings in events from your account.',
   },
   {
     id: 'notes',

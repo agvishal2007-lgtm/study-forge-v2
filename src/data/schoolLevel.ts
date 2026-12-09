@@ -33,6 +33,8 @@ export interface SchoolChoice {
    * classes every day. Null means an ordinary week, which is what most schools have.
    */
   rotation: Rotation | null;
+  /** The last cycle, kept on this account/device when the rotation switch is off. */
+  pausedRotation?: Rotation;
 }
 
 const DEFAULTS: SchoolChoice = { level: 'college', termKind: 'semester', courseLabel: 'default', collegeLabel: 'college', termKindChosen: false, rotation: null };
@@ -49,6 +51,7 @@ function read(): SchoolChoice {
       courseLabel: isCourseLabel(saved.courseLabel) ? saved.courseLabel : DEFAULTS.courseLabel,
       collegeLabel: isCollegeLabel(saved.collegeLabel) ? saved.collegeLabel : DEFAULTS.collegeLabel,
       termKindChosen: saved.termKindChosen === true,
+      pausedRotation: usableRotation(saved.pausedRotation) ? { ...saved.pausedRotation, weekdays: schoolWeek(saved.pausedRotation.weekdays) } : undefined,
       rotation: usableRotation(saved.rotation) ? { ...saved.rotation, weekdays: schoolWeek(saved.rotation.weekdays) } : null,
     };
   } catch {
@@ -76,6 +79,7 @@ export function setSchool(choice: Partial<Pick<SchoolChoice, 'level' | 'termKind
     collegeLabel: choice.collegeLabel ?? current.collegeLabel,
     termKindChosen: current.termKindChosen || Boolean(choice.termKind),
     rotation: choice.rotation === undefined ? current.rotation : choice.rotation,
+    pausedRotation: choice.rotation === null ? current.rotation ?? current.pausedRotation : current.pausedRotation,
   };
   current = next;
   try {

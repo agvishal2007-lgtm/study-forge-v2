@@ -232,7 +232,7 @@ test('School settings center the rotation switch under the caption on phone and 
     await caption.click();
     assert.ok(await box.isChecked());
     assert.equal(await page.locator('.rotation-switch-state').innerText(), 'On');
-    await page.getByTestId('block-length').waitFor();
+    assert.equal(await page.getByTestId('block-length').count(), 0, 'Settings only contains the switch');
     await box.focus();
     await page.keyboard.press('Space');
     assert.equal(await box.isChecked(), false);
@@ -342,6 +342,9 @@ test('a block schedule says what day it is, and a day off is put right in one go
     await page.goto(`${URL_BASE}#/settings/school`);
     await page.getByTestId('school-section').waitFor();
     await page.getByTestId('block-on').check();
+    assert.equal(await page.getByTestId('block-length').count(), 0);
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar', exact: true }).click();
+    await page.getByTestId('calendar-my-schedule').click();
     await page.getByTestId('block-length').waitFor();
 
     // It starts as a plain A/B block, and today is day A until the student says otherwise.
@@ -372,6 +375,16 @@ test('a block schedule says what day it is, and a day off is put right in one go
     assert.equal(await page.getByTestId('block-length').count(), 0);
     await page.goto(`${URL_BASE}#/`);
     assert.equal(await page.getByTestId('block-day').count(), 0);
+    await page.goto(`${URL_BASE}#/settings/school`);
+    await page.getByTestId('block-on').check();
+    await page.goto(`${URL_BASE}#/calendar/my-schedule`);
+    await page.getByTestId('block-state').filter({ hasText: 'Today is a B day' }).waitFor();
+    const knownDate = page.getByTestId('rotation-reference-date');
+    await knownDate.fill('2026-11-07');
+    assert.equal(await page.getByTestId('block-today').isEnabled(), false, 'a Saturday cannot anchor the cycle');
+    await knownDate.fill('2026-11-05');
+    await page.getByTestId('block-today').selectOption('1');
+    await page.getByTestId('block-state').filter({ hasText: 'Today is a A day' }).waitFor();
   } finally {
     await context.close();
   }
