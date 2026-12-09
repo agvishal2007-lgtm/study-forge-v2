@@ -62,6 +62,7 @@ import { TodayPage } from './features/TodayPage';
 // The viewer loads the PDF reader, so it only downloads when a file is opened.
 const ViewerPage = lazy(() => import('./features/ViewerPage'));
 const WritingToolsPage = lazy(() => import('./features/WritingToolsPage').then((module) => ({ default: module.WritingToolsPage })));
+const CombineStudySetsPage = lazy(() => import('./features/CombineStudySetsPage').then(module => ({ default: module.CombineStudySetsPage })));
 const MultiStudyPage = lazy(() => import('./features/MultiStudyPage').then(module => ({ default: module.MultiStudyPage })));
 const StudyImportPage = lazy(() => import('./features/StudyImportPage').then((module) => ({ default: module.StudyImportPage })));
 const FocusTimerPage = lazy(() => import('./features/FocusTimerPage').then((module) => ({ default: module.FocusTimerPage })));
@@ -233,6 +234,7 @@ export function App() {
                 <Route path="/cards/import" element={<StudyImportPage key="cards" mode="cards" />} />
                 <Route path="/cards" element={<FlashcardsPage />} />
                 <Route path="/cards/review" element={<ReviewPage />} />
+                <Route path="/cards/combine" element={<CombineStudySetsPage key="cards" kind="cards" />} />
                 <Route path="/cards/:id" element={<DeckPage />} />
                 <Route path="/cards/:id/match" element={<MatchCardsPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
@@ -243,6 +245,7 @@ export function App() {
                 <Route path="/help/guide" element={<Navigate to="/help" replace />} />
                 <Route path="/practice" element={<PracticePage />} />
                 <Route path="/practice/session" element={<PracticeSessionPage />} />
+                <Route path="/practice/combine" element={<CombineStudySetsPage key="practice" kind="practice" />} />
                 <Route path="/practice/:id" element={<PracticeSetPage />} />
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/exams/import" element={<StudyImportPage key="exam" mode="exam" />} />
@@ -264,6 +267,7 @@ export function App() {
                 <Route path="/notes/citations" element={<CitationPage />} />
                 <Route path="/notes/draft-review" element={<DraftReviewPage />} />
                 <Route path="/notes/:id/writing-tools" element={<WritingToolsPage />} />
+                <Route path="/notes/combine" element={<CombineStudySetsPage key="notes" kind="notes" />} />
                 <Route path="/notes/:id" element={<NoteEditorPage />} />
                 <Route path="/record" element={<RecordPage />} />
                 <Route path="/settings" element={<SettingsPage />} />

@@ -141,6 +141,7 @@ export function PracticeSetPage() {
         <h1>{set.name}</h1>
         <div className="session-actions">
           <Link className="button" to={`/study/create?quiz=${encodeURIComponent(set.id)}`}>Reuse these questions</Link>
+          <Link className="button" to={`/practice/combine?source=${encodeURIComponent(set.id)}`}>Combine with other sets</Link>
           <button className="text-button" onClick={() => {
             setSetName(set.name);
             setSetCourse(set.courseId ?? '');

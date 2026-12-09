@@ -98,6 +98,7 @@ export function PracticePage() {
         {unfinished && <Link className="button primary" to={unfinished.url} data-testid="resume-practice">Pick up where you left off</Link>}
       </header>
       <ReviewViewLinks active="practice" courseId={courseId} />
+      <p className="session-actions"><Link className="button" to="/practice/combine">Combine practice sets</Link></p>
       {(sets.length > 0 || courseId) && (
         <label className="search">Show
           <select aria-label="Show" value={courseId} onChange={(event) => setCourseId(event.target.value)}>

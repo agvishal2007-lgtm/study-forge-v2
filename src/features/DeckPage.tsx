@@ -168,6 +168,7 @@ export function DeckPage() {
         {matchableCards(cards).length >= MIN_MATCH_PAIRS && <Link className="button" to={`/cards/${deck.id}/match`}>Match cards</Link>}
         {cards.some((card) => isWeak(progress.get(card.id))) && <Link className="button" to={`/cards/review?deck=${deck.id}&mode=weak`}>Practice weak cards</Link>}
         {cards.length > 0 && <Link className="button" to={`/study/create?deck=${encodeURIComponent(deck.id)}`}>Reuse these cards</Link>}
+        {cards.length > 0 && <Link className="button" to={`/cards/combine?source=${encodeURIComponent(deck.id)}`}>Combine with other decks</Link>}
         {cards.length > 0 && !reviewNote && <button className="button" type="button" onClick={() => setReviewNote(true)}>Make a review note</button>}
       </div>
       {reviewNote && cards.length > 0 && <DeckReviewNote key={deck.id} deck={deck} cards={cards}

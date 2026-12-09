@@ -758,6 +758,16 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       tip: 'A scan or image needs text recognized in Search first. Links alone do not supply text; paste an excerpt if needed.',
     },
     {
+      id: 'combine-saved-study-sets',
+      title: 'Study several saved sets together',
+      intro: 'Use Combine flashcard decks in Flashcards, Combine practice sets in Practice, or Combine notes in Notes. Name the new copy and select at least two originals of the same kind.',
+      activity: ask('You made two flashcard decks and now want to review both together. What should you choose?',
+        ['Combine flashcard decks', 'It copies all cards into a new deck. The originals keep their cards and review progress.'],
+        ['Create from study materials', 'That makes a new preview from excerpts. Combining keeps the original study items.'],
+        ['Delete one deck and start again', 'You do not need to delete or rewrite anything.']),
+      feedback: 'Right. The combined copy has fresh review progress. Combined notes include links back to the original notes.',
+    },
+    {
       id: 'reader-passages',
       title: 'Find and explain a passage in the Study Reader',
       intro: 'In a saved readable file, note, or recording transcript, open Study Reader → Open passage tools. Search for a few exact words or use the readable text drawer to find a selection.',

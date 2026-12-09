@@ -123,14 +123,14 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/cards',
     target: ['[data-tour="new-deck"]'],
     title: 'Flashcards',
-    body: 'Open Review for Flashcards, Practice, and Exam Hall where available. Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Make decks of cards and test yourself. Cards you find hard come back sooner, so your time goes where it’s needed. Exam Hall turns your practice questions into timed mock exams.',
+    body: 'Open Review for Flashcards, Practice, and Exam Hall where available. Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Make decks of cards and test yourself. Use Combine flashcard decks to copy saved decks into one without changing the originals. Exam Hall turns your practice questions into timed mock exams.',
   },
   {
     id: 'practice',
     route: '/practice',
     target: ['[data-tour="new-practice"]'],
     title: 'Practice',
-    body: 'Write your own questions, answer them without your notes, and check your work. Study Forge keeps track of what you miss and shows your weak topics. The calculator is here when a question needs working out.',
+    body: 'Write your own questions, answer them without your notes, and check your work. Study Forge shows what you missed. Combine practice sets copies their saved questions into one new set. The calculator is here when a question needs working out.',
   },
   {
     id: 'calendar',
@@ -144,7 +144,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/notes',
     target: ['[data-tour="new-note"]'],
     title: 'Notes',
-    body: 'Notes save as you type. The buttons above a note add headings, lists that continue when you press Enter, checklists, and equations picked from a menu. Calculator opens a scientific or TI-84-style graphing calculator; it’s a study tool, not an exam calculator.',
+    body: 'Notes save as you type. Use Combine notes to keep several saved notes together in a new copy. The buttons above a note add headings, lists that continue when you press Enter, checklists, and equations picked from a menu. Calculator opens a scientific or TI-84-style graphing calculator; it’s a study tool, not an exam calculator.',
     action: {
       isDone: hasAny('notes'),
       instruction: 'Try it: press New note and type anything. It saves by itself.',
