@@ -9,6 +9,7 @@ import { listCourses, listMaterials, moveCourse, setCourseStatus } from '../data
 import { useLive } from '../data/useLive';
 import { ClassroomOffer } from '../components/ClassroomOffer';
 import { ImportReviewNotice } from '../components/ImportReviewNotice';
+import './CoursesPage.css';
 
 export function CoursesPage() {
   const [arranging, setArranging] = useState(false);
@@ -26,19 +27,18 @@ export function CoursesPage() {
   // A student who never sets a term shouldn't see a heading for one.
   const showTerms = groups.length > 1 || Boolean(groups[0]?.term);
   return (
-    <div className="page">
+    <div className="page courses-page">
       <header className="workspace-page-head">
         <div>
           <span className="workspace-eyebrow">Plan</span>
           <h1>{words.Courses}</h1>
           <p className="muted">Open a {words.course} to find its assignments, schedule, and materials.</p>
         </div>
-        {data && data.courses.length > 0 && <button type="button" className="button primary" onClick={() => {
-          const heading = document.getElementById('add-course');
-          heading?.scrollIntoView({ block: 'start' });
-          heading?.focus({ preventScroll: true });
-        }}>Add a {words.course}</button>}
       </header>
+      <section className="add-course-section" aria-labelledby="add-course" data-tour="add-course">
+        <h2 id="add-course" tabIndex={-1}>Add a {words.course}</h2>
+        <NewCourseForm />
+      </section>
       <ImportReviewNotice />
       <ClassroomOffer />
       {error && <p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p>}
@@ -85,11 +85,6 @@ export function CoursesPage() {
             : <Shelf courses={group.courses} materials={data?.materials ?? []} />}
         </section>
       ))}
-
-      <section aria-labelledby="add-course" data-tour="add-course">
-        <h2 id="add-course" tabIndex={-1}>Add a {words.course}</h2>
-        <NewCourseForm />
-      </section>
 
       {showsTemplates(school.level) && <MyTemplates />}
 

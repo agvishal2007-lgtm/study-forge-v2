@@ -158,6 +158,15 @@ test('phone navigation and schedule use the wording selected in School settings'
     await page.getByRole('button', { name: 'Create class' }).click();
     await page.getByRole('heading', { name: 'Writing lab', level: 1 }).waitFor();
     await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Classes' }).click();
+    const addCourse = page.locator('[data-tour="add-course"]');
+    await addCourse.waitFor();
+    await page.locator('.course-group').first().waitFor();
+    assert.ok(await page.evaluate(() => {
+      const form = document.querySelector('[data-tour="add-course"]');
+      return !!(form.compareDocumentPosition(document.querySelector('.course-group')) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }), 'the form is above the course list, not after it');
+    assert.equal(await page.getByRole('button', { name: 'Add a class', exact: true }).count(), 0, 'no redundant jump button');
+
     assert.equal(await page.getByRole('link', { name: 'My Schedule', exact: true }).count(), 0);
     assert.equal(await page.getByTestId('classroom-link').count(), 0);
     await page.goto(URL_BASE + '#/settings/account');

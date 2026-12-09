@@ -96,7 +96,7 @@ export const MODULES: Module[] = [
         id: 'create-course',
         title: 'Create a course',
         intro: 'A course holds everything for one class: its topics, files, notes, recordings and assignments.',
-        demo: { screen: screen('Courses', ['Arrange courses', 'Create course', 'Start a new semester']), highlight: 'Create course', caption: 'On Courses, type the class name, then press Create course.' },
+        demo: { screen: screen('Courses', ['Arrange courses', 'Create course', 'Start a new semester']), highlight: 'Create course', caption: 'Use the Add a course form at the top of Courses, above your existing courses. Enter the class name and press Create course.' },
         activity: { type: 'course' },
         feedback: 'You made a practice course. In your real Courses page it works the same way, and you can start from a template such as Lecture or Lab.',
       },
