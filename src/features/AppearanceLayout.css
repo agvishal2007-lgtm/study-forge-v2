@@ -5,6 +5,7 @@
   --sf-heading-end: auto;
   --sf-action-align: center;
   --sf-action-items: center;
+  --sf-home-section-gap: clamp(.85rem, 2.5vw, 1rem);
 }
 :root[data-heading-alignment='left'] { --sf-heading-align: left; --sf-heading-start: 0; }
 :root[data-heading-alignment='right'] { --sf-heading-align: right; --sf-heading-end: 0; }

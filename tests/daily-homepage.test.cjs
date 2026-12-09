@@ -84,3 +84,27 @@ test('phone homepage stacks without overflow, and an optional greeting name is o
   await greeting.getByRole('heading',{name:'Good morning.'}).waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem('study-forge-today-greeting-name')),null);
 });
+
+test('mobile Today leaves breathing room before the greeting, not above its clock', async t => {
+  const page = await home(t, 390);
+  const title = page.locator('.today-hero h1');
+  const greeting = page.locator('.daily-greeting');
+  const clock = greeting.locator('time');
+  const [headline, panel, time] = await Promise.all([title.boundingBox(), greeting.boundingBox(), clock.boundingBox()]);
+  assert.ok(panel.y - headline.y - headline.height >= 12, 'date and greeting card have visible separation');
+  assert.ok(time.y - panel.y < 19, 'clock sits closer to the top of its card');
+  const button = greeting.getByRole('button', {name:'Add a greeting name'});
+  const box = await button.boundingBox();
+  assert.ok(Math.abs(box.x + box.width / 2 - (panel.x + panel.width / 2)) < 2, 'greeting action follows centered default');
+  await page.evaluate(() => { document.documentElement.dataset.buttonAlignment = 'left'; });
+  const left = await button.boundingBox();
+  assert.ok(left.x < box.x - 5, 'greeting action follows the left setting');
+  for (const route of ['/learn', '/review', '/manage']) {
+    await page.goto(root + '#' + route);
+    const welcome = page.locator('.workspace-home-header');
+    const firstCard = page.locator('.workspace-home-card').first();
+    await firstCard.waitFor();
+    const [headingBox, cardBox] = await Promise.all([welcome.boundingBox(), firstCard.boundingBox()]);
+    assert.ok(cardBox.y - headingBox.y - headingBox.height >= 12, route + ' has the same welcome-to-card gap');
+  }
+});

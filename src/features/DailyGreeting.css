@@ -4,17 +4,20 @@
   align-items: center;
   justify-content: space-between;
   gap: .65rem 1rem;
-  margin-block: 0 1rem;
-  padding: .85rem 1rem;
+  padding: .6rem 1rem .85rem;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--raised);
 }
+.today-dashboard .daily-greeting, .today-welcome .daily-greeting { margin-block: var(--sf-home-section-gap) 1rem; }
 .daily-greeting-copy { flex: 1 1 14rem; min-inline-size: 0; }
-.daily-greeting .daily-greeting-time { margin: 0; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+:is(.today-dashboard, .today-welcome) .daily-greeting .daily-greeting-time { margin: 0; font-size: var(--fs-xs); line-height: 1.35; font-variant-numeric: tabular-nums; }
 .daily-greeting .daily-greeting-heading { margin: .16rem 0 .28rem; overflow-wrap: anywhere; font-size: var(--fs-h2); }
 .daily-greeting .daily-greeting-message { margin: 0; }
-.daily-greeting-preference { max-inline-size: 100%; }
+.daily-greeting-preference { display: flex; justify-content: var(--sf-action-align); max-inline-size: 100%; }
+@media (max-width: 480px) {
+  .daily-greeting-preference { flex-basis: 100%; }
+}
 .daily-greeting-editor { flex-basis: 100%; min-inline-size: 0; padding-block-start: .7rem; border-block-start: 1px solid var(--line); }
 .daily-greeting-editor[hidden] { display: none; }
 .daily-greeting-editor label { display: grid; gap: .3rem; max-inline-size: 24rem; }

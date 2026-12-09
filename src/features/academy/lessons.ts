@@ -66,7 +66,7 @@ export const MODULES: Module[] = [
         demo: { screen: screen('Today', ['Start studying', 'Also worth doing', 'Next 7 days']), highlight: 'Start studying', caption: 'Start studying sits at the top of Today.' },
         activity: { type: 'find', screen: screen('Today', ['Next 7 days', 'Start studying', 'Your last 7 days', 'Also worth doing']), target: 'Start studying', prompt: 'Tap the button that picks your next study task.', hint: 'It’s the one that starts studying for you.' },
         feedback: 'That’s it. Today also suggests saved assignment steps. Coming up links you to the assignment and its working document or materials when you’ve saved them.',
-        tip: 'Due today is the real deadline. Work today or Work tomorrow only changes your work plan on this device. The optional greeting name also stays on this device.',
+        tip: 'Due today is the real deadline. Work today or Work tomorrow only changes your work plan on this device. The optional greeting name below the date also stays on this device.',
       },
       {
         id: 'navigation',

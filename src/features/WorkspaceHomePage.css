@@ -1,7 +1,7 @@
 .workspace-home { max-width: 65rem; }
-.workspace-home-header { margin-block-end: 1rem; }
+.workspace-home-header { margin-block-end: var(--sf-home-section-gap); }
 .workspace-home-header p { max-inline-size: 50ch; margin-inline: var(--sf-heading-start) var(--sf-heading-end); }
-.workspace-home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; inline-size: 100%; margin: 0; padding: 0; list-style: none; }
+.workspace-home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--sf-home-section-gap); inline-size: 100%; margin: 0; padding: 0; list-style: none; }
 .workspace-home-grid > .workspace-home-card {
   display: flex;
   flex-direction: column;
