@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // The daily schedule grid and special days, driven the way a student would: nothing preset, blocks
 // and names and times they state themselves, and a day that doesn't run like the others.
 const { test, before, after } = require('node:test');
@@ -36,6 +37,7 @@ after(async () => {
 
 const addCourse = async (name) => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill(name);
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name, level: 1 }).waitFor();

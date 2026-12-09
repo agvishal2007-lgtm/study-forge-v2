@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // Looking over the names a calendar import brought in. The import itself is covered by the calendar
 // tests; this covers what a student sees afterwards, which before this existed at all.
 const { test, before, after } = require('node:test');
@@ -34,6 +35,7 @@ after(async () => {
 
 const addCourse = async (name) => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill(name);
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name, level: 1 }).waitFor();

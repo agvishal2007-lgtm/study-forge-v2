@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // Looking back at past school years: what a student entered, added up honestly, and put away
 // without anything being changed or lost.
 const { test, before, after } = require('node:test');
@@ -34,6 +35,7 @@ after(async () => {
 /** A class in a named term, made the way a student would. */
 async function addCourse(name, term) {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill(name);
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name, level: 1 }).waitFor();

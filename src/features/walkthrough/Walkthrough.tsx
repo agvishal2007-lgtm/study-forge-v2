@@ -40,7 +40,7 @@ async function loadTour(): Promise<SavedTour | null> {
 // Forgetting a place is harmless, so a failed save never interrupts the walkthrough.
 const saveTour = (tour: SavedTour) => getDb().then((db) => db.put('meta', tour, STATE_KEY)).catch(() => undefined);
 
-const WalkthroughContext = createContext<{ start: () => void } | null>(null);
+const WalkthroughContext = createContext<{ start: () => void; activeStep: string | null } | null>(null);
 
 export function useWalkthrough() {
   const value = useContext(WalkthroughContext);
@@ -612,7 +612,7 @@ export function WalkthroughProvider({ children }: { children: ReactNode }) {
     returnFocus.current?.focus?.({ preventScroll: true });
   }, []);
 
-  const value = useMemo(() => ({ start }), [start]);
+  const value = useMemo(() => ({ start, activeStep: step === null ? null : TOUR_STEPS[step].id }), [start, step]);
   return (
     <WalkthroughContext.Provider value={value}>
       {children}

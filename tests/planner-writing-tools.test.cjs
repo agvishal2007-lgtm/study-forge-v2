@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -86,6 +87,7 @@ test('a syllabus without dates is still filed under the selected course and reop
   await saved.click();
   await page.getByText(original, { exact: true }).waitFor();
   await page.goto(url + '#/courses');
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Unrelated class');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Unrelated class', exact: true }).waitFor();

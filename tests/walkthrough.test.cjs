@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // The walkthrough, in a real browser, on the real screens.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -525,6 +525,7 @@ test('on a phone with toolbars, a student with courses sees the whole Add a cour
   await open('phone-has-courses', { auto: false, viewport: { width: 393, height: 700 }, mobile: true });
   for (const name of ['Financial Accounting', 'Biology 101', 'History of Art']) {
     await page.goto(`${URL_BASE}#/courses`);
+    await revealCourseForm(page);
     await page.getByLabel('Course name').fill(name);
     await page.getByRole('button', { name: 'Create course' }).click();
     await page.getByRole('heading', { name }).waitFor();

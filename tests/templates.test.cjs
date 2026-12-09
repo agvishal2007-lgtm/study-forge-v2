@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // Roadmap 1: course templates, from the rules to the screens.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -92,6 +93,7 @@ test('a course saves as a template, which can start the next course; applying tw
   await mine.getByLabel('Template name').fill('Lab science');
   await mine.getByRole('button', { name: 'Save' }).click();
   await mine.getByText('Lab science').waitFor();
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Physics 110');
   await page.getByTestId('template-select').selectOption({ label: 'Lab science' });
   await page.getByRole('button', { name: 'Create course' }).click();

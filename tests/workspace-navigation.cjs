@@ -23,4 +23,11 @@ async function openTool(page, label) {
   if (defaults[area] !== label) await follow(page, tool);
   await tool.and(page.locator('[aria-current="page"]')).waitFor();
 }
-module.exports = { main, mainTab, tools, openTool };
+async function revealCourseForm(page) {
+  const section = page.locator('#add-course');
+  const toggle = page.locator('button[aria-controls="add-course"]');
+  // Wait for the list to load: either the first-course form or its disclosure is visible.
+  await section.or(toggle).filter({ visible: true }).first().waitFor();
+  if (await toggle.isVisible() && (await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+}
+module.exports = { main, mainTab, tools, openTool, revealCourseForm };

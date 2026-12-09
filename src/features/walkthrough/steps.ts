@@ -90,7 +90,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/courses',
     target: ['[data-tour="add-course"]'],
     title: 'Courses',
-    body: 'Add your first course right here. Once you have courses, the cards come first; use Add a course at the top to jump to the fields below them. To reorder cards in the same group, drag by the handle or tap it for Move earlier and Move later. Start blank or from a template such as Lecture, Lab, Writing, or Math. Inside a course, topics hold its files, notes and recordings together. Edit course can say what kind of thing it is, which sets the word for its parts — Chapters, Modules, Sections. For optional Google Classroom or Google Calendar setup, use Settings → Account → School connections.',
+    body: 'Add your first course right here. Once you have courses, the cards come first; tap Add a course at the top to open the form below your cards. To reorder cards in the same group, drag by the handle or tap it for Move earlier and Move later. Start blank or from a template such as Lecture, Lab, Writing, or Math. Inside a course, topics hold its files, notes and recordings together. Edit course can say what kind of thing it is, which sets the word for its parts — Chapters, Modules, Sections. For optional Google Classroom or Google Calendar setup, use Settings → Account → School connections.',
     action: {
       isDone: hasAny('courses'),
       instruction: 'Try it: add one of your real classes, then press Create course.',

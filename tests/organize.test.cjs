@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // Organizing: semesters, custom headings, renaming, reordering and breadcrumbs.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -176,6 +177,7 @@ test('a topic can be renamed and moved to another heading', async () => {
 
 test('courses group by semester and can be arranged within one', async () => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology', level: 1 }).waitFor();
@@ -210,6 +212,7 @@ test('courses group by semester and can be arranged within one', async () => {
 });
 
 test('a course with no semester is kept separate', async () => {
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Independent reading');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Independent reading', level: 1 }).waitFor();

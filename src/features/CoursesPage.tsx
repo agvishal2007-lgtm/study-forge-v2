@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { NewCourseForm } from '../components/NewCourseForm';
 import { MyTemplates } from '../components/CourseTemplates';
@@ -9,10 +9,20 @@ import { listCourses, listMaterials, reorderCourse, setCourseStatus } from '../d
 import { useLive } from '../data/useLive';
 import { ClassroomOffer } from '../components/ClassroomOffer';
 import { ImportReviewNotice } from '../components/ImportReviewNotice';
+import { useWalkthrough } from './walkthrough/Walkthrough';
 import './CoursesPage.css';
 
 export function CoursesPage() {
   const school = useSchool();
+  const { activeStep } = useWalkthrough();
+  const [addOpen, setAddOpen] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const addSection = useRef<HTMLElement>(null);
+  const focusForm = () => {
+    addSection.current?.focus({ preventScroll: true });
+    addSection.current?.scrollIntoView({ block: 'start' });
+  };
+  useLayoutEffect(() => { if (addOpen) focusForm(); }, [addOpen]);
   const words = useSchoolWords();
   const { data, error } = useLive(async () => {
     const [courses, archived, materials] = await Promise.all([listCourses(), listCourses('archived'), listMaterials()]);
@@ -26,10 +36,17 @@ export function CoursesPage() {
   // A student who never sets a term shouldn't see a heading for one.
   const showTerms = groups.length > 1 || Boolean(groups[0]?.term);
   const hasCourses = groups.length > 0;
+  const showAdd = !!data && (!hasCourses || addOpen || activeStep === 'courses');
   const addCourse = (
-    <section key="add-course-form" id="add-course" tabIndex={-1} className="add-course-section" aria-label={`New ${words.course} details`} data-tour="add-course">
+    <section key="add-course-form" id="add-course" ref={addSection} hidden={!showAdd} tabIndex={-1} className="add-course-section" aria-label={`New ${words.course} details`} data-tour="add-course">
       {!hasCourses && <h2>Add a {words.course}</h2>}
       <NewCourseForm />
+      {hasCourses && addOpen && activeStep !== 'courses' && <div className="session-actions">
+        <button className="button quiet" type="button" onClick={() => {
+          setAddOpen(false);
+          addButton.current?.focus();
+        }}>Close form</button>
+      </div>}
     </section>
   );
   const courseCards = (
@@ -57,10 +74,9 @@ export function CoursesPage() {
           <h1>{words.Courses}</h1>
           <p className="muted">Open a {words.course} to find its assignments, schedule, and materials.</p>
         </div>
-        {hasCourses && <button type="button" className="button primary" aria-controls="add-course" onClick={() => {
-          const formSection = document.getElementById('add-course');
-          formSection?.focus({ preventScroll: true });
-          formSection?.scrollIntoView({ block: 'start' });
+        {hasCourses && <button type="button" className="button primary" ref={addButton} aria-controls="add-course" aria-expanded={showAdd} onClick={() => {
+          if (addOpen) focusForm();
+          else setAddOpen(true);
         }}>Add a {words.course}</button>}
       </header>
       {error && <p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p>}

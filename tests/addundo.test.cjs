@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // Smart Add starts anything from where the student already is; Undo puts the last change back,
 // but never on top of work done since.
 const { test, before, after } = require('node:test');
@@ -92,6 +92,7 @@ after(async () => {
 
 const addCourse = async (name) => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill(name);
   await page.getByRole('button', { name: 'Create course' }).click();
   // Creating a course opens it, which is also where Smart Add should pick it up from.

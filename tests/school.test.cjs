@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // School level and batch setup in Settings: the words change, classes are created, and the
 // levels meant for younger students keep everything on the device.
 const { test, before, after } = require('node:test');
@@ -166,6 +166,10 @@ test('phone navigation and schedule use the wording selected in School settings'
     await page.getByRole('heading', { name: 'Writing lab', level: 1 }).waitFor();
     await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Classes' }).click();
     const addCourse = page.locator('[data-tour="add-course"]');
+    const shortcut = page.getByRole('button', { name: 'Add a class', exact: true });
+    await shortcut.waitFor();
+    assert.equal(await addCourse.isVisible(), false);
+    await shortcut.click();
     await addCourse.waitFor();
     await page.locator('.course-group').first().waitFor();
     assert.ok(await page.evaluate(() => {
@@ -174,9 +178,7 @@ test('phone navigation and schedule use the wording selected in School settings'
       return Boolean(cards.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING)
         && form.getBoundingClientRect().top - cards.getBoundingClientRect().bottom < 56;
     }), 'existing cards come first and the form sits close beneath them');
-    const shortcut = page.getByRole('button', { name: 'Add a class', exact: true });
-    await shortcut.click();
-    assert.equal(await addCourse.getByRole('heading').first().evaluate(el => el === document.activeElement), true);
+    assert.equal(await addCourse.evaluate(el => el === document.activeElement), true);
 
     assert.equal(await page.getByRole('link', { name: 'My Schedule', exact: true }).count(), 0);
     assert.equal(await page.getByTestId('classroom-link').count(), 0);
@@ -436,6 +438,7 @@ test('manual class creation uses the right fields for all four school levels', a
       await page.goto(URL_BASE + '#/settings');
       await page.getByTestId('school-level').selectOption(school);
       await page.goto(URL_BASE + '#/courses');
+      await revealCourseForm(page);
       const form = page.locator('[data-tour="add-course"] form');
       await form.getByLabel(label, { exact: true }).fill(name);
       assert.equal(await form.getByLabel(label, { exact: true }).getAttribute('placeholder'), name);
