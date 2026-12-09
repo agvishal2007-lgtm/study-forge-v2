@@ -12,6 +12,7 @@ import {
   allowsAccounts, dayLabel, dayNames, reanchor, rotationDayOn, schoolLevelLabel, setSchool, useSchool, useSchoolWords, type CollegeLabel, type CourseLabel, type DayStyle, type Rotation, type SchoolLevel,
 } from '../data/schoolLevel';
 import { localNow } from '../data/plannerRules';
+import './SchoolSection.css';
 
 /**
  * Changing school level later. It only changes wording, suggestions and which tools show — never a
@@ -105,22 +106,21 @@ export function SchoolSection() {
       <div className="pref-row">
         <h3 id="block-heading">Does your schedule change from day to day?</h3>
         <p className="muted small">
-          Plenty of schools run the same {words.courses} at the same times every day, and if yours does,
-          leave this off — nothing here is needed. Some rotate instead, through days they might call A
-          and B, Day 1 and Day 2, or something of their own, and a {words.course} can sit in a different
-          block on each of them. There is no standard version of this: it differs between schools and
-          between districts, so Study Forge asks rather than assuming, and this is offered at every
-          school level. The cycle only moves on days school is open, so a weekend or a day off never
-          pushes it on.
+          If your schedule is the same every day, leave this off. Turn it on for a schedule that
+          follows a cycle like A/B or Day 1/Day 2. Weekends and school days off do not advance the cycle.
         </p>
         <label className="rotation-choice">
           <span data-testid="block-label">My schedule rotates through more than one kind of day</span>
-          <input
-            type="checkbox"
-            checked={Boolean(school.rotation)}
-            data-testid="block-on"
-            onChange={(event) => setSchool({ rotation: event.target.checked ? { length: 2, anchor: localNow().date, weekdays: SCHOOL_WEEK } : null })}
-          />
+          <span className="rotation-switch">
+            <input
+              type="checkbox"
+              checked={Boolean(school.rotation)}
+              data-testid="block-on"
+              onChange={(event) => setSchool({ rotation: event.target.checked ? { length: 2, anchor: localNow().date, weekdays: SCHOOL_WEEK } : null })}
+            />
+            <span className="rotation-switch-track" aria-hidden="true" />
+            <span className="rotation-switch-state" aria-hidden="true">{school.rotation ? 'On' : 'Off'}</span>
+          </span>
         </label>
         {school.rotation && (
           <div className="block-setup">

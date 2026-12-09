@@ -213,7 +213,7 @@ test('phone navigation and schedule use the wording selected in School settings'
   } finally { await context.close(); }
 });
 
-test('School settings place the rotation checkbox below its tappable caption on phone and desktop', async () => {
+test('School settings center the rotation switch under the caption on phone and desktop', async () => {
   const { context, page } = await fresh({ width: 390, height: 844 });
   try {
     await chooseSchool(page, 'high');
@@ -223,15 +223,20 @@ test('School settings place the rotation checkbox below its tappable caption on 
       await page.setViewportSize({ width, height: 844 });
       const textRect = await caption.boundingBox();
       const boxRect = await box.boundingBox();
-      assert.ok(textRect && boxRect && boxRect.y >= textRect.y + textRect.height, 'checkbox is below all caption lines');
+      assert.ok(textRect && boxRect && boxRect.y >= textRect.y + textRect.height, 'switch is below all caption lines');
+      const control = await page.locator('.rotation-switch').boundingBox();
+      assert.ok(Math.abs(control.x + control.width / 2 - textRect.x - textRect.width / 2) < 2, 'the switch stays centered');
+      assert.ok(boxRect.height >= 44, 'the switch has a full-size touch target');
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await caption.click();
     assert.ok(await box.isChecked());
+    assert.equal(await page.locator('.rotation-switch-state').innerText(), 'On');
     await page.getByTestId('block-length').waitFor();
     await box.focus();
     await page.keyboard.press('Space');
     assert.equal(await box.isChecked(), false);
+    assert.equal(await page.locator('.rotation-switch-state').innerText(), 'Off');
     await page.getByTestId('block-length').waitFor({ state: 'detached' });
   } finally { await context.close(); }
 });
