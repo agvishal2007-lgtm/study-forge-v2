@@ -60,6 +60,25 @@ test('mobile workspaces work by keyboard and fit larger text in a short viewport
   }
 });
 
+test('mobile workspace tabs have gutters and room above the bottom edge', async () => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 760 });
+    await go('/');
+    const bar = page.getByRole('navigation', { name: 'Main', exact: true });
+    await bar.waitFor();
+    const links = await bar.getByTestId('workspace-primary').getByRole('link').all();
+    assert.equal(links.length, 4);
+    const boxes = await Promise.all(links.map(link => link.boundingBox()));
+    const bounds = await bar.boundingBox();
+    for (const [index, box] of boxes.entries()) {
+      assert.ok(box.height >= 60 && box.y - bounds.y >= 7, `tab ${index + 1} at ${width}px`);
+      assert.ok(bounds.y + bounds.height - box.y - box.height >= 9, 'room below each tab');
+      if (index) assert.ok(box.x - boxes[index - 1].x - boxes[index - 1].width >= 5, 'gap between tabs');
+    }
+    assert.equal(await noOverflow(), true);
+  }
+});
+
 test('the refresh keeps the main pages usable across widths with light and dark contrast', async () => {
   const destinations = [
     ['/', /^Today|^Start with one/], ['/courses', 'Courses'], ['/library', 'Library'], ['/planner', 'Planner'],

@@ -237,7 +237,7 @@ label input, label select { margin-top: .25rem; font-weight: 400; }
   .nav-links a { flex: 0 0 auto; text-align: center; padding: .7rem .6rem; font-size: var(--fs-2xs); }
   .nav a.active:not(.brand) { box-shadow: inset 0 3px 0 var(--accent); }
   .page { padding: 1.25rem 1rem 2rem; }
-  .save-panel { bottom: 4.25rem; }
+  .save-panel { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1161,11 +1161,11 @@ h1 + .muted, h1 + .dash-lead { margin-top: .5rem; }
 html.undo-bar-open main > :last-child { padding-bottom: 6.5rem; }
 /* When the saving card is showing too, Undo sits just above it rather than on top of it. */
 html.save-panel-open .undo-bar { bottom: calc(1rem + var(--save-panel-h, 0px) + .5rem); }
-@media (max-width: 720px) { html.save-panel-open .undo-bar { bottom: calc(4.25rem + var(--save-panel-h, 0px) + .5rem + env(safe-area-inset-bottom)); } }
+@media (max-width: 720px) { html.save-panel-open .undo-bar { bottom: calc(5.5rem + var(--save-panel-h, 0px) + .5rem + env(safe-area-inset-bottom)); } }
 html.undo-bar-open main { scroll-padding-bottom: 6.5rem; }
 @media (max-width: 720px) {
   /* The sections bar sits along the bottom on a phone, so Undo sits above it. */
-  .undo-bar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); left: .75rem; right: .75rem; max-width: none; }
+  .undo-bar { bottom: calc(5.75rem + env(safe-area-inset-bottom)); left: .75rem; right: .75rem; max-width: none; }
 }
 
 /* The public welcome page. Its own layout: none of the student dashboard belongs here either. */

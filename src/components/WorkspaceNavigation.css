@@ -6,9 +6,31 @@
 .workspace-primary .nav-links { overflow-y: scroll; }
 .workspace-primary .nav-links > a[aria-current='location'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 720; }
 @media (max-width: 720px) {
-  .workspace-primary .nav-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
-  .workspace-primary .nav-links > a { justify-content: center; min-width: 0; min-height: 52px; padding: .25rem .15rem; }
-  .workspace-primary .nav-links > a span { max-width: 100%; text-align: center; white-space: normal; overflow-wrap: normal; line-height: 1.12; }
+  /* Leave a gutter between tabs and above the device's bottom controls. */
+  .shell > .workspace-primary {
+    padding: .5rem max(.625rem, env(safe-area-inset-right))
+      calc(.625rem + env(safe-area-inset-bottom)) max(.625rem, env(safe-area-inset-left));
+  }
+  .workspace-primary .nav-links {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .375rem;
+    overflow: visible;
+  }
+  .shell .workspace-primary .nav-links > a {
+    justify-content: flex-start;
+    min-width: 0;
+    min-height: 64px;
+    gap: .25rem;
+    padding: .45rem .2rem .35rem;
+  }
+  .workspace-primary .nav-links > a span {
+    max-width: min(100%, 9ch);
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.16;
+  }
 }
 @media (max-width: 620px) { .workspace-secondary-file { display: none; } }
 @media print { .workspace-secondary { display: none !important; } }
