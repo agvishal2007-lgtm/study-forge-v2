@@ -67,7 +67,9 @@ export function SecondaryWorkspaceNavigation() {
     ];
     const tab = paths.find(item => isUnder(pathname, item.key))?.key
       ?? (pathname === '/classroom' ? '/courses' : '/library');
-    return <div className="workspace-secondary"><WorkspaceViewLinks label="Plan tools" active={tab} links={paths} /></div>;
+    // On narrow file readers the breadcrumb already provides a way back to Library.
+    // Reserve the space above the document for its own controls and content.
+    return <div className={isUnder(pathname, '/files') ? 'workspace-secondary workspace-secondary-file' : 'workspace-secondary'}><WorkspaceViewLinks label="Plan tools" active={tab} links={paths} /></div>;
   }
   if (active === 'learn') {
     const tab = isUnder(pathname, '/study/create') ? 'materials' : isUnder(pathname, '/notes') ? 'notes' : isUnder(pathname, '/record') ? 'record' : 'study';
