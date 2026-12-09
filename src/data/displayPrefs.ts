@@ -7,8 +7,8 @@ import { useSyncExternalStore } from 'react';
  */
 export type TextSize = 'standard' | 'large' | 'larger';
 export type Motion = 'device' | 'reduce';
-export type Accent = 'teal' | 'purple' | 'lime' | 'blue' | 'rose' | 'amber';
-export type CanvasTone = 'classic' | 'neutral' | 'warm' | 'lavender';
+export type Accent = 'teal' | 'purple' | 'violet' | 'lime' | 'blue' | 'cobalt' | 'red' | 'rose' | 'amber';
+export type CanvasTone = 'classic' | 'neutral' | 'navy' | 'warm' | 'lavender';
 export type InterfaceContrast = 'standard' | 'strong';
 export type ReadingFont = 'modern' | 'serif' | 'system';
 export type StartPage = 'today' | 'planner' | 'study' | 'library' | 'courses';
@@ -133,8 +133,8 @@ const ALLOWED = {
   startPage: ['today', 'planner', 'study', 'library', 'courses'],
   readingFont: ['modern', 'serif', 'system'],
   contrast: ['standard', 'strong'],
-  canvasTone: ['classic', 'neutral', 'warm', 'lavender'],
-  accent: ['teal', 'purple', 'lime', 'blue', 'rose', 'amber'],
+  canvasTone: ['classic', 'neutral', 'navy', 'warm', 'lavender'],
+  accent: ['teal', 'purple', 'violet', 'lime', 'blue', 'cobalt', 'red', 'rose', 'amber'],
   workspaceView: ['full', 'simple'],
   headingAlignment: ['left', 'center', 'right'],
   buttonAlignment: ['left', 'center', 'right'],
@@ -222,6 +222,10 @@ function saveDisplayChanges(changes: Partial<DisplayPrefs>) {
 export function setDisplayPref<K extends keyof DisplayPrefs>(key: K, value: DisplayPrefs[K]) {
   if (!(ALLOWED[key] as readonly string[]).includes(value)) return;
   saveDisplayChanges({ [key]: value });
+}
+
+export function setDisplayColors(accent: Accent, canvasTone: CanvasTone) {
+  saveDisplayChanges({ accent, canvasTone });
 }
 
 export function resetDisplayColors() {

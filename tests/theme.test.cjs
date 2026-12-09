@@ -322,7 +322,7 @@ test('color preferences combine across screens, survive reload, and reset withou
     readingFont: getComputedStyle(el.querySelector('.appearance-reading-sample')).fontFamily,
   }));
   assert.equal(sample.background, 'rgb(8, 9, 11)');
-  assert.equal(sample.accent, 'rgb(182, 154, 223)');
+  assert.equal(sample.accent, 'rgb(139, 82, 211)');
   assert.match(sample.readingFont, /Georgia/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   await page.goto(URL_BASE + '#/courses');
@@ -353,8 +353,8 @@ test('all preset combinations keep text, buttons and focus readable', async () =
     }
     const checks = [];
     let combos = 0;
-    for (const theme of ['light','dark']) for (const accent of ['teal','purple','lime','blue','rose','amber'])
-      for (const canvasTone of ['classic','neutral','warm','lavender']) for (const contrast of ['standard','strong']) {
+    for (const theme of ['light','dark']) for (const accent of ['teal','purple','violet','lime','blue','cobalt','red','rose','amber'])
+      for (const canvasTone of ['classic','neutral','navy','warm','lavender']) for (const contrast of ['standard','strong']) {
         Object.assign(root.dataset, {theme,accent,canvasTone,contrast});
         const vars = getComputedStyle(root);
         combos++;
@@ -371,7 +371,7 @@ test('all preset combinations keep text, buttons and focus readable', async () =
     Object.assign(root.dataset, original);
     return {combos,checks};
   });
-  assert.equal(result.combos, 96);
+  assert.equal(result.combos, 180);
   assert.deepEqual(result.checks, []);
 });
 
@@ -400,4 +400,19 @@ test('personal start page respects explicit links and Today shortcuts can change
   await page.goto(URL_BASE + '#/settings/appearance');
   await setOption('Start page', 'Today');
   await setOption('Today quick actions', 'Everyday');
+});
+
+test('Navy and black is optional and keeps appearance controls independently adjustable', async () => {
+  await page.goto(URL_BASE + '#/settings/appearance');
+  const preset = page.getByRole('button', { name: 'Navy & black' });
+  assert.equal(await preset.getAttribute('aria-pressed'), 'false');
+  await preset.click();
+  const root = await page.evaluate(() => ({ ...document.documentElement.dataset }));
+  assert.deepEqual([root.theme, root.accent, root.canvasTone], ['dark', 'cobalt', 'neutral']);
+  assert.equal(await preset.getAttribute('aria-pressed'), 'true');
+  await page.getByRole('radiogroup', { name: 'Background' }).locator('label.segment').filter({ hasText: /^Midnight navy$/ }).click();
+  assert.equal(await preset.getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), 'cobalt');
+  await page.getByRole('button', { name: 'Reset colors and contrast' }).click();
+  await choose('Light');
 });

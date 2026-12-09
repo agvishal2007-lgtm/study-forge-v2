@@ -2,7 +2,7 @@ import { setThemeChoice, setThemePlace, useTheme, type ThemeChoice } from '../da
 import { PLACES } from '../data/sunRules';
 import { formatWhen, getClockStyle, getDateOrder, sampleDate, sampleTime, setDateFormat, subscribeDateFormat, dateFormatVersion, type ClockStyle, type DateOrder } from '../data/dateFormat';
 import { useSyncExternalStore } from 'react';
-import { resetDisplayColors, setDisplayPref, useDisplayPrefs, type Alignment, type DisplayPrefs } from '../data/displayPrefs';
+import { resetDisplayColors, setDisplayColors, setDisplayPref, useDisplayPrefs, type Alignment, type DisplayPrefs } from '../data/displayPrefs';
 
 /** One row of choices. Radios underneath, so keyboards and screen readers get them for free. */
 function Choices<K extends keyof DisplayPrefs>({ name, label, options, hint }: {
@@ -95,6 +95,28 @@ function DateTimeChoices() {
   );
 }
 
+function QuickLooks() {
+  const theme = useTheme();
+  const { accent, canvasTone } = useDisplayPrefs();
+  const looks = [
+    { name: 'Navy & black', accent: 'cobalt' },
+    { name: 'Violet & black', accent: 'violet' },
+    { name: 'Red & black', accent: 'red' },
+  ] as const;
+  return <div className="pref-row">
+    <h3 id="quick-looks">Quick looks</h3>
+    <div className="row-actions" role="group" aria-labelledby="quick-looks">
+      {looks.map(look => <button key={look.accent} type="button" className="button appearance-quick-look"
+        data-look={look.accent}
+        aria-pressed={theme.choice === 'dark' && accent === look.accent && canvasTone === 'neutral'}
+        onClick={() => { setThemeChoice('dark'); setDisplayColors(look.accent, 'neutral'); }}>
+        <span className="appearance-look-swatch" aria-hidden="true" />{look.name}
+      </button>)}
+    </div>
+    <p className="muted">A quick look sets Dark Mode, an accent, and the black background together. You can still adjust each one below.</p>
+  </div>;
+}
+
 function AppearancePreview() {
   return <aside className="appearance-preview" aria-label="Live appearance preview" data-testid="appearance-preview">
     <h3 className="appearance-sample-title">Live preview</h3>
@@ -144,13 +166,15 @@ export function AppearanceSection() {
       )}
       <AppearancePreview />
       <h3 className="appearance-group-title">Colors and visibility</h3>
+      <QuickLooks />
       <Choices name="accent" label="Accent color"
-        options={[{ value: 'teal', label: 'Original teal' }, { value: 'purple', label: 'Purple' },
-          { value: 'lime', label: 'Lime' }, { value: 'blue', label: 'Blue' }, { value: 'rose', label: 'Rose' }, { value: 'amber', label: 'Amber' }]}
+        options={[{ value: 'teal', label: 'Original teal' }, { value: 'purple', label: 'Purple' }, { value: 'violet', label: 'Vivid violet' },
+          { value: 'lime', label: 'Lime' }, { value: 'blue', label: 'Blue' }, { value: 'cobalt', label: 'Cobalt blue' },
+          { value: 'red', label: 'Red' }, { value: 'rose', label: 'Rose' }, { value: 'amber', label: 'Amber' }]}
         hint="Colors buttons, links, and selected tabs. Presets adjust for Light and Dark Mode. Due dates and warning colors stay the same." />
       <Choices name="canvasTone" label="Background"
         options={[{ value: 'classic', label: 'Classic' }, { value: 'neutral', label: 'Neutral / Ink black' },
-          { value: 'warm', label: 'Warm' }, { value: 'lavender', label: 'Lavender' }]}
+          { value: 'navy', label: 'Midnight navy' }, { value: 'warm', label: 'Warm' }, { value: 'lavender', label: 'Lavender' }]}
         hint="Changes the workspace background without changing Light or Dark Mode. Choose Neutral / Ink black with Dark Mode for a near-black background." />
       <Choices name="contrast" label="Interface contrast"
         options={[{ value: 'standard', label: 'Default contrast' }, { value: 'strong', label: 'Stronger contrast' }]}
