@@ -184,13 +184,17 @@ interface CardPlace { top: number; left: number; width: number; maxHeight?: numb
  * when nothing fits does it cover the part, and then on whichever edge hides the least of it.
  * `heightAt` measures the card at a given width, since narrower cards are taller.
  */
-function placeCard(box: Box | null, heightAt: (width: number) => number): CardPlace {
+function placeCard(box: Box | null, heightAt: (width: number) => number, keepOverContent: boolean): CardPlace {
   const screenW = window.innerWidth;
   const screenH = window.innerHeight;
   const margin = 12;
-  const full = Math.min(CARD_WIDTH, screenW - margin * 2);
-  const clampLeft = (value: number, width: number) => Math.min(Math.max(margin, value), screenW - width - margin);
-  const clampTop = (value: number, height: number) => Math.min(Math.max(margin, value), screenH - height - margin);
+  // On a desktop hands-on step keep the help over the workspace, not over the blocked menu.
+  const content = keepOverContent ? document.getElementById('content')?.getBoundingClientRect() : undefined;
+  const leftEdge = content ? Math.max(margin, content.left + margin) : margin;
+  const topEdge = content ? Math.max(margin, content.top + margin) : margin;
+  const full = Math.min(CARD_WIDTH, screenW - leftEdge - margin);
+  const clampLeft = (value: number, width: number) => Math.min(Math.max(leftEdge, value), screenW - width - margin);
+  const clampTop = (value: number, height: number) => Math.min(Math.max(topEdge, value), screenH - height - margin);
   const fullHeight = heightAt(full);
   if (!box) return { top: clampTop((screenH - fullHeight) / 2, fullHeight), left: clampLeft((screenW - full) / 2, full), width: full };
 
@@ -199,18 +203,18 @@ function placeCard(box: Box | null, heightAt: (width: number) => number): CardPl
     return room >= fullHeight ? { top: box.top + box.height + CARD_GAP, left: clampLeft(box.left, full), width: full } : null;
   };
   const above = () => {
-    const room = box.top - CARD_GAP - margin;
+    const room = box.top - CARD_GAP - topEdge;
     return room >= fullHeight ? { top: box.top - fullHeight - CARD_GAP, left: clampLeft(box.left, full), width: full } : null;
   };
   const side = (where: 'right' | 'left') => {
-    const room = where === 'right' ? screenW - (box.left + box.width) - CARD_GAP - margin : box.left - CARD_GAP - margin;
+    const room = where === 'right' ? screenW - (box.left + box.width) - CARD_GAP - margin : box.left - CARD_GAP - leftEdge;
     // A landscape phone has enough room beside a part for a compact scrollable card,
     // even if neither side has the usual desktop minimum width.
     const minimum = screenH < 480 && screenW >= 720 ? 200 : CARD_MIN_SIDE_WIDTH;
     if (room < minimum) return null;
     const width = Math.min(full, room);
     const height = heightAt(width);
-    if (height > screenH - margin * 2) return null;
+    if (height > screenH - topEdge - margin) return null;
     const left = where === 'right' ? box.left + box.width + CARD_GAP : box.left - CARD_GAP - width;
     // Lined up with the top of the part, or with its middle when the part is small.
     const top = clampTop(box.height < height ? box.top + box.height / 2 - height / 2 : box.top, height);
@@ -222,22 +226,22 @@ function placeCard(box: Box | null, heightAt: (width: number) => number): CardPl
     const place = attempt();
     if (place) return place;
   }
-  if (screenH < 480 && screenW > screenH) {
+  if (keepOverContent || (screenH < 480 && screenW > screenH)) {
     // Keep the progress and buttons visible while the text scrolls inside the card.
     // A wide target can leave enough height above or below even when the natural card is taller.
     const after = box.top + box.height + CARD_GAP;
     const belowRoom = Math.floor(screenH - after - margin);
-    const aboveRoom = Math.floor(box.top - CARD_GAP - margin);
+    const aboveRoom = Math.floor(box.top - CARD_GAP - topEdge);
     const maxHeight = Math.max(belowRoom, aboveRoom);
     if (maxHeight >= 148) {
-      return { top: belowRoom >= aboveRoom ? after : margin, left: clampLeft(box.left, full), width: full, maxHeight };
+      return { top: belowRoom >= aboveRoom ? after : topEdge, left: clampLeft(box.left, full), width: full, maxHeight };
     }
   }
   // Nothing fits beside it, so the card sits along the top or bottom edge, whichever covers less.
   const atBottom = screenH - fullHeight - margin;
   const coveredBottom = Math.max(0, box.top + box.height - atBottom);
-  const coveredTop = Math.max(0, margin + fullHeight - box.top);
-  const top = coveredTop < coveredBottom ? margin : atBottom;
+  const coveredTop = Math.max(0, topEdge + fullHeight - box.top);
+  const top = coveredTop < coveredBottom ? topEdge : Math.max(topEdge, atBottom);
   return { top, left: clampLeft(box.left + (box.width - full) / 2, full), width: full };
 }
 
@@ -403,7 +407,7 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
         element.style.width = `${width}px`;
         return element.offsetHeight;
       };
-      const spot = placeCard(box, heightAt);
+      const spot = placeCard(box, heightAt, trying && !phone);
       const height = heightAt(spot.width);
       const place = { ...spot, height: Math.min(height, spot.maxHeight ?? Infinity) };
       element.style.width = before;
@@ -414,7 +418,7 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [box, step, notFound, actionDone, trying]);
+  }, [box, step, notFound, actionDone, trying, phone]);
 
   // On a screen too small for both, a tall part's ring shows only the part that the explanation
   // leaves uncovered (its heading and first controls), instead of a ring hidden under the card.
