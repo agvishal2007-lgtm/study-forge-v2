@@ -55,3 +55,11 @@
   max-inline-size: min(100%, 58ch);
   margin-inline: auto;
 }
+
+/* Keep the four tab homes close to the phone edges, without crossing the safe area. */
+@media (max-width: 640px) {
+  #content :is(.workspace-home, .today-dashboard) {
+    padding-left: max(.75rem, env(safe-area-inset-left));
+    padding-right: max(.75rem, env(safe-area-inset-right));
+  }
+}

@@ -71,7 +71,7 @@ export const MODULES: Module[] = [
       {
         id: 'navigation',
         title: 'Getting around',
-        intro: 'The four main tabs are Plan, Learn & Capture, Review, and Manage. Plan opens Today. The others open their own homes with shortcuts to their tools. Tap a main tab to return to its home.',
+        intro: 'The four main tabs are Plan, Learn & Capture, Review, and Manage. Plan opens Today. The others open their own homes with shortcuts to their tools. Tap a main tab to return to its home. On a phone, the shortcut cards fill the available width, and their buttons follow your Appearance settings.',
         demo: { screen: screen('Today', ['Start studying']), highlight: 'Plan', caption: 'Plan opens Today, with Planner and Calendar alongside it.' },
         activity: { type: 'find', screen: screen('Today', ['Start studying']), target: 'Plan', prompt: 'You have an essay due Friday. Which workspace contains Planner?', hint: 'Choose the workspace for planning your days and deadlines.' },
         feedback: 'Right: open Plan, then Planner for assignments, exams, and due dates. The + at the top can add one too.',

@@ -71,12 +71,12 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
           <p className="muted">{intro[workspace]}</p>
         </div>
       </header>
-      <ul className="plain-list workspace-home-grid">
+      <ul className="workspace-home-grid" role="list">
         {shortcuts.map(shortcut => <li className="workspace-home-card" key={shortcut.to}>
           <h2>{shortcut.title}</h2>
           <p className="muted">{shortcut.description}</p>
           {shortcut.detail && <p className="workspace-home-detail">{shortcut.detail}</p>}
-          <div className="session-actions"><Link className="button" to={shortcut.to}>{shortcut.action}</Link></div>
+          <div className="workspace-home-actions"><Link className="button" to={shortcut.to}>{shortcut.action}</Link></div>
         </li>)}
       </ul>
     </div>

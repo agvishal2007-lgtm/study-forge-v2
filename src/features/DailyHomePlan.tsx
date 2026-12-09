@@ -113,7 +113,7 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
           <small className="muted">{[item.kind, item.place].filter(Boolean).join(' · ')}</small></div>
         {item.key === next?.key && <span className="daily-home-next">Up next</span>}
       </li>)}</ul> : <p className="muted">No {schoolIsClosed ? 'other ' : ''}plans on the calendar today.</p>}
-      <p><Link className="button" to="/calendar/my-schedule">My Schedule</Link></p>
+      <p className="daily-home-actions"><Link className="button" to="/calendar/my-schedule">My Schedule</Link></p>
       {lookAhead.length > 0 && <div className="daily-home-work-group"><h3>Coming up</h3>
         <ul className="plain-list">{lookAhead.map(item => <li className="daily-home-row" key={item.id}>
           <div><Link className="daily-home-title" to={'/planner/' + encodeURIComponent(item.id)}>{item.title}</Link><small className="muted">{describeDue(item, now)}</small></div>
@@ -141,7 +141,7 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
         <ul className="plain-list">{candidates.slice(0, 12).map(item => task(item, 'choose'))}</ul>
         {candidates.length > 12 && <p className="muted small">Showing 12 items. See the Planner for the full list.</p>}
       </details>}
-      <p><Link className="button" to="/planner">See all work</Link></p>
+      <p className="daily-home-actions"><Link className="button" to="/planner">See all work</Link></p>
     </section>
   </section>;
 }

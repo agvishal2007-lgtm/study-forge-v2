@@ -94,6 +94,47 @@ test('primary tabs return to their homes and keep deep tools easy to reach by ke
   }
 });
 
+test('all four homes use balanced phone gutters and follow button alignment', async () => {
+  try {
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 760 });
+      for (const route of ['/learn', '/review', '/manage', '/']) {
+        await go(route);
+        const isPlan = route === '/';
+        const cards = page.locator(isPlan ? '.daily-home-card' : '.workspace-home-card');
+        await cards.first().waitFor();
+        for (const card of await cards.all()) {
+          const actions = card.locator(isPlan ? '.daily-home-actions .button, .section-head .button' : '.workspace-home-actions .button');
+          const box = await card.boundingBox();
+          assert.ok(box.x >= 8 && width - box.x - box.width >= 8, 'room at both edges');
+          assert.ok(Math.abs(box.x - (width - box.x - box.width)) <= 2, 'balanced gutters');
+          assert.ok(box.width >= width - 34, 'card uses almost the whole phone width');
+          for (const alignment of ['center', 'left', 'right']) {
+            await page.evaluate(value => { document.documentElement.dataset.buttonAlignment = value; }, alignment);
+            for (const button of await actions.all()) {
+              const b = await button.boundingBox();
+              assert.ok(b.height >= 44, 'touch target is tall enough');
+              if (alignment === 'center') assert.ok(Math.abs((b.x + b.width / 2) - (box.x + box.width / 2)) <= 2, 'button is centered in its card');
+              if (alignment === 'left') assert.ok(b.x < box.x + box.width / 2 - b.width / 2, 'left preference moves the button');
+              if (alignment === 'right') assert.ok(b.x > box.x + box.width / 2 - b.width / 2, 'right preference moves the button');
+            }
+          }
+        }
+        assert.ok(await noOverflow(), 'no page overflow at ' + width + 'px');
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await go('/learn');
+    const desktop = page.locator('.workspace-home-card');
+    await desktop.first().waitFor();
+    const a = await desktop.nth(0).boundingBox(), b = await desktop.nth(1).boundingBox();
+    assert.ok(b.x > a.x && b.y === a.y, 'desktop cards still sit side by side');
+  } finally {
+    await page.evaluate(() => { document.documentElement.dataset.buttonAlignment = 'center'; });
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
+});
+
 test('the workspace homes read local counts without opening tools or exposing unavailable school features', async () => {
   await go('/review');
   const review = page.getByTestId('workspace-home-review');

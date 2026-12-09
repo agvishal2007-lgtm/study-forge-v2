@@ -58,7 +58,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Your sections',
     body: 'Choose one of four workspaces: Plan, Learn & Capture, Review, or Manage. Each opens its own home, with shortcuts to the tools inside. Tap the main tab again to return to that home.',
     phone: {
-      body: 'The four tabs at the bottom open Plan, Learn & Capture, Review, and Manage. Each opens its own home and shows its tools. Tap the same tab again to return to its home.',
+      body: 'The four tabs at the bottom open Plan, Learn & Capture, Review, and Manage. Each opens its own home and shows its tools. Tap the same tab again to return to its home. On a phone, the shortcut cards use the full content width.',
     },
   },
   {

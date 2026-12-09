@@ -18,3 +18,11 @@
 .daily-home-suggestion h3, .daily-home-suggestion p { margin: 0 0 .35rem; }
 .daily-home-sources { min-width: 0; }
 .daily-home-sources > .button { max-width: 100%; overflow-wrap: anywhere; }
+
+.daily-home-card .plain-list { max-inline-size: none; padding-inline: 0; }
+.daily-home-actions { display: flex; flex-wrap: wrap; justify-content: var(--sf-action-align); }
+@media (max-width: 640px) {
+  .daily-home-card .section-head { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .daily-home-card .section-head h2 { text-align: var(--sf-heading-align); }
+  .daily-home-card .section-head > .button { justify-self: var(--sf-action-items); max-inline-size: 100%; }
+}
