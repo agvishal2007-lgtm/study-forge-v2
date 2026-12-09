@@ -27,8 +27,8 @@ export function CoursesPage() {
   const showTerms = groups.length > 1 || Boolean(groups[0]?.term);
   const hasCourses = groups.length > 0;
   const addCourse = (
-    <section key="add-course-form" className="add-course-section" aria-labelledby="add-course" data-tour="add-course">
-      <h2 id="add-course" tabIndex={-1}>Add a {words.course}</h2>
+    <section key="add-course-form" id="add-course" tabIndex={-1} className="add-course-section" aria-label={`New ${words.course} details`} data-tour="add-course">
+      {!hasCourses && <h2>Add a {words.course}</h2>}
       <NewCourseForm />
     </section>
   );
@@ -57,10 +57,10 @@ export function CoursesPage() {
           <h1>{words.Courses}</h1>
           <p className="muted">Open a {words.course} to find its assignments, schedule, and materials.</p>
         </div>
-        {hasCourses && <button type="button" className="button primary" onClick={() => {
-          const heading = document.getElementById('add-course');
-          heading?.focus({ preventScroll: true });
-          heading?.scrollIntoView({ block: 'start' });
+        {hasCourses && <button type="button" className="button primary" aria-controls="add-course" onClick={() => {
+          const formSection = document.getElementById('add-course');
+          formSection?.focus({ preventScroll: true });
+          formSection?.scrollIntoView({ block: 'start' });
         }}>Add a {words.course}</button>}
       </header>
       {error && <p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p>}

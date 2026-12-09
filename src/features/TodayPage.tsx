@@ -390,7 +390,7 @@ export function TodayPage() {
           <section className="dash-card" aria-labelledby="plan-heading" data-testid="today-plan">
             <div className="section-head">
               <h2 id="plan-heading">Today's plan</h2>
-              <Link to="/calendar">See calendar</Link>
+              <Link className="button" to="/calendar">See calendar</Link>
             </div>
             <p className="dash-note">Classes and plans still left today.</p>
             {special?.effect !== 'no-classes' && noClasses.map((event) => <p key={event.id} className="notice">No classes today: {event.title}</p>)}
@@ -412,13 +412,13 @@ export function TodayPage() {
           <section className="dash-card" aria-labelledby="due-heading" data-testid="due-soon">
             <div className="section-head">
               <h2 id="due-heading">Upcoming deadlines</h2>
-              <Link to="/planner">Open Planner</Link>
+              <Link className="button" to="/planner">Open Planner</Link>
             </div>
             <p className="dash-note">Everything due in the next 7 days{order === 'due' ? ', soonest first.' : ', in your Planner order.'}</p>
             {dueSoon.length > 0
               ? <DeadlineRows items={dueSoon.slice(0, SHOWN_ROWS)} courses={courses} />
               : <p className="muted">Nothing due in the next 7 days.</p>}
-            {dueSoon.length > SHOWN_ROWS && <p className="muted">And {dueSoon.length - SHOWN_ROWS} more in your <Link to="/planner">Planner</Link>.</p>}
+            {dueSoon.length > SHOWN_ROWS && <p className="muted">And {dueSoon.length - SHOWN_ROWS} more in your Planner.</p>}
             {dueSoon.length > 1 && (
               <p className="muted small" data-testid="today-order">
                 In your order: {PRIORITY_MODE_LABEL[order]}. <Link to="/planner">Change it in the Planner</Link>.
@@ -463,10 +463,9 @@ export function TodayPage() {
           }}
         />
         <div className="dash-grid">
-          <section className="dash-card" aria-labelledby="cards-heading" data-testid="today-cards">
+          <section className="dash-card today-study-card" aria-labelledby="cards-heading" data-testid="today-cards">
             <div className="section-head">
               <h2 id="cards-heading">Flashcards</h2>
-              <Link to="/cards">Open flashcards</Link>
             </div>
             <p className="dash-note">Cards that are new or due today.</p>
             {dueCards.length > 0 && (
@@ -482,13 +481,13 @@ export function TodayPage() {
                 <p className="session-actions"><Link className="button primary" to="/cards/review">Review {dueCards.length} {dueCards.length === 1 ? 'flashcard' : 'flashcards'}</Link></p>
               </>
             )}
-            {dueCards.length === 0 && <p className="muted">{cards.length > 0 ? 'Nothing due today.' : <>No cards yet. <Link to="/cards">Make your first deck</Link>.</>}</p>}
+            {dueCards.length === 0 && <p className="muted">{cards.length > 0 ? 'Nothing due today.' : 'No cards yet.'}</p>}
+            <div className="session-actions today-study-card-actions"><Link className="button" to="/cards">{decks.length ? 'Open flashcards' : 'Make your first deck'}</Link></div>
           </section>
 
-          <section className="dash-card" aria-labelledby="practice-heading" data-testid="today-practice">
+          <section className="dash-card today-study-card" aria-labelledby="practice-heading" data-testid="today-practice">
             <div className="section-head">
               <h2 id="practice-heading">Practice</h2>
-              <Link to="/practice">Open practice</Link>
             </div>
             <p className="dash-note">Your weakest topics, from your latest answers.</p>
             {weak.length > 0 && (
@@ -502,13 +501,13 @@ export function TodayPage() {
               </ul>
             )}
             {practiceMistakes.length > 0 && <p className="session-actions"><Link className="button primary" to="/practice/session?mode=mistakes">Review {practiceMistakes.length} {practiceMistakes.length === 1 ? 'mistake' : 'mistakes'}</Link></p>}
-            {practiceMistakes.length === 0 && <p className="muted">{practiceQuestions.length > 0 ? 'No mistakes to review.' : <>No questions yet. <Link to="/practice">Make your first set</Link>.</>}</p>}
+            {practiceMistakes.length === 0 && <p className="muted">{practiceQuestions.length > 0 ? 'No mistakes to review.' : 'No questions yet.'}</p>}
+            <div className="session-actions today-study-card-actions"><Link className="button" to="/practice">{practiceSets.length ? 'Open practice' : 'Make your first set'}</Link></div>
           </section>
 
-          <section className="dash-card next-up" aria-labelledby="next-heading" data-testid="next-up">
+          <section className="dash-card next-up today-study-card" aria-labelledby="next-heading" data-testid="next-up">
             <div className="section-head">
               <h2 id="next-heading">Study next</h2>
-              <Link to="/study">Open lessons</Link>
             </div>
             {next
               ? (
@@ -522,7 +521,8 @@ export function TodayPage() {
                   {nextLeftOff && <p className="muted small" data-testid="next-left-off">{nextLeftOff}</p>}
                 </>
               )
-              : <p className="muted">No lessons waiting. <Link to="/study">Go to Study</Link> to add one.</p>}
+              : <p className="muted">No lessons waiting.</p>}
+            <div className="session-actions today-study-card-actions"><Link className="button" to="/study">{next ? 'Open lessons' : 'Open Study'}</Link></div>
           </section>
         </div>
       </section>

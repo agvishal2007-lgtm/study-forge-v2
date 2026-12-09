@@ -172,3 +172,13 @@
 @media (max-width: 600px) {
   .today-view-controls { justify-content: flex-start; }
 }
+
+.today-dashboard .today-study-card { display: flex; flex-direction: column; }
+.today-study-card .today-study-card-actions { margin-block-start: auto; padding-block-start: .65rem; }
+.today-study-card-actions > .button {
+  inline-size: min(100%, 14rem);
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  text-align: center;
+  white-space: normal;
+}

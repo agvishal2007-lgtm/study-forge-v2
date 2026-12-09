@@ -108,3 +108,40 @@ test('mobile Today leaves breathing room before the greeting, not above its cloc
     assert.ok(cardBox.y - headingBox.y - headingBox.height >= 12, route + ' has the same welcome-to-card gap');
   }
 });
+
+test('Today’s study cards use one consistently sized action and Courses shows one add label', async t => {
+  const page = await home(t, 390);
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const choices = [];
+    for (const [card, route, label] of [['today-cards', '/cards', 'Make your first deck'], ['today-practice', '/practice', 'Make your first set'], ['next-up', '/study', 'Open Study']]) {
+      const section = page.getByTestId(card);
+      const action = section.getByRole('link', { name: label, exact: true });
+      assert.equal(await section.locator('a[href="#' + route + '"]').count(), 1);
+      assert.equal(await action.evaluate(el => getComputedStyle(el).textDecorationLine), 'none');
+      const box = await action.boundingBox();
+      const parent = await section.boundingBox();
+      assert.ok(box.height >= 44);
+      assert.ok(Math.abs((box.x + box.width / 2) - (parent.x + parent.width / 2)) <= 2, 'button centered in card');
+      choices.push(box);
+    }
+    assert.ok(Math.max(...choices.map(b => b.width)) - Math.min(...choices.map(b => b.width)) <= 2, 'study buttons are consistently sized');
+  }
+
+  await page.goto(root + '#/courses');
+  await page.getByRole('heading', { name: 'Add a course', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Add a course', exact: true }).count(), 0);
+  await page.getByLabel('Course name').fill('Accounting');
+  await page.getByRole('button', { name: 'Create course' }).click();
+  await page.getByRole('heading', { name: 'Accounting', exact: true }).waitFor();
+  await page.goto(root + '#/courses');
+  const add = page.getByRole('button', { name: 'Add a course', exact: true });
+  await add.waitFor();
+  assert.equal(await add.count(), 1);
+  assert.equal(await page.getByRole('heading', { name: 'Add a course', exact: true }).count(), 0);
+  await add.click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'add-course');
+  await page.getByLabel('Course name').fill('Economics');
+  await page.getByRole('button', { name: 'Create course' }).click();
+  await page.getByRole('heading', { name: 'Economics', exact: true }).waitFor();
+});
