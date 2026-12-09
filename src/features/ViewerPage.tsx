@@ -26,6 +26,7 @@ import { FromDrive } from '../components/FromDrive';
 import { CitedSourcePassage } from '../components/CitedSourcePassage';
 import { citationPdfPage, parseSourcePassage, resolveSourcePassage } from '../data/sourcePassage';
 import { readPdfStudyPages } from '../data/pasteFiles';
+import { PassageReader } from '../components/PassageReader';
 import { StudyRecap } from '../components/StudyRecap';
 import { canReadStudyFile, materialStudyPath, readStudyFile, readIndexedStudyPages } from '../data/materialStudySource';
 import { lectureSectionSource, recordingSourceTime } from '../data/readingCards';
@@ -491,6 +492,7 @@ function FileResourceView({ id }: { id: string }) {
             <p className="muted small">Use the text in this file to draft study notes, flashcards, or a practice set.</p>
             <Link className="button" to={materialStudyPath(material.id)}>Make study materials</Link>
           </section>
+          <PassageReader key={blobIdentity} sourcePath={`/files/${encodeURIComponent(material.id)}`} selectionRoot={stage} read={() => readStudyFile(blob, material)} />
           <StudyRecap key={material.id} title={material.name} sourcePath={`/files/${encodeURIComponent(material.id)}`} readSource={() => readStudyFile(blob, material)} />
         </>
       )}

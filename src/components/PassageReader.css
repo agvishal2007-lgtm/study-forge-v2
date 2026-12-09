@@ -1,0 +1,25 @@
+.passage-reader {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.passage-reader .passage-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .5rem;
+  margin-block: 1rem;
+}
+.passage-search label { grid-column: 1 / -1; }
+.passage-search input { width: 100%; min-width: 0; }
+.passage-reader .button { min-height: 44px; }
+.passage-reader .passage-text {
+  max-height: 18rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.passage-match { border-block-start: 1px solid var(--line, currentColor); padding-block: .75rem; }
+.passage-match mark { background: #ffe19a; color: #241900; }
+@media (max-width: 480px) {
+  .passage-reader .passage-search { grid-template-columns: minmax(0, 1fr); }
+}

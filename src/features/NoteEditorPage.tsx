@@ -3,6 +3,7 @@ import { ReadAloud } from '../components/ReadAloud';
 import { VideoLectureTimeline } from '../components/VideoLectureNotes';
 import { videoStudyText } from '../data/videoNotes';
 import { CitedSourcePassage } from '../components/CitedSourcePassage';
+import { PassageReader } from '../components/PassageReader';
 import { StudyRecap } from '../components/StudyRecap';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { getDisplayPrefs } from '../data/displayPrefs';
@@ -239,6 +240,10 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
       </div>}
       {hasRecord && !panel && citation && <CitedSourcePassage token={citation} text={plainNote(videoStudyText(draft.body))} />}
       {hasRecord && !panel && <StudyRecap title={draft.title || 'your note'} text={plainNote(videoStudyText(draft.body))} sourcePath={`/notes/${encodeURIComponent(id)}`} />}
+
+      {status === 'saved' && !panel && draft.body.trim() && <PassageReader key={version.current}
+        read={async () => plainNote(videoStudyText(draft.body))}
+        sourcePath={`/notes/${encodeURIComponent(id)}`} />}
 
       {!panel && <VideoLectureTimeline title={draft.title} body={draft.body} onAppend={line =>
         change({ body: `${(latest.current?.body ?? draft.body).trimEnd()}\n${line}` })} />}

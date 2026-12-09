@@ -36,19 +36,22 @@ after(async () => {
   assert.deepEqual(errors, []);
 });
 
-function pdf() {
+function pdf(withText = false) {
+  const pageText = 'BT /F1 14 Tf 50 720 Td (Water vapor cools and condenses.) Tj ET';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 5 0 R >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 5 0 R >>',
+    withText ? '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 6 0 R >> >> /Contents 7 0 R >>'
+      : '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Contents 5 0 R >>',
     '<< /Length 0 >>\nstream\nendstream',
+    ...(withText ? ['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', `<< /Length ${pageText.length} >>\nstream\n${pageText}\nendstream`] : []),
   ];
   let document = '%PDF-1.4\n';
   const offsets = objects.map((object, i) => { const at = document.length; document += `${i + 1} 0 obj\n${object}\nendobj\n`; return at; });
   const at = document.length;
-  document += `xref\n0 6\n0000000000 65535 f \n${offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('')}`;
-  return Buffer.from(document + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${at}\n%%EOF\n`);
+  document += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('')}`;
+  return Buffer.from(document + `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${at}\n%%EOF\n`);
 }
 
 function wav() {
@@ -151,4 +154,48 @@ test('saved addresses keep open-original before secondary actions at phone width
   await manage.getByLabel('Kind').selectOption('research');
   await page.getByText(/Research · example.com/).waitFor();
   await fitsPage();
+});
+
+test('Study Reader searches a saved source, shows checked context without a model, and opens the cited copy', { timeout: 35000 }, async () => {
+  const text = 'First, the chloroplast captures light energy. Later, that light energy helps make sugars.';
+  await page.evaluate(() => { Object.defineProperty(window, 'LanguageModel', { value: undefined, configurable: true }); });
+  await upload('Plant study.txt', 'text/plain', Buffer.from(text));
+  await page.getByRole('button', { name: 'Open passage tools' }).click();
+  const input = page.getByLabel('Words from this source');
+  await input.fill('captures LIGHT  energy');
+  await page.getByRole('button', { name: 'Find passage', exact: true }).click();
+  await page.locator('.passage-match mark').getByText('captures light energy').waitFor();
+  await page.getByRole('button', { name: 'Explain this passage' }).click();
+  await page.getByText('No generated explanation is available.', { exact: false }).waitFor();
+  await fitsPage();
+  await page.getByRole('link', { name: 'Open original passage' }).click();
+  const cited = page.getByTestId('cited-source');
+  await cited.locator('mark').getByText('captures light energy').waitFor();
+  assert.ok(!page.url().includes('captures'), 'Private quote not copied into URL');
+});
+
+test('Study Reader uses a text selection taken inside the displayed file', { timeout: 35000 }, async () => {
+  const text = 'Erosion carries sediment into the river.';
+  await upload('River study.txt', 'text/plain', Buffer.from(text));
+  await page.locator('.text-view').evaluate(el => {
+    const range = document.createRange();
+    range.setStart(el.firstChild, 0);
+    range.setEnd(el.firstChild, 14);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.getByRole('button', { name: 'Open passage tools' }).click();
+  await page.locator('.passage-match mark').getByText('Erosion carrie', { exact: true }).waitFor();
+  await fitsPage();
+});
+
+test('a PDF passage links to its verified physical page', { timeout: 35000 }, async () => {
+  await upload('Water cycle.pdf', 'application/pdf', pdf(true));
+  await page.getByRole('button', { name: 'Open passage tools' }).click();
+  await page.getByLabel('Words from this source').fill('vapor cools and condenses');
+  await page.getByRole('button', { name: 'Find passage', exact: true }).click();
+  await page.getByRole('link', { name: 'Open original passage' }).click();
+  await page.getByRole('link', { name: 'View PDF page 2' }).waitFor();
+  await page.locator('canvas[data-rendered-page="2"]').waitFor();
 });
