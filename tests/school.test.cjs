@@ -154,6 +154,11 @@ test('phone navigation and schedule use the wording selected in School settings'
     assert.equal(await page.getByTestId('school-level').inputValue(), 'college');
     await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Classes', exact: true }).click();
     await page.getByRole('heading', { name: 'Classes', level: 1 }).waitFor();
+    const firstForm = page.locator('[data-tour="add-course"]');
+    await firstForm.waitFor();
+    assert.equal(await page.locator('.course-group').count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Add a class', exact: true }).count(), 0);
+    assert.ok(await firstForm.evaluate(form => form.previousElementSibling?.matches('.workspace-page-head')));
     await page.getByLabel('Class name').fill('Writing lab');
     await page.getByRole('button', { name: 'Create class' }).click();
     await page.getByRole('heading', { name: 'Writing lab', level: 1 }).waitFor();
@@ -163,9 +168,13 @@ test('phone navigation and schedule use the wording selected in School settings'
     await page.locator('.course-group').first().waitFor();
     assert.ok(await page.evaluate(() => {
       const form = document.querySelector('[data-tour="add-course"]');
-      return !!(form.compareDocumentPosition(document.querySelector('.course-group')) & Node.DOCUMENT_POSITION_FOLLOWING);
-    }), 'the form is above the course list, not after it');
-    assert.equal(await page.getByRole('button', { name: 'Add a class', exact: true }).count(), 0, 'no redundant jump button');
+      const cards = document.querySelector('.course-group');
+      return Boolean(cards.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING)
+        && form.getBoundingClientRect().top - cards.getBoundingClientRect().bottom < 56;
+    }), 'existing cards come first and the form sits close beneath them');
+    const shortcut = page.getByRole('button', { name: 'Add a class', exact: true });
+    await shortcut.click();
+    assert.equal(await addCourse.getByRole('heading').first().evaluate(el => el === document.activeElement), true);
 
     assert.equal(await page.getByRole('link', { name: 'My Schedule', exact: true }).count(), 0);
     assert.equal(await page.getByTestId('classroom-link').count(), 0);

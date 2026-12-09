@@ -1,0 +1,18 @@
+.shelf-card { position: relative; flex: 0 0 auto; }
+.shelf-card .book-reorderable { padding-inline-end: 2.75rem; }
+.shelf-card[data-dragging] { opacity: .55; }
+.shelf-card[data-drop-target] > .book { outline: 3px solid var(--accent); outline-offset: -4px; }
+.shelf-handle {
+  position: absolute; inset-block-start: .25rem; inset-inline-end: .25rem;
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0;
+  border: 1px solid var(--line-strong); border-radius: 8px; color: var(--paper);
+  background: var(--raised); cursor: grab; touch-action: none; user-select: none;
+}
+.shelf-handle:active { cursor: grabbing; }
+.shelf-move-options {
+  position: absolute; z-index: 1; inset: 3.25rem .25rem auto;
+  display: grid; gap: .25rem; padding: .25rem;
+  background: var(--raised); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--shadow);
+}
+.shelf-move-options[hidden] { display: none; }
+.shelf-move-options button { min-height: 44px; padding: .25rem; }

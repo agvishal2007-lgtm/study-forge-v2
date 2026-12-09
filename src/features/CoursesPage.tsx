@@ -1,18 +1,16 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { NewCourseForm } from '../components/NewCourseForm';
 import { MyTemplates } from '../components/CourseTemplates';
 import { Shelf } from '../components/Shelf';
 import { ALL_YEAR, groupCourses } from '../data/courseRules';
 import { showsTemplates, useSchool, useSchoolWords } from '../data/schoolLevel';
-import { listCourses, listMaterials, moveCourse, setCourseStatus } from '../data/store';
+import { listCourses, listMaterials, reorderCourse, setCourseStatus } from '../data/store';
 import { useLive } from '../data/useLive';
 import { ClassroomOffer } from '../components/ClassroomOffer';
 import { ImportReviewNotice } from '../components/ImportReviewNotice';
 import './CoursesPage.css';
 
 export function CoursesPage() {
-  const [arranging, setArranging] = useState(false);
   const school = useSchool();
   const words = useSchoolWords();
   const { data, error } = useLive(async () => {
@@ -26,6 +24,13 @@ export function CoursesPage() {
     (term === ALL_YEAR ? `All year` : term || `No ${words.term}`);
   // A student who never sets a term shouldn't see a heading for one.
   const showTerms = groups.length > 1 || Boolean(groups[0]?.term);
+  const hasCourses = groups.length > 0;
+  const addCourse = (
+    <section className="add-course-section" aria-labelledby="add-course" data-tour="add-course">
+      <h2 id="add-course" tabIndex={-1}>Add a {words.course}</h2>
+      <NewCourseForm />
+    </section>
+  );
   return (
     <div className="page courses-page">
       <header className="workspace-page-head">
@@ -34,57 +39,27 @@ export function CoursesPage() {
           <h1>{words.Courses}</h1>
           <p className="muted">Open a {words.course} to find its assignments, schedule, and materials.</p>
         </div>
+        {hasCourses && <button type="button" className="button primary" onClick={() => {
+          const heading = document.getElementById('add-course');
+          heading?.focus({ preventScroll: true });
+          heading?.scrollIntoView({ block: 'start' });
+        }}>Add a {words.course}</button>}
       </header>
-      <section className="add-course-section" aria-labelledby="add-course" data-tour="add-course">
-        <h2 id="add-course" tabIndex={-1}>Add a {words.course}</h2>
-        <NewCourseForm />
-      </section>
-      <ImportReviewNotice />
-      <ClassroomOffer />
+      {!hasCourses && addCourse}
       {error && <p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p>}
-      {data && data.courses.length > 1 && (
-        <p>
-          <button className="text-button" onClick={() => setArranging(!arranging)} data-testid="arrange-toggle">
-            {arranging ? 'Done arranging' : `Arrange ${words.courses}`}
-          </button>
-          {arranging && <span className="muted small"> {words.Courses} move within their own {words.term}.</span>}
-        </p>
-      )}
-
       {groups.map((group) => (
         <section key={group.term || 'no-term'} className="course-group" aria-label={group.term === ALL_YEAR ? `${words.Courses} that run all year` : group.term || `${words.Courses} with no ${words.term}`}>
           {(showTerms || group.term === ALL_YEAR) && <h2>{groupName(group.term)}</h2>}
-          {arranging
-            ? (
-              <ol className="arrange-list" data-testid={`arrange-${group.term === ALL_YEAR ? 'all-year' : group.term || 'no-term'}`}>
-                {group.courses.map((course, index) => (
-                  <li key={course.id}>
-                    <span className="arrange-name">{course.name}</span>
-                    <span className="head-actions">
-                      <button
-                        className="text-button"
-                        disabled={index === 0}
-                        onClick={() => void moveCourse(course.id, 'up')}
-                        aria-label={`Move ${course.name} earlier`}
-                      >
-                        Move earlier
-                      </button>
-                      <button
-                        className="text-button"
-                        disabled={index === group.courses.length - 1}
-                        onClick={() => void moveCourse(course.id, 'down')}
-                        aria-label={`Move ${course.name} later`}
-                      >
-                        Move later
-                      </button>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )
-            : <Shelf courses={group.courses} materials={data?.materials ?? []} />}
+          <Shelf courses={group.courses} materials={data?.materials ?? []} onReorder={reorderCourse} />
         </section>
       ))}
+
+      {groups.some((group) => group.courses.length > 1) && (
+        <p className="muted small course-order-hint">Drag a card by its handle to reorder within its group. Tap the handle for move options.</p>
+      )}
+      {hasCourses && addCourse}
+      <ImportReviewNotice />
+      <ClassroomOffer />
 
       {showsTemplates(school.level) && <MyTemplates />}
 

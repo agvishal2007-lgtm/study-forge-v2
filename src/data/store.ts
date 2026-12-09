@@ -3,7 +3,7 @@ import { createSHA256 } from 'hash-wasm';
 import { deleteBlob, readBlob, removeLeftovers, saveBlob, whileSaving } from './blobs';
 import { getDb, notifyChanged } from './db';
 import { recordUndo, snapshotOf, type UndoStore } from './undo';
-import { byPlace, reordered } from './courseRules';
+import { byPlace, groupCourses, reordered, reorderedTo } from './courseRules';
 import { categorize, nameFromUrl, tidyUrl, type LinkCategory } from './linkRules';
 import { SPINE_COLORS, type Course, type Lifecycle, type Material, type ResourceLink, type Topic } from './types';
 
@@ -422,14 +422,23 @@ async function applyOrder<T extends { id: string; position: number; createdAt: n
   notifyChanged();
 }
 
-/** Moves a course one place earlier or later among the courses in the same term. */
-export async function moveCourse(id: string, direction: 'up' | 'down'): Promise<void> {
+/** Moves an active course to another card's position, without changing either course's group. */
+export async function reorderCourse(id: string, targetId: string): Promise<void> {
   const db = await getDb();
-  const course = await db.get('courses', id);
-  if (!course) return;
-  const siblings = (await db.getAll('courses')).filter((other) => other.status === 'active' && other.term === course.term);
-  await undoable(`Moved ${course.name} ${direction}`, 'courses', siblings.map((other) => other.id), async () => {
-    await applyOrder(async (next) => { await db.put('courses', next); }, siblings, id, direction);
+  const groups = groupCourses((await db.getAll('courses')).filter((course) => course.status === 'active'));
+  const siblings = groups.find((group) => group.courses.some((course) => course.id === id))?.courses;
+  if (!siblings) return;
+  const ordered = reorderedTo(siblings, id, targetId);
+  if (!ordered) return;
+  const moved = ordered.find((course) => course.id === id)!;
+  await undoable(`Moved ${moved.name}`, 'courses', siblings.map((course) => course.id), async () => {
+    const tx = db.transaction('courses', 'readwrite');
+    const now = Date.now();
+    await Promise.all(ordered.map((course, position) => course.position === position
+      ? undefined
+      : tx.store.put({ ...course, position, updatedAt: Math.max(now, course.updatedAt + 1) })));
+    await tx.done;
+    notifyChanged();
   });
 }
 

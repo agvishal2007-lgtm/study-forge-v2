@@ -23,6 +23,18 @@ export function reordered<T extends { id: string; position: number; createdAt: n
   return ordered;
 }
 
+/** A dragged card takes the target's original slot and shifts the intervening cards. */
+export function reorderedTo<T extends { id: string; position: number; createdAt: number }>(
+  siblings: T[], id: string, targetId: string,
+): T[] | null {
+  const ordered = [...siblings].sort(byPlace);
+  const from = ordered.findIndex((item) => item.id === id);
+  const to = ordered.findIndex((item) => item.id === targetId);
+  if (from < 0 || to < 0 || from === to) return null;
+  ordered.splice(to, 0, ...ordered.splice(from, 1));
+  return ordered;
+}
+
 /** Topics grouped under the headings the student wrote, in order, with ungrouped ones first. */
 export function groupTopics(topics: Topic[]): { heading: string; topics: Topic[] }[] {
   const groups: { heading: string; topics: Topic[] }[] = [];

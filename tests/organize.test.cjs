@@ -29,6 +29,16 @@ test('moving swaps with the neighbour, and does nothing at the ends', async () =
   assert.equal(reordered(list, 'missing', 'up'), null);
 });
 
+test('dropping shifts the cards between the source and target without mutating the input', async () => {
+  const { reorderedTo } = await rules();
+  const list = ['a', 'b', 'c', 'd'].map((id, i) => course(id, id, 'Fall', i));
+  assert.deepEqual(reorderedTo(list, 'a', 'd').map((item) => item.id), ['b', 'c', 'd', 'a']);
+  assert.deepEqual(reorderedTo(list, 'd', 'a').map((item) => item.id), ['d', 'a', 'b', 'c']);
+  assert.equal(reorderedTo(list, 'a', 'a'), null);
+  assert.equal(reorderedTo(list, 'a', 'other-group'), null);
+  assert.deepEqual(list.map((item) => item.id), ['a', 'b', 'c', 'd']);
+});
+
 test('topics group under their headings, ungrouped ones first', async () => {
   const { groupTopics } = await rules();
   const groups = groupTopics([
@@ -175,22 +185,31 @@ test('courses group by semester and can be arranged within one', async () => {
 
   await page.goto(`${URL_BASE}#/courses`);
   await page.getByRole('heading', { name: 'Fall 2026' }).waitFor();
-  await page.getByTestId('arrange-toggle').click();
-  const list = page.getByTestId('arrange-Fall 2026');
-  await list.waitFor();
-  let text = (await list.innerText()).replace(/\s+/g, ' ');
-  assert.ok(text.indexOf('Accounting') < text.indexOf('Biology'), 'Accounting starts first');
-  await page.getByRole('button', { name: 'Move Biology earlier' }).click();
-  await page.waitForFunction(() => {
-    const el = document.querySelector('[data-testid="arrange-Fall 2026"]');
-    return el && el.innerText.indexOf('Biology') < el.innerText.indexOf('Accounting');
-  });
-  text = (await list.innerText()).replace(/\s+/g, ' ');
-  assert.ok(text.indexOf('Biology') < text.indexOf('Accounting'), 'Biology moved earlier');
+  const list = page.getByRole('region', { name: 'Fall 2026' });
+  const names = () => list.locator('.book-title').allTextContents();
+  assert.deepEqual(await names(), ['Accounting', 'Biology']);
+  assert.equal(await page.getByRole('button', { name: 'Arrange courses' }).count(), 0);
+  const handle = list.getByRole('button', { name: 'Reorder Biology' });
+  const bounds = await handle.boundingBox();
+  const target = await list.getByRole('link', { name: /Accounting/ }).boundingBox();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(target.x + 32, target.y + 100, { steps: 8 });
+  await list.locator('[data-drop-target="true"]').waitFor();
+  await page.mouse.up();
+  await list.getByRole('status').filter({ hasText: 'Biology moved to position 1 of 2.' }).waitFor();
+  await page.reload();
+  await list.getByRole('button', { name: 'Reorder Biology' }).waitFor();
+  assert.deepEqual(await names(), ['Biology', 'Accounting'], 'the dragged order survives reload');
+  await handle.focus();
+  await handle.press('Enter');
+  assert.ok(await list.getByRole('button', { name: 'Move Biology earlier' }).isDisabled());
+  await list.getByRole('button', { name: 'Move Biology later' }).press('Enter');
+  await list.getByRole('status').filter({ hasText: 'Biology moved to position 2 of 2.' }).waitFor();
+  assert.deepEqual(await names(), ['Accounting', 'Biology']);
 });
 
 test('a course with no semester is kept separate', async () => {
-  await page.getByTestId('arrange-toggle').click();
   await page.getByLabel('Course name').fill('Independent reading');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Independent reading', level: 1 }).waitFor();
@@ -198,6 +217,53 @@ test('a course with no semester is kept separate', async () => {
   await page.getByRole('heading', { name: 'No semester' }).waitFor();
   const section = page.getByRole('region', { name: 'Courses with no semester' });
   assert.match(await section.innerText(), /Independent reading/);
+});
+
+test('dropping on a card in a different group does not move it', async () => {
+  const semester = page.getByRole('region', { name: 'Fall 2026' });
+  const other = page.getByRole('region', { name: 'Courses with no semester' });
+  await other.getByRole('link', { name: /Independent reading/ }).scrollIntoViewIfNeeded();
+  const from = await semester.getByRole('button', { name: 'Reorder Biology' }).boundingBox();
+  const to = await other.getByRole('link', { name: /Independent reading/ }).boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x - 15, from.y + 24);
+  await semester.locator('[data-dragging="true"]').waitFor();
+  await page.mouse.move(to.x + 32, to.y + 60, { steps: 8 });
+  await page.mouse.up();
+  assert.deepEqual(await semester.locator('.book-title').allTextContents(), ['Accounting', 'Biology']);
+  assert.deepEqual(await other.locator('.book-title').allTextContents(), ['Independent reading']);
+});
+
+test('phone touch reorders a card without changing another group', async () => {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${URL_BASE}#/courses`);
+  const list = page.getByRole('region', { name: 'Fall 2026' });
+  const handle = list.getByRole('button', { name: 'Reorder Biology' });
+  await handle.scrollIntoViewIfNeeded();
+  const from = await handle.boundingBox();
+  const target = await list.getByRole('link', { name: /Accounting/ }).boundingBox();
+  const separate = page.getByRole('region', { name: 'Courses with no semester' });
+  assert.equal(await separate.getByRole('button', { name: /Reorder/ }).count(), 0);
+  async function dispatch(type, x, y) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y }],
+    });
+  }
+  await dispatch('touchStart', from.x + from.width / 2, from.y + from.height / 2);
+  await dispatch('touchMove', target.x + 28, target.y + 80);
+  await list.locator('[data-drop-target="true"]').waitFor();
+  await dispatch('touchCancel');
+  assert.deepEqual(await list.locator('.book-title').allTextContents(), ['Accounting', 'Biology']);
+  await dispatch('touchStart', from.x + from.width / 2, from.y + from.height / 2);
+  await dispatch('touchMove', target.x + 28, target.y + 80);
+  await list.locator('[data-drop-target="true"]').waitFor();
+  await dispatch('touchEnd');
+  await list.getByRole('status').filter({ hasText: 'Biology moved to position 1 of 2.' }).waitFor();
+  assert.deepEqual(await separate.locator('.book-title').allTextContents(), ['Independent reading']);
+  await cdp.detach();
 });
 
 test('no uncaught errors happened during the whole run', () => {
