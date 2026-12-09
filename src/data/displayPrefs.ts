@@ -7,6 +7,17 @@ import { useSyncExternalStore } from 'react';
  */
 export type TextSize = 'standard' | 'large' | 'larger';
 export type Motion = 'device' | 'reduce';
+export type Accent = 'teal' | 'purple' | 'lime' | 'blue' | 'rose' | 'amber';
+export type CanvasTone = 'classic' | 'neutral' | 'warm' | 'lavender';
+export type InterfaceContrast = 'standard' | 'strong';
+export type ReadingFont = 'modern' | 'serif' | 'system';
+export type StartPage = 'today' | 'planner' | 'study' | 'library' | 'courses';
+export type TodayShortcuts = 'everyday' | 'planning' | 'study' | 'hidden';
+
+export const START_PATHS: Record<StartPage, string> = {
+  today: '/', planner: '/planner', study: '/study', library: '/library', courses: '/courses',
+};
+
 export type Alignment = 'left' | 'center' | 'right';
 export type ReadingSpacing = 'standard' | 'roomy' | 'double';
 export type ReadingWidth = 'focused' | 'full';
@@ -53,6 +64,12 @@ export type LiveTranscript = 'on' | 'off';
  */
 
 export interface DisplayPrefs {
+  accent: Accent;
+  canvasTone: CanvasTone;
+  contrast: InterfaceContrast;
+  readingFont: ReadingFont;
+  startPage: StartPage;
+  todayShortcuts: TodayShortcuts;
   workspaceView: WorkspaceView;
   headingAlignment: Alignment;
   buttonAlignment: Alignment;
@@ -74,6 +91,12 @@ export interface DisplayPrefs {
 }
 
 const KEYS = {
+  todayShortcuts: 'study-forge-today-shortcuts',
+  startPage: 'study-forge-start-page',
+  readingFont: 'study-forge-reading-font',
+  contrast: 'study-forge-interface-contrast',
+  canvasTone: 'study-forge-canvas-tone',
+  accent: 'study-forge-accent',
   workspaceView: 'study-forge-workspace-view',
   headingAlignment: 'study-forge-heading-alignment',
   buttonAlignment: 'study-forge-button-alignment',
@@ -87,6 +110,12 @@ const KEYS = {
   liveTranscript: 'study-forge-live-transcript',
 } as const;
 const DEFAULTS: DisplayPrefs = {
+  todayShortcuts: 'everyday',
+  startPage: 'today',
+  readingFont: 'modern',
+  contrast: 'standard',
+  canvasTone: 'classic',
+  accent: 'teal',
   workspaceView: 'full',
   headingAlignment: 'center', buttonAlignment: 'center', readingSpacing: 'standard', readingWidth: 'full',
   text: 'standard', motion: 'device', density: 'comfortable', completed: 'visible', grouping: 'due',
@@ -100,6 +129,12 @@ const DEFAULTS: DisplayPrefs = {
   liveTranscript: 'on',
 };
 const ALLOWED = {
+  todayShortcuts: ['everyday', 'planning', 'study', 'hidden'],
+  startPage: ['today', 'planner', 'study', 'library', 'courses'],
+  readingFont: ['modern', 'serif', 'system'],
+  contrast: ['standard', 'strong'],
+  canvasTone: ['classic', 'neutral', 'warm', 'lavender'],
+  accent: ['teal', 'purple', 'lime', 'blue', 'rose', 'amber'],
   workspaceView: ['full', 'simple'],
   headingAlignment: ['left', 'center', 'right'],
   buttonAlignment: ['left', 'center', 'right'],
@@ -132,6 +167,12 @@ function read(): DisplayPrefs {
     }
   };
   return {
+    accent: pick('accent'),
+    canvasTone: pick('canvasTone'),
+    contrast: pick('contrast'),
+    readingFont: pick('readingFont'),
+    startPage: pick('startPage'),
+    todayShortcuts: pick('todayShortcuts'),
     workspaceView: pick('workspaceView'),
     headingAlignment: pick('headingAlignment'), buttonAlignment: pick('buttonAlignment'),
     readingSpacing: pick('readingSpacing'), readingWidth: pick('readingWidth'),
@@ -151,23 +192,40 @@ export function applyDisplayPrefs(prefs: DisplayPrefs = current) {
   root.buttonAlignment = prefs.buttonAlignment;
   root.readingSpacing = prefs.readingSpacing;
   root.readingWidth = prefs.readingWidth;
+  root.accent = prefs.accent;
+  root.canvasTone = prefs.canvasTone;
+  root.contrast = prefs.contrast;
+  root.readingFont = prefs.readingFont;
   root.text = prefs.text;
   root.motion = prefs.motion;
   root.density = prefs.density;
   root.completed = prefs.completed;
 }
 
-export function setDisplayPref<K extends keyof DisplayPrefs>(key: K, value: DisplayPrefs[K]) {
-  if (!(ALLOWED[key] as readonly string[]).includes(value)) return;
-  try {
-    localStorage.setItem(KEYS[key], value);
-  } catch {
-    // A private window keeps the change until the page closes.
+function saveDisplayChanges(changes: Partial<DisplayPrefs>) {
+  const next = { ...current };
+  for (const [key, value] of Object.entries(changes) as [keyof DisplayPrefs, DisplayPrefs[keyof DisplayPrefs]][]) {
+    if (!(ALLOWED[key] as readonly string[]).includes(value)) continue;
+    try {
+      localStorage.setItem(KEYS[key], value);
+    } catch {
+      // A private window keeps the change until the page closes.
+    }
+    Object.assign(next, { [key]: value });
   }
-  current = { ...current, [key]: value };
+  current = next;
   applyDisplayPrefs();
   listeners.forEach((listener) => listener());
   window.dispatchEvent(new CustomEvent('study-forge-setting-changed', { detail: 'appearance' }));
+}
+
+export function setDisplayPref<K extends keyof DisplayPrefs>(key: K, value: DisplayPrefs[K]) {
+  if (!(ALLOWED[key] as readonly string[]).includes(value)) return;
+  saveDisplayChanges({ [key]: value });
+}
+
+export function resetDisplayColors() {
+  saveDisplayChanges({ accent: DEFAULTS.accent, canvasTone: DEFAULTS.canvasTone, contrast: DEFAULTS.contrast });
 }
 
 const subscribe = (listener: () => void) => {

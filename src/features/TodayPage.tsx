@@ -112,7 +112,8 @@ export function TodayPage() {
   // only sometimes, which React doesn't allow.
   const school = useSchool();
   const words = useSchoolWords();
-  const simple = useDisplayPrefs().workspaceView === 'simple';
+  const { workspaceView, todayShortcuts } = useDisplayPrefs();
+  const simple = workspaceView === 'simple';
 
   if (error) return <div className="page"><h1>Today</h1><p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
@@ -311,13 +312,25 @@ export function TodayPage() {
         </div>
       )}
 
-      <nav className="dash-actions today-shortcuts" aria-label="Quick actions">
+      {todayShortcuts !== 'hidden' && <nav className="dash-actions today-shortcuts" aria-label="Quick actions">
         <span className="today-shortcuts-label" aria-hidden="true">Quick actions</span>
-        <Link className="button" to="/library">Add a file</Link>
-        <Link className="button" to="/planner/new">Add a deadline</Link>
-        <NewNoteButton label="Write a note" />
-        <Link className="button" to="/record">Record a lecture</Link>
-      </nav>
+        {todayShortcuts === 'planning' ? <>
+          <Link className="button" to="/planner/new">Add a deadline</Link>
+          <Link className="button" to="/calendar">Open calendar</Link>
+          <Link className="button" to="/courses">Open {words.courses}</Link>
+          <Link className="button" to="/planner">Open planner</Link>
+        </> : todayShortcuts === 'study' ? <>
+          <Link className="button" to="/study/create">Make study materials</Link>
+          <Link className="button" to="/cards">Open flashcards</Link>
+          <Link className="button" to="/practice">Open practice</Link>
+          <NewNoteButton label="Write a note" />
+        </> : <>
+          <Link className="button" to="/library">Add a file</Link>
+          <Link className="button" to="/planner/new">Add a deadline</Link>
+          <NewNoteButton label="Write a note" />
+          <Link className="button" to="/record">Record a lecture</Link>
+        </>}
+      </nav>}
 
       {simple && (
         <section className="dash-card today-simple-tools" aria-labelledby="simple-today-tools">

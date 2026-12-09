@@ -2,7 +2,7 @@ import { setThemeChoice, setThemePlace, useTheme, type ThemeChoice } from '../da
 import { PLACES } from '../data/sunRules';
 import { formatWhen, getClockStyle, getDateOrder, sampleDate, sampleTime, setDateFormat, subscribeDateFormat, dateFormatVersion, type ClockStyle, type DateOrder } from '../data/dateFormat';
 import { useSyncExternalStore } from 'react';
-import { setDisplayPref, useDisplayPrefs, type Alignment, type DisplayPrefs } from '../data/displayPrefs';
+import { resetDisplayColors, setDisplayPref, useDisplayPrefs, type Alignment, type DisplayPrefs } from '../data/displayPrefs';
 
 /** One row of choices. Radios underneath, so keyboards and screen readers get them for free. */
 function Choices<K extends keyof DisplayPrefs>({ name, label, options, hint }: {
@@ -95,6 +95,16 @@ function DateTimeChoices() {
   );
 }
 
+function AppearancePreview() {
+  return <aside className="appearance-preview" aria-label="Live appearance preview" data-testid="appearance-preview">
+    <h3 className="appearance-sample-title">Live preview</h3>
+    <div className="appearance-preview-card">
+      <p className="appearance-reading-sample">A good study space feels like yours. See how headings, buttons, colors, and reading text look together.</p>
+      <div className="appearance-sample-actions"><span className="appearance-preview-button">Sample button</span></div>
+    </div>
+  </aside>;
+}
+
 export function AppearanceSection() {
   const theme = useTheme();
   const choice = theme.choice;
@@ -132,16 +142,43 @@ export function AppearanceSection() {
           <button type="button" className="text-button" onClick={() => setThemeChoice(choice)}>Go back to {choice === 'sun' ? 'Sunrise/Sunset' : 'Match Device'}</button>
         </p>
       )}
+      <AppearancePreview />
+      <h3 className="appearance-group-title">Colors and visibility</h3>
+      <Choices name="accent" label="Accent color"
+        options={[{ value: 'teal', label: 'Original teal' }, { value: 'purple', label: 'Purple' },
+          { value: 'lime', label: 'Lime' }, { value: 'blue', label: 'Blue' }, { value: 'rose', label: 'Rose' }, { value: 'amber', label: 'Amber' }]}
+        hint="Colors buttons, links, and selected tabs. Presets adjust for Light and Dark Mode. Due dates and warning colors stay the same." />
+      <Choices name="canvasTone" label="Background"
+        options={[{ value: 'classic', label: 'Classic' }, { value: 'neutral', label: 'Neutral / Ink black' },
+          { value: 'warm', label: 'Warm' }, { value: 'lavender', label: 'Lavender' }]}
+        hint="Changes the workspace background without changing Light or Dark Mode. Choose Neutral / Ink black with Dark Mode for a near-black background." />
+      <Choices name="contrast" label="Interface contrast"
+        options={[{ value: 'standard', label: 'Default contrast' }, { value: 'strong', label: 'Stronger contrast' }]}
+        hint="Strengthens borders, secondary text, and keyboard focus without changing your accent or background." />
+      <div className="row-actions"><button type="button" className="button" onClick={resetDisplayColors}>Reset colors and contrast</button></div>
+      <h3 className="appearance-group-title">Page layout and reading</h3>
       <Choices name="headingAlignment" label="Heading alignment" options={ALIGNMENTS}
         hint="Moves page and section headings without moving the text you read." />
       <Choices name="buttonAlignment" label="Button alignment" options={ALIGNMENTS}
         hint="Moves action buttons without moving form fields, navigation, or controls attached to an item." />
       <Choices name="readingSpacing" label="Reading line spacing"
-        options={[{ value: 'standard', label: 'Standard' }, { value: 'roomy', label: 'Roomy' }, { value: 'double', label: 'Double' }]}
+        options={[{ value: 'standard', label: 'Default lines' }, { value: 'roomy', label: 'Roomy' }, { value: 'double', label: 'Double' }]}
         hint="Changes the line spacing in notes and readable text, not the original file." />
       <Choices name="readingWidth" label="Reading width"
         options={[{ value: 'focused', label: 'Focused' }, { value: 'full', label: 'Full width' }]}
         hint="Focused keeps long lines shorter on bigger screens. It leaves the original file unchanged." />
+      <Choices name="readingFont" label="Reading font"
+        options={[{ value: 'modern', label: 'Study Forge font' }, { value: 'serif', label: 'Book serif' }, { value: 'system', label: 'Device font' }]}
+        hint="Changes text in saved notes and readable extracts. It does not change original files or code previews." />
+      <h3 className="appearance-group-title">Your workspace</h3>
+      <Choices name="startPage" label="Start page"
+        options={[{ value: 'today', label: 'Today' }, { value: 'planner', label: 'Planner' }, { value: 'study', label: 'Study' },
+          { value: 'library', label: 'Library' }, { value: 'courses', label: 'Your classes' }]}
+        hint="Choose what opens from the app icon or the main website address. Explicit links still open their own pages." />
+      <Choices name="todayShortcuts" label="Today quick actions"
+        options={[{ value: 'everyday', label: 'Everyday' }, { value: 'planning', label: 'Planning' },
+          { value: 'study', label: 'Studying' }, { value: 'hidden', label: 'Hide quick actions' }]}
+        hint="Choose which shortcuts appear on the Today dashboard. Hiding shortcuts never removes their tools." />
       <DateTimeChoices />
       <Choices
         name="workspaceView"

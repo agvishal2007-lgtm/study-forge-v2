@@ -303,6 +303,101 @@ test('reading spacing and width change the readable preview without modifying th
   assert.equal(await preview.textContent(), original);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.readingSpacing), 'double');
   await page.goto(URL_BASE + '#/settings/appearance');
-  await chooseReading('Reading line spacing', 'Standard');
+  await chooseReading('Reading line spacing', 'Default lines');
   await chooseReading('Reading width', 'Full width');
+});
+
+test('color preferences combine across screens, survive reload, and reset without changing Dark Mode', async () => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(URL_BASE + '#/settings/appearance');
+  const chooseIn = (name, label) => page.getByRole('radiogroup', { name, exact: true }).locator('label.segment').filter({ hasText: new RegExp('^' + label + '$') }).click();
+  await choose('Dark');
+  await chooseIn('Accent color', 'Purple');
+  await chooseIn('Background', 'Neutral / Ink black');
+  await chooseIn('Interface contrast', 'Stronger contrast');
+  await chooseIn('Reading font', 'Book serif');
+  const sample = await page.getByTestId('appearance-preview').evaluate(el => ({
+    background: getComputedStyle(el).backgroundColor,
+    accent: getComputedStyle(el.querySelector('.appearance-preview-button')).backgroundColor,
+    readingFont: getComputedStyle(el.querySelector('.appearance-reading-sample')).fontFamily,
+  }));
+  assert.equal(sample.background, 'rgb(8, 9, 11)');
+  assert.equal(sample.accent, 'rgb(182, 154, 223)');
+  assert.match(sample.readingFont, /Georgia/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.goto(URL_BASE + '#/courses');
+  await page.locator('main h1').waitFor();
+  await page.reload();
+  await page.locator('main h1').waitFor();
+  const root = await page.evaluate(() => ({ ...document.documentElement.dataset }));
+  assert.deepEqual([root.theme, root.accent, root.canvasTone, root.contrast, root.readingFont], ['dark','purple','neutral','strong','serif']);
+  await page.goto(URL_BASE + '#/settings/appearance');
+  await page.getByRole('button', { name: 'Reset colors and contrast' }).click();
+  const reset = await page.evaluate(() => ({ ...document.documentElement.dataset }));
+  assert.deepEqual([reset.theme, reset.accent, reset.canvasTone, reset.contrast, reset.readingFont], ['dark','teal','classic','standard','serif']);
+  await chooseIn('Reading font', 'Study Forge font');
+  await choose('Light');
+});
+
+test('all preset combinations keep text, buttons and focus readable', async () => {
+  await page.goto(URL_BASE + '#/settings/appearance');
+  const result = await page.evaluate(() => {
+    const root = document.documentElement;
+    const original = { ...root.dataset };
+    function luminance(hex) {
+      let color = hex.trim().slice(1);
+      if (color.length === 3) color = Array.from(color, value => value + value).join('');
+      const rgb = color.match(/.{2}/g).map(value => parseInt(value, 16) / 255);
+      const linear = rgb.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    }
+    const checks = [];
+    let combos = 0;
+    for (const theme of ['light','dark']) for (const accent of ['teal','purple','lime','blue','rose','amber'])
+      for (const canvasTone of ['classic','neutral','warm','lavender']) for (const contrast of ['standard','strong']) {
+        Object.assign(root.dataset, {theme,accent,canvasTone,contrast});
+        const vars = getComputedStyle(root);
+        combos++;
+        for (const [a,b,min] of [
+          ['paper','ground',4.5], ['paper','raised',4.5], ['muted','ground',4.5], ['muted','raised',4.5],
+          ['accent-text','ground',4.5], ['accent-text','raised',4.5], ['accent-text','accent-soft',4.5],
+          ['on-accent','accent',4.5], ['on-accent','accent-hover',4.5], ['accent','ground',3], ['accent','raised',3],
+        ]) {
+          const nums = [a,b].map(key => luminance(vars.getPropertyValue('--' + key))).sort((x,y)=>y-x);
+          const ratio = (nums[0]+.05)/(nums[1]+.05);
+          if (!(ratio >= min)) checks.push([theme,accent,canvasTone,contrast,a,b,ratio]);
+        }
+      }
+    Object.assign(root.dataset, original);
+    return {combos,checks};
+  });
+  assert.equal(result.combos, 96);
+  assert.deepEqual(result.checks, []);
+});
+
+test('personal start page respects explicit links and Today shortcuts can change or disappear', async () => {
+  await page.setViewportSize({ width: 800, height: 740 });
+  await page.goto(URL_BASE + '#/library');
+  await page.getByTestId('file-input').setInputFiles({ name: 'My dashboard.txt', mimeType: 'text/plain', buffer: Buffer.from('Set up a dashboard with one real resource.') });
+  await page.getByRole('link', { name: 'My dashboard.txt', exact: true }).waitFor();
+  const setOption = (name, label) => page.getByRole('radiogroup', { name, exact: true }).locator('label.segment').filter({ hasText: new RegExp('^' + label + '$') }).click();
+  await page.goto(URL_BASE + '#/settings/appearance');
+  await setOption('Start page', 'Planner');
+  await setOption('Today quick actions', 'Studying');
+  await page.goto(URL_BASE);
+  await page.getByRole('heading', { name: 'Planner', exact: true }).waitFor();
+  await page.goto(URL_BASE + '#/cards');
+  assert.match(page.url(), /#\/cards$/);
+  await page.goto(URL_BASE + '#/');
+  const shortcuts = page.getByRole('navigation', { name: 'Quick actions' });
+  await shortcuts.getByRole('link', { name: 'Open flashcards' }).waitFor();
+  assert.equal(await shortcuts.getByRole('link', { name: 'Add a deadline' }).count(), 0);
+  await page.goto(URL_BASE + '#/settings/appearance');
+  await setOption('Today quick actions', 'Hide quick actions');
+  await page.goto(URL_BASE + '#/');
+  await page.getByRole('heading', { name: /^Today:/ }).waitFor();
+  assert.equal(await shortcuts.count(), 0);
+  await page.goto(URL_BASE + '#/settings/appearance');
+  await setOption('Start page', 'Today');
+  await setOption('Today quick actions', 'Everyday');
 });

@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { dateFormatVersion, subscribeDateFormat } from './data/dateFormat';
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AccountMenu } from './components/AccountMenu';
 import { NAV_ICONS } from './components/NavIcons';
 import { WalkthroughProvider } from './features/walkthrough/Walkthrough';
@@ -33,7 +33,7 @@ import { HomePage } from './features/HomePage';
 import { isNewVisitor, WELCOME_SEEN_EVENT } from './data/firstVisit';
 import { showsExamTools, useSchool, useSchoolWords } from './data/schoolLevel';
 import { getActiveAccount } from './data/account';
-import { setDisplayPref, useDisplayPrefs } from './data/displayPrefs';
+import { setDisplayPref, START_PATHS, useDisplayPrefs } from './data/displayPrefs';
 import './features/SimpleMode.css';
 
 /** Every way into an account. These render on their own page, outside the dashboard. */
@@ -152,7 +152,18 @@ export function App() {
   const agreed = useSyncExternalStore(subscribeAgreement, agreedNow);
   const school = useSchool();
   const words = useSchoolWords();
-  const simpleMode = useDisplayPrefs().workspaceView === 'simple';
+  const { workspaceView, startPage } = useDisplayPrefs();
+  const simpleMode = workspaceView === 'simple';
+  const navigate = useNavigate();
+  // A bare launch can honor the default destination; explicit Today and any deep link stay put.
+  const launchAtRoot = useRef(window.location.hash === '' && pathname === '/');
+  useEffect(() => {
+    if (!launchAtRoot.current || newVisitor === null) return;
+    launchAtRoot.current = false;
+    if (agreed && !newVisitor && pathname === '/' && window.location.hash === '' && startPage !== 'today') {
+      navigate(START_PATHS[startPage], { replace: true });
+    }
+  }, [agreed, navigate, newVisitor, pathname, startPage]);
   const [updateBlocked, setUpdateBlocked] = useState(false);
   // The phone's More sheet: closes on moving to another screen, on Escape, and on a tap outside it.
   const [moreOpen, setMoreOpen] = useState(false);
