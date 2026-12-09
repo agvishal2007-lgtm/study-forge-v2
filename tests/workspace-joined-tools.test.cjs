@@ -115,6 +115,20 @@ test('the same course scope carries from its workspace to flashcards, practice, 
   await page.getByRole('link', { name: 'Chemistry lesson', exact: true }).waitFor();
 });
 
+test('switching between review tabs preserves a selected course', async () => {
+  await page.goto(base + '#/cards?course=bio');
+  const modes = page.getByRole('navigation', { name: 'Review tools' });
+  await modes.getByRole('link', { name: 'Practice', exact: true }).click();
+  await page.getByRole('link', { name: 'Biology set', exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Chemistry set', exact: true }).count(), 0);
+  await modes.getByRole('link', { name: 'Exam Hall', exact: true }).click();
+  await page.getByRole('heading', { name: 'Exam Hall', exact: true }).waitFor();
+  assert.equal(await page.getByLabel('Course', { exact: true }).inputValue(), 'bio');
+  await modes.getByRole('link', { name: 'Flashcards', exact: true }).click();
+  await page.getByRole('link', { name: 'Biology cards', exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Chemistry cards', exact: true }).count(), 0);
+});
+
 test('Library filing view only shows unfiled items, and moving one keeps the original file', async () => {
   await page.goto(base + '#/library');
   const fileName = 'Needs filing sample.txt';

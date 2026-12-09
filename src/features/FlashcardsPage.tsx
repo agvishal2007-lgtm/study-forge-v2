@@ -1,3 +1,4 @@
+import { ReviewViewLinks } from '../components/WorkspaceViewLinks';
 import { useSchoolWords } from '../data/schoolLevel';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -58,6 +59,7 @@ export function FlashcardsPage() {
           {scopedCourse && <p className="muted small">Showing decks for <Link to={`/courses/${encodeURIComponent(scopedCourse.id)}`}>{scopedCourse.name}</Link>.</p>}</div>
         {allDue > 0 && <Link className="button primary" to={scopedPath("/cards/review", courseId)} data-testid="review-all">Review {plural(allDue, 'card')} due</Link>}
       </header>
+      <ReviewViewLinks active="cards" courseId={courseId} />
       {(data.decks.length > 0 || courseId) && (
         <label className="search">Show
           <select aria-label="Show" value={courseId} onChange={(event) => setCourseId(event.target.value)}>

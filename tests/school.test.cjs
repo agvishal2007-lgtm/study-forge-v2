@@ -93,7 +93,7 @@ test('Plan comes before Learn and capture, then Review, on desktop and in the ph
     assert.deepEqual(await bar.locator(':scope > a:visible').allInnerTexts(), ['Today', 'Courses', 'Planner', 'Flashcards']);
     await bar.getByRole('button', { name: 'More', exact: true }).click();
     assert.deepEqual(await bar.getByTestId('nav-more-sheet').getByRole('link').allTextContents(), [
-      'Library', 'Calendar', 'Study', 'Notes', 'Record', 'Practice', 'Exam Hall', 'Progress', 'Trash',
+      'Library', 'Calendar', 'Study', 'Notes', 'Record', 'Progress', 'Trash',
     ]);
     await page.setViewportSize({ width: 320, height: 760 });
     await page.evaluate(() => localStorage.setItem('study-forge-text', 'larger'));
@@ -185,9 +185,12 @@ test('phone navigation and schedule use the wording selected in School settings'
     const scheduleAction = page.getByTestId('calendar-my-schedule');
     const tools = page.getByRole('navigation', { name: 'Calendar tools' });
     assert.equal(await tools.evaluate(el => getComputedStyle(el).justifyContent), 'center');
+    const views = page.getByRole('navigation', { name: 'Calendar views' });
+    assert.equal(await views.getByRole('link').count(), 4);
     assert.equal(await scheduleAction.getAttribute('href'), '#/calendar/my-schedule');
     await scheduleAction.click();
     await page.getByRole('heading', { name: 'My Schedule' }).waitFor();
+    assert.equal(await views.getByRole('link', { name: 'My Schedule', exact: true }).getAttribute('aria-current'), 'page');
     const imported = page.getByRole('link', { name: 'add your class schedule to Calendar' });
     await imported.waitFor();
     assert.equal(await imported.getAttribute('href'), '#/calendar/schedule');
@@ -319,6 +322,11 @@ test('elementary school gets the simpler app, in its own words', async () => {
     const nav = page.getByRole('navigation', { name: 'Main' });
     assert.equal(await nav.getByRole('link', { name: 'Exam Hall' }).count(), 0, 'Exam Hall is not in the menu');
     await nav.getByRole('link', { name: 'Flashcards' }).waitFor();
+    await nav.getByRole('link', { name: 'Flashcards' }).click();
+    const review = page.getByRole('navigation', { name: 'Review tools' });
+    await review.getByRole('link', { name: 'Practice', exact: true }).waitFor();
+    assert.equal(await review.getByRole('link', { name: 'Exam Hall' }).count(), 0);
+    await page.goto(URL_BASE + '#/courses');
     assert.equal(await page.getByRole('heading', { name: 'My templates' }).count(), 0, 'saved templates are hidden');
 
     // Grades read in plain words at this level.

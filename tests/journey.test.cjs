@@ -121,7 +121,7 @@ test('the course grade counts only what was marked', async () => {
 
 test('the deadline shows on the calendar as work you can see', async () => {
   await page.goto(`${URL_BASE}#/calendar`);
-  await page.getByRole('button', { name: 'Deadline Calendar' }).click();
+  await page.getByRole('link', { name: 'Deadline Calendar' }).click();
   await page.locator('.month-chip[data-status]').first().waitFor();
   const statuses = await page.locator('.month-chip[data-status]').evaluateAll((chips) => chips.map((chip) => chip.dataset.status));
   assert.ok(statuses.includes('soon'), 'the problem set reads as due soon');

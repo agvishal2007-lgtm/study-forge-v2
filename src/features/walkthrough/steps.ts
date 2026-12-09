@@ -58,7 +58,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Your sections',
     body: 'Use the menu down the side to move between the parts of Study Forge. Trash sits at the bottom of it.',
     phone: {
-      body: 'Use Today, Courses, Planner, or Flashcards here. Tap More for the rest, including Trash.',
+      body: 'Use Today, Courses, Planner, or Flashcards here. Inside Flashcards, switch to Practice or Exam Hall where available. Tap More for Calendar and the other sections.',
     },
   },
   {
@@ -123,7 +123,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/cards',
     target: ['[data-tour="new-deck"]'],
     title: 'Flashcards',
-    body: 'Make decks of cards and test yourself. Cards you find hard come back sooner, so your time goes where it’s needed. Exam Hall turns your practice questions into timed mock exams.',
+    body: 'Flashcards, Practice and (when available) Exam Hall are grouped here as tabs. Make decks of cards and test yourself. Cards you find hard come back sooner, so your time goes where it’s needed. Exam Hall turns your practice questions into timed mock exams.',
   },
   {
     id: 'practice',
@@ -137,7 +137,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/calendar',
     target: ['[data-tour="calendar-add"]'],
     title: 'Your calendar',
-    body: 'See your classes, events, and deadlines. Open My Schedule here to view and print your class timetable. For an A/B or other rotating schedule, turn it on in Settings → School, then choose the days and assign classes in Calendar → My Schedule. Add class schedule imports a schedule; Connect Google Calendar brings in events from your account.',
+    body: 'See your classes, events, and deadlines. Switch to the My Schedule tab to set up and print your class timetable. For an A/B or other rotating schedule, turn it on in Settings → School, then choose the days and assign classes in Calendar → My Schedule. Add class schedule imports a schedule; Connect Google Calendar brings in events from your account.',
   },
   {
     id: 'notes',

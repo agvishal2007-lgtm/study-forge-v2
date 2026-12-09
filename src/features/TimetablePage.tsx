@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Breadcrumbs } from '../components/Breadcrumbs';
+import { CalendarViewLinks } from '../components/WorkspaceViewLinks';
 import { SpecialDays } from '../components/SpecialDays';
 import { ScheduleRotation } from './ScheduleRotation';
 import { dayLabel, useSchool, useSchoolWords } from '../data/schoolLevel';
@@ -70,8 +70,8 @@ export function TimetablePage() {
   if (!table) {
     return (
       <div className="page">
-        <Breadcrumbs trail={[{ label: 'Calendar', to: '/calendar' }, { label: 'My Schedule' }]} />
         <h1>My Schedule</h1>
+        <CalendarViewLinks active="schedule" />
         <p className="muted">Use this grid for the order of your school day. For meetings on specific dates or weekdays, <Link to="/calendar/schedule">add your class schedule to Calendar</Link>.</p>
         {rotation ? <ScheduleRotation rotation={rotation} /> : <p className="muted small">If your school uses rotating days, turn on the switch in <Link to="/settings/school?go=school">Settings → School</Link>, then return here to set up the cycle.</p>}
         <form
@@ -109,8 +109,8 @@ export function TimetablePage() {
   return (
     <>
     <div className="page timetable-screen">
-      <Breadcrumbs trail={[{ label: 'Calendar', to: '/calendar' }, { label: 'My Schedule' }]} />
       <h1>My Schedule</h1>
+      <CalendarViewLinks active="schedule" />
       <div className="row-actions">
         <button className="button" type="button" onClick={() => window.print()}>Print schedule</button>
       </div>

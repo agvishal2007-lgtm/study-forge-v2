@@ -1,5 +1,6 @@
+import { ReviewViewLinks } from '../components/WorkspaceViewLinks';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { listCardProgress, listCards, listDecks } from '../data/flashcards';
 import { isDue } from '../data/flashcardRules';
 import { CRAM_MODES, examScore, improvement, pendingChecks, revisionChecklist, type CramMode } from '../data/examRules';
@@ -25,7 +26,9 @@ const TOPIC_GROUPS: { id: ExamTopicStatus; name: string; empty: string; action: 
 
 export function ExamHallPage() {
   const navigate = useNavigate();
-  const [courseId, setCourseId] = useState('');
+  const [params, setParams] = useSearchParams();
+  const courseId = params.get('course') ?? '';
+  const setCourseId = (id: string) => setParams(id ? { course: id } : {}, { replace: true });
   const [count, setCount] = useState('20');
   const [minutes, setMinutes] = useState('30');
   const { data, error } = useLive(async () => {
@@ -68,9 +71,10 @@ export function ExamHallPage() {
         <p className="muted">Everything for getting ready: mock exams, quick review, and what's left to do.</p>
         </div>
       </header>
+      <ReviewViewLinks active="exams" courseId={courseId} />
       {inProgress && <p className="notice" data-testid="exam-in-progress">You have a mock exam in progress. <Link to="/exams/run">Go back to it</Link></p>}
       <label className="search exam-course">Course
-        <select value={courseId} onChange={(event) => setCourseId(event.target.value)}>
+        <select aria-label="Course" value={courseId} onChange={(event) => setCourseId(event.target.value)}>
           <option value="">All courses</option>
           {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
         </select>

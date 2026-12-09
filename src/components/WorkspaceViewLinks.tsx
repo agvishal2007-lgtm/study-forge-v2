@@ -1,0 +1,55 @@
+import { Link, useSearchParams } from 'react-router-dom';
+import { scopedPath } from '../data/courseScope';
+import { showsExamTools, useSchool } from '../data/schoolLevel';
+import './WorkspaceViewLinks.css';
+
+type ViewLink = { key: string; label: string; to: string; testId?: string };
+
+function WorkspaceViewLinks({ label, links, active }: { label: string; links: ViewLink[]; active: string }) {
+  return (
+    <nav className="workspace-view-links" aria-label={label}>
+      {links.map((link) => (
+        <Link key={link.key} to={link.to} className="workspace-view-link"
+          data-testid={link.testId} aria-current={link.key === active ? 'page' : undefined}>
+          {link.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export const CALENDAR_VIEWS = [
+  { key: 'today', label: "Today's Plan" },
+  { key: 'plan', label: 'Plan Calendar' },
+  { key: 'deadlines', label: 'Deadline Calendar' },
+] as const;
+
+type CalendarView = typeof CALENDAR_VIEWS[number]['key'];
+
+export function CalendarViewLinks({ active }: { active: CalendarView | 'schedule' }) {
+  const [params] = useSearchParams();
+  const locationFor = (key: CalendarView | 'schedule') => {
+    const query = new URLSearchParams();
+    for (const name of ['course', 'month', 'day']) {
+      const value = params.get(name);
+      if (value) query.set(name, value);
+    }
+    if (key !== 'schedule' && key !== 'today') query.set('view', key);
+    const path = key === 'schedule' ? '/calendar/my-schedule' : '/calendar';
+    return query.size ? `${path}?${query}` : path;
+  };
+
+  return <WorkspaceViewLinks label="Calendar views" active={active} links={[
+    ...CALENDAR_VIEWS.map(({ key, label }) => ({ key, label, to: locationFor(key) })),
+    { key: 'schedule', label: 'My Schedule', to: locationFor('schedule'), testId: 'calendar-my-schedule' },
+  ]} />;
+}
+
+export function ReviewViewLinks({ active, courseId }: { active: 'cards' | 'practice' | 'exams'; courseId: string }) {
+  const examAvailable = showsExamTools(useSchool().level);
+  return <WorkspaceViewLinks label="Review tools" active={active} links={[
+    { key: 'cards', label: 'Flashcards', to: scopedPath('/cards', courseId) },
+    { key: 'practice', label: 'Practice', to: scopedPath('/practice', courseId) },
+    ...(examAvailable ? [{ key: 'exams', label: 'Exam Hall', to: scopedPath('/exams', courseId === 'none' ? '' : courseId) }] : []),
+  ]} />;
+}

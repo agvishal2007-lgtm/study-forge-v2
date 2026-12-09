@@ -1,3 +1,4 @@
+import { ReviewViewLinks } from '../components/WorkspaceViewLinks';
 import { useSchoolWords } from '../data/schoolLevel';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -96,6 +97,7 @@ export function PracticePage() {
         </div>
         {unfinished && <Link className="button primary" to={unfinished.url} data-testid="resume-practice">Pick up where you left off</Link>}
       </header>
+      <ReviewViewLinks active="practice" courseId={courseId} />
       {(sets.length > 0 || courseId) && (
         <label className="search">Show
           <select aria-label="Show" value={courseId} onChange={(event) => setCourseId(event.target.value)}>

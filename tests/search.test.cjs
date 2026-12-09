@@ -155,6 +155,10 @@ let context;
 let page;
 const pageErrors = [];
 const nav = async (name) => {
+  if (name === 'Practice' || name === 'Exam Hall') {
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Flashcards', exact: true }).click();
+    return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
+  }
   const link = page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name, exact: true });
   const more = page.getByRole('button', { name: 'More', exact: true });
   if (!(await link.first().isVisible()) && (await more.isVisible())) {

@@ -47,6 +47,10 @@ async function openMenu(page) {
   await page.getByTestId('account-dropdown').waitFor();
 }
 async function nav(page, name) {
+  if (name === 'Practice' || name === 'Exam Hall') {
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Flashcards', exact: true }).click();
+    return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
+  }
   if (name === 'Settings' && (await page.getByRole('button', { name: /Account menu for/ }).count())) {
     await openMenu(page);
     await page.getByTestId('account-dropdown').getByRole('link', { name: 'Settings' }).click();
@@ -1045,10 +1049,10 @@ test('after signing in with Google, that calendar connects in one tap, and other
   await page.getByRole('heading', { name: 'Planner', exact: true }).waitFor();
   await page.getByRole('link', { name: 'Quiz 1', exact: true }).first().waitFor();
   await nav(page, 'Calendar');
-  await page.getByRole('button', { name: 'Plan Calendar' }).click();
+  await page.getByRole('link', { name: 'Plan Calendar' }).click();
   await page.locator(`[data-date="${soon}"]`).getByText('ECO 231').waitFor();
   assert.equal(await page.getByText('Sam birthday').count(), 0, 'calendars that are not for school stay out');
-  await page.getByRole('button', { name: 'Deadline Calendar' }).click();
+  await page.getByRole('link', { name: 'Deadline Calendar' }).click();
   await page.locator(`[data-date="${soon}"]`).getByText('Quiz 1').waitFor();
   await page.getByRole('link', { name: 'Google Calendar', exact: true }).waitFor();
 

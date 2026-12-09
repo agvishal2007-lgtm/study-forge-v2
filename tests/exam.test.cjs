@@ -81,6 +81,10 @@ const pageErrors = [];
 
 // On a phone, sections that aren't on the bottom bar are under More.
 const nav = async (name) => {
+  if (name === 'Practice' || name === 'Exam Hall') {
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Flashcards', exact: true }).click();
+    return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
+  }
   const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
   const more = page.getByRole('button', { name: 'More', exact: true });
   if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
@@ -352,18 +356,14 @@ test('on a phone it fits, and its one button is in the bar', async () => {
     return Math.max(document.documentElement.scrollWidth - innerWidth, main.scrollWidth - main.clientWidth);
   });
   assert.ok((await overflow()) <= 0);
-  // On a phone Exam Hall is one tap away under More, on every screen.
-  const viaMore = async (name) => {
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
-  };
-  await page.locator('.nav-links').getByRole('link', { name: 'Today', exact: true }).click();
-  await page.getByRole('heading', { name: /^Today:/ }).waitFor();
-  assert.equal(await page.getByRole('main').getByRole('link', { name: 'Exam Hall' }).count(), 0, 'the bar is the one way there');
-  await viaMore('Practice');
+  // Review modes share one entry point instead of taking up two slots in More.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Flashcards', exact: true }).click();
+  const review = page.getByRole('navigation', { name: 'Review tools' });
+  await review.getByRole('link', { name: 'Practice', exact: true }).click();
   await page.getByRole('heading', { name: 'Practice', exact: true }).waitFor();
-  assert.equal(await page.getByRole('main').getByRole('link', { name: 'Exam Hall' }).count(), 0, 'the bar is the one way there');
-  await viaMore('Exam Hall');
+  assert.equal(await review.getByRole('link', { name: 'Practice', exact: true }).getAttribute('aria-current'), 'page');
+  assert.ok((await overflow()) <= 0, 'review links stay within the phone viewport');
+  await review.getByRole('link', { name: 'Exam Hall', exact: true }).click();
   await page.getByRole('heading', { name: 'Exam Hall' }).waitFor();
   await startExam('15 minutes');
   assert.ok((await overflow()) <= 0);

@@ -278,7 +278,7 @@ test("marking something completed takes it off Today's Plan and keeps it on the 
   await page.getByLabel('BUS 200 Management completed').click();
   await page.getByText('Nothing left on your plan today.').waitFor();
   await page.getByRole('button', { name: 'Show 1 completed today' }).click();
-  await page.getByRole('button', { name: 'Plan Calendar' }).click();
+  await page.getByRole('link', { name: 'Plan Calendar' }).click();
   await page.getByTestId('month-title').getByText('November 2026').waitFor();
   const cell = page.locator('[data-date="2026-11-04"]');
   assert.match(await cell.innerText(), /BUS 200 Management/);
@@ -306,7 +306,7 @@ test('a weekly item, a study block, and no-class days can be added by hand', asy
   await page.getByRole('group', { name: 'Days it repeats' }).getByLabel('Thu').check();
   await page.getByLabel('Last date').fill('2026-11-19');
   await page.getByRole('button', { name: 'Save' }).click();
-  await page.getByRole('button', { name: 'Plan Calendar' }).waitFor();
+  await page.getByRole('link', { name: 'Plan Calendar' }).waitFor();
   for (const date of ['2026-11-05', '2026-11-12', '2026-11-19']) await cellHas(date, /Office hours/);
   assert.doesNotMatch(await page.locator('[data-date="2026-11-26"]').innerText(), /Office hours/);
 
@@ -315,7 +315,7 @@ test('a weekly item, a study block, and no-class days can be added by hand', asy
   await page.getByLabel('Also change the later meetings in this series').check();
   await page.getByLabel('Place (optional)').fill('Room 5');
   await page.getByRole('button', { name: 'Save' }).click();
-  await page.getByRole('button', { name: 'Plan Calendar' }).waitFor();
+  await page.getByRole('link', { name: 'Plan Calendar' }).waitFor();
   await page.locator('[data-date="2026-11-19"]').click();
   await page.getByTestId('selected-day').getByText('Room 5').waitFor();
   await page.locator('[data-date="2026-11-05"]').click();
@@ -337,7 +337,7 @@ test('a class on a no-class day is flagged, and deleting the marker clears it', 
   await page.getByLabel('BUS 200 Management completed').click();
   await page.getByTestId('plan-row').getByText('Check this: today is marked no classes.').waitFor();
   await page.getByLabel('BUS 200 Management completed').click();
-  await page.getByRole('button', { name: 'Plan Calendar' }).click();
+  await page.getByRole('link', { name: 'Plan Calendar' }).click();
   await page.locator('[data-date="2026-11-04"]').click();
   await page.getByTestId('selected-day').getByRole('link', { name: 'No classes: Fall reading day' }).click();
   await page.getByRole('button', { name: 'Delete' }).click();
@@ -388,11 +388,11 @@ test('connecting Google brings in chosen calendars, with Canvas work in the Plan
 
   await page.goto(`${URL_BASE}#/calendar`);
   await page.getByTestId('plan-row').filter({ hasText: 'ECO 231' }).getByText('Bliss 123').waitFor();
-  await page.getByRole('button', { name: 'Plan Calendar' }).click();
+  await page.getByRole('link', { name: 'Plan Calendar' }).click();
   assert.doesNotMatch(await page.locator('[data-date="2026-11-05"]').innerText(), /Dinner/);
   await cellHas('2026-11-26', /No classes/);
   await cellHas('2026-11-27', /No classes/);
-  await page.getByRole('button', { name: 'Deadline Calendar' }).click();
+  await page.getByRole('link', { name: 'Deadline Calendar' }).click();
   await cellHas('2026-11-09', /Quiz 1/);
   assert.doesNotMatch(await page.locator('[data-date="2026-11-09"]').innerText(), /1268/, 'the Canvas tag is tidied away');
 
@@ -462,9 +462,9 @@ test('something deleted here stays deleted after the next update', async () => {
   await page.goto(`${URL_BASE}#/calendar?view=plan`);
   await page.getByTestId('month-view').waitFor();
   assert.doesNotMatch(await page.locator('[data-date="2026-11-07"]').innerText(), /Tutoring/);
-  await page.getByRole('button', { name: 'Deadline Calendar' }).click();
+  await page.getByRole('link', { name: 'Deadline Calendar' }).click();
   // The tab redraws a moment after the click, so read the day once it shows the deadline view.
-  await page.getByRole('button', { name: 'Deadline Calendar', pressed: true }).waitFor();
+  await page.getByRole('link', { name: 'Deadline Calendar' }).and(page.locator('[aria-current=page]')).waitFor();
   await page.waitForFunction(() => !/Quiz 1/.test(document.querySelector('[data-date="2026-11-11"]')?.textContent ?? ''), null, { timeout: 5000 })
     .catch(() => undefined);
   assert.doesNotMatch(await page.locator('[data-date="2026-11-11"]').innerText(), /Quiz 1/);
@@ -504,7 +504,7 @@ test('planner items can reserve time on the calendar', async () => {
   await page.getByRole('button', { name: 'Save' }).click();
   await page.goto(`${URL_BASE}#/calendar?view=plan`);
   await cellHas('2026-11-18', /Write the paper/);
-  await page.getByRole('button', { name: 'Deadline Calendar' }).click();
+  await page.getByRole('link', { name: 'Deadline Calendar' }).click();
   await cellHas('2026-11-20', /Write the paper/);
   assert.doesNotMatch(await page.locator('[data-date="2026-11-18"]').innerText(), /Write the paper/, 'reserved time is not a second deadline');
 });
@@ -545,7 +545,7 @@ test('it fits a phone, and every section stays reachable', async () => {
   await page.getByTestId('month-view').waitFor();
   await page.screenshot({ path: path.join(shots, 'phone-calendar.png') });
   await page.goto(`${URL_BASE}#/calendar`);
-  await page.getByRole('button', { name: "Today's Plan" }).waitFor();
+  await page.getByRole('link', { name: "Today's Plan" }).waitFor();
   await page.screenshot({ path: path.join(shots, 'phone-plan.png') });
   // Sections off the bottom bar are under More, and More shows which one is open.
   await page.getByRole('button', { name: 'More', exact: true }).click();

@@ -105,14 +105,14 @@ test('the refresh keeps the main pages usable across widths with light and dark 
   }
 });
 
-test('Calendar and Library view buttons announce the active choice without tab-only keyboard rules', async () => {
+test('Calendar links and Library buttons announce the active view and work by keyboard', async () => {
   await go('/calendar');
-  const views = page.getByRole('group', { name: 'Calendar views' });
+  const views = page.getByRole('navigation', { name: 'Calendar views' });
   await page.getByRole('link', { name: 'Add to calendar' }).waitFor();
-  const deadlines = views.getByRole('button', { name: 'Deadline Calendar' });
+  const deadlines = views.getByRole('link', { name: 'Deadline Calendar' });
   await deadlines.focus();
   await page.keyboard.press('Enter');
-  await views.getByRole('button', { name: 'Deadline Calendar', pressed: true }).waitFor();
+  await views.getByRole('link', { name: 'Deadline Calendar' }).and(page.locator('[aria-current=page]')).waitFor();
   await go('/library');
   const personal = page.getByRole('group', { name: 'Library view' }).getByRole('button', { name: 'Personal library' });
   await personal.focus();
@@ -120,6 +120,17 @@ test('Calendar and Library view buttons announce the active choice without tab-o
   await page.getByRole('group', { name: 'Library view' }).getByRole('button', { name: 'Personal library', pressed: true }).waitFor();
 });
 
+
+test('the My Schedule tab can return to Calendar without forgetting the selected month', async () => {
+  await go('/calendar?view=plan&month=2027-02&day=2027-02-16');
+  const views = page.getByRole('navigation', { name: 'Calendar views' });
+  await views.getByRole('link', { name: 'My Schedule' }).click();
+  await views.getByRole('link', { name: 'My Schedule' }).and(page.locator('[aria-current=page]')).waitFor();
+  await views.getByRole('link', { name: 'Deadline Calendar' }).click();
+  assert.match(page.url(), /month=2027-02/);
+  assert.match(page.url(), /day=2027-02-16/);
+  await views.getByRole('link', { name: 'Deadline Calendar' }).and(page.locator('[aria-current=page]')).waitFor();
+});
 
 test('site-wide audit: the main non-editor tools fit phone and desktop views in both themes', async () => {
   await go('/settings/appearance');

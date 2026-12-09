@@ -1,0 +1,18 @@
+.workspace-view-links {
+  display: flex; flex-wrap: wrap; gap: .35rem; align-items: stretch;
+  justify-content: var(--sf-action-align, center); padding: .3rem;
+  margin-block: .75rem 1.05rem; background: var(--raised-hover); border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.workspace-view-link {
+  display: flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: .4rem .85rem; color: var(--muted); border: 1px solid transparent; border-radius: 8px;
+  font-weight: 600; text-align: center; text-decoration: none;
+}
+.workspace-view-link:hover { color: var(--paper); background: var(--raised); }
+.workspace-view-link[aria-current='page'] {
+  color: var(--on-accent); background: var(--accent); border-color: var(--accent); box-shadow: var(--shadow-sm);
+}
+@media (max-width: 580px) {
+  .workspace-view-link { flex: 0 1 auto; padding-inline: .65rem; font-size: var(--fs-sm); }
+}

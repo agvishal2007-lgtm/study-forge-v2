@@ -70,7 +70,7 @@ export const MODULES: Module[] = [
       {
         id: 'navigation',
         title: 'Getting around',
-        intro: 'Every section is in the menu: down the side on a computer, along the bottom on a phone. The + at the top adds anything from anywhere.',
+        intro: 'Every section is in the menu: down the side on a computer, along the bottom on a phone. Open Flashcards to switch between Flashcards, Practice and (where available) Exam Hall. The + at the top adds anything from anywhere.',
         demo: { screen: screen('Today', ['Start studying']), highlight: 'Planner', caption: 'Planner holds your assignments and exams.' },
         activity: { type: 'find', screen: screen('Today', ['Start studying']), target: 'Planner', prompt: 'You have an essay due Friday. Where do you add it? Tap that section.', hint: 'Assignments and exams live in the section named after planning.' },
         feedback: 'Right: assignments, exams and their due dates go in Planner. The + at the top can add one too.',
@@ -279,8 +279,8 @@ export const MODULES: Module[] = [
       {
         id: 'calendar',
         title: 'Using the calendar',
-        intro: 'Calendar shows classes, events and deadlines together. A class schedule can come from a picture or from Google Calendar.',
-        demo: { screen: screen('Calendar', ['Add to calendar', 'Add class schedule', 'Google Calendar']), highlight: 'Add class schedule', caption: 'Add class schedule can read a picture of your timetable.' },
+        intro: 'Calendar shows classes, events and deadlines by date. Use the My Schedule tab to build and print a repeating timetable, or use Add class schedule to import meetings.',
+        demo: { screen: screen('Calendar', ['Add to calendar', 'My Schedule', 'Add class schedule', 'Google Calendar']), highlight: 'Add class schedule', caption: 'Add class schedule can read a picture of your timetable.' },
         activity: { type: 'find', screen: screen('Calendar', ['Google Calendar', 'Add to calendar', 'Add class schedule']), target: 'Add to calendar', prompt: 'You have a study group on Thursday at 6 pm. Tap the button to put it on your calendar.', hint: 'A one-off thing you want on your calendar is an event.' },
         feedback: 'Right. Events can belong to a course, and deadlines from the Planner show on the calendar by themselves.',
       },

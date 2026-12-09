@@ -15,13 +15,9 @@ import { describeDue, isDone, isValidDate, localNow } from '../data/plannerRules
 import { listAllCourses } from '../data/store';
 import type { CalendarEvent, Course, PlannerItem } from '../data/types';
 import { useLive } from '../data/useLive';
+import { CALENDAR_VIEWS, CalendarViewLinks } from '../components/WorkspaceViewLinks';
 
-const VIEWS = [
-  { id: 'today', label: "Today's Plan" },
-  { id: 'plan', label: 'Plan Calendar' },
-  { id: 'deadlines', label: 'Deadline Calendar' },
-] as const;
-type View = (typeof VIEWS)[number]['id'];
+type View = (typeof CALENDAR_VIEWS)[number]['key'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const SHOWN_IN_CELL = 3;
 const AUTO_UPDATE_MS = 15 * 60 * 1000;
@@ -240,7 +236,7 @@ export function CalendarPage() {
   const words = useSchoolWords();
   const [params, setParams] = useSearchParams();
   const today = localNow().date;
-  const view = (VIEWS.some((entry) => entry.id === params.get('view')) ? params.get('view') : 'today') as View;
+  const view = (CALENDAR_VIEWS.some((entry) => entry.key === params.get('view')) ? params.get('view') : 'today') as View;
   const courseFilter = params.get('course') ?? '';
   const requestedDay = params.get('day') ?? '';
   const requestedMonth = params.get('month') ?? '';
@@ -315,19 +311,14 @@ export function CalendarPage() {
           {connected && <button className="button" onClick={getLatest} disabled={updating || !googleReady}>{updating ? 'Refreshing…' : 'Refresh calendars'}</button>}
         </div>
       </header>
+      <CalendarViewLinks active={view} />
       <nav className="workspace-tools" aria-label="Calendar tools">
-        <Link className="button" to="/calendar/my-schedule" data-testid="calendar-my-schedule">My Schedule</Link>
         <Link className="button" to="/calendar/schedule">Add class schedule</Link>
         {(connected || googleAllowed) && <Link className="button" to="/calendar/google">{connected ? 'Google Calendar' : 'Connect Google Calendar'}</Link>}
         <Link className="button" to={`/calendar/print-study-plan?date=${selected}`}>Print a study plan</Link>
       </nav>
       {updateNote && <p className="notice" role="status" data-testid="calendar-update-note">{updateNote}</p>}
       <div className="calendar-tools">
-        <div className="calendar-tabs" role="group" aria-label="Calendar views">
-          {VIEWS.map((entry) => (
-            <button key={entry.id} type="button" aria-pressed={view === entry.id} className="calendar-tab" onClick={() => change({ view: entry.id })}>{entry.label}</button>
-          ))}
-        </div>
         <label className="calendar-filter">{words.Course}
           <select aria-label={words.Course} value={courseFilter} onChange={(event) => change({ course: event.target.value })}>
             <option value="">All {words.courses}</option>

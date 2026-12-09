@@ -154,7 +154,7 @@ test('a real overdue deadline is shown as overdue, in words as well as colour', 
   await page.getByRole('heading', { name: 'Planner', exact: true }).waitFor();
 
   await page.goto(`${URL_BASE}#/calendar`);
-  await page.getByRole('button', { name: 'Deadline Calendar' }).click();
+  await page.getByRole('link', { name: 'Deadline Calendar' }).click();
   // On the first of a month, yesterday is in the month before.
   if (yesterday.otherMonth) await page.getByRole('button', { name: /Previous month/ }).first().click();
   const chip = page.locator('.month-chip', { hasText: 'Late essay' });

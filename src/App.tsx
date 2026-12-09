@@ -31,7 +31,7 @@ import { RecordPage } from './features/RecordPage';
 import { AuthShell, AuthTabsPage, ForgotEmailPage, ForgotPasswordPage, PrivacyPage } from './features/AuthPages';
 import { HomePage } from './features/HomePage';
 import { isNewVisitor, WELCOME_SEEN_EVENT } from './data/firstVisit';
-import { showsExamTools, useSchool, useSchoolWords } from './data/schoolLevel';
+import { useSchoolWords } from './data/schoolLevel';
 import { getActiveAccount } from './data/account';
 import { setDisplayPref, START_PATHS, useDisplayPrefs } from './data/displayPrefs';
 import './features/SimpleMode.css';
@@ -99,8 +99,6 @@ const MAIN_LINKS = [
   { to: '/notes', label: 'Notes', end: false, group: 'Learn and capture' },
   { to: '/record', label: 'Record', end: false, group: 'Learn and capture' },
   { to: '/cards', label: 'Flashcards', end: false, group: 'Review' },
-  { to: '/practice', label: 'Practice', end: false, group: 'Review' },
-  { to: '/exams', label: 'Exam Hall', end: false, group: 'Review' },
   { to: '/progress', label: 'Progress', end: false, group: 'Review' },
 ];
 
@@ -151,7 +149,6 @@ export function App() {
     return () => { active = false; window.removeEventListener(WELCOME_SEEN_EVENT, started); };
   }, []);
   const agreed = useSyncExternalStore(subscribeAgreement, agreedNow);
-  const school = useSchool();
   const words = useSchoolWords();
   const { workspaceView, startPage } = useDisplayPrefs();
   const simpleMode = workspaceView === 'simple';
@@ -192,7 +189,9 @@ export function App() {
     window.addEventListener('study-forge-update-blocked', show);
     return () => window.removeEventListener('study-forge-update-blocked', show);
   }, []);
-  const shownLinks = MAIN_LINKS.filter((link) => showsExamTools(school.level) || link.to !== '/exams');
+  // Flashcards is the review entry point; highlight it for its sibling modes too.
+  const onReview = ['/cards', '/practice', '/exams'].some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  const shownLinks = MAIN_LINKS;
   const extraLinks = shownLinks.filter((link) => !PHONE_BAR.includes(link.to));
   const groups = [...new Set(shownLinks.map(link => link.group))];
   const goFromMore = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -260,8 +259,8 @@ export function App() {
             {shownLinks.map((link, index) => (
               <Fragment key={link.to}>
                 {(index === 0 || shownLinks[index - 1].group !== link.group) && <span className="nav-group" aria-hidden="true">{link.group}</span>}
-                <NavLink to={link.to} end={link.end} aria-label={link.to === '/cards' ? labelOf(link) : undefined}
-                  className={({ isActive }) => [isActive ? 'active' : '', PHONE_BAR.includes(link.to) ? '' : 'nav-extra'].filter(Boolean).join(' ') || undefined}>
+                <NavLink to={link.to} end={link.end} aria-label={link.to === '/cards' ? labelOf(link) : undefined} title={link.to === '/cards' ? 'Flashcards and review tools' : undefined}
+                  className={({ isActive }) => [isActive || (link.to === '/cards' && onReview) ? 'active' : '', PHONE_BAR.includes(link.to) ? '' : 'nav-extra'].filter(Boolean).join(' ') || undefined}>
                   {NAV_ICONS[link.to]}<span className={link.to === '/cards' ? 'nav-long-label' : undefined}>{labelOf(link)}</span>
                   {link.to === '/cards' && <span className="nav-short-label" aria-hidden="true">Cards</span>}
                 </NavLink>
