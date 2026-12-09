@@ -1,4 +1,5 @@
-import { readStudyState, writeStudyState } from './studyState';
+import { getDb, notifyChanged } from './db';
+import { readStudyState } from './studyState';
 
 /*
  * Academy progress: which lessons a student has finished, and where they stopped in an unfinished
@@ -23,9 +24,15 @@ const clean = (raw: unknown): AcademyProgress => {
 export const getAcademyProgress = async (): Promise<AcademyProgress> => clean(await readStudyState('academyProgress'));
 
 async function update(id: string, change: (now: LessonProgress) => LessonProgress) {
-  const all = await getAcademyProgress();
+  // All lessons share one record. Read and write it in the same transaction so
+  // fast navigation, or another tab, cannot overwrite a recent completion.
+  const tx = (await getDb()).transaction('studyState', 'readwrite');
+  const before = await tx.store.get('academyProgress');
+  const all = clean(before?.value);
   all[id] = change(all[id] ?? { stage: 0, done: false });
-  await writeStudyState('academyProgress', all);
+  await tx.store.put({ id: 'academyProgress', value: all, updatedAt: Math.max(Date.now(), (before?.updatedAt ?? 0) + 1) });
+  await tx.done;
+  notifyChanged();
 }
 
 /** Remembers which part of a lesson the student reached, so they can pick up there. */

@@ -222,3 +222,29 @@ test('the Academy fits a phone and works in dark mode, with no sideways scrollin
   await page.setViewportSize({ width: 1280, height: 900 });
   assert.deepEqual(pageErrors, []);
 });
+
+test('finishing two different lessons in two tabs keeps both completions', async () => {
+  const fresh = await browser.newContext({ serviceWorkers: 'block' });
+  await returningStudent(fresh);
+  try {
+    const [first, second] = await Promise.all([fresh.newPage(), fresh.newPage()]);
+    const prepare = async (tab, id, answer) => {
+      await tab.goto(`${URL_BASE}#/help/lessons/${id}`);
+      await tab.getByRole('button', { name: 'Try it' }).click();
+      await tab.getByRole('radio', { name: answer, exact: true }).check();
+    };
+    await Promise.all([
+      prepare(first, 'practice-answer', '$30,000'),
+      prepare(second, 'search', 'Inside PDFs, Office files, scanned pages, pictures and transcripts too'),
+    ]);
+    await Promise.all([first, second].map(tab => tab.getByRole('button', { name: 'Submit' }).click()));
+    await Promise.all([first, second].map(async tab => {
+      await tab.getByRole('button', { name: 'Finish lesson', exact: true }).click();
+      await tab.getByTestId('lesson-done').waitFor();
+    }));
+    await first.goto(`${URL_BASE}#/help`);
+    await first.getByTestId('academy-overall').filter({ hasText: /^2 of \d+ lessons finished/ }).waitFor();
+  } finally {
+    await fresh.close();
+  }
+});
