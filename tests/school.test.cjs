@@ -47,6 +47,7 @@ test('iPhone install guide leads to a Files import that saves a copy in the chos
   try {
     await chooseSchool(page, 'high');
     await page.goto(URL_BASE + '#/courses');
+    await revealCourseForm(page);
     await page.getByLabel('Class name').fill('Biology');
     await page.getByRole('button', { name: 'Create class' }).click();
     await page.getByRole('heading', { name: 'Biology', level: 1 }).waitFor();
@@ -115,6 +116,7 @@ test('a known high school sees Classes without setup, and can add several from S
     for (const id of ['school-level', 'term-kind', 'course-setup', 'reopen-setup', 'school-years', 'new-semester']) {
       assert.equal(await page.getByTestId(id).count(), 0);
     }
+    await revealCourseForm(page);
     await page.getByRole('button', { name: 'Create class' }).waitFor();
 
     await page.goto(URL_BASE + '#/settings/school');
@@ -157,10 +159,14 @@ test('phone navigation and schedule use the wording selected in School settings'
     await openTool(page, 'Classes');
     await page.getByRole('heading', { name: 'Classes', level: 1 }).waitFor();
     const firstForm = page.locator('[data-tour="add-course"]');
-    await firstForm.waitFor();
+    await page.getByTestId('no-courses').waitFor();
+    assert.equal(await firstForm.isVisible(), false);
     assert.equal(await page.locator('.course-group').count(), 0);
-    assert.equal(await page.getByRole('button', { name: 'Add a class', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Add a class', exact: true }).count(), 1);
+    await revealCourseForm(page);
+    await firstForm.waitFor();
     assert.ok(await firstForm.evaluate(form => form.previousElementSibling?.matches('.workspace-page-head')));
+    await revealCourseForm(page);
     await page.getByLabel('Class name').fill('Writing lab');
     await page.getByRole('button', { name: 'Create class' }).click();
     await page.getByRole('heading', { name: 'Writing lab', level: 1 }).waitFor();
@@ -314,6 +320,7 @@ test('elementary school gets the simpler app, in its own words', async () => {
     await chooseSchool(page, 'elementary');
     assert.equal(await page.getByTestId('term-kind').inputValue(), 'year');
     await page.goto(URL_BASE + '#/courses');
+    await revealCourseForm(page);
     await page.getByLabel('Subject', { exact: true }).fill('Reading');
     await page.getByRole('button', { name: 'Create class' }).click();
     await page.getByRole('heading', { name: 'How this class is going' }).waitFor();
@@ -345,6 +352,7 @@ test('a block schedule says what day it is, and a day off is put right in one go
     // A student with a class, so Today shows their dashboard rather than the welcome screen.
     await chooseSchool(page, 'high');
     await page.goto(URL_BASE + '#/courses');
+    await revealCourseForm(page);
     await page.getByLabel('Class name').fill('Algebra');
     await page.getByRole('button', { name: 'Create class' }).click();
     await page.getByRole('heading', { name: 'Algebra', exact: true }).waitFor();

@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -336,6 +337,7 @@ test('a reading file creates a real practice quiz with hidden answers and a save
 
 test('a saved class note makes source-linked cards, a quiz, study guide and timed test without copying', async () => {
   await page.goto(url + '#/courses');
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Science lab');
   await page.getByRole('button', { name: 'Create course', exact: true }).click();
   await page.getByRole('heading', { name: 'Science lab', exact: true }).waitFor();

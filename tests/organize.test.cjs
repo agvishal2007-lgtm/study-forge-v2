@@ -115,6 +115,7 @@ after(async () => {
 
 test('a course can be renamed and given a code and a semester', async () => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Acconting');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Acconting', level: 1 }).waitFor();

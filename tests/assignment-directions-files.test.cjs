@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -37,6 +38,7 @@ test('assignment directions are staged, attached to the current class, and not d
     await returningStudent(context);
     const page = await context.newPage();
     await page.goto(url + '#/courses');
+    await revealCourseForm(page);
     await page.getByLabel('Course name').fill('Biology');
     await page.getByRole('button', { name: 'Create course', exact: true }).click();
     await page.getByRole('heading', { name: 'Biology', level: 1 }).waitFor();

@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -49,6 +50,7 @@ test('a recorded class preserves two explicit PDF marks and follows a backward s
     const page = browser.pages()[0] ?? await browser.newPage();
     page.setDefaultTimeout(10000);
     await page.goto(url + '#/courses');
+    await revealCourseForm(page);
     await page.getByLabel('Course name').fill('Cell Science');
     await page.getByRole('button', { name: 'Create course' }).click();
     await page.getByRole('heading', { name: 'Cell Science', exact: true }).waitFor();

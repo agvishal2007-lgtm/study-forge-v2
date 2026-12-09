@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // Where a course stands, worked out only from the student's own weights and marks.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -154,6 +155,7 @@ const addCategory = async (name, weight) => {
 
 test('a course starts by saying it needs the syllabus', async () => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Accounting');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Accounting', level: 1 }).waitFor();

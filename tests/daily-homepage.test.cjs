@@ -129,13 +129,17 @@ test('Today’s study cards use one consistently sized action and Courses shows 
   }
 
   await page.goto(root + '#/courses');
-  await page.getByRole('heading', { name: 'Add a course', exact: true }).waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Add a course', exact: true }).count(), 0);
+  const add = page.getByRole('button', { name: 'Add a course', exact: true });
+  await page.getByTestId('no-courses').getByText('No courses yet.').waitFor();
+  assert.equal(await add.count(), 1);
+  assert.equal(await add.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.getByLabel('Course name').isVisible(), false);
+  await add.click();
+  assert.equal(await page.getByTestId('no-courses').count(), 0);
   await page.getByLabel('Course name').fill('Accounting');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Accounting', exact: true }).waitFor();
   await page.goto(root + '#/courses');
-  const add = page.getByRole('button', { name: 'Add a course', exact: true });
   await add.waitFor();
   assert.equal(await add.count(), 1);
   assert.equal(await page.getByRole('heading', { name: 'Add a course', exact: true }).count(), 0);

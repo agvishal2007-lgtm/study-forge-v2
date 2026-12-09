@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // Sign-in, separate accounts on one computer, and syncing between devices, in real browsers.
 // Each "device" is a separate browser profile. The online service is a local stand-in.
 const { test, before, after } = require('node:test');
@@ -69,6 +69,7 @@ async function saved(page) {
 }
 async function addCourse(page, name) {
   await nav(page, 'Courses');
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill(name);
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name }).waitFor();

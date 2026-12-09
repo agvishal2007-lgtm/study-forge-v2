@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // One resource, many places. Nothing is copied, and taking it out of one place keeps it everywhere else.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -38,6 +39,7 @@ after(async () => {
 
 const makeCourse = async (name) => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill(name);
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name, level: 1 }).waitFor();

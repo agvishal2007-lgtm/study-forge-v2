@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // Prompt 6: reading inside Study Forge, notes beside a file, acting on many things at once,
 // reading preferences, and recent activity.
 const { test, before, after } = require('node:test');
@@ -135,6 +136,7 @@ test('on a phone the file and the note take turns, and each keeps its place', as
 
 test('several files can be pinned and moved at once, and pinned ones lead', async () => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology', level: 1 }).waitFor();

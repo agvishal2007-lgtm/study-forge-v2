@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // Exam Hall's rules, then mock exams and Cram Mode in a real browser.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -133,6 +133,7 @@ after(async () => {
 });
 
 test('with nothing saved, Exam Hall claims nothing', async () => {
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Accounting');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Accounting' }).waitFor();
@@ -303,6 +304,7 @@ test('Cram Mode builds plans from saved work, and each step opens', async () => 
 
 test('Exam Hall can be limited to one course', async () => {
   await nav('Courses');
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology' }).waitFor();

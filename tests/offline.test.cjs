@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // Turns the network off in a real browser and checks that Study Forge keeps working.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -77,6 +77,7 @@ test('the site can be installed', () => {
 });
 
 test('Settings says when the site is ready for offline use', async () => {
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Offline course');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Offline course' }).waitFor();
@@ -180,6 +181,7 @@ test('a fresh phone profile reopens a saved class PDF after restarting offline',
     await returningStudent(mobile);
     await online.goto(`${URL_BASE}#/courses`);
     await tools(online, 'Plan').getByRole('link', { name: 'Courses', exact: true }).waitFor();
+    await revealCourseForm(online);
     await online.getByLabel('Course name').fill('Phone Biology');
     await online.getByRole('button', { name: 'Create course', exact: true }).click();
     await online.getByRole('heading', { name: 'Phone Biology', exact: true }).waitFor();

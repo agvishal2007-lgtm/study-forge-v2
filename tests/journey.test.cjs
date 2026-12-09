@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // One student, one semester, end to end: the pieces built separately have to work together.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -52,6 +53,7 @@ const dateIn = (days) => {
 
 test('a student sets up a course for the semester', async () => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Financial Accounting');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Financial Accounting', level: 1 }).waitFor();

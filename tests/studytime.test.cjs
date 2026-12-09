@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // Study-time maths, then the clock and Progress display in a real browser.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -126,6 +126,7 @@ after(async () => {
 test('studying a surface accrues active time', async () => {
   // A course, a deck, and a card, then review it so the review screen (which runs the clock) is open.
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology' }).waitFor();

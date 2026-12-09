@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // Active, Archived, Trashed: nothing is destroyed without an explicit "remove for good".
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -38,6 +39,7 @@ after(async () => {
 
 test('a course and a topic can be made', async () => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   // Creating a course opens it straight away.

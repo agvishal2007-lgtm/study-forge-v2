@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // Notes tests, in a real browser.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -105,6 +105,7 @@ test('notes can be searched by their contents', async () => {
 
 test('notes file under a course, a topic, and a file', async () => {
   await nav('Courses');
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology' }).waitFor();

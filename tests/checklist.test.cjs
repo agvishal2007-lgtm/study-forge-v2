@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // The checklist: ticking a box is the save, the three ways a finished task can look, and the Done
 // view. One task record throughout — a task shown in two views is never two tasks.
 const { test, before, after } = require('node:test');
@@ -51,6 +52,7 @@ async function addTask(title, course, date) {
 /** One course exists, so "course work" and "personal" can be told apart. */
 async function addCourse(name) {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill(name);
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name }).waitFor();

@@ -60,6 +60,7 @@ test('templates never invent deadlines or weights, and a course becomes a templa
 
 test('a new course can start from a starter template, and says exactly what it adds', async () => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Chemistry 101');
   await page.getByTestId('template-select').selectOption({ label: 'Lab course' });
   const preview = await page.getByTestId('template-preview').innerText();
@@ -112,6 +113,7 @@ test('a course saves as a template, which can start the next course; applying tw
 test('templates fit a phone', async () => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByTestId('template-select').selectOption({ label: 'Writing course' });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
   const select = await page.getByTestId('template-select').boundingBox();

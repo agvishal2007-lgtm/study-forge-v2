@@ -36,12 +36,11 @@ export function CoursesPage() {
   // A student who never sets a term shouldn't see a heading for one.
   const showTerms = groups.length > 1 || Boolean(groups[0]?.term);
   const hasCourses = groups.length > 0;
-  const showAdd = !!data && (!hasCourses || addOpen || activeStep === 'courses');
+  const showAdd = !!data && (addOpen || activeStep === 'courses');
   const addCourse = (
     <section key="add-course-form" id="add-course" ref={addSection} hidden={!showAdd} tabIndex={-1} className="add-course-section" aria-label={`New ${words.course} details`} data-tour="add-course">
-      {!hasCourses && <h2>Add a {words.course}</h2>}
       <NewCourseForm />
-      {hasCourses && addOpen && activeStep !== 'courses' && <div className="session-actions">
+      {addOpen && activeStep !== 'courses' && <div className="session-actions">
         <button className="button quiet" type="button" onClick={() => {
           setAddOpen(false);
           addButton.current?.focus();
@@ -74,12 +73,13 @@ export function CoursesPage() {
           <h1>{words.Courses}</h1>
           <p className="muted">Open a {words.course} to find its assignments, schedule, and materials.</p>
         </div>
-        {hasCourses && <button type="button" className="button primary" ref={addButton} aria-controls="add-course" aria-expanded={showAdd} onClick={() => {
+        {data && <button type="button" className="button primary" ref={addButton} aria-controls="add-course" aria-expanded={showAdd} onClick={() => {
           if (addOpen) focusForm();
           else setAddOpen(true);
         }}>Add a {words.course}</button>}
       </header>
       {error && <p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p>}
+      {data && !hasCourses && !showAdd && <p className="muted course-order-hint" data-testid="no-courses">No {words.courses} yet.</p>}
       {sections}
       <ImportReviewNotice />
       <ClassroomOffer />

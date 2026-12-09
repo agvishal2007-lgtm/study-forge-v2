@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // Tests the built site, optionally with an isolated Vite output directory.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,6 +26,7 @@ test('planner editor has a visible save and keeps the assignment draft at 320–
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '#/courses');
+    await revealCourseForm(page);
     await page.getByLabel('Course name').fill('Environmental lab');
     await page.getByRole('button', { name: 'Create course' }).click();
     await page.getByRole('heading', { name: 'Environmental lab', exact: true }).waitFor();

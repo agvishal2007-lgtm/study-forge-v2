@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 const assert = require('node:assert/strict');
 const { test, before, after } = require('node:test');
 const { chromium } = require('playwright');
@@ -103,6 +103,7 @@ test('all four homes use balanced phone gutters and follow button alignment', as
   const go = route => page.goto(base + '#' + route);
   await go('/courses');
   // Today shows an onboarding screen until the student has something saved.
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Geometry');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Geometry', exact: true }).waitFor();

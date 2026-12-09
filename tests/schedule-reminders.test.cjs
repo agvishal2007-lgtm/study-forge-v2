@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // Block schedules in use: the school's own day names, and which classes meet today. Then
 // reminders: one that has come due is shown where it can't be missed, and saying "got it" ends it.
 const { test, before, after } = require('node:test');
@@ -54,6 +55,7 @@ test('a school can name its own days, and today says which it is', async () => {
 
 test('a class that skips a day of the cycle drops off that day, and comes back on its own', async () => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology', level: 1 }).waitFor();

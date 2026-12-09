@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // Streak rules, then the Progress page in a real browser.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -77,6 +77,7 @@ test('with nothing saved, Progress claims nothing', async () => {
 
 test('reviewing cards counts today, and the numbers follow the work', async () => {
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology' }).waitFor();

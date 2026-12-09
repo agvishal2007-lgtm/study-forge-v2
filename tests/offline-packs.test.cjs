@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 // Exercise real app-shell caching, IndexedDB records, and file playback with the network off.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -51,6 +52,7 @@ const WAV = (() => {
 
 test('course packs open notes, decks, and a local WAV after a real offline reload', { timeout: 100000 }, async () => {
   await page.goto(url + '#/courses');
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology', exact: true }).waitFor();

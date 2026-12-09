@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -24,6 +25,7 @@ test('print schedule uses current named blocks, classes and rotation times witho
       window.print = () => { window.__schedulePrints += 1; };
     });
     await page.goto(base + '#/courses');
+    await revealCourseForm(page);
     await page.getByLabel('Course name').fill('Biology');
     await page.getByRole('button', { name: 'Create course' }).click();
     await page.getByRole('heading', { name: 'Biology', exact: true }).waitFor();

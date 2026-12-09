@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // Signing in is its own page. None of the student dashboard may follow a student onto it, and the
 // dashboard must keep every control that was moved off it.
 const { test, before, after } = require('node:test');
@@ -300,6 +300,7 @@ test('a first-time phone visitor can write before adding a course, with no form 
 test('a student who already has work never sees it, account or no account', async () => {
   const page = await open({ width: 1280, height: 900 }, null, true, true);
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology', level: 1 }).waitFor();

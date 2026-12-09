@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -23,6 +24,7 @@ test('course assignment keeps a working Doc link, instructions screenshot, and o
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '#/courses');
+    await revealCourseForm(page);
     await page.getByLabel('Course name').fill('Research class');
     await page.getByRole('button', {name:'Create course'}).click();
     if ((await page.getByRole('heading',{name:'Research class',exact:true}).count()) === 0) {

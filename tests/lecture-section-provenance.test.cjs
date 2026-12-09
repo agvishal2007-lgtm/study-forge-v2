@@ -1,3 +1,4 @@
+const { revealCourseForm } = require('./workspace-navigation.cjs');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -91,6 +92,7 @@ test('notes, flashcards, quizzes and completed tests reopen the precise saved se
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
     await page.goto(origin + '#/courses');
+    await revealCourseForm(page);
     await page.getByLabel('Course name').fill('Biology Lab');
     await page.getByRole('button', { name: 'Create course', exact: true }).click();
     await page.getByRole('heading', { name: 'Biology Lab', exact: true }).waitFor();

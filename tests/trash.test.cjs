@@ -1,4 +1,4 @@
-const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
+const { mainTab, tools, openTool, revealCourseForm } = require('./workspace-navigation.cjs');
 // Trash: one place, apart from Courses, for everything deleted anywhere in Study Forge.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,6 +62,7 @@ test('Trash is under Manage, not Courses, and the old address still leads there'
 test('a note, a deck with its cards, a planner item, a practice set and a lesson all go to the same Trash and come back whole', async () => {
   // A course with a note in it.
   await page.goto(`${URL_BASE}#/courses`);
+  await revealCourseForm(page);
   await page.getByLabel('Course name').first().fill('Chemistry');
   await page.getByRole('button', { name: 'Create course' }).first().click();
   await page.goto(`${URL_BASE}#/notes`);

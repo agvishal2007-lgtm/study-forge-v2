@@ -33,6 +33,7 @@ after(async () => {
 
 test('syllabus preview skips duplicates and invalid dates before saving course work', async () => {
   await page.goto(url + '#/courses');
+  await revealCourseForm(page);
   await page.getByLabel('Course name').fill('History workshop');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('link', { name: 'Assignments and exams for this course' }).click();
