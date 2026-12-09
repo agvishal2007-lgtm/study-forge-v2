@@ -157,7 +157,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/record',
     target: ['[data-tour="record-source"]', '#content .page h1'],
     title: 'Record lectures',
-    body: 'Choose In person for the room or Virtual for your screen and lecture audio when supported. Mark a moment while recording and fill in the note later. From the saved transcript, draft full notes or build on notes you already wrote.',
+    body: 'Choose In person for the room or Virtual for your screen and lecture audio when supported. Mark a moment while recording and fill in the note later. From the saved transcript, draft or expand notes, or open Transcript tools to export the full text.',
   },
   {
     id: 'backup',

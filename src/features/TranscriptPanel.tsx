@@ -7,7 +7,9 @@ import { StudyRecap } from '../components/StudyRecap';
 import { CitedSourcePassage } from '../components/CitedSourcePassage';
 import { deleteTranscript, getTranscript, saveTranscript } from '../data/transcripts';
 import { TRANSCRIBE_MODEL, TranscribeError, transcribe, type TranscribeProgress } from '../data/transcribe';
-import type { Material } from '../data/types';
+import type { Material, Transcript } from '../data/types';
+import { completeTimedPassages, downloadTranscript, exportName, transcriptFile, transcriptPrintText, type Format } from '../data/transcriptExport';
+import './TranscriptExport.css';
 import { useLive } from '../data/useLive';
 import { isDeviceOnly } from '../data/schoolLevel';
 import { getDisplayPrefs } from '../data/displayPrefs';
@@ -17,6 +19,58 @@ const STAGE_WORDS: Record<TranscribeProgress['stage'], string> = {
   downloading: 'Downloading the speech model (first time only)',
   listening: 'Listening to your recording',
 };
+
+function TranscriptExport({ title, transcript }: { title: string; transcript: Transcript }) {
+  const [selected, setSelected] = useState<Format>('txt');
+  const [problem, setProblem] = useState('');
+  const [working, setWorking] = useState(false);
+  const timed = Boolean(completeTimedPassages(transcript));
+  const format = selected === 'vtt' && !timed ? 'txt' : selected;
+  const print = () => {
+    const paper = document.createElement('article');
+    paper.className = 'transcript-print';
+    const heading = document.createElement('h1');
+    heading.textContent = title;
+    const text = document.createElement('p');
+    text.textContent = transcriptPrintText(transcript);
+    paper.append(heading, text);
+    document.body.append(paper);
+    const cleanup = () => { paper.remove(); window.removeEventListener('afterprint', cleanup); };
+    window.addEventListener('afterprint', cleanup, { once: true });
+    try { window.print(); } catch (error) { cleanup(); throw error; }
+    // Some browsers don't dispatch afterprint when a print dialog is dismissed.
+    window.setTimeout(cleanup, 60_000);
+  };
+  const save = async () => {
+    setProblem('');
+    setWorking(true);
+    try {
+      if (format === 'pdf') print();
+      else downloadTranscript(await transcriptFile(title, transcript, format), exportName(title, format));
+    } catch {
+      setProblem("The transcript couldn't be exported. Try another format.");
+    } finally { setWorking(false); }
+  };
+  return <div className="transcript-export">
+    <div className="transcript-export-controls">
+      <label>Export format
+        <select value={format} onChange={e => setSelected(e.target.value as Format)}>
+          <option value="txt">Text (.txt)</option>
+          <option value="docx">Word (.docx)</option>
+          <option value="md">Markdown (.md)</option>
+          <option value="pdf">PDF (Print / Save as PDF)</option>
+          {timed && <option value="vtt">Captions (.vtt)</option>}
+        </select>
+      </label>
+      <button type="button" className="button" disabled={working} onClick={() => void save()}>
+        {format === 'pdf' ? 'Print / Save as PDF' : 'Download transcript'}
+      </button>
+    </div>
+    <p className="muted small">Export the full saved transcript, then attach the file to a chat if you choose. Nothing is shared automatically.</p>
+    {format === 'pdf' && <p className="muted small">Use your browser’s print dialog to save as PDF.</p>}
+    {problem && <p role="alert" className="error">{problem}</p>}
+  </div>;
+}
 
 export function TranscriptPanel({ material, blob, show = false, citation }: { material: Material; blob: Blob | null; show?: boolean; citation?: string }) {
   const navigate = useNavigate();
@@ -112,6 +166,7 @@ export function TranscriptPanel({ material, blob, show = false, citation }: { ma
           {transcript.segments?.length
             ? <p className="muted small">The timed version, with your notes, is shown under Notes at moments above.</p>
             : <div className="transcript-body">{transcript.text}</div>}
+          {transcript.text.trim() && <TranscriptExport title={material.name} transcript={transcript} />}
           <div className="row-actions">
             <button className="button" onClick={async () => {
               try {

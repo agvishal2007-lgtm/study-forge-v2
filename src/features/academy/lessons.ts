@@ -446,7 +446,7 @@ const TIPS: Record<string, string> = {
   flashcards: 'Write your own cards or preview cards made from the words in a source. Check them before you save.',
   'notes-lists': 'Notes are plain text with simple marks, not a word processor, and nothing in a note can run as code.',
   'record-lecture': 'Ask permission before recording where your class requires it. Audio is saved every 5 seconds, so a crash loses only a few seconds.',
-  transcripts: 'Transcripts work best in clear English. Transcribing doesn’t send the recording to a speech service. If you sign in, the saved text can sync.',
+  transcripts: 'In Transcript tools, export Text, Word, or Markdown, or choose PDF to open the print dialog. Captions are available when the full transcript has valid timestamps. Downloads stay on this device unless you share them.',
   calendar: 'Google Calendar is read-only: Study Forge never changes your Google events. Day and week grids aren’t built yet; there are month and plan views.',
   trash: 'Courses, topics and files you delete stay where they were but hidden, so restoring is instant. The Trash page itself says how long things are kept, with one tap to change it.',
   'sync-status': 'Signing in, syncing and Google Drive need the internet; everything else works offline after your first visit.',

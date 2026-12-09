@@ -1,0 +1,11 @@
+.transcript-export { margin-block: .8rem; }
+.transcript-export select { width: auto; max-width: 100%; }
+.transcript-export-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.transcript-print { display: none; }
+@media print {
+  html:has(.transcript-print) body { display: block !important; height: auto !important; overflow: visible !important; background: white !important; color: black !important; }
+  html:has(.transcript-print) body > :not(.transcript-print) { display: none !important; }
+  .transcript-print { display: block; font: 11pt/1.45 system-ui; }
+  .transcript-print h1 { font-size: 18pt; overflow-wrap: anywhere; }
+  .transcript-print p { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
