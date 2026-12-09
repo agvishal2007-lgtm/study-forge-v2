@@ -45,10 +45,7 @@ export function WeekWorkload({ days, today, courses }: { days: WorkloadDay[]; to
   const totalStudy = days.reduce((sum, day) => sum + day.plannedStudyMinutes, 0);
   return (
     <section className="dash-card dash-wide" aria-labelledby="week-heading" data-testid="week-workload">
-      <div className="section-head">
-        <h2 id="week-heading">Next 7 days</h2>
-        <Link to="/calendar">See calendar</Link>
-      </div>
+      <h2 id="week-heading">Next 7 days</h2>
       <p className="dash-note" data-testid="week-totals">
         {totalDeadlines} {totalDeadlines === 1 ? 'deadline' : 'deadlines'}
         {totalHours > 0 && `, about ${hours(totalHours)} of work you estimated`}
@@ -85,6 +82,7 @@ export function WeekWorkload({ days, today, courses }: { days: WorkloadDay[]; to
           </li>
         ))}
       </ol>
+      <div className="session-actions"><Link className="button" to="/calendar">See calendar</Link></div>
     </section>
   );
 }

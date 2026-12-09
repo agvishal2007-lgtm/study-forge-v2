@@ -82,6 +82,23 @@ test('an account is still optional, so the page says how to leave without one', 
   await page.close();
 });
 
+test('a new visitor can leave the terms gate without accepting anything', async () => {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.goto(URL_BASE);
+    await page.getByRole('button', { name: 'Start using it', exact: true }).click();
+    await page.getByTestId('agreement').waitFor();
+    await page.getByRole('link', { name: 'Back to Study Forge', exact: true }).click();
+    await page.getByRole('button', { name: 'Start using it', exact: true }).waitFor();
+    assert.equal(await page.getByTestId('agreement').count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem('study-forge-agreed')), null);
+    await page.getByRole('button', { name: 'Start using it', exact: true }).click();
+    await page.getByTestId('agreement').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), true);
+  } finally { await context.close(); }
+});
+
 test('the one way in from the app opens the entrance', async () => {
   const page = await open({ width: 1280, height: 900 });
   await page.goto(URL_BASE);

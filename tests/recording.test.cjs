@@ -153,7 +153,12 @@ test('record across screens, pause, stop, and replay in the right course', async
   await page.getByRole('button', { name: 'Stop and save' }).click();
   await page.getByText('Saved “Cell biology lecture').waitFor();
   assert.equal(await savedPieces(), 0, 'pieces are removed after the file is stored');
-  await page.getByRole('link', { name: 'Play it' }).click();
+  const play = page.getByRole('link', { name: 'Play it', exact: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await play.evaluate(el => el.classList.contains('button') && getComputedStyle(el).textDecorationLine === 'none'
+    && el.getBoundingClientRect().height >= 44 && el.getBoundingClientRect().right <= innerWidth));
+  await play.click();
+  await page.setViewportSize({ width: 1280, height: 800 });
   const { duration } = await assertPlays();
   assert.ok(duration > 4 && duration < 30, `duration was ${duration}`);
   assert.equal(await page.getByLabel('Topic').locator('option:checked').textContent(), 'Cells');

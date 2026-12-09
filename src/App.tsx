@@ -155,7 +155,7 @@ export function App() {
   // and the Privacy Policy. Both documents can still be read on their own.
   if (!agreed) {
     return (
-      <AuthShell>
+      <AuthShell backTo="/welcome">
         {pathname === '/terms' ? <TermsPage /> : pathname === '/privacy' ? <PrivacyPage /> : <AgreementPage />}
       </AuthShell>
     );

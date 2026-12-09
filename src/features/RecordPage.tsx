@@ -257,10 +257,14 @@ export function RecordPage() {
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p className="notice" role="status">{notice}</p>}
       {saved && (
-        <p className="notice" role="status">
-          Saved “{saved.name}”.{savedNoteId ? ' Your notes are attached to it.' : ''}{' '}
-          <Link to={savedNoteId ? `/files/${saved.id}?note=${savedNoteId}` : `/files/${saved.id}`} onClick={clearResult}>{savedNoteId ? 'Open it with your notes' : 'Play it'}</Link>
-        </p>
+        <div className="notice">
+          <div role="status">Saved “{saved.name}”.{savedNoteId ? ' Your notes are attached to it.' : ''}</div>
+          <div className="session-actions">
+            <Link className="button primary" to={savedNoteId ? `/files/${saved.id}?note=${savedNoteId}` : `/files/${saved.id}`} onClick={clearResult}>
+              {savedNoteId ? 'Open it with your notes' : 'Play it'}
+            </Link>
+          </div>
+        </div>
       )}
 
       {running ? (

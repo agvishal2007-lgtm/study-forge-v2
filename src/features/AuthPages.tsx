@@ -15,16 +15,16 @@ const PROVIDER_LABEL: Record<LoginProvider, string> = { google: 'Google', micros
  * here: no section navigation, no account bar, no recording or save controls. A student who
  * landed here by accident can leave again without an account, because accounts stay optional.
  */
-export function AuthShell({ children }: { children: ReactNode }) {
+export function AuthShell({ children, backTo = '/' }: { children: ReactNode; backTo?: string }) {
   return (
     <div className="auth-shell">
       <main className="auth-box" id="content">
-        <Link to="/" className="auth-brand">
+        <Link to={backTo} className="auth-brand">
           <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
           Study Forge
         </Link>
         <div className="auth-card">{children}</div>
-        <p className="auth-back"><Link to="/">Back to Study Forge</Link></p>
+        <p className="auth-back"><Link to={backTo}>Back to Study Forge</Link></p>
       </main>
     </div>
   );

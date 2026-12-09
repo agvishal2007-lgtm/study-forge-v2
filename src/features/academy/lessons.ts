@@ -63,7 +63,7 @@ export const MODULES: Module[] = [
         id: 'today',
         title: 'Your Today dashboard',
         intro: 'Today is your homepage. See classes and plans next to your work on a computer, or one below the other on a phone. Start studying suggests one next step and explains why.',
-        demo: { screen: screen('Today', ['Start studying', 'Also worth doing', 'Next 7 days']), highlight: 'Start studying', caption: 'Start studying sits at the top of Today.' },
+        demo: { screen: screen('Today', ['Start studying', 'Also worth doing', 'Next 7 days']), highlight: 'Start studying', caption: 'Start studying sits at the top of Today. Use See calendar in Next 7 days to open the full calendar.' },
         activity: { type: 'find', screen: screen('Today', ['Next 7 days', 'Start studying', 'Your last 7 days', 'Also worth doing']), target: 'Start studying', prompt: 'Tap the button that picks your next study task.', hint: 'It’s the one that starts studying for you.' },
         feedback: 'That’s it. Today also suggests saved assignment steps. Coming up links you to the assignment and its working document or materials when you’ve saved them.',
         tip: 'Due today is the real deadline. Work today or Work tomorrow only changes your work plan on this device. The optional greeting name below the date also stays on this device.',
@@ -852,7 +852,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'account-entrance',
       title: 'Sign in or keep using this device',
-      intro: 'Open Log In / Sign Up and use the Log In or Sign Up tabs. Pick an available Google, Microsoft, or Yahoo login, or use email. Back to Study Forge lets you leave without an account.',
+      intro: 'Open Log In / Sign Up and choose an available provider or email. Back to Study Forge exits sign-in or setup without accepting the terms.',
       activity: find('Study Forge sign-in', ['Log In', 'Sign Up', 'Continue with Google', 'Forgot your password?'], 'Sign Up',
         'You want a new account with an email address. Which tab do you open?', 'You are making a new account, not returning to an old one.'),
       feedback: 'Right. If you already have an account, use Log In or the relevant recovery link. Files and recordings only follow you if you enable Google Drive sync.',

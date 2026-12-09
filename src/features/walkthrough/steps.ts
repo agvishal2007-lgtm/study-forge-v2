@@ -49,7 +49,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'welcome',
     route: '/',
     title: 'Welcome to Study Forge',
-    body: 'Your one place for courses, files, lectures, notes and studying. This short tour shows you around. Close it anytime with the X, and it remembers where you were.',
+    body: 'Your one place for courses, files, lectures, notes and studying. This short tour shows you around. Close it anytime with the X, and it remembers where you were. On the setup screen, Back to Study Forge returns to the welcome page without accepting the terms.',
   },
   {
     id: 'sections',
@@ -83,7 +83,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-testid=start-studying]', '#content .page h1'],
     title: 'Today',
-    body: 'Today is your homepage for classes, calendar plans, due dates, and the work you choose to do today. Start studying suggests a next step. The greeting name stays on this device. Find the clock and greeting right below today’s date. The clock follows Heading alignment and Text size in Appearance. Try Simple Mode for a shorter view.',
+    body: 'Today is your homepage for classes, calendar plans, due dates, and the work you choose to do today. Start studying suggests a next step. The greeting name stays on this device. Find the clock and greeting right below today’s date. The clock follows Heading alignment and Text size in Appearance. Use See calendar in Next 7 days for the full calendar. Try Simple Mode for a shorter view.',
   },
   {
     id: 'courses',

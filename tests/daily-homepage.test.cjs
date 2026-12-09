@@ -184,3 +184,29 @@ test('Today’s clock is larger, centered by default, and follows Appearance set
   assert.ok(await fontSize() > normal);
   assert.ok(await page.locator('.today-hero h1').isVisible(), 'the date still appears separately');
 });
+
+test('Today’s weekly workload fits a 320px phone at Larger text size', async t => {
+  const page = await home(t, 320);
+  await page.goto(root + '#/settings/appearance');
+  await page.getByRole('radiogroup', { name: 'Text size', exact: true }).locator('label.segment').filter({ hasText: /^Larger$/ }).click();
+  await page.goto(root + '#/');
+  const week = page.getByTestId('week-workload');
+  await week.waitFor();
+  await page.waitForFunction(() => document.documentElement.dataset.text === 'larger');
+  const layout = await week.evaluate(section => {
+    const grid = section.querySelector('.week-days').getBoundingClientRect();
+    const cards = Array.from(section.querySelectorAll('.week-day'), card => card.getBoundingClientRect());
+    const content = document.querySelector('main');
+    return {
+      count: cards.length,
+      cardsFit: cards.every(card => card.left >= grid.left - 1 && card.right <= grid.right + 1),
+      overflow: Math.max(document.documentElement.scrollWidth - innerWidth, content.scrollWidth - content.clientWidth),
+    };
+  });
+  assert.equal(layout.count, 7);
+  assert.equal(layout.cardsFit, true, 'each day fits in the weekly grid');
+  assert.ok(layout.overflow <= 1, 'Today does not scroll horizontally');
+  const seeCalendar = week.getByRole('link', { name: 'See calendar', exact: true });
+  assert.ok((await seeCalendar.boundingBox()).height >= 44);
+  assert.equal(await seeCalendar.evaluate(link => getComputedStyle(link).textDecorationLine), 'none');
+});
