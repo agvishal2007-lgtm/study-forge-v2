@@ -92,6 +92,10 @@ async function open(profile, viewport = { width: 1280, height: 800 }) {
 }
 // On a phone, sections that aren't on the bottom bar are under More.
 const nav = async (name) => {
+  if (name === 'Practice') {
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Review', exact: true }).click();
+    return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
+  }
   const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
   const more = page.getByRole('button', { name: 'More', exact: true });
   if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
@@ -413,7 +417,7 @@ test('it works on a phone with every destination in reach', async () => {
   assert.ok((await overflow()) <= 0);
   await page.screenshot({ path: path.join(shots, 'phone-planner-form.png'), fullPage: true });
   await page.getByRole('link', { name: 'Cancel' }).click();
-  for (const name of ['Today', 'Courses', 'Library', 'Planner', 'Flashcards', 'Practice', 'Study', 'Notes', 'Record', 'Settings']) {
+  for (const name of ['Today', 'Courses', 'Library', 'Planner', 'Review', 'Practice', 'Study', 'Notes', 'Record', 'Settings']) {
     await nav(name);
     await page.waitForTimeout(80);
     assert.ok((await overflow()) <= 0, `${name} overflows`);

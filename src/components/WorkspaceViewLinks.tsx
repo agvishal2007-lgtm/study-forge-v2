@@ -47,9 +47,17 @@ export function CalendarViewLinks({ active }: { active: CalendarView | 'schedule
 
 export function ReviewViewLinks({ active, courseId }: { active: 'cards' | 'practice' | 'exams'; courseId: string }) {
   const examAvailable = showsExamTools(useSchool().level);
-  return <WorkspaceViewLinks label="Review tools" active={active} links={[
-    { key: 'cards', label: 'Flashcards', to: scopedPath('/cards', courseId) },
-    { key: 'practice', label: 'Practice', to: scopedPath('/practice', courseId) },
-    ...(examAvailable ? [{ key: 'exams', label: 'Exam Hall', to: scopedPath('/exams', courseId === 'none' ? '' : courseId) }] : []),
-  ]} />;
+  const output = active === 'cards' ? 'cards' : active === 'practice' ? 'quiz' : 'exam';
+  return <>
+    <WorkspaceViewLinks label="Review tools" active={active} links={[
+      { key: 'cards', label: 'Flashcards', to: scopedPath('/cards', courseId) },
+      { key: 'practice', label: 'Practice', to: scopedPath('/practice', courseId) },
+      ...(examAvailable ? [{ key: 'exams', label: 'Exam Hall', to: scopedPath('/exams', courseId === 'none' ? '' : courseId) }] : []),
+    ]} />
+    <div className="row-actions review-source-actions">
+      <Link className="button" to={scopedPath(`/study/create?output=${output}`, courseId === 'none' ? '' : courseId)}>
+        Create from study materials
+      </Link>
+    </div>
+  </>;
 }

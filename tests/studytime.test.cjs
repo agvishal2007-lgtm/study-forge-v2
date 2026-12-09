@@ -136,7 +136,7 @@ test('studying a surface accrues active time', async () => {
   await page.getByLabel('Course name').fill('Biology');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology' }).waitFor();
-  await nav('Flashcards');
+  await nav('Review');
   await page.getByLabel('New deck').fill('Cells');
   await page.getByRole('button', { name: 'Create deck' }).click();
   await page.getByRole('heading', { name: 'Cells' }).waitFor();

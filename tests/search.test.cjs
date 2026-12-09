@@ -156,7 +156,7 @@ let page;
 const pageErrors = [];
 const nav = async (name) => {
   if (name === 'Practice' || name === 'Exam Hall') {
-    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Flashcards', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Review', exact: true }).click();
     return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
   }
   const link = page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name, exact: true });
@@ -296,7 +296,7 @@ test('in a note, the Equation menu and the calculator put equations in, with a n
 });
 
 test('search finds notes, flashcards, practice, and the planner, and highlights the words', async () => {
-  await nav('Flashcards');
+  await nav('Review');
   await page.getByLabel('New deck').fill('Cell parts');
   await page.getByRole('button', { name: 'Create deck' }).click();
   await page.getByRole('heading', { name: 'Cell parts' }).waitFor();

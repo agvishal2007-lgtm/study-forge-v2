@@ -54,9 +54,10 @@ test('mobile More groups routes, scrolls in a short viewport, closes on selectio
   assert.equal(await noOverflow(), true);
   await page.evaluate(() => { document.documentElement.dataset.text = 'larger'; });
   try {
-    const cards = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Flashcards', exact: true });
-    await cards.locator('.nav-short-label').waitFor();
-    assert.ok(!(await cards.locator('.nav-long-label').isVisible()), 'large text fits a complete label at 320px');
+    const cards = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Review', exact: true });
+    assert.equal(await cards.innerText(), 'Review');
+    const label = await cards.boundingBox();
+    assert.ok(label.x >= 0 && label.x + label.width <= 321, 'the Review label fits at 320px');
     await more.click();
     const enlarged = await sheet.boundingBox();
     assert.ok(enlarged.x >= 0 && enlarged.x + enlarged.width <= 321 && enlarged.y >= 0);

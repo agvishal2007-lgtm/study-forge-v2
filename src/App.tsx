@@ -98,7 +98,7 @@ const MAIN_LINKS = [
   { to: '/study', label: 'Study', end: false, group: 'Learn and capture' },
   { to: '/notes', label: 'Notes', end: false, group: 'Learn and capture' },
   { to: '/record', label: 'Record', end: false, group: 'Learn and capture' },
-  { to: '/cards', label: 'Flashcards', end: false, group: 'Review' },
+  { to: '/cards', label: 'Review', end: false, group: 'Review' },
   { to: '/progress', label: 'Progress', end: false, group: 'Review' },
 ];
 
@@ -189,7 +189,7 @@ export function App() {
     window.addEventListener('study-forge-update-blocked', show);
     return () => window.removeEventListener('study-forge-update-blocked', show);
   }, []);
-  // Flashcards is the review entry point; highlight it for its sibling modes too.
+  // Review starts with Flashcards; highlight it for its sibling modes too.
   const onReview = ['/cards', '/practice', '/exams'].some((path) => pathname === path || pathname.startsWith(`${path}/`));
   const shownLinks = MAIN_LINKS;
   const extraLinks = shownLinks.filter((link) => !PHONE_BAR.includes(link.to));
@@ -259,10 +259,9 @@ export function App() {
             {shownLinks.map((link, index) => (
               <Fragment key={link.to}>
                 {(index === 0 || shownLinks[index - 1].group !== link.group) && <span className="nav-group" aria-hidden="true">{link.group}</span>}
-                <NavLink to={link.to} end={link.end} aria-label={link.to === '/cards' ? labelOf(link) : undefined} title={link.to === '/cards' ? 'Flashcards and review tools' : undefined}
+                <NavLink to={link.to} end={link.end}
                   className={({ isActive }) => [isActive || (link.to === '/cards' && onReview) ? 'active' : '', PHONE_BAR.includes(link.to) ? '' : 'nav-extra'].filter(Boolean).join(' ') || undefined}>
-                  {NAV_ICONS[link.to]}<span className={link.to === '/cards' ? 'nav-long-label' : undefined}>{labelOf(link)}</span>
-                  {link.to === '/cards' && <span className="nav-short-label" aria-hidden="true">Cards</span>}
+                  {NAV_ICONS[link.to]}<span>{labelOf(link)}</span>
                 </NavLink>
               </Fragment>
             ))}

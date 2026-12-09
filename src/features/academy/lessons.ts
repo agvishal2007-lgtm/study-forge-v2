@@ -70,7 +70,7 @@ export const MODULES: Module[] = [
       {
         id: 'navigation',
         title: 'Getting around',
-        intro: 'Every section is in the menu: down the side on a computer, along the bottom on a phone. Open Flashcards to switch between Flashcards, Practice and (where available) Exam Hall. The + at the top adds anything from anywhere.',
+        intro: 'Every section is in the menu: down the side on a computer, along the bottom on a phone. Open Review to switch between Flashcards, Practice and (where available) Exam Hall. The + at the top adds anything from anywhere.',
         demo: { screen: screen('Today', ['Start studying']), highlight: 'Planner', caption: 'Planner holds your assignments and exams.' },
         activity: { type: 'find', screen: screen('Today', ['Start studying']), target: 'Planner', prompt: 'You have an essay due Friday. Where do you add it? Tap that section.', hint: 'Assignments and exams live in the section named after planning.' },
         feedback: 'Right: assignments, exams and their due dates go in Planner. The + at the top can add one too.',
@@ -127,7 +127,7 @@ export const MODULES: Module[] = [
       {
         id: 'make-study-materials',
         title: 'Turn class material into study tools',
-        intro: 'Start with a saved class note, a readable file like a handout or slideshow, or a saved lecture transcript. Choose study notes, flashcards, or a practice set, then review the preview before saving.',
+        intro: 'Start with a saved class note, a readable file like a handout or slideshow, or a saved lecture transcript. Choose study notes, flashcards, or a practice set, then review the preview before saving. You can also start with Create from study materials in Review.',
         demo: { screen: screen('Class handout', ['Download', 'Make study materials', 'Back to Library']), highlight: 'Make study materials', caption: 'Start from the saved material, then choose the kind of practice you want. The original stays where it is.' },
         activity: {
           type: 'choice',

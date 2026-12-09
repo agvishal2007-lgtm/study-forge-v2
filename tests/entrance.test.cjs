@@ -59,7 +59,7 @@ test('no way in carries the student dashboard with it', async () => {
     const named = await page.locator('nav').evaluateAll((navs) => navs.map((nav) => nav.getAttribute('aria-label')));
     // The tabs are the only navigation that belongs here.
     assert.deepEqual(named.filter((name) => name !== 'Log in or sign up'), [], `${route} still renders dashboard navigation`);
-    for (const section of ['Today', 'Courses', 'Library', 'Planner', 'Calendar', 'Flashcards', 'Practice']) {
+    for (const section of ['Today', 'Courses', 'Library', 'Planner', 'Calendar', 'Review', 'Flashcards', 'Practice']) {
       assert.equal(await page.getByRole('link', { name: section, exact: true }).count(), 0, `${route} still links to ${section}`);
     }
     // The bars and floating controls the dashboard owns.

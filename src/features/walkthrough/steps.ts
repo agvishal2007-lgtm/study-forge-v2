@@ -58,7 +58,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Your sections',
     body: 'Use the menu down the side to move between the parts of Study Forge. Trash sits at the bottom of it.',
     phone: {
-      body: 'Use Today, Courses, Planner, or Flashcards here. Inside Flashcards, switch to Practice or Exam Hall where available. Tap More for Calendar and the other sections.',
+      body: 'Use Today, Courses, Planner, or Review here. Inside Review, choose Flashcards, Practice, or Exam Hall where available. Tap More for Calendar and the other sections.',
     },
   },
   {
@@ -123,7 +123,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/cards',
     target: ['[data-tour="new-deck"]'],
     title: 'Flashcards',
-    body: 'Flashcards, Practice and (when available) Exam Hall are grouped here as tabs. Make decks of cards and test yourself. Cards you find hard come back sooner, so your time goes where it’s needed. Exam Hall turns your practice questions into timed mock exams.',
+    body: 'Open Review for Flashcards, Practice, and Exam Hall where available. Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Make decks of cards and test yourself. Cards you find hard come back sooner, so your time goes where it’s needed. Exam Hall turns your practice questions into timed mock exams.',
   },
   {
     id: 'practice',

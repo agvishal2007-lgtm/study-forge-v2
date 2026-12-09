@@ -82,7 +82,7 @@ const pageErrors = [];
 // On a phone, sections that aren't on the bottom bar are under More.
 const nav = async (name) => {
   if (name === 'Practice' || name === 'Exam Hall') {
-    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Flashcards', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Review', exact: true }).click();
     return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
   }
   const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
@@ -357,7 +357,7 @@ test('on a phone it fits, and its one button is in the bar', async () => {
   });
   assert.ok((await overflow()) <= 0);
   // Review modes share one entry point instead of taking up two slots in More.
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Flashcards', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Review', exact: true }).click();
   const review = page.getByRole('navigation', { name: 'Review tools' });
   await review.getByRole('link', { name: 'Practice', exact: true }).click();
   await page.getByRole('heading', { name: 'Practice', exact: true }).waitFor();

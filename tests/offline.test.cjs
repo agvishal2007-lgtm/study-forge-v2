@@ -22,7 +22,7 @@ const pageErrors = [];
 // On a phone, sections that aren't on the bottom bar are under More.
 const nav = async (name) => {
   if (name === 'Practice' || name === 'Exam Hall') {
-    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Flashcards', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Review', exact: true }).click();
     return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
   }
   const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
@@ -128,7 +128,7 @@ test('work saves with no internet and is still there afterward', async () => {
   await page.getByLabel('Name', { exact: true }).fill('Written offline');
   await page.getByRole('button', { name: 'Save item' }).click();
   await page.getByRole('link', { name: 'Written offline' }).waitFor();
-  await nav('Flashcards');
+  await nav('Review');
   await page.getByLabel('New deck').fill('Offline deck');
   await page.getByRole('button', { name: 'Create deck' }).click();
   await page.getByRole('heading', { name: 'Offline deck' }).waitFor();

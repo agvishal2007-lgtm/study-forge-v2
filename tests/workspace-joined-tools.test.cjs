@@ -129,6 +129,16 @@ test('switching between review tabs preserves a selected course', async () => {
   assert.equal(await page.getByRole('link', { name: 'Chemistry cards', exact: true }).count(), 0);
 });
 
+test('Review creates material for the current study mode and selected course', async () => {
+  for (const [route, output] of [['cards', 'Flashcards'], ['practice', 'Practice quiz'], ['exams', 'Timed practice test']]) {
+    await page.goto(base + '#/' + route + '?course=bio');
+    await page.getByRole('link', { name: 'Create from study materials', exact: true }).click();
+    await page.getByRole('heading', { name: 'Create from study materials', exact: true }).waitFor();
+    assert.equal(await page.getByRole('combobox', { name: 'Output' }).locator('option:checked').innerText(), output);
+    assert.match(page.url(), /course=bio/);
+  }
+});
+
 test('Library filing view only shows unfiled items, and moving one keeps the original file', async () => {
   await page.goto(base + '#/library');
   const fileName = 'Needs filing sample.txt';

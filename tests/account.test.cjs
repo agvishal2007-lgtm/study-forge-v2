@@ -48,7 +48,7 @@ async function openMenu(page) {
 }
 async function nav(page, name) {
   if (name === 'Practice' || name === 'Exam Hall') {
-    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Flashcards', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Review', exact: true }).click();
     return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
   }
   if (name === 'Settings' && (await page.getByRole('button', { name: /Account menu for/ }).count())) {
@@ -430,7 +430,7 @@ test('planner items follow the student, and the newest change wins', async () =>
 test('flashcards and their schedule follow the student', async () => {
   const laptop = await device('laptop');
   const phone = await device('phone');
-  await nav(laptop, 'Flashcards');
+  await nav(laptop, 'Review');
   await laptop.getByLabel('New deck').fill('Synced deck');
   await laptop.getByRole('button', { name: 'Create deck' }).click();
   await laptop.getByLabel('Front', { exact: true }).fill('Synced question');
@@ -439,7 +439,7 @@ test('flashcards and their schedule follow the student', async () => {
   await laptop.getByTestId('card-row').waitFor();
   await saved(laptop);
   await saved(phone);
-  await nav(phone, 'Flashcards');
+  await nav(phone, 'Review');
   await phone.getByRole('link', { name: 'Review Synced deck' }).click();
   await phone.getByRole('button', { name: 'Reveal answer' }).click();
   await phone.getByTestId('card-back').getByText('Synced answer').waitFor();
@@ -447,7 +447,7 @@ test('flashcards and their schedule follow the student', async () => {
   await phone.getByRole('heading', { name: 'All done' }).waitFor();
   await saved(phone);
   await saved(laptop);
-  await nav(laptop, 'Flashcards');
+  await nav(laptop, 'Review');
   await laptop.getByTestId('deck-row').getByText('1 card, 0 due').waitFor();
 });
 
@@ -855,7 +855,7 @@ test('a study setting chosen on the laptop reaches the phone, whichever setting 
    * With "the back shows first", the side the student meets is the answer and the question is what
    * stays hidden until they reveal it.
    */
-  await nav(phone, 'Flashcards');
+  await nav(phone, 'Review');
   const deck = phone.getByTestId('deck-row').getByRole('link', { name: 'Synced deck', exact: true });
   const deckHref = await deck.getAttribute('href');
   const deckId = (deckHref ?? '').split('/cards/')[1];

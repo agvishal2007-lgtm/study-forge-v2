@@ -81,7 +81,7 @@ async function open(profile, viewport = { width: 1280, height: 800 }) {
 // On a phone, sections that aren't on the bottom bar are under More.
 const nav = async (name) => {
   if (name === 'Practice' || name === 'Exam Hall') {
-    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Flashcards', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Review', exact: true }).click();
     return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
   }
   const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
@@ -436,7 +436,7 @@ test('someone already using the site keeps everything when Practice arrives', as
   }));
   await page.goto(URL_BASE);
   await page.getByRole('heading', { name: /^Today:/ }).waitFor();
-  await nav('Flashcards');
+  await nav('Review');
   await page.getByTestId('deck-row').getByText('Older deck').waitFor();
   await nav('Practice');
   await page.getByLabel('New practice set').fill('First set after updating');
