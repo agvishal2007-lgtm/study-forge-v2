@@ -44,7 +44,7 @@ export function NewCourseForm({ simple = false }: { simple?: boolean } = {}) {
   </>;
   return (
     <form
-      className={simple ? "inline-form quick-course-form" : "inline-form"}
+      className={simple ? "inline-form new-course-form quick-course-form" : "inline-form new-course-form"}
       onSubmit={async (event) => {
         event.preventDefault();
         if (inFlight.current || createdId) return;
@@ -77,9 +77,11 @@ export function NewCourseForm({ simple = false }: { simple?: boolean } = {}) {
         <summary>Optional details</summary>
         <div className="inline-form">{optional}</div>
       </details> : optional}
+      <div className="new-course-actions row-actions">
       {createdId
         ? <button className="button primary" type="button" onClick={() => navigate(`/courses/${createdId}`)}>Open {words.course}</button>
         : <button className="button primary" type="submit" disabled={saving}>{saving ? 'Creating…' : `Create ${words.course}`}</button>}
+      </div>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );

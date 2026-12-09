@@ -7,6 +7,9 @@ import { useSyncExternalStore } from 'react';
  */
 export type TextSize = 'standard' | 'large' | 'larger';
 export type Motion = 'device' | 'reduce';
+export type Alignment = 'left' | 'center' | 'right';
+export type ReadingSpacing = 'standard' | 'roomy' | 'double';
+export type ReadingWidth = 'focused' | 'full';
 export type Density = 'comfortable' | 'compact';
 /**
  * How a task that's been ticked off looks. Three choices and no more: it stays readable (the
@@ -51,6 +54,10 @@ export type LiveTranscript = 'on' | 'off';
 
 export interface DisplayPrefs {
   workspaceView: WorkspaceView;
+  headingAlignment: Alignment;
+  buttonAlignment: Alignment;
+  readingSpacing: ReadingSpacing;
+  readingWidth: ReadingWidth;
   text: TextSize;
   motion: Motion;
   density: Density;
@@ -68,6 +75,10 @@ export interface DisplayPrefs {
 
 const KEYS = {
   workspaceView: 'study-forge-workspace-view',
+  headingAlignment: 'study-forge-heading-alignment',
+  buttonAlignment: 'study-forge-button-alignment',
+  readingSpacing: 'study-forge-reading-spacing',
+  readingWidth: 'study-forge-reading-width',
   text: 'study-forge-text', motion: 'study-forge-motion', density: 'study-forge-density',
   completed: 'study-forge-completed', grouping: 'study-forge-grouping', autoWork: 'study-forge-auto-work',
   cardOrder: 'study-forge-card-order', cardSide: 'study-forge-card-side',
@@ -77,6 +88,7 @@ const KEYS = {
 } as const;
 const DEFAULTS: DisplayPrefs = {
   workspaceView: 'full',
+  headingAlignment: 'center', buttonAlignment: 'center', readingSpacing: 'standard', readingWidth: 'full',
   text: 'standard', motion: 'device', density: 'comfortable', completed: 'visible', grouping: 'due',
   autoWork: 'on',
   // Defaults chosen to be what the app already did, so nobody's habits change by an upgrade.
@@ -89,6 +101,10 @@ const DEFAULTS: DisplayPrefs = {
 };
 const ALLOWED = {
   workspaceView: ['full', 'simple'],
+  headingAlignment: ['left', 'center', 'right'],
+  buttonAlignment: ['left', 'center', 'right'],
+  readingSpacing: ['standard', 'roomy', 'double'],
+  readingWidth: ['focused', 'full'],
   text: ['standard', 'large', 'larger'],
   motion: ['device', 'reduce'],
   density: ['comfortable', 'compact'],
@@ -117,6 +133,8 @@ function read(): DisplayPrefs {
   };
   return {
     workspaceView: pick('workspaceView'),
+    headingAlignment: pick('headingAlignment'), buttonAlignment: pick('buttonAlignment'),
+    readingSpacing: pick('readingSpacing'), readingWidth: pick('readingWidth'),
     text: pick('text'), motion: pick('motion'), density: pick('density'), completed: pick('completed'),
     grouping: pick('grouping'), autoWork: pick('autoWork'), cardOrder: pick('cardOrder'),
     cardSide: pick('cardSide'), practiceOrder: pick('practiceOrder'), explanations: pick('explanations'),
@@ -129,6 +147,10 @@ let current: DisplayPrefs = typeof window === 'undefined' ? DEFAULTS : read();
 
 export function applyDisplayPrefs(prefs: DisplayPrefs = current) {
   const root = document.documentElement.dataset;
+  root.headingAlignment = prefs.headingAlignment;
+  root.buttonAlignment = prefs.buttonAlignment;
+  root.readingSpacing = prefs.readingSpacing;
+  root.readingWidth = prefs.readingWidth;
   root.text = prefs.text;
   root.motion = prefs.motion;
   root.density = prefs.density;

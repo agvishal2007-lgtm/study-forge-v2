@@ -2,7 +2,7 @@ import { setThemeChoice, setThemePlace, useTheme, type ThemeChoice } from '../da
 import { PLACES } from '../data/sunRules';
 import { formatWhen, getClockStyle, getDateOrder, sampleDate, sampleTime, setDateFormat, subscribeDateFormat, dateFormatVersion, type ClockStyle, type DateOrder } from '../data/dateFormat';
 import { useSyncExternalStore } from 'react';
-import { setDisplayPref, useDisplayPrefs, type DisplayPrefs } from '../data/displayPrefs';
+import { setDisplayPref, useDisplayPrefs, type Alignment, type DisplayPrefs } from '../data/displayPrefs';
 
 /** One row of choices. Radios underneath, so keyboards and screen readers get them for free. */
 function Choices<K extends keyof DisplayPrefs>({ name, label, options, hint }: {
@@ -28,6 +28,10 @@ function Choices<K extends keyof DisplayPrefs>({ name, label, options, hint }: {
     </div>
   );
 }
+
+const ALIGNMENTS: { value: Alignment; label: string }[] = [
+  { value: 'left', label: 'Left' }, { value: 'center', label: 'Center' }, { value: 'right', label: 'Right' },
+];
 
 const CHOICES: { value: ThemeChoice; label: string }[] = [
   { value: 'light', label: 'Light' },
@@ -128,6 +132,16 @@ export function AppearanceSection() {
           <button type="button" className="text-button" onClick={() => setThemeChoice(choice)}>Go back to {choice === 'sun' ? 'Sunrise/Sunset' : 'Match Device'}</button>
         </p>
       )}
+      <Choices name="headingAlignment" label="Heading alignment" options={ALIGNMENTS}
+        hint="Moves page and section headings without moving the text you read." />
+      <Choices name="buttonAlignment" label="Button alignment" options={ALIGNMENTS}
+        hint="Moves action buttons without moving form fields, navigation, or controls attached to an item." />
+      <Choices name="readingSpacing" label="Reading line spacing"
+        options={[{ value: 'standard', label: 'Standard' }, { value: 'roomy', label: 'Roomy' }, { value: 'double', label: 'Double' }]}
+        hint="Changes the line spacing in notes and readable text, not the original file." />
+      <Choices name="readingWidth" label="Reading width"
+        options={[{ value: 'focused', label: 'Focused' }, { value: 'full', label: 'Full width' }]}
+        hint="Focused keeps long lines shorter on bigger screens. It leaves the original file unchanged." />
       <DateTimeChoices />
       <Choices
         name="workspaceView"

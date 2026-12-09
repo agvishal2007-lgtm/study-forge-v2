@@ -242,3 +242,67 @@ test('dates and times are written the way the student chose, with the device clo
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });
+
+test('heading and button alignments are independent, persist, and work on a narrow phone', async () => {
+  const options = (name, option) => page.getByRole('radiogroup', { name }).locator('label.segment').filter({ hasText: new RegExp('^' + option + '$') });
+  const style = (selector, name) => page.locator(selector).evaluate((element, prop) => getComputedStyle(element)[prop], name);
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto(URL_BASE + '#/settings/appearance');
+  await page.getByRole('heading', { name: 'Heading alignment' }).waitFor();
+  assert.equal(await options('Heading alignment', 'Center').getAttribute('data-chosen'), 'true');
+  assert.equal(await options('Button alignment', 'Center').getAttribute('data-chosen'), 'true');
+  await options('Heading alignment', 'Right').click();
+  await options('Button alignment', 'Left').click();
+  await page.reload();
+  assert.equal(await options('Heading alignment', 'Right').getAttribute('data-chosen'), 'true');
+  assert.equal(await options('Button alignment', 'Left').getAttribute('data-chosen'), 'true');
+  await page.goto(URL_BASE + '#/courses');
+  await page.locator('.workspace-page-head h1').waitFor();
+  assert.equal(await style('.workspace-page-head h1', 'textAlign'), 'right');
+  assert.equal(await style('.new-course-actions', 'justifyContent'), 'flex-start');
+  await page.goto(URL_BASE + '#/settings/appearance');
+  await options('Heading alignment', 'Left').click();
+  await options('Button alignment', 'Right').click();
+  await page.goto(URL_BASE + '#/planner');
+  await page.locator('.workspace-page-head h1').waitFor();
+  assert.equal(await style('.workspace-page-head h1', 'textAlign'), 'left');
+  assert.equal(await style('.workspace-page-head', 'justifyContent'), 'flex-end');
+  await page.goto(URL_BASE + '#/settings/appearance');
+  await options('Heading alignment', 'Center').click();
+  await options('Button alignment', 'Center').click();
+  await page.goto(URL_BASE + '#/');
+  await page.locator('.today-view-controls').waitFor();
+  const container = await page.locator('.today-view-controls').boundingBox();
+  const button = await page.locator('.today-view-switch').boundingBox();
+  assert.ok(Math.abs(button.x + button.width / 2 - container.x - container.width / 2) <= 2);
+  assert.equal(await style('.today-hero h1', 'textAlign'), 'center');
+  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  assert.equal(fits, true);
+});
+
+test('reading spacing and width change the readable preview without modifying the file', async () => {
+  await page.setViewportSize({ width: 1000, height: 760 });
+  const original = 'Readable sample for testing line spacing, without altering the saved file.';
+  await page.goto(URL_BASE + '#/settings/appearance');
+  const chooseReading = (label, option) => page.getByRole('radiogroup', { name: label }).locator('label.segment').filter({ hasText: new RegExp('^' + option + '$') }).click();
+  await chooseReading('Reading line spacing', 'Double');
+  await chooseReading('Reading width', 'Focused');
+  await page.goto(URL_BASE + '#/library');
+  await page.getByTestId('file-input').setInputFiles({ name: 'Reading appearance.txt', mimeType: 'text/plain', buffer: Buffer.from(original) });
+  await page.getByRole('link', { name: 'Reading appearance.txt', exact: true }).click();
+  const preview = page.locator('.text-view');
+  await preview.waitFor();
+  const display = await preview.evaluate(el => {
+    const style = getComputedStyle(el);
+    return { line: parseFloat(style.lineHeight), font: parseFloat(style.fontSize), width: el.clientWidth, parent: el.parentElement.clientWidth };
+  });
+  assert.equal(display.line, display.font * 2);
+  assert.ok(display.parent - display.width > 30);
+  assert.equal(await preview.textContent(), original);
+  await page.reload();
+  assert.equal(await preview.textContent(), original);
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.readingSpacing), 'double');
+  await page.goto(URL_BASE + '#/settings/appearance');
+  await chooseReading('Reading line spacing', 'Standard');
+  await chooseReading('Reading width', 'Full width');
+});

@@ -33,6 +33,10 @@
           return allowed.indexOf(value) >= 0 ? value : fallback;
         };
         var root = document.documentElement.dataset;
+        root.headingAlignment = pick('study-forge-heading-alignment', ['left', 'center', 'right'], 'center');
+        root.buttonAlignment = pick('study-forge-button-alignment', ['left', 'center', 'right'], 'center');
+        root.readingSpacing = pick('study-forge-reading-spacing', ['standard', 'roomy', 'double'], 'standard');
+        root.readingWidth = pick('study-forge-reading-width', ['focused', 'full'], 'full');
         root.text = pick('study-forge-text', ['standard', 'large', 'larger'], 'standard');
         root.motion = pick('study-forge-motion', ['device', 'reduce'], 'device');
         root.density = pick('study-forge-density', ['comfortable', 'compact'], 'comfortable');
