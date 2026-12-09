@@ -102,6 +102,11 @@ function ImportDraft({ initial, suggestedCourse, saved, sourcePath = '' }: Pick<
   const materialId = courseId === saved?.courseId ? saved?.materialId ?? null : null;
   const sourceKind = saved?.studySourceKind === 'lecture section' ? 'this lecture section' : saved?.studySourceKind === 'transcript' ? 'this transcript'
     : saved?.studySourceKind === 'slides' ? 'this slideshow' : sourcePath.startsWith('/files/') ? 'this file' : 'this note';
+  const mixUrl = '/study/create?' + new URLSearchParams({
+    ...(saved ? sourcePath.startsWith('/notes/') ? { note: saved.id } : { material: saved.id } : {}),
+    ...(courseId ? { course: courseId } : {}),
+    output,
+  }).toString();
   const heading = keepRecordingCourse ? 'Draft lecture notes from transcript' : saved ? config.title.replace(/a reading|this note/, sourceKind) : config.title;
   const summary = saved ? config.summary.replace('this reading', sourceKind) : config.summary;
   const parse = (text: string): { items: ImportEntry[]; skipped: string[] } => {
@@ -127,6 +132,7 @@ function ImportDraft({ initial, suggestedCourse, saved, sourcePath = '' }: Pick<
       </header>
       {sourcePath && <p>Source: <Link to={sourcePath}>{sourceTitle}</Link>. The original stays unchanged.</p>}
       {saved?.notice && <p className="notice">{saved.notice}</p>}
+      <p><Link className="button" to={mixUrl}>{saved ? 'Combine with other sources' : 'Choose saved study sources'}</Link></p>
       {keepRecordingCourse && <p className="muted small">The draft uses the saved transcript and won’t run transcription again. Choose Full lecture notes if you didn’t take any notes. Nothing is saved until you choose to save the draft.</p>}
       <label>What do you want to make?
         <select value={output} onChange={(event) => setOutput(event.target.value as Output)}>

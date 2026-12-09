@@ -98,9 +98,10 @@ export const saveReviewSession = (session: ReviewSession) => writeStudyState('re
 export const clearReviewSession = () => clearStudyState('reviewSession');
 
 
-export async function saveImportedCards(name: string, courseId: string | null, entries: PastedCard[], existingDeckId?: string, sourceUrl?: string): Promise<string> {
+export async function saveImportedCards(name: string, courseId: string | null, entries: (PastedCard & { sourceUrl?: string })[], existingDeckId?: string, sourceUrl?: string): Promise<string> {
   const source = studySource(sourceUrl);
   if (sourceUrl !== undefined && (!source || existingDeckId)) throw new Error('Choose a valid source and a new deck for these cards.');
+  if (entries.some((entry) => entry.sourceUrl !== undefined && !studySource(entry.sourceUrl))) throw new Error('Check the original sources for these cards.');
   if (entries.some((entry) => entry.front.length > MAX_CARD_SIDE || entry.back.length > MAX_CARD_SIDE)) {
     throw new Error(`Keep each side of a flashcard under ${MAX_CARD_SIDE} characters.`);
   }
@@ -113,9 +114,13 @@ export async function saveImportedCards(name: string, courseId: string | null, e
   }
   const deckId = existingDeckId ?? crypto.randomUUID();
   if (!existingDeckId) await decks.add({ id: deckId, name: name.trim(), courseId, topicId: null, ...(source ? { sourceUrl: source } : {}), createdAt: now, updatedAt: now });
-  await Promise.all([...entries.map((entry) => tx.objectStore('cards').add({
-    id: crypto.randomUUID(), deckId, front: entry.front, back: entry.back, createdAt: now, updatedAt: now,
-  })), tx.done]);
+  await Promise.all([...entries.map((entry) => {
+    const original = studySource(entry.sourceUrl);
+    return tx.objectStore('cards').add({
+      id: crypto.randomUUID(), deckId, front: entry.front, back: entry.back,
+      ...(original ? { sourceUrl: original } : {}), createdAt: now, updatedAt: now,
+    });
+  }), tx.done]);
   notifyChanged();
   return deckId;
 }

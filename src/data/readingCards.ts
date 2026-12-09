@@ -48,11 +48,24 @@ export function savedLectureSectionSource(value: unknown): string {
   return lectureSectionSource(parts[1], parts[3], parts[2]);
 }
 
-export function savedStudySourceLabel(source: string): string {
-  return savedLectureSectionSource(source) ? 'Open source lecture section' : savedNoteSource(source) ? 'Open source note' : 'Open source file';
+/** Only the literal transcript opening action is valid; arbitrary query keys are not. */
+export function savedTranscriptSource(value: unknown): string {
+  return typeof value === 'string' && /^\/files\/[a-zA-Z0-9_-]{1,180}\?transcript=show$/u.exec(value)?.[0] === value ? value : '';
 }
 
-export const savedStudySource = (value: unknown): string => savedNoteSource(value) || savedFileSource(value) || savedLectureSectionSource(value);
+export function savedDeckStudySource(value: unknown): string {
+  return typeof value === 'string' && /^\/cards\/(?!import$|review$)[a-zA-Z0-9_-]{1,180}$/u.exec(value)?.[0] === value ? value : '';
+}
+
+export function savedQuizStudySource(value: unknown): string {
+  return typeof value === 'string' && /^\/practice\/(?!session$)[a-zA-Z0-9_-]{1,180}$/u.exec(value)?.[0] === value ? value : '';
+}
+
+export function savedStudySourceLabel(source: string): string {
+  return savedLectureSectionSource(source) ? 'Open source lecture section' : savedTranscriptSource(source) ? 'Open source transcript' : savedNoteSource(source) ? 'Open source note' : savedDeckStudySource(source) ? 'Open source deck' : savedQuizStudySource(source) ? 'Open source practice set' : 'Open source file';
+}
+
+export const savedStudySource = (value: unknown): string => savedNoteSource(value) || savedFileSource(value) || savedLectureSectionSource(value) || savedTranscriptSource(value) || savedDeckStudySource(value) || savedQuizStudySource(value);
 export const studySource = (value: unknown): string => savedStudySource(value) || safeReadingSource(value);
 
 const stop = new Set(['according', 'another', 'because', 'between', 'different', 'following', 'including', 'sometimes', 'therefore', 'through', 'without', 'whatever']);

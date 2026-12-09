@@ -62,6 +62,7 @@ import { TodayPage } from './features/TodayPage';
 // The viewer loads the PDF reader, so it only downloads when a file is opened.
 const ViewerPage = lazy(() => import('./features/ViewerPage'));
 const WritingToolsPage = lazy(() => import('./features/WritingToolsPage').then((module) => ({ default: module.WritingToolsPage })));
+const MultiStudyPage = lazy(() => import('./features/MultiStudyPage').then(module => ({ default: module.MultiStudyPage })));
 const StudyImportPage = lazy(() => import('./features/StudyImportPage').then((module) => ({ default: module.StudyImportPage })));
 const FocusTimerPage = lazy(() => import('./features/FocusTimerPage').then((module) => ({ default: module.FocusTimerPage })));
 const StudyReferencePage = lazy(() => import('./features/StudyReferencePage').then((module) => ({ default: module.StudyReferencePage })));
@@ -343,6 +344,7 @@ export function App() {
                 <Route path="/exams/cram" element={<CramPage />} />
                 <Route path="/study/reference" element={<StudyReferencePage />} />
                 <Route path="/study/focus" element={<FocusTimerPage />} />
+                <Route path="/study/create" element={<MultiStudyPage />} />
                 <Route path="/study/import" element={<StudyImportPage key="lesson" mode="lesson" />} />
                 <Route path="/study" element={<StudyPage />} />
                 <Route path="/study/lessons/:id" element={<LessonPage />} />

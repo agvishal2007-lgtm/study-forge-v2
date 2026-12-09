@@ -25,6 +25,7 @@ before(async () => {
   await returningStudent(context);
   await context.addInitScript(() => {
     window.speechActions = [];
+    Object.defineProperty(window, 'LanguageModel', { configurable: true, value: undefined });
     class TestUtterance { constructor(text) { this.text = text; } }
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: TestUtterance });
     Object.defineProperty(window, 'speechSynthesis', { value: {
@@ -195,6 +196,7 @@ test('two-voice podcast pauses for a source question, resumes at that instant, a
   await question.press('Enter');
   await lesson.locator('blockquote').getByText(excerpt, { exact:true }).waitFor();
   await lesson.getByText('Chapter 1: Water', { exact:true }).waitFor();
+  await lesson.getByText(/A written answer wasn’t available/).waitFor();
   await page.evaluate((quote) => {
     Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
       availability: async () => 'available',
@@ -208,7 +210,7 @@ test('two-voice podcast pauses for a source question, resumes at that instant, a
       }),
     } });
   }, excerpt);
-  await question.press('Enter');
+  await lesson.getByRole('button', { name:'Ask Study Forge' }).click();
   await lesson.getByText('Water can move through narrow spaces.', { exact:true }).waitFor();
   let searched = 0;
   await page.context().route('https://www.google.com/search?**', async route => {

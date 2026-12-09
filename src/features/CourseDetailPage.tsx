@@ -112,6 +112,9 @@ export function CourseDetailPage() {
           <strong>{item.title}</strong><span aria-hidden="true">{item.detail}</span>
         </button>)}
       </nav>
+      {course.status === 'active' && <div className="session-actions">
+        <Link className="button" to={`/study/create?course=${encodeURIComponent(course.id)}`}>Create from study materials</Link>
+      </div>}
       {failure && <p className="error" role="alert">{failure}</p>}
 
       {editingCourse && (

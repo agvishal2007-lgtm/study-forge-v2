@@ -1,4 +1,5 @@
 import { ReadAloud } from '../components/ReadAloud';
+import { studySource, savedStudySource, savedStudySourceLabel } from '../data/readingCards';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { clearReviewSession, listCardProgress, listCards, listDecks, loadReviewSession, rateCard, REVIEW_RESUME_MS, saveReviewSession } from '../data/flashcards';
@@ -153,6 +154,7 @@ function ReviewSession() {
     );
   }
 
+  const original = studySource(card.sourceUrl);
   return (
     <div className="page review-page">
       <header className="course-head">
@@ -179,6 +181,7 @@ function ReviewSession() {
           </>
         )}
       </article>
+      {revealed && original && <p>{savedStudySource(original) ? <Link to={original} target="_blank" rel="noopener noreferrer">{savedStudySourceLabel(original)}</Link> : <a href={original} target="_blank" rel="noopener noreferrer">Open reading source</a>}</p>}
       <div className="session-actions"><ReadAloud text={revealed ? `${sides.shown}
 ${sides.hidden}` : sides.shown} /></div>
       {failure && <p className="error" role="alert">{failure}</p>}

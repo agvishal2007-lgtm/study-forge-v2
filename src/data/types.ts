@@ -513,6 +513,8 @@ export interface Flashcard {
   deckId: string;
   front: string;
   back: string;
+  /** Original material for this card, when it differs from a deck-wide source. */
+  sourceUrl?: string;
   createdAt: number;
   updatedAt: number;
 }

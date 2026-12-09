@@ -96,6 +96,7 @@ export function StudyPage() {
       )}
 
       <nav className="workspace-tools" aria-label="Study tools">
+        <Link className="button" to={scopedPath("/study/create", courseId)}>Create from study materials</Link>
         <Link className="button" to={scopedPath("/study/import", courseId)}>Import a lesson</Link>
         <Link className="button" to="/study/focus">Focus timer</Link>
         <Link className="button" to="/study/reference">Unit and formula sheets</Link>

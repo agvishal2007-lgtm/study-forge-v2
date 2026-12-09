@@ -1,4 +1,4 @@
-import { lectureSectionSource, savedLectureSectionSource, studySource } from './readingCards';
+import { lectureSectionSource, savedFileSource, savedLectureSectionSource, savedTranscriptSource, studySource } from './readingCards';
 import { downloadZip } from 'client-zip';
 import { readBlob, SaveCancelled } from './blobs';
 import { getDb, notifyChanged } from './db';
@@ -551,7 +551,8 @@ function cleanDeck(raw: unknown): Deck | null {
 
 function cleanCard(raw: unknown): Flashcard | null {
   if (!isObject(raw) || !isText(raw.id) || !raw.id || !isText(raw.deckId) || !raw.deckId || !isText(raw.front) || !isText(raw.back) || !isTime(raw.createdAt)) return null;
-  return { id: raw.id, deckId: raw.deckId, front: raw.front, back: raw.back, createdAt: raw.createdAt, updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : raw.createdAt };
+  const sourceUrl = studySource(raw.sourceUrl);
+  return { id: raw.id, deckId: raw.deckId, front: raw.front, back: raw.back, ...(sourceUrl ? { sourceUrl } : {}), createdAt: raw.createdAt, updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : raw.createdAt };
 }
 
 function cleanCardProgress(raw: unknown): CardProgress | null {
@@ -836,7 +837,16 @@ export async function restoreBackup(
   const backedUpFiles = new Set(manifest.materials.map(material => material.id));
   const remapSection = (source: string) => {
     const trusted = savedLectureSectionSource(source);
-    if (!trusted) return source;
+    if (!trusted) {
+      const transcript = savedTranscriptSource(source);
+      const file = savedFileSource(source) || transcript.split('?')[0];
+      if (!file) return source;
+      const id = file.slice('/files/'.length);
+      const next = fileIds.get(id) ?? (backedUpFiles.has(id) ? null : id);
+      if (!next) return 'Original source unavailable in this backup';
+      const remapped = '/files/' + next + (transcript ? '?transcript=show' : '');
+      return studySource(remapped) || 'Original source unavailable in this backup';
+    }
     const [file, search] = trusted.split('?');
     const id = file.slice('/files/'.length);
     const next = fileIds.get(id) ?? (backedUpFiles.has(id) ? null : id);
@@ -852,7 +862,8 @@ export async function restoreBackup(
   for (const note of manifest.notes) {
     const current = await db.get('notes', note.id);
     const body = note.lectureMark === 'heading' ? note.body
-      : note.body.replace(/^Reading source: ([^\n]+)(?=\n## Study excerpts(?:\n|$))/, (_, source: string) => 'Reading source: ' + remapSection(source));
+      : note.body.replace(/^Reading source: ([^\n]+)(?=\n## Study excerpts(?:\n|$))/, (_, source: string) => 'Reading source: ' + remapSection(source))
+        .replace(/^Study source: ([^\n]+)$/gmu, (_, source: string) => 'Study source: ' + remapSection(source));
     if (current && (note.lectureMark === 'heading' ? sameHeading(current, note) : current.title === note.title && current.body === body)) {
       report.notesAlreadyHere += 1;
       continue;
@@ -928,7 +939,9 @@ export async function restoreBackup(
   const newCards = new Set<string>();
   for (const card of manifest.cards) {
     if ((await db.getKey('decks', card.deckId)) && !(await db.getKey('cards', card.id))) {
-      await db.put('cards', card);
+      const { sourceUrl, ...base } = card;
+      const source = sourceUrl ? studySource(remapSection(sourceUrl)) : '';
+      await db.put('cards', { ...base, ...(source ? { sourceUrl: source } : {}) });
       newCards.add(card.id);
       report.cardsAdded += 1;
     }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AddFiles } from '../components/AddFiles';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MaterialList } from '../components/MaterialList';
@@ -85,6 +85,7 @@ export function LibraryPage() {
       <header className="workspace-page-head">
         <div><span className="workspace-eyebrow">Plan</span><h1>Library</h1>
           <p className="muted">Find your saved files, links, and recordings.</p></div>
+        <Link className="button" to="/study/create">Create from study materials</Link>
       </header>
       {data && data.materials.length > 0 && (
         <label className="workspace-search">Find a file or link<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
@@ -122,6 +123,10 @@ export function LibraryPage() {
           <span className="bulk-count" aria-live="polite">{picked.length ? `${picked.length} selected` : 'None selected'}</span>
           {picked.length > 0 && (
             <div className="bulk-actions">
+              {picked.some(item => item.kind !== 'link') && picked.filter(item => item.kind !== 'link').length <= 6 && <Link className="button"
+                to={'/study/create?' + new URLSearchParams(picked.filter(item => item.kind !== 'link').map(item => ['material', item.id])).toString()}>
+                Study selected files
+              </Link>}
               <button className="button" disabled={busy} onClick={() => void run({ kind: 'pin' }, picked)}>Pin</button>
               <button className="button" disabled={busy} onClick={() => void run({ kind: 'unpin' }, picked)}>Unpin</button>
               <span className="bulk-move">

@@ -27,7 +27,7 @@ import { CitedSourcePassage } from '../components/CitedSourcePassage';
 import { citationPdfPage, parseSourcePassage, resolveSourcePassage } from '../data/sourcePassage';
 import { readPdfStudyPages } from '../data/pasteFiles';
 import { StudyRecap } from '../components/StudyRecap';
-import { canReadStudyFile, materialStudyPath, readStudyFile } from '../data/materialStudySource';
+import { canReadStudyFile, materialStudyPath, readStudyFile, readIndexedStudyPages } from '../data/materialStudySource';
 import { lectureSectionSource, recordingSourceTime } from '../data/readingCards';
 
 const PdfViewer = lazy(() => import('./PdfViewer').then((module) => ({ default: module.PdfViewer })));
@@ -257,8 +257,12 @@ function FileResourceView({ id }: { id: string }) {
       if (range) {
         try {
           if (kindOf(material) === 'pdf' || material.mimeType === 'application/pdf') {
-            const pages = await readPdfStudyPages(blob, range.end + 151);
+            let pages = await readPdfStudyPages(blob, range.end + 151);
             text = pages.join('\n\n');
+            if (!resolveSourcePassage(text, citation) && !pages.some(part => part.trim())) {
+              const indexed = await readIndexedStudyPages(material.id);
+              if (indexed.length) { pages = indexed; text = pages.join('\n\n'); }
+            }
             if (resolveSourcePassage(text, citation)) page = citationPdfPage(pages, range);
           } else text = await readStudyFile(blob, material);
         } catch { /* Keep viewing the original if its citation can’t be checked. */ }
@@ -477,6 +481,9 @@ function FileResourceView({ id }: { id: string }) {
       )}
       {(kind === 'audio' || kind === 'video') && blob && <RecordingNotes key={`recording-notes-${selectedSection ?? material.id}`} material={material} media={media} initialSection={selectedSection} citation={selectedSection ? citation : undefined} />}
       {(kind === 'audio' || kind === 'video') && <TranscriptPanel key={material.id} material={material} blob={blob ?? null} show={params.get('transcript') === 'show'} citation={sectionKeys.length ? undefined : citation} />}
+      {material.status !== 'trashed' && (canReadStudyFile(material) || kind === 'audio' || kind === 'video') && <p className="session-actions">
+        <Link className="button" to={`/study/create?material=${encodeURIComponent(material.id)}`}>Combine with other sources</Link>
+      </p>}
       {blob && canReadStudyFile(material) && material.status !== 'trashed' && (
         <>
           <section className="file-notes" aria-labelledby="file-study-heading">

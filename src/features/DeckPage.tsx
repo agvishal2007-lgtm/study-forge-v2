@@ -167,6 +167,7 @@ export function DeckPage() {
         {cards.length > 0 && <Link className="button" to={`/cards/review?deck=${deck.id}&mode=practice`}>Practice all</Link>}
         {matchableCards(cards).length >= MIN_MATCH_PAIRS && <Link className="button" to={`/cards/${deck.id}/match`}>Match cards</Link>}
         {cards.some((card) => isWeak(progress.get(card.id))) && <Link className="button" to={`/cards/review?deck=${deck.id}&mode=weak`}>Practice weak cards</Link>}
+        {cards.length > 0 && <Link className="button" to={`/study/create?deck=${encodeURIComponent(deck.id)}`}>Reuse these cards</Link>}
         {cards.length > 0 && !reviewNote && <button className="button" type="button" onClick={() => setReviewNote(true)}>Make a review note</button>}
       </div>
       {reviewNote && cards.length > 0 && <DeckReviewNote key={deck.id} deck={deck} cards={cards}
@@ -199,12 +200,14 @@ export function DeckPage() {
         <ul className="planner-list">
           {cards.map((card) => {
             const state = progress.get(card.id);
+            const original = studySource(card.sourceUrl);
             if (editing === card.id) return <li key={card.id} className="planner-row"><CardEditor card={card} onDone={() => setEditing(null)} /></li>;
             return (
               <li key={card.id} className="planner-row card-row" data-testid="card-row">
                 <div className="planner-main">
                   <span className="card-text"><strong>{card.front}</strong></span>
                   <span className="card-text">{card.back}</span>
+                  {original && (savedStudySource(original) ? <Link to={original}>{savedStudySourceLabel(original)}</Link> : <a href={original} target="_blank" rel="noopener noreferrer">Open reading source</a>)}
                   <span className="muted file-meta">{describeCardDue(state, today)}{isWeak(state) ? ', weak' : ''}</span>
                 </div>
                 <div className="planner-actions">

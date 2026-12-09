@@ -1,0 +1,27 @@
+.multi-study { max-width: 63rem; }
+.multi-study-card { min-width: 0; margin-block: 1rem; padding: clamp(.75rem, 3vw, 1.15rem); border: 1px solid var(--line-strong); border-radius: 14px; background: var(--raised); overflow-wrap: anywhere; }
+.multi-study-card legend { font-weight: 700; padding-inline: .25rem; }
+.multi-study-tools { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem),1fr)); gap: .75rem; margin-block: .75rem; }
+.multi-study-tools label,.multi-study-paste label { min-width: 0; display: grid; gap: .35rem; align-content: start; }
+.multi-study-card :is(input:not([type='checkbox']),select,textarea) { min-width: 0; width: 100%; box-sizing: border-box; font-size: max(16px,1em); }
+.multi-study-source-list { max-block-size: 24rem; overflow: auto; padding: 0 .35rem 0 0; list-style: none; }
+.multi-study-source-list label { display:flex; align-items:center; min-height:44px; gap:.65rem; padding:.3rem; }
+.multi-study-source-list li + li { border-block-start: 1px solid var(--line); }
+.multi-study-source-list small { display:block; }
+.multi-study-selected { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; padding-block:.55rem; }
+.multi-study-selected .button { white-space:normal; max-width:100%; }
+.multi-study-paste summary,.multi-study-card > details > summary { cursor:pointer; min-height:44px; align-content:center; font-weight:650; }
+.multi-study-paste label + label { margin-top:.55rem; }
+.multi-study-result-list { max-block-size:31rem; overflow:auto; }
+.multi-study-result-list li { margin-bottom:.8rem; }
+.multi-study-result-list p { margin-block:.25rem; }
+.multi-study-quote { margin-block: .7rem 1rem; border-block: 1px solid var(--line); }
+.multi-study-quote form { display:grid; gap:.65rem; max-width:36rem; justify-items:start; }
+.multi-study-quote form label { display:grid; gap:.35rem; width:100%; }
+.multi-study-quote mark { background:var(--accent-soft); color:var(--paper); font-weight:720; text-decoration:underline; }
+.multi-study audio {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}

@@ -1,5 +1,6 @@
 import type { PastedQuestion } from './pasteRules';
 import { getDb, notifyChanged } from './db';
+import { studySource } from './readingCards';
 import type { ExamItem, ExamResult, PracticeAttempt, PracticeQuestion, PracticeResult } from './types';
 
 const IN_PROGRESS = 'examInProgress';
@@ -90,8 +91,9 @@ export async function deleteExamResult(id: string): Promise<void> {
 }
 
 /** Starts a new exam and optionally creates its reusable practice set in the same transaction. */
-type ImportedExamQuestion = PastedQuestion & Partial<Pick<PracticeQuestion, 'kind' | 'accepted'>>;
+type ImportedExamQuestion = PastedQuestion & Partial<Pick<PracticeQuestion, 'kind' | 'accepted' | 'source'>>;
 export async function beginExam(exam: ExamInProgress, imported?: ImportedExamQuestion[], importedSource = 'Imported mock exam'): Promise<void> {
+  if (imported?.some(question => question.source !== undefined && question.source !== '' && !studySource(question.source))) throw new Error('Check the original sources for these questions.');
   const tx = (await getDb()).transaction(['meta', 'courses', 'practiceSets', 'practiceQuestions'], 'readwrite');
   const meta = tx.objectStore('meta');
   if (await meta.getKey(IN_PROGRESS)) {
@@ -107,7 +109,7 @@ export async function beginExam(exam: ExamInProgress, imported?: ImportedExamQue
     const now = exam.startedAt;
     await tx.objectStore('practiceSets').add({ id: setId, name: exam.name, courseId: exam.courseId, topicId: null, createdAt: now, updatedAt: now });
     await Promise.all(imported.map((question, index) => tx.objectStore('practiceQuestions').add({
-      ...question, id: exam.questionIds[index], setId, kind: question.kind ?? (question.options.length ? 'multiple' : 'short'), accepted: question.accepted ?? [], topic: '', source: importedSource, createdAt: now, updatedAt: now,
+      ...question, id: exam.questionIds[index], setId, kind: question.kind ?? (question.options.length ? 'multiple' : 'short'), accepted: question.accepted ?? [], topic: '', source: question.source === '' ? '' : studySource(question.source) || importedSource, createdAt: now, updatedAt: now,
     })));
   }
   await meta.add(exam, IN_PROGRESS);

@@ -5,7 +5,7 @@ import { rtfToText } from './rtfText';
  * or questions is read line by line. Search's own reader flattens lines away, so this is separate.
  */
 
-export const TEXT_IMPORT_ACCEPT = ".txt,.md,.csv,.tsv,.pdf,.docx,.xlsx,.pptx,.rtf,text/plain";
+export const TEXT_IMPORT_ACCEPT = ".txt,.md,.csv,.tsv,.pdf,.docx,.xlsx,.pptx,.rtf,.odt,.ods,.odp,.epub,text/plain";
 
 const MAX_BYTES = 30 * 1024 * 1024;
 
@@ -57,6 +57,20 @@ export async function readPlainText(file: File): Promise<string> {
       if (!slide.title && !body.length) return '';
       return [slide.title ? '## ' + slide.title : '', ...body].filter(Boolean).join('\n');
     }).filter(Boolean).join('\n\n');
+  }
+  if (/\.(?:odt|ods|odp|epub)$/u.test(name)) {
+    const { readOpenDoc } = await import('./openDocReader');
+    const content = await readOpenDoc(file, file.name);
+    const lines = (blocks: import('./openDocReader').Block[]) => blocks.map(block =>
+      block.kind === 'heading' ? '#'.repeat(Math.max(1, Math.min(6, block.level))) + ' ' + block.text : block.text).join('\n');
+    if (content.kind === 'odt') return lines(content.blocks);
+    if (content.kind === 'ods') return content.sheets
+      .filter(sheet => sheet.rows.some(row => row.some(cell => cell.trim())))
+      .map(sheet => ['## ' + sheet.name, ...sheet.rows.map(row => row.join('\t'))].join('\n')).join('\n\n');
+    if (content.kind === 'odp') return content.slides
+      .filter(slide => slide.paragraphs.length || !/^Slide \d+$/u.test(slide.title))
+      .map(slide => ['## ' + slide.title, ...slide.paragraphs].join('\n')).join('\n\n');
+    return content.chapters.map(chapter => lines(chapter.blocks)).join('\n\n');
   }
   if (name.endsWith('.rtf')) return rtfToText(await file.text());
   if (name.endsWith('.csv')) {

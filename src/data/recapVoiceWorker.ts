@@ -45,14 +45,14 @@ async function loadLocalVoice(assetBase: string): Promise<Voice> {
 }
 const TEST_BUILD = import.meta.env.VITE_ACCOUNT_BACKEND === 'test';
 
-self.onmessage = async ({ data: request }: MessageEvent<{ script: string; source: string; assets: string; turns?: StudyPodcastTurn[] }>) => {
+self.onmessage = async ({ data: request }: MessageEvent<{ script: string; source: string; assets: string; turns?: StudyPodcastTurn[]; mixed?: boolean }>) => {
   try {
     const turns = request.turns ?? [{ speaker: 'host', text: request.script }];
-    if (turns.length > 8 || turns.reduce((length, turn) => length + turn.text.length, 0) > 3000) throw new Error('Try a shorter chapter.');
+    if (turns.length > (request.mixed === true ? 13 : 8) || turns.reduce((length, turn) => length + turn.text.length, 0) > 3000) throw new Error('Try a shorter chapter.');
     const chunks = turns.flatMap(turn => splitRecapForVoice(turn.text).map(text => ({
       text, voice: turn.speaker === 'reader' ? 'am_adam' : 'af_heart',
     })));
-    if (chunks.length === 0 || chunks.length > 40) throw new Error('Try a shorter chapter.');
+    if (chunks.length === 0 || chunks.length > (request.mixed === true ? 45 : 40)) throw new Error('Try a shorter chapter.');
     const voice: Voice = TEST_BUILD
       ? { async generate(_text, options) {
         const rate = 8000;

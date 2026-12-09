@@ -10,6 +10,7 @@ export type PodcastSource = {
   chapters: readonly StudyLectureChapter[];
   active: number;
   truncated: boolean;
+  resolveCitation?: (sourceStart: number, quote: string) => { href: string; label: string } | null;
   resolveTimestamp?: (sourceStart: number) => { href: string; label: string } | null;
 };
 
@@ -47,6 +48,10 @@ export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
 
   function citationLink(excerpt: PodcastExcerpt, quote = excerpt.text) {
     const offset = excerpt.sourceStart + Math.max(0, excerpt.text.indexOf(quote));
+    if (podcast.resolveCitation) {
+      const original = podcast.resolveCitation(offset, quote);
+      return original && <a href={original.href} target="_blank" rel="noopener noreferrer">{original.label} (new tab)</a>;
+    }
     const time = podcast.resolveTimestamp?.(offset);
     const href = citationSourceUrl(time?.href ?? source, offset, quote);
     return href && <a href={href} target="_blank" rel="noopener noreferrer">
@@ -94,7 +99,7 @@ export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
         <p className="muted small">This browser can download a model to write answers on your device. A first download can take time.</p>
         <button className="button" type="button" onClick={() => void ask(true)}>Enable on-device answers</button>
       </>}
-      {result && <a href={source} target="_blank" rel="noopener noreferrer">Open original source (new tab)</a>}
+      {result && !podcast.resolveCitation && <a href={source} target="_blank" rel="noopener noreferrer">Open original source (new tab)</a>}
     </div>
     <details className={styles.web}>
       <summary>Search the web separately</summary>

@@ -234,6 +234,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
       {hasRecord && !panel && <div className="session-actions">
         <Link to={`/notes/${id}/writing-tools`} onClick={openTool}>Writing tools</Link>
         <Link to={studySourceQuery} onClick={openTool}>Make study materials</Link>
+        <Link className="button" to={`/study/create?note=${encodeURIComponent(id)}`} onClick={openTool}>Combine with other sources</Link>
         <ReadAloud text={plainNote(videoStudyText(draft.body))} />
       </div>}
       {hasRecord && !panel && citation && <CitedSourcePassage token={citation} text={plainNote(videoStudyText(draft.body))} />}

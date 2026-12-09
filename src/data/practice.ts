@@ -3,6 +3,7 @@ import { clearStudyState, readStudyState, writeStudyState } from './studyState';
 import type { PracticeAttempt, PracticeQuestion, PracticeSet, Topic } from './types';
 import { moveToTrash } from './trash';
 import { RETRY_KEY } from './practiceRetryRules';
+import { studySource } from './readingCards';
 
 
 export const listPracticeSets = async (): Promise<PracticeSet[]> => {
@@ -28,9 +29,9 @@ export async function createPracticeSet(name: string, courseId: string | null): 
 /** Saves a reviewed reading quiz in one transaction: all questions and their source, or nothing. */
 export async function saveReadingQuiz(
   name: string, courseId: string | null, source: string,
-  rows: Pick<PracticeQuestion, 'prompt' | 'kind' | 'accepted' | 'modelAnswer'>[],
+  rows: (Pick<PracticeQuestion, 'prompt' | 'kind' | 'accepted' | 'modelAnswer'> & { source?: string })[],
 ): Promise<PracticeSet> {
-  if (!name.trim() || !source.trim() || rows.length < 1 || rows.length > 24) throw new Error('Check the quiz title, reading source, and questions.');
+  if (!name.trim() || !source.trim() || rows.length < 1 || rows.length > 24 || rows.some(row => row.source !== undefined && row.source !== '' && !studySource(row.source))) throw new Error('Check the quiz title, reading source, and questions.');
   const now = Date.now();
   const set: PracticeSet = { id: crypto.randomUUID(), name: name.trim(), courseId, topicId: null, createdAt: now, updatedAt: now };
   const tx = (await getDb()).transaction(['practiceSets', 'practiceQuestions'], 'readwrite');
@@ -38,7 +39,7 @@ export async function saveReadingQuiz(
     tx.objectStore('practiceSets').add(set),
     ...rows.map((row, index) => tx.objectStore('practiceQuestions').add({
       ...row, id: crypto.randomUUID(), setId: set.id, options: [], correctOption: null,
-      topic: '', explanation: '', source, createdAt: now + index, updatedAt: now + index,
+      topic: '', explanation: '', source: row.source === '' ? '' : studySource(row.source) || source, createdAt: now + index, updatedAt: now + index,
     })),
     tx.done,
   ]);

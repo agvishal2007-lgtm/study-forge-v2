@@ -1,5 +1,7 @@
 import { parseNote, type Inline } from '../data/noteFormat';
 import { MathText } from './MathText';
+import { Link } from 'react-router-dom';
+import { savedStudySource, savedStudySourceLabel, studySource } from '../data/readingCards';
 
 const Text = ({ parts }: { parts: Inline[] }) => (
   <>
@@ -36,6 +38,13 @@ export function NoteView({ body }: { body: string }) {
               ))}
             </ul>
           );
+        }
+        if (block.lines.length === 1 && block.lines[0].length === 1) {
+          const value = /^Study source: (.+)$/u.exec(block.lines[0][0].text)?.[1];
+          const source = studySource(value);
+          if (source && source === value) return <p key={index}>{savedStudySource(source)
+            ? <Link to={source}>{savedStudySourceLabel(source)}</Link>
+            : <a href={source} target="_blank" rel="noopener noreferrer">Open reading source</a>}</p>;
         }
         return <p key={index}>{block.lines.map((line, row) => <span key={row}>{row > 0 && <br />}<Text parts={line} /></span>)}</p>;
       })}
