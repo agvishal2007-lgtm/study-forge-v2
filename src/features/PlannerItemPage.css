@@ -108,19 +108,82 @@
   margin-top: 0;
 }
 
-@media (max-width: 420px) and (min-height: 540px) {
-  .planner-editor-card :is(input, select, textarea),
-  .planner-editor .error-box {
-    scroll-margin-bottom: 8rem;
+.planner-editor-draft:empty { display: none; }
+
+.planner-editor-early-actions {
+  border-block-end: 1px solid var(--line);
+  padding-block: .45rem .8rem;
+}
+
+.assignment-import,
+.assignment-import-review {
+  max-width: var(--planner-editor-width);
+}
+
+.assignment-import {
+  margin-block: .9rem 1.35rem;
+}
+
+.assignment-import > label,
+.source-review > label {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+}
+
+.assignment-import > label :is(input, textarea),
+.source-review > label textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.assignment-import textarea,
+.source-review textarea {
+  resize: vertical;
+}
+
+.assignment-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem .65rem;
+  margin-block: .2rem .1rem;
+}
+
+.source-review > .assignment-import-actions {
+  margin-block: .85rem .35rem;
+}
+
+.source-review > .button {
+  margin-block: .3rem .75rem;
+}
+
+.assignment-import-actions .button,
+.assignment-import-review-actions .button {
+  min-height: 44px;
+  padding-inline: 1.05rem;
+}
+
+.assignment-import-review {
+  margin-block: .95rem 1rem;
+}
+
+@media (max-width: 480px) {
+  .assignment-import-actions > .button {
+    flex: 1 1 100%;
   }
 
-  .planner-editor-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-    padding: .35rem .65rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 10px;
-    background: var(--raised);
+  .assignment-import > label :is(input, textarea),
+  .source-review > label textarea {
+    font-size: max(16px, 1em);
   }
+}
+
+/* The review follows the fields in flow; its actions never float over imported text. */
+.assignment-import-review-actions {
+  position: static;
+  padding: .75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
 }

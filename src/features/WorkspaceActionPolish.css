@@ -1,0 +1,23 @@
+/* Repeated workspace actions have enough room to read, wrap, and tap. */
+.workspace-tools {
+  align-items: flex-start;
+  gap: .6rem .75rem;
+  margin: 1rem 0 1.15rem;
+}
+.workspace-tools > *,
+.workspace-tools .button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.workspace-tools .button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* This status is also a real control, not just a badge. */
+button.status-button { min-height: 44px; }
+
+@media (max-width: 340px) {
+  .nav-links > a .nav-long-label { display: none; }
+  .nav-links > a .nav-short-label { display: inline; }
+}

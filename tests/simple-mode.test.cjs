@@ -161,3 +161,16 @@ test('the walkthrough can still highlight its Full view targets while Simple Mod
   await page.locator('.nav-links > .nav-extra[href="#/notes"]').waitFor({ state: 'hidden' });
   await page.getByRole('region', { name: 'Workload and sources' }).waitFor();
 });
+
+
+test('Today puts the optional view switch below the primary action with room to tap', async (t) => {
+  const { page, start } = await student(t, true);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    const candidate = page.getByRole('button', { name: 'Try Simple Mode' });
+    const [primary, secondary] = await Promise.all([start.boundingBox(), candidate.boundingBox()]);
+    assert.ok(secondary.height >= 44, `view switch has a full tap target at ${width}px`);
+    assert.ok(secondary.y - (primary.y + primary.height) >= 12, `separate action rows at ${width}px`);
+    assert.ok(secondary.x >= 0 && secondary.x + secondary.width <= width + 1);
+  }
+});

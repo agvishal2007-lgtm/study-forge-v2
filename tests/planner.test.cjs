@@ -196,6 +196,44 @@ test('an assignment link and pasted instructions both require review before savi
   } finally { await open('main'); }
 });
 
+test('assignment import and preview use spaced touch controls at 320, 390 and desktop widths', async () => {
+  await open('assignment-import');
+  try {
+    const bounds = async (locator) => {
+      await locator.waitFor();
+      const box = await locator.boundingBox();
+      assert.ok(box, 'visible element has a box');
+      return box;
+    };
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${URL_BASE}#/planner`);
+      const entry = page.getByRole('link', { name: 'Import assignment', exact: true });
+      const entryBox = await bounds(entry);
+      assert.ok(entryBox.height >= 44 && entryBox.width > 130, `full Import button at ${width}px`);
+      await entry.click();
+      const input = page.getByLabel('Assignment text');
+      const preview = page.getByRole('button', { name: 'Preview assignment', exact: true });
+      await input.fill('Title: Layout test\nInstructions: Read the sample.');
+      const inputBox = await bounds(input);
+      const previewBox = await bounds(preview);
+      assert.ok(previewBox.y - (inputBox.y + inputBox.height) >= 8, `space below textbox at ${width}px`);
+      assert.ok(previewBox.height >= 44 && previewBox.width > 130, `full Preview button at ${width}px`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await preview.click();
+      await page.getByRole('heading', { name: 'Review assignment', exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Review assignment');
+      assert.equal(await page.getByLabel('Name', { exact: true }).inputValue(), 'Layout test');
+      const save = page.getByRole('button', { name: 'Save item', exact: true });
+      assert.ok((await bounds(save)).height >= 44, `full Save button at ${width}px`);
+      assert.equal(await save.evaluate(el => getComputedStyle(el.closest('.planner-editor-actions')).position), 'static');
+      await page.getByRole('link', { name: 'Cancel', exact: true }).click();
+      await page.getByRole('heading', { name: 'Planner', exact: true }).waitFor();
+      assert.equal(await page.getByRole('link', { name: 'Layout test', exact: true }).count(), 0);
+    }
+  } finally { await open('main'); }
+});
+
 test('items sort into the right groups, in plain words', async () => {
   await addItem({ name: 'Late essay', date: '2026-11-02', course: 'Accounting' });
   await addItem({ name: 'Morning quiz', type: 'Quiz', date: '2026-11-04', time: '09:00' });

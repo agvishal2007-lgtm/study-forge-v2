@@ -4,16 +4,6 @@ body.tour-active .today-simple-tools {
   display: none;
 }
 
-.today-view-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .4rem 1rem;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.today-view-row .today-view-switch { min-height: 44px; white-space: normal; text-align: start; }
-.today-view-row > h1 { min-width: 0; overflow-wrap: anywhere; }
 .today-simple-tools { min-width: 0; }
 .today-simple-tools .dash-done { min-height: 44px; }
 .today-simple-links { display: flex; flex-wrap: wrap; gap: .15rem 1.1rem; margin-top: .35rem; }

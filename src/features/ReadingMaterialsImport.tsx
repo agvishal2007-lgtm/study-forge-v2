@@ -15,6 +15,7 @@ import { DETAILED_NOTE_MAX, draftReadingQuiz, draftStudyNote, readingReference, 
 import { useSchoolWords } from '../data/schoolLevel';
 import { listAllCourses } from '../data/store';
 import { useLive } from '../data/useLive';
+import './ReadingActions.css';
 
 const SETTINGS = {
   cards: { title: 'Make flashcards from a reading', label: 'Deck title', summary: 'Preview cards from this reading', noun: 'card', plural: 'cards', back: '/cards' },
@@ -119,9 +120,11 @@ function ImportDraft({ initial, suggestedCourse, saved, sourcePath = '' }: Pick<
     return { ...found, items: found.items.map((row) => ({ output, row })) };
   };
   return (
-    <div className="page">
-      <Link to={sourcePath || config.back}>Back</Link>
-      <h1>{heading}</h1>
+    <div className="page reading-import">
+      <header className="reading-import-head">
+        <Link className="button quiet reading-import-back" to={sourcePath || config.back}>Back</Link>
+        <h1>{heading}</h1>
+      </header>
       {sourcePath && <p>Source: <Link to={sourcePath}>{sourceTitle}</Link>. The original stays unchanged.</p>}
       {saved?.notice && <p className="notice">{saved.notice}</p>}
       {keepRecordingCourse && <p className="muted small">The draft uses the saved transcript and won’t run transcription again. Choose Full lecture notes if you didn’t take any notes. Nothing is saved until you choose to save the draft.</p>}

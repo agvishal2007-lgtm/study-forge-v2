@@ -152,7 +152,7 @@ test('a blocked Notifications status explains how to unblock, and never asks aga
   await page.setViewportSize({ width: 390, height: 844 });
   await control.scrollIntoViewIfNeeded();
   const box = await control.boundingBox();
-  assert.ok(box.height >= 36 && box.x >= 0 && box.x + box.width <= 390);
+  assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= 390);
 });
 
 test('on an iPhone tab, the Notifications status explains the Home Screen step instead of a dead end', async () => {

@@ -32,9 +32,9 @@ export function NotesPage() {
       <StudyNotesSourcePicker notes={data?.notes ?? []} courses={data?.courses ?? []} />
       <NewVideoLectureNote courses={data?.courses ?? []} />
       <nav className="workspace-tools" aria-label="Writing and study tools">
-        <Link to="/notes/draft-review">Review a draft</Link>
-        <Link to="/notes/citations">Citation generator</Link>
-        <Link to="/cards/import">Make flashcards from an outline</Link>
+        <Link className="button" to="/notes/draft-review">Review a draft</Link>
+        <Link className="button" to="/notes/citations">Citation generator</Link>
+        <Link className="button" to="/cards/import">Make flashcards from an outline</Link>
       </nav>
       {data && (shown.length > 0
         ? <NoteList notes={shown} courses={data.courses} />

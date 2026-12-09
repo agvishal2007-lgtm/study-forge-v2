@@ -38,6 +38,11 @@ test('planner editor has a visible save and keeps the assignment draft at 320–
     const b = await save.boundingBox();
     assert.ok(b && b.y >= 0 && b.y + b.height <= 710, 'Save is visible without scrolling the new editor');
     assert.ok(b.height >= 44, 'Save has a 44px touch target');
+    const due = page.getByLabel('Due date', { exact: true });
+    assert.equal(await save.evaluate(el => getComputedStyle(el.closest('.planner-editor-actions')).position), 'static');
+    const when = await due.boundingBox();
+    assert.ok(b.y + b.height + 10 <= when.y, 'Save never covers the date input');
+
 
     await save.click();
     const feedback = page.getByTestId('planner-problems');

@@ -150,3 +150,32 @@ test('site-wide audit: the main non-editor tools fit phone and desktop views in 
   }
   assert.deepEqual(problems, []);
 });
+
+test('cross-site workspace tools use full-sized separated controls without covering one another', async () => {
+  const groups = [
+    ['/calendar', 'Calendar tools'], ['/study', 'Study tools'], ['/notes', 'Writing and study tools'],
+    ['/practice', 'Practice tools'], ['/cards', 'Flashcard tools'], ['/planner', 'Planner tools'],
+  ];
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const [route, name] of groups) {
+      await go(route);
+      const group = page.getByRole('navigation', { name, exact: true });
+      await group.waitFor();
+      const boxes = await group.getByRole('link').evaluateAll(links => links
+        .filter(link => link.getClientRects().length)
+        .map(link => ({ text: link.textContent.trim(), looksLikeButton: link.classList.contains('button'),
+          ...(link.getBoundingClientRect().toJSON()) })));
+      assert.ok(boxes.length, `${route} has workspace actions`);
+      for (const [index, box] of boxes.entries()) {
+        assert.ok(box.looksLikeButton && box.height >= 44, `${route} ${width}px: ${box.text}`);
+        assert.ok(box.left >= 0 && box.right <= width + 1, `${box.text} remains on screen`);
+        for (const next of boxes.slice(index + 1)) {
+          const x = Math.min(box.right, next.right) - Math.max(box.left, next.left);
+          const y = Math.min(box.bottom, next.bottom) - Math.max(box.top, next.top);
+          assert.ok(x <= -5 || y <= -5, `${route} ${width}px: ${box.text} and ${next.text} are separated`);
+        }
+      }
+    }
+  }
+});

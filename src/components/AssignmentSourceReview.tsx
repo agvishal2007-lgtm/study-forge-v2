@@ -75,9 +75,9 @@ export function AssignmentSourceReview({ source, details, dueDate, onUseDate }: 
         setText(event.target.value); setPreview(null); setMessage('');
       }} />
     </label>
-    <button type="button" className="button" disabled={busy || !text.trim() || text.length > MAX_ASSIGNMENT_TEXT} onClick={() => {
+    <div className="assignment-import-actions"><button type="button" className="button" disabled={busy || !text.trim() || text.length > MAX_ASSIGNMENT_TEXT} onClick={() => {
       setPreview(draftAssignment(text)); setMessage('Comparison ready. Confirm changes against your instructor’s source.');
-    }}>Compare with my assignment</button>
+    }}>Compare with my assignment</button></div>
     {text.length > MAX_ASSIGNMENT_TEXT && <p className="error" role="alert">This exceeds 24,000 characters. Compare one section at a time. Nothing was cut or saved.</p>}
     {atLimit && text.length === MAX_ASSIGNMENT_TEXT && <p className="muted small">This may be only part of the page. Verify the full source; the date shortcut is off.</p>}
     {message && <p role="status">{message}</p>}

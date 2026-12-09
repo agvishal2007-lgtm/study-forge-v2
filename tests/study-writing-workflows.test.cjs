@@ -4,7 +4,8 @@ const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 const returningStudent = require('./returningStudent.cjs');
 
-const url = 'http://localhost:4269/';
+const port = process.env.STUDY_WRITING_PORT || '4269';
+const url = 'http://localhost:' + port + '/';
 let server;
 let browser;
 let context;
@@ -12,7 +13,7 @@ let page;
 const errors = [];
 
 before(async () => {
-  server = spawn('npx', ['vite', 'preview', '--port', '4269', '--strictPort'], { stdio: 'ignore', detached: true });
+  server = spawn('npx', ['vite', 'preview', '--outDir', process.env.STUDY_WRITING_DIST || 'dist', '--port', port, '--strictPort'], { stdio: 'ignore', detached: true });
   for (let attempt = 0; attempt < 100; attempt++) {
     try { if ((await fetch(url)).ok) break; } catch { /* starting */ }
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -419,4 +420,36 @@ test('saved Library text opens as the selected source and stays linked after con
   assert.equal(await page.getByRole('link', { name: 'Open source file' }).getAttribute('href'), fileHref);
   await page.getByRole('link', { name: 'Open source file' }).click();
   await page.getByRole('heading', { name: 'Photosynthesis handout.txt', exact: true }).waitFor();
+});
+
+test('reading-to-flashcards has full-size actions on small phones and desktop', async () => {
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(url + '#/cards');
+    const action = page.getByRole('link', { name: 'Make flashcards from a reading' });
+    await action.waitFor();
+    const entry = await action.evaluate(el => {
+      const style = getComputedStyle(el);
+      const button = el.getBoundingClientRect();
+      const create = document.querySelector('[data-tour=new-deck]').getBoundingClientRect();
+      return { height: button.height, gap: button.top - create.bottom, decoration: style.textDecorationLine,
+        boundary: style.boxShadow };
+    });
+    assert.ok(entry.height >= 44 && entry.gap >= 12, `entry action has space at ${width}px`);
+    assert.equal(entry.decoration, 'none');
+    assert.notEqual(entry.boundary, 'none', 'the link has a visible button boundary');
+    await action.click();
+    const heading = page.getByRole('heading', { name: 'Make flashcards from a reading' });
+    await heading.waitFor();
+    const summary = page.locator('summary').filter({ hasText: 'Preview cards from this reading' });
+    assert.ok((await summary.boundingBox()).height >= 44, `preview control fits at ${width}px`);
+    await openSummary('Preview cards from this reading');
+    const list = page.getByLabel('List of cards to import');
+    const save = page.getByRole('button', { name: 'Add cards', exact: true });
+    assert.ok((await save.boundingBox()).y > (await list.boundingBox()).y + (await list.boundingBox()).height,
+      `save never overlaps the input at ${width}px`);
+    assert.ok((await save.boundingBox()).height >= 44);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `no overflow at ${width}px`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
 });

@@ -96,9 +96,9 @@ export function StudyPage() {
       )}
 
       <nav className="workspace-tools" aria-label="Study tools">
-        <Link to={scopedPath("/study/import", courseId)}>Import a lesson</Link>
-        <Link to="/study/focus">Focus timer</Link>
-        <Link to="/study/reference">Unit and formula sheets</Link>
+        <Link className="button" to={scopedPath("/study/import", courseId)}>Import a lesson</Link>
+        <Link className="button" to="/study/focus">Focus timer</Link>
+        <Link className="button" to="/study/reference">Unit and formula sheets</Link>
       </nav>
       {groups.map((group) => {
         const completed = group.lessons.filter((lesson) => countLesson(checkpoints.filter((c) => c.lessonId === lesson.id), progress).completed).length;

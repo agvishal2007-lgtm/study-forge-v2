@@ -1,0 +1,14 @@
+.workspace-tools.planner-import-tools {
+  align-items: center;
+  gap: .5rem .85rem;
+  margin-block: 1rem 1.2rem;
+}
+
+.planner-import-tools .planner-import-link {
+  padding-inline: 1.1rem;
+  font-weight: 700;
+}
+
+.planner-import-tools > p {
+  margin: 0;
+}

@@ -7,6 +7,7 @@ import { localNow } from '../data/plannerRules';
 import { listAllCourses } from '../data/store';
 import { matchesCourseScope, scopedPath } from '../data/courseScope';
 import { useLive } from '../data/useLive';
+import './ReadingActions.css';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -71,7 +72,7 @@ export function FlashcardsPage() {
         <label>New deck<input value={name} onChange={(event) => { setName(event.target.value); setFailure(''); }} placeholder="Chapter 3 terms" /></label>
         <button className={allDue > 0 ? "button" : "button primary"} type="submit">Create deck</button>
       </form>
-      <nav className="workspace-tools" aria-label="Flashcard tools"><Link to={scopedPath("/cards/import?reading=1", courseId === "none" ? "" : courseId)}>Make flashcards from a reading</Link></nav>
+      <nav className="reading-actions" aria-label="Flashcard tools"><Link className="button" to={scopedPath("/cards/import?reading=1", courseId === "none" ? "" : courseId)}>Make flashcards from a reading</Link></nav>
       {failure && <p className="error" role="alert">{failure}</p>}
       {data.decks.length === 0 && <p className="muted planner-empty">No decks yet. Name your first one above, then add cards to it.</p>}
       {data.decks.length > 0 && shown.length === 0 && <p className="muted planner-empty">No decks for this course.</p>}

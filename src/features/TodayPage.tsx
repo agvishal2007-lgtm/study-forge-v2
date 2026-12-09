@@ -133,12 +133,10 @@ export function TodayPage() {
     return (
       <div className="page welcome today-welcome">
         <div className="today-welcome-intro">
-          <div className="today-view-row">
-            <p className="today-kicker">Get set up</p>
-            <ViewModeButton simple={simple} />
-          </div>
+          <p className="today-kicker">Get set up</p>
           <h1>Start with one {school.level === 'elementary' ? 'subject' : words.course}</h1>
           <p>Keep your files, notes, and recordings together in one place. You can add the rest later.</p>
+          <div className="today-view-controls"><ViewModeButton simple={simple} /></div>
         </div>
         <NewCourseForm simple />
         <div className="first-run-other">
@@ -269,10 +267,7 @@ export function TodayPage() {
   return (
     <div className="page dashboard today-dashboard">
       <header className="today-hero">
-        <div className="today-view-row">
-          <h1>Today: {dateWords}{blockDay !== null ? <span className="block-day" data-testid="block-day"> · {dayLabel(school.rotation, blockDay)} day</span> : null}</h1>
-          <ViewModeButton simple={simple} />
-        </div>
+        <h1>Today: {dateWords}{blockDay !== null ? <span className="block-day" data-testid="block-day"> · {dayLabel(school.rotation, blockDay)} day</span> : null}</h1>
         {special && (
           <p className="muted small" data-testid="special-today">
             <b>{describeSpecial(special, timetable?.periodNames ?? [])}</b>
@@ -291,6 +286,7 @@ export function TodayPage() {
         )}
         <p className="dash-lead" data-testid="day-summary">{simple && school.level === 'elementary' ? 'One thing to start with.' : summaryText}</p>
         <StartStudying choice={choice} />
+        <div className="today-view-controls"><ViewModeButton simple={simple} /></div>
       </header>
 
       {(unfinished.length > 0 || backupDue || (materials.length > 0 && storage.persisted === false)) && (

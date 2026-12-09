@@ -160,8 +160,8 @@ export function PracticePage() {
         <button className={unfinished ? "button" : "button primary"} type="submit">Create set</button>
       </form>
       <nav className="workspace-tools" aria-label="Practice tools">
-        <Link to={scopedPath("/cards/import?reading=1&output=quiz", courseId === "none" ? "" : courseId)}>Make a practice quiz from a reading</Link>
-        {level !== 'elementary' && <span data-testid="prep-link"><Link to="/test-prep">SAT and PSAT practice</Link></span>}
+        <Link className="button" to={scopedPath("/cards/import?reading=1&output=quiz", courseId === "none" ? "" : courseId)}>Make a practice quiz from a reading</Link>
+        {level !== 'elementary' && <span data-testid="prep-link"><Link className="button" to="/test-prep">SAT and PSAT practice</Link></span>}
       </nav>
       {failure && <p className="error" role="alert">{failure}</p>}
       {sets.length === 0 && <p className="muted planner-empty">No practice sets yet. Name your first one above, then add questions to it.</p>}

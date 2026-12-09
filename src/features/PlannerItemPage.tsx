@@ -1,5 +1,5 @@
 import { useSchoolWords } from '../data/schoolLevel';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import './PlannerItemPage.css';
 import { LinkedFiles } from '../components/RelatedWork';
 import { AssignmentSteps } from '../components/AssignmentSteps';
@@ -29,6 +29,7 @@ export function PlannerItemPage() {
   const lectureNoteId = isNew ? params.get('lectureNote') : null;
   const setupFromCourse = isNew && params.get('setup') === '1';
   const importing = isNew && params.get('import') === '1';
+  const importHeading = useRef<HTMLHeadingElement>(null);
   const [reviewing, setReviewing] = useState(false);
   const [importDateNote, setImportDateNote] = useState('');
   const navigate = useNavigate();
@@ -75,6 +76,17 @@ export function PlannerItemPage() {
   const categories = categoryList ?? [];
   const workLink = assignmentGoogleFile(googleWork);
   const source = assignmentSource(/^Source: (https:\/\/[^\s]+)\s*$/m.exec(details)?.[1] ?? '');
+
+  useLayoutEffect(() => {
+    if (!loaded) return;
+    const heading = importHeading.current;
+    heading?.closest('main')?.scrollTo(0, 0);
+    heading?.focus({ preventScroll: true });
+  }, [loaded, id, importing]);
+
+  useEffect(() => {
+    if (importing && reviewing) importHeading.current?.focus();
+  }, [importing, reviewing]);
 
   useEffect(() => {
     if (!lectureNoteId) return;
@@ -210,14 +222,25 @@ export function PlannerItemPage() {
     }
   };
 
+  const editorActions = (
+        <div className={importing ? "planner-editor-actions assignment-import-review-actions" : isNew ? "planner-editor-actions planner-editor-early-actions" : "planner-editor-actions"}>
+          <p className="muted small planner-editor-draft" role="status">{saving ? 'Saving…' : hasDraft ? 'Unsaved changes' : ''}</p>
+          <div className="session-actions">
+            <button className="button primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save item'}</button>
+            <Link className="button quiet" to={cancelTo} onClick={(event) => { if (saving) event.preventDefault(); }}>Cancel</Link>
+          </div>
+          {isNew && type === 'Assignment' && <p className="muted small">Save first to add directions files, a rubric, or steps.</p>}
+        </div>
+  );
+
   return (
     <div className="page planner-form planner-editor">
       {linkedCourse && <p className="planner-editor-back"><Link to={`/courses/${encodeURIComponent(linkedCourse.id)}`} onClick={protectDraft(`/courses/${encodeURIComponent(linkedCourse.id)}`)}>Back to {linkedCourse.name}</Link></p>}
       <header className="planner-editor-head">
-        <h1>{isNew ? (setupFromCourse ? 'Add assignment' : 'Add item') : 'Edit item'}</h1>
+        <h1 ref={importHeading} tabIndex={-1}>{importing ? (reviewing ? 'Review assignment' : 'Import assignment') : isNew ? (setupFromCourse ? 'Add assignment' : 'Add item') : 'Edit item'}</h1>
       </header>
       {importing && !reviewing && <>
-        <AssignmentImportDraft onPreview={(draft) => {
+        <AssignmentImportDraft cancel={<Link className="button quiet" to={cancelTo}>Cancel</Link>} onPreview={(draft) => {
           dirty.current = true;
           setHasDraft(true);
           setTitle(draft.title);
@@ -226,10 +249,10 @@ export function PlannerItemPage() {
           setImportDateNote(draft.dueDate ? 'Check the date against the source. No due time was assumed.' : 'No clear due date was filled in. Add or confirm it below.');
           setReviewing(true);
         }} />
-        <p><Link to={cancelTo} onClick={(event) => { if (saving) event.preventDefault(); }}>Cancel</Link></p>
       </>}
-      {importing && reviewing && <p role="status">{importDateNote}</p>}
+      {importing && reviewing && <p className="notice assignment-import-review" role="status">{importDateNote} Nothing is saved until you choose Save item.</p>}
       {(!importing || reviewing) && <form className="planner-editor-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+        {isNew && !importing && editorActions}
         <section className="planner-editor-card" aria-labelledby="planner-editor-basics">
           <h2 id="planner-editor-basics">Basics</h2>
           {isNew && <p className="muted small">Only a name is required. Choose a {words.course} or due date if you have one.</p>}
@@ -319,14 +342,7 @@ export function PlannerItemPage() {
             <ul>{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>
           </div>
         )}
-        <div className="planner-editor-actions">
-          <p className="muted small planner-editor-draft" role="status">{saving ? 'Saving…' : hasDraft ? 'Unsaved changes' : ''}</p>
-          <div className="session-actions">
-            <button className="button primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save item'}</button>
-            <Link to={cancelTo} onClick={(event) => { if (saving) event.preventDefault(); }}>Cancel</Link>
-          </div>
-          {isNew && type === 'Assignment' && <p className="muted small">Save first to add directions files, a rubric, or steps.</p>}
-        </div>
+        {(!isNew || importing) && editorActions}
       </form>}
       {!isNew && <section className="planner-editor-resources" aria-labelledby="planner-editor-resources">
         <h2 id="planner-editor-resources">{type === 'Assignment' ? 'Assignment files and steps' : 'Files and steps'}</h2>
