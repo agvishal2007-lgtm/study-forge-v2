@@ -21,7 +21,7 @@ import './RecordingNotes.css';
  * itself is never changed.
  */
 export function RecordingNotes({ material, media, initialSection, citation }: { material: Material; media: RefObject<HTMLMediaElement | null>; initialSection?: string; citation?: string }) {
-  const { data } = useLive(async () => {
+  const { data, error } = useLive(async () => {
     const [notes, transcript] = await Promise.all([listNotes(), getTranscript(material.id)]);
     return { notes: notes.filter((note) => note.materialId === material.id), transcript };
   }, [material.id]);
@@ -248,7 +248,7 @@ export function RecordingNotes({ material, media, initialSection, citation }: { 
             if (event.target instanceof HTMLTextAreaElement || (event.target instanceof HTMLInputElement && event.target.type === 'search')) setFollowing(false);
           }}>
           <h3 className="small-heading" id={transcriptId}>Transcript</h3>
-          {sectionSegments.length > 0 ? <>
+          {!data ? <p className="muted small">{error ? "Couldn't load the saved transcript." : "Loading the saved transcript…"}</p> : sectionSegments.length > 0 ? <>
             <button type="button" className="button quiet lecture-follow-toggle" aria-pressed={following}
               onClick={() => setFollowing(current => !current)}>Follow playback</button>
             <TranscriptView
@@ -286,7 +286,7 @@ export function RecordingNotes({ material, media, initialSection, citation }: { 
             </label>
             <p className="muted small">Mark questions and review flags as reviewed after you have worked through them.</p>
           </div>}
-          <p className="muted small">{visible.length === 0 ? (filter === 'all' ? 'No notes at moments yet' : 'No matching notes') : `${visible.length} ${visible.length === 1 ? 'note' : 'notes'}, in lecture order`}</p>
+          <p className="muted small">{!data ? (error ? "Couldn't load the saved notes." : 'Loading saved notes…') : visible.length === 0 ? (filter === 'all' ? 'No notes at moments yet' : 'No matching notes') : `${visible.length} ${visible.length === 1 ? 'note' : 'notes'}, in lecture order`}</p>
           <ul className="plain-list moment-list" data-testid="moment-notes">
             {visible.map((note) => (
               <MomentNoteCard key={note.id} note={note} segments={segments} active={activeNotes.includes(note.id)} focus={note.id === fresh} onJump={jump} reviewActions />

@@ -339,11 +339,11 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
         teardown.current();
         setPhase('saving');
         await writes;
+        let material: Material | null = null;
         try {
           const live = transcriber.current;
           transcriber.current = null;
-          const material = await finishSession(id);
-          setSaved(material);
+          material = await finishSession(id);
           if (material) {
             // Notes pinned to moments while recording now belong to the saved recording.
             await attachMomentNotes(id, material.id);
@@ -371,8 +371,11 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
           else if (stopReason) setNotice(`${stopReason} Everything captured up to that point was saved.`);
           void requestKeepFiles();
         } catch (failure) {
-          setError(`The recording is safe on this device, but it couldn't be finished. Use Save recording under Interrupted recordings to try again. ${(failure as Error).message}`);
+          if (material) setError(`The recording was saved, but some notes couldn’t be linked. ${(failure as Error).message}`);
+          else setError(`The recording is safe on this device, but it couldn't be finished. Use Save recording under Interrupted recordings to try again. ${(failure as Error).message}`);
         } finally {
+          // Make the saved recording available after the note links are committed.
+          setSaved(material);
           releaseLock();
           setPhase('idle');
         }

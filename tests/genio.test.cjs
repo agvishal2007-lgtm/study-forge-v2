@@ -272,8 +272,11 @@ test('a recording without a transcript still takes notes at moments', async () =
   await page.waitForTimeout(800);
   await page.getByRole('button', { name: 'Stop and save' }).click();
   await page.getByRole('link', { name: /Play it|Open it with your notes/ }).click();
-  await page.getByTestId('recording-notes').getByText('No timed transcript yet').waitFor();
-  assert.equal(await page.getByTestId('recording-notes').getByTestId('moment-note').count(), 1);
+  const review = page.getByTestId('recording-notes');
+  await review.getByText('No timed transcript yet').waitFor();
+  const saved = review.getByTestId('moment-note');
+  assert.equal(await saved.count(), 1);
+  assert.equal(await saved.getByRole('textbox').inputValue(), 'Still noted');
 });
 
 test('live headings, questions and review flags become a navigable outline and a separate review queue', async () => {
