@@ -8,7 +8,8 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const returningStudent = require('./returningStudent.cjs');
 
-const URL_BASE = 'http://localhost:4180/';
+const PORT = process.env.SF_TOUR_PORT || '4180';
+const URL_BASE = `http://localhost:${PORT}/`;
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-tour-'));
 const shots = path.join(__dirname, '..', 'test-output');
 fs.mkdirSync(shots, { recursive: true });
@@ -90,7 +91,7 @@ const settle = () => page.waitForFunction(() => {
 }, null, { polling: 150 });
 
 before(async () => {
-  server = spawn('npx', ['vite', 'preview', '--port', '4180', '--strictPort'], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
+  server = spawn('npx', ['vite', 'preview', '--port', PORT, '--strictPort', ...(process.env.SF_RUBRIC_TEST_DIST ? ['--outDir', process.env.SF_RUBRIC_TEST_DIST] : [])], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
   for (let i = 0; i < 60; i++) {
     try { if ((await fetch(URL_BASE)).ok) break; } catch { /* still starting */ }
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -695,4 +696,22 @@ test('the tour tells a phone where Trash really is, and never points at the hidd
   });
   assert.equal(fits, true, 'the card stays inside a phone screen');
   assert.deepEqual(pageErrors, []);
+});
+
+test('the walkthrough keeps its saved step order and introduces the new workspace, study, and account features', () => {
+  assert.deepEqual(STEP_IDS, [
+    'welcome','sections','add','account','today','courses','library','planner','study',
+    'flashcards','practice','calendar','notes','record-type','backup','trash','search','finish',
+  ]);
+  const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'features', 'walkthrough', 'steps.ts'), 'utf8');
+  const block = id => {
+    const at = source.indexOf("id: '" + id + "',");
+    const next = source.indexOf("\n    id: '", at + 1);
+    return source.slice(at, next < 0 ? source.length : next);
+  };
+  assert.ok(block('account').includes('Log In / Sign Up'));
+  assert.match(block('library'), /Save to Files.*Study Reader/);
+  assert.match(block('planner'), /Import assignment.*Upload Syllabus.*Check a draft/);
+  assert.match(block('study'), /Create from study materials.*up to six/);
+  assert.match(block('finish'), /align headings and buttons separately/);
 });

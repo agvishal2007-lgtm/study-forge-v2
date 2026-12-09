@@ -106,6 +106,30 @@ test('a rubric keeps its original PDF in course Files with byte-for-byte downloa
     assert.equal(await page.getByLabel('Due date', { exact: true }).inputValue(), '2028-03-01');
     assert.equal(await page.getByPlaceholder('Pages 40 to 52, odd problems only').inputValue(), instructions);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    const beforeReview = await stored();
+    const assignmentUrl = page.url();
+    await section.getByText('Instructor rubric', { exact: true }).locator('..').getByRole('link', { name: 'Check a draft' }).click();
+    await page.getByRole('heading', { name: 'Check a draft against a rubric', exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Saved rubric', { exact: true }).locator('option:checked').textContent(), 'Instructor rubric');
+    const privateDraft = 'This is my draft, not part of the assignment record.';
+    await page.getByLabel('Paste your draft').fill(privateDraft);
+    await page.getByRole('button', { name: 'Check draft', exact: true }).click();
+    await page.getByRole('heading', { name: 'What to review' }).waitFor();
+    await page.getByText('2 rubric lines reviewed.', { exact: false }).waitFor();
+    await page.getByRole('checkbox', { name: 'Mark rubric line 1 reviewed' }).check();
+    await page.getByText('You reviewed 1 of 2.', { exact: false }).waitFor();
+    await page.getByRole('combobox', { name: 'Saved rubric' }).selectOption({ label: 'Presentation rubric' });
+    assert.equal(await page.getByRole('heading', { name: 'What to review' }).count(), 0);
+    await page.getByRole('button', { name: 'Check draft', exact: true }).click();
+    await page.getByText('1 rubric line reviewed.', { exact: false }).waitFor();
+    assert.deepEqual(await stored(), beforeReview);
+    assert.ok(!page.url().includes('draft,'), 'Pasted draft is never written into the URL');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.reload();
+    assert.equal(await page.getByLabel('Paste your draft').inputValue(), '');
+    assert.equal(await page.getByRole('heading', { name: 'What to review' }).count(), 0);
+    await page.goto(assignmentUrl);
+    await section.getByText('Instructor rubric', { exact: true }).click();
     const originalLink = section.getByRole('link', { name: 'Open original PDF', exact: true });
     assert.ok((await originalLink.getAttribute('href')).endsWith('/files/' + initial.files[0].id));
     await originalLink.click();
@@ -119,4 +143,20 @@ test('a rubric keeps its original PDF in course Files with byte-for-byte downloa
     await browser?.close();
     if (server.pid) try { process.kill(-server.pid, 'SIGTERM'); } catch { /* already closed */ }
   }
+});
+
+test('draft review preserves every original line, finds literal requirements, and does not infer grades', async () => {
+  const { checkRubricDraft, rubricPointRange } = await import('../src/data/rubricDraftReview.ts');
+  const text = '5 | At least 10 words\r\n\r\n5 | Use heading "Results"\r\n10 | Explain statistical evidence';
+  const hits = checkRubricDraft(text, 'Results\nStatistical evidence appears here.');
+  assert.deepEqual(hits.map(row => [row.line, row.original, row.state]), [
+    [1,'5 | At least 10 words','revise'], [3,'5 | Use heading "Results"','found'], [4,'10 | Explain statistical evidence','manual'],
+  ]);
+  assert.match(hits[2].evidence, /Possible related excerpt/);
+  assert.equal(rubricPointRange(hits,{1:'8'}),null);
+  assert.deepEqual(rubricPointRange(hits,{1:'2.25',3:'3'}),{low:5.25,high:15.25,total:20,scored:2});
+  assert.equal(rubricPointRange(checkRubricDraft('Focus on reasoning', 'Reasoning'), {}), null);
+  assert.throws(() => checkRubricDraft(text,'x'.repeat(100001)),/no text was cut/);
+  const rows = Array.from({length:1000},(_,i) => 'Rubric line ' + i).join('\n');
+  assert.equal(checkRubricDraft(rows, 'Draft').at(-1).original, 'Rubric line 999');
 });

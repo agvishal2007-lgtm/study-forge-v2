@@ -1,0 +1,13 @@
+.rubric-draft-page { overflow-wrap: anywhere; }
+.rubric-draft-form, .rubric-review-results { max-width: 56rem; margin-inline: auto; }
+.rubric-draft-form :is(input,textarea,select) { width: 100%; min-width: 0; max-width: 100%; }
+.rubric-review-original { overflow: auto; white-space: pre-wrap; max-height: 16rem; padding: .7rem; background: var(--raised); }
+.rubric-review-items { padding-inline-start: 1.4rem; display: grid; gap: .75rem; }
+.rubric-review-row { min-width: 0; border: 1px solid var(--line); border-radius: .8rem; background: var(--raised); padding: .75rem; }
+.rubric-review-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+[data-rubric-result] { display: inline-block; font-size: var(--fs-sm); border-radius: 1rem; padding: .12rem .55rem; background: var(--status-todo-fill); color: var(--status-todo-text); }
+[data-rubric-result='found'] { background: var(--status-done-fill); color: var(--status-done-text); }
+[data-rubric-result='revise'] { background: var(--status-soon-fill); color: var(--status-soon-text); }
+.rubric-review-wording { white-space: pre-wrap; }
+.rubric-manual-check { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.rubric-manual-check input { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; accent-color: var(--accent); }

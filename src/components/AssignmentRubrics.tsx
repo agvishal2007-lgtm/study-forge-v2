@@ -165,7 +165,7 @@ export function AssignmentRubrics({ itemId }: { itemId: string }) {
   return (
     <section className="planner-group" aria-labelledby="assignment-rubrics-heading" data-testid="assignment-rubrics">
       <h2 id="assignment-rubrics-heading">Rubrics</h2>
-      <p>Save the instructor’s rubric with this assignment, not your draft or a second checklist.</p>
+      <p>Save the instructor’s rubric with this assignment. Draft checks are temporary and do not change the saved rubric.</p>
       {loadError && <p role="alert">Couldn’t load saved rubrics. Reopen the assignment to try again.</p>}
       {rubrics.length > 0 && <ul className="plain-list">
         {rubrics.map(rubric => <li key={rubric.id}>
@@ -173,6 +173,7 @@ export function AssignmentRubrics({ itemId }: { itemId: string }) {
             <summary style={{ overflowWrap: 'anywhere' }}>{rubric.title}</summary>
             {rubric.sourceMaterialId && <RubricOriginal materialId={rubric.sourceMaterialId} />}
             <p style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{rubric.text}</p>
+            <Link className="button" to={'/planner/rubric-review?' + new URLSearchParams({ assignment: itemId, rubric: rubric.id })}>Check a draft</Link>
           </details>
           <button type="button" className="text-button" disabled={busy || editing !== null || !!fileDraft || !!sourcePdf || !!draft.title || !!draft.text}
             onClick={() => { setEditing(rubric); setSourcePdf(null); change(rubric); }}>

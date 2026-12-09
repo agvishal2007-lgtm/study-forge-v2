@@ -49,6 +49,7 @@ import { PracticePage } from './features/PracticePage';
 import { PracticeSessionPage } from './features/PracticeSessionPage';
 import { PracticeSetPage } from './features/PracticeSetPage';
 import { PlannerItemPage } from './features/PlannerItemPage';
+import { RubricDraftReviewPage } from './features/RubricDraftReviewPage';
 import { PlannerPage } from './features/PlannerPage';
 import { CalendarEventPage } from './features/CalendarEventPage';
 import { CalendarPage } from './features/CalendarPage';
@@ -331,6 +332,7 @@ export function App() {
                 <Route path="/trash" element={<TrashPage />} />
                 <Route path="/bin" element={<Navigate to="/trash" replace />} />
                 <Route path="/planner" element={<PlannerPage />} />
+                <Route path="/planner/rubric-review" element={<RubricDraftReviewPage />} />
                 <Route path="/planner/:id" element={<PlannerItemPage />} />
                 <Route path="/cards/import" element={<StudyImportPage key="cards" mode="cards" />} />
                 <Route path="/cards" element={<FlashcardsPage />} />

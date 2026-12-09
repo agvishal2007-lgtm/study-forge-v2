@@ -74,6 +74,8 @@ export function PlannerPage() {
       <nav className="workspace-tools planner-import-tools" aria-label="Planner tools">
         <Link className="button planner-import-link" aria-describedby="planner-import-hint" to={scopedPath('/planner/new?import=1', courseId === 'none' ? '' : courseId)}>Import assignment</Link>
         <p id="planner-import-hint" className="muted small">Start with a link or paste the instructions.</p>
+        {data.items.some(item => item.type === 'Assignment' && item.rubrics?.length) &&
+          <Link className="button" to="/planner/rubric-review">Check a draft against a rubric</Link>}
       </nav>
       <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} initiallyOpen={params.get('syllabus') === '1'} />
       {data.items.length > 0 && <fieldset className="workspace-filters">

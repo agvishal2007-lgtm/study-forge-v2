@@ -17,7 +17,7 @@ let page;
 const pageErrors = [];
 
 before(async () => {
-  server = spawn('npx', ['vite', 'preview', '--port', '4232', '--strictPort'], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
+  server = spawn('npx', ['vite', 'preview', '--port', '4232', '--strictPort', ...(process.env.SF_RUBRIC_TEST_DIST ? ['--outDir', process.env.SF_RUBRIC_TEST_DIST] : [])], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
   for (let i = 0; i < 100; i++) {
     try { if ((await fetch(URL_BASE)).ok) break; } catch { /* starting */ }
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -247,4 +247,30 @@ test('finishing two different lessons in two tabs keeps both completions', async
   } finally {
     await fresh.close();
   }
+});
+
+test('the latest Academy lessons are discoverable and match the workspace controls', async () => {
+  await page.goto(URL_BASE + '#/help');
+  for (const [id, title] of [
+    ['combine-study-materials','Make study material from one source or several'],
+    ['reader-passages','Find and explain a passage in the Study Reader'],
+    ['podcast-source-questions','Ask a question while listening to a study podcast'],
+    ['lecture-notes-after','Fill in lecture notes after recording'],
+    ['import-assignment-syllabus','Import an assignment or upload a syllabus'],
+    ['temporary-rubric-draft-review','Check a pasted draft against a saved rubric'],
+    ['account-entrance','Sign in or keep using this device'],
+    ['layout-and-start-page','Align headings and buttons, and choose your start page'],
+  ]) {
+    const lesson = page.getByRole('link', { name: title });
+    await lesson.waitFor();
+    assert.equal(await lesson.getAttribute('href'), '#/help/lessons/' + id);
+  }
+  await page.goto(URL_BASE + '#/settings/appearance');
+  for (const label of ['Heading alignment','Button alignment','Accent color','Start page','Today quick actions'])
+    await page.getByRole('radiogroup', { name: label, exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Navy & black' }).waitFor();
+  await page.goto(URL_BASE + '#/study');
+  await page.getByRole('link', { name: 'Create from study materials', exact: true }).waitFor();
+  await page.goto(URL_BASE + '#/planner');
+  await page.getByText('Upload Syllabus', { exact: true }).waitFor();
 });

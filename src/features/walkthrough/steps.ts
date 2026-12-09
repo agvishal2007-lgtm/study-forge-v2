@@ -73,9 +73,9 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-tour=account]', '.topbar'],
     title: 'Your account',
-    body: 'Signing in is optional. Log in with email, Google, Microsoft or Yahoo, and your work syncs to your other devices by itself. Once you’re signed in, the badge here shows whether everything is synced.',
+    body: 'Open Log In / Sign Up here to choose Log In or Sign Up. Sign in with email, Google, Microsoft, or Yahoo. Accounts are optional: notes and progress can sync, while files and recordings need Google Drive sync.',
     phone: {
-      body: 'Signing in is optional. Tap here to log in with email, Google, Microsoft or Yahoo, and your work syncs to your other devices by itself. You can find Trash under More in the bottom navigation.',
+      body: 'Tap Log In / Sign Up, then pick a tab and use email or a supported provider. You can also go back without an account. Files and recordings need Google Drive sync to follow you.',
     },
   },
   {
@@ -83,7 +83,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-testid=start-studying]', '#content .page h1'],
     title: 'Today',
-    body: 'Your starting point. Start studying picks the most useful thing to do next and says why. Also worth doing lists a few more ideas, each with its reason; hide any for today. Below are the next 7 days, missed study time, and a look back at your week.',
+    body: 'Start studying picks a next step and says why. Try Simple Mode for a shorter view. Settings → Appearance lets you pick a different start page or change the Today shortcuts.',
   },
   {
     id: 'courses',
@@ -102,21 +102,21 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/library',
     target: ['[data-tour="add-files"]'],
     title: 'Add your files',
-    body: 'Add files from your device or Google Drive. On iPhone or iPad, web apps can’t receive files directly from Share. In the other app, tap Share → Save to Files first. Then choose the file with Add files here or in your class.',
+    body: 'Add files from your device or Google Drive. On iPhone or iPad, web apps can’t receive files directly from Share. Use Share → Save to Files first, then Add files here or in your class. Study Reader can find a passage inside a readable file.',
   },
   {
     id: 'planner',
     route: '/planner',
     target: ['[data-tour="add-planner"]'],
     title: 'Planner',
-    body: 'Add assignments and exams with their due dates. Tick a box to finish something and it saves itself; everything ticked off stays in Done. Open one to break it into steps with your own target dates; the due date stays the same. Sort work your way, such as by due date or grade impact.',
+    body: 'Add assignments and exams, or select Import assignment to preview a link or pasted instructions. Use Upload Syllabus to review proposed deadlines. After saving an instructor’s rubric, Check a draft lets you paste your work for a temporary review.',
   },
   {
     id: 'study',
     route: '/study',
     target: ['[data-tour="study-intro"]'],
     title: 'Study',
-    body: 'Learn one small idea at a time: read the explanation and an example, practice it, then explain it in your own words. A topic counts as mastered only once you’ve answered, applied and explained it. Write your own lessons here too.',
+    body: 'Work through a lesson, practice it, then explain it in your own words. Or choose Create from study materials to mix up to six saved sources and make notes, flashcards, practice questions, or a short podcast.',
   },
   {
     id: 'flashcards',
@@ -157,7 +157,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/record',
     target: ['[data-tour="record-source"]', '#content .page h1'],
     title: 'Record lectures',
-    body: 'Choose In person to record the room, or Virtual to record your screen and the lecture’s sound. A live transcript appears as you record, and you can take notes tied to the exact moment.',
+    body: 'Choose In person for the room or Virtual for your screen and lecture audio when supported. Mark a moment while recording and fill in the note later. From the saved transcript, draft full notes or build on notes you already wrote.',
   },
   {
     id: 'backup',
@@ -188,6 +188,6 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'finish',
     route: '/',
     title: 'You’re ready',
-    body: 'Settings also has offline use, light and dark looks, and permissions. A good first step is to add a course, then try the sample lesson in Study. The ? at the top opens this tour again, or Study Forge Academy for hands-on lessons on every feature.',
+    body: 'In Settings → Appearance, change colors and reading preferences, or align headings and buttons separately. The ? at the top opens this tour again or takes you to Study Forge Academy for practice.',
   },
 ];

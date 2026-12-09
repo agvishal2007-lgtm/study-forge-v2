@@ -714,10 +714,10 @@ const ACCOUNT_MORE: Lesson[] = [
   },
   {
     id: 'appearance',
-    title: 'Light, dark and text size',
-    intro: 'Switch light and dark in one tap, and set text size, motion, spacing and date format in Settings.',
+    title: 'Make the workspace yours',
+    intro: 'Switch Light and Dark at the top. Open Settings → Appearance to choose an accent, background, contrast, and reading font, line spacing, and width.',
     activity: find('Today', ['Start studying'], 'Light / dark', 'It’s late and the screen is too bright. Tap the quickest way to switch to dark.', 'It’s the sun or moon at the top.'),
-    feedback: 'Right. Settings also offers Match Device, or switching at sunrise and sunset.',
+    feedback: 'Right. Match Device and Sunrise/Sunset are also available. Choose a Quick look such as Navy & black to set three colors together, or change the mode, accent, and background independently.',
   },
   {
     id: 'privacy',
@@ -741,11 +741,102 @@ const ACCOUNT_MORE: Lesson[] = [
   },
 ];
 
+// Keep these groups tied to the real screens, and keep practice away from actual accounts and files.
+const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Lesson[]> = {
+  files: [
+    {
+      id: 'combine-study-materials',
+      title: 'Make study material from one source or several',
+      intro: 'Open Create from study materials in Study or Library. Combine up to six readable files, notes, transcripts, card decks, practice sets, or pasted excerpts. Preview notes, a quiz, flashcards, a practice test, or a short podcast.',
+      demo: { screen: screen('Study', ['Create from study materials', 'Focus timer']), highlight: 'Create from study materials', caption: 'Start here on Study, or from a file, note, course, or the Library.' },
+      activity: ask('Can you combine an Excel table, class notes, and a WAV recording?',
+        ['Yes, when the recording has a saved transcript and the other sources are readable', 'The recording contributes its saved transcript, not untranscribed audio.'],
+        ['Yes, Study Forge quietly skips anything it cannot read', 'No. If a picked source is unreadable, Study Forge tells you before making the preview.'],
+        ['No, it only takes one PDF', 'Compatible sources can be combined, or used one at a time.']),
+      feedback: 'Right. Pick what to make, use Preview from selected sources, then review before saving. Originals stay unchanged.',
+      tip: 'A scan or image needs text recognized in Search first. Links alone do not supply text; paste an excerpt if needed.',
+    },
+    {
+      id: 'reader-passages',
+      title: 'Find and explain a passage in the Study Reader',
+      intro: 'In a saved readable file, note, or recording transcript, open Study Reader → Open passage tools. Search for a few exact words or use the readable text drawer to find a selection.',
+      activity: find('Study Reader', ['Open original passage', 'Explain this passage', 'Find passage'], 'Open original passage',
+        'You want to verify where this quote came from. What opens the source?', 'Look for the button that takes you back to the original.'),
+      feedback: 'Right. Use the highlighted excerpt to double-check it. A PDF link can jump to its physical page; a transcript link can jump to the saved passage start when the time is verified.',
+      tip: 'Plain-language explanations use a supported browser model on your device. Otherwise the reader shows the excerpt and its context. It does not guess printed page numbers, slide numbers, or cell addresses.',
+    },
+    {
+      id: 'podcast-source-questions',
+      title: 'Ask a question while listening to a study podcast',
+      intro: 'Create a study podcast from saved material and make its audio. In the interactive player, pause to ask about a source, check its cited excerpt, and resume. Download the audio as a separate WAV if you want a copy.',
+      activity: ask('You want to check a claim that is not answered by your lecture or reading. What can you do?',
+        ['Open Google from the search box using your own search terms', 'Only the query you type is sent to Google; your saved files and notes are not sent.'],
+        ['Assume the podcast checked the whole web for you', 'The player answers from its saved sources and does not summarize Google results.'],
+        ['Open the downloaded WAV and use its question button', 'The WAV is audio only. The interactive controls live in Study Forge.']),
+      feedback: 'Right. Study Forge links back to supporting passages where available. Google can help you check outside sources in a separate tab.',
+      tip: 'Mixed-source podcasts are short: they use one excerpt per usable source, not an entire reading or lecture.',
+    },
+  ],
+  recording: [
+    {
+      id: 'lecture-notes-after',
+      title: 'Fill in lecture notes after recording',
+      intro: 'Mark the moment you want while recording. You can fill it in later without needing to pause the lecture. Afterward, open a saved transcript and choose Draft notes from transcript.',
+      activity: ask('You took some notes, but the lecture moved too quickly. Which choice keeps your own notes and fills missing details?',
+        ['Build on my notes', 'Choose the note you already wrote. Study Forge makes a draft you can review without overwriting your original.'],
+        ['Delete the original note and start over', 'There is no need to delete it. You can build on the existing note.'],
+        ['Pause the recording next time you hear a new point', 'You can mark a moment while the recording keeps going.']),
+      feedback: 'Right. If you didn’t take any notes, you can draft full lecture notes instead. Check important words and times against the original recording.',
+    },
+  ],
+  planning: [
+    {
+      id: 'import-assignment-syllabus',
+      title: 'Import an assignment or upload a syllabus',
+      intro: 'In Planner, Import assignment starts from a link or pasted instructions. Upload Syllabus is separate: keep the file with the class and review the deadlines it finds.',
+      activity: find('Planner', ['Add item', 'Import assignment', 'Upload Syllabus'], 'Upload Syllabus',
+        'You have your course syllabus and want its class deadlines. Which action keeps it with the class?', 'Use the action named for the syllabus, not the single assignment.'),
+      feedback: 'Right. Choose the matching class and check the preview before saving deadlines. A regular file upload only saves the file.',
+    },
+    {
+      id: 'temporary-rubric-draft-review',
+      title: 'Check a pasted draft against a saved rubric',
+      intro: 'Save an instructor’s rubric under a Planner assignment. Open Check a draft from that rubric, or Check a draft against a rubric in Planner. Choose a saved rubric, then paste the text you want to check.',
+      activity: ask('The checker found a required phrase. Does that mean the criterion is satisfied?',
+        ['No. Read the actual excerpt and check its meaning and context.', 'An exact phrase is a useful lead, but the tool cannot judge whether the surrounding argument is good.'],
+        ['Yes. It will award full points.', 'Study Forge does not score the instructor’s assessment. Any point range is based on the numbers you enter yourself.'],
+        ['Yes, and it updates the Google Doc.', 'It never reads or edits your original document.']),
+      feedback: 'Right. Check the “Next” suggestion alongside each rubric line. Pasted text and the review stay in this tab and aren’t saved.',
+      tip: 'Images, slide layouts, citations, and nuanced claims still need your review in the original file.',
+    },
+  ],
+  account: [
+    {
+      id: 'account-entrance',
+      title: 'Sign in or keep using this device',
+      intro: 'Open Log In / Sign Up and use the Log In or Sign Up tabs. Pick an available Google, Microsoft, or Yahoo login, or use email. Back to Study Forge lets you leave without an account.',
+      activity: find('Study Forge sign-in', ['Log In', 'Sign Up', 'Continue with Google', 'Forgot your password?'], 'Sign Up',
+        'You want a new account with an email address. Which tab do you open?', 'You are making a new account, not returning to an old one.'),
+      feedback: 'Right. If you already have an account, use Log In or the relevant recovery link. Files and recordings only follow you if you enable Google Drive sync.',
+      tip: 'Elementary and Middle school workspaces are device-only and do not offer sign-in.',
+    },
+    {
+      id: 'layout-and-start-page',
+      title: 'Align headings and buttons, and choose your start page',
+      intro: 'In Settings → Appearance, Heading alignment and Button alignment each offer Left, Center, and Right. There are separate choices for Start page and Today quick actions.',
+      activity: find('Appearance', ['Heading alignment', 'Button alignment', 'Start page', 'Today quick actions'], 'Button alignment',
+        'You want centered action buttons but left-aligned headings. Which setting moves the buttons?', 'The headings and the action buttons have independent controls.'),
+      feedback: 'Right. You can mix the two. Choosing a start page changes bare launches, not saved links or bookmarks. Hiding Today shortcuts never hides their tools.',
+    },
+  ],
+};
+
 for (const [id, lessons] of Object.entries(MORE)) MODULES.find((module) => module.id === id)!.lessons.push(...lessons);
 MODULES.find((module) => module.id === 'planning')!.lessons.push(...PLANNING_MORE);
 MODULES.find((module) => module.id === 'recording')!.lessons.push(...RECORDING_MORE);
 MODULES.find((module) => module.id === 'account')!.lessons.push(...ACCOUNT_MORE);
 MODULES.splice(1, 0, FILES);
+for (const [id, lessons] of Object.entries(RELEASE_GUIDES)) MODULES.find((module) => module.id === id)!.lessons.push(...lessons);
 
 export const ALL_LESSONS = MODULES.flatMap((module) => module.lessons.map((lesson) => ({ ...lesson, moduleId: module.id })));
 export const lessonById = (id: string) => ALL_LESSONS.find((lesson) => lesson.id === id) ?? null;
