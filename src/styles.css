@@ -2639,3 +2639,8 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
   html[data-text='larger'] .nav-links > a .nav-long-label { display: none; }
   html[data-text='larger'] .nav-links > a .nav-short-label { display: inline; }
 }
+
+/* Give the Schedule header and the card buttons breathing room without changing other Plan pages. */
+.schedule-home > .page-head { padding-block-start: .45rem; }
+.schedule-home .dash-card > .row-actions { margin-block-start: .85rem; }
+.schedule-page .agenda-year { width: min(100%, 14rem); margin-block: 1rem; }

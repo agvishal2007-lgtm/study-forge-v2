@@ -1,3 +1,6 @@
+import { weekdayOf } from './calendarRules.ts';
+import { isValidDate } from './plannerRules.ts';
+
 /** Reads a pasted class schedule. This file only calculates, so it can be tested directly. */
 export interface ScheduleRow {
   code: string;
@@ -10,6 +13,8 @@ export interface ScheduleRow {
   /** Dates printed beside the class, if any. */
   startDate: string;
   endDate: string;
+  /** A date explicitly printed in a daily agenda, not a guessed recurrence. */
+  agendaDate?: AgendaDate;
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -110,15 +115,123 @@ function scheduleLine(original: string): string {
   return cells.join('   ').trim();
 }
 
+export interface AgendaDate {
+  month: number;
+  day: number;
+  year?: number;
+  weekday?: number;
+}
+
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const DAY_HEAD = /^(Sun(?:day)?|Mon(?:day)?|Tue(?:s(?:day)?)?|Wed(?:nesday)?|Thu(?:rs?(?:day)?)?|Fri(?:day)?|Sat(?:urday)?)[,.]?\s+/i;
+
+function agendaHeading(line: string): AgendaDate | null {
+  const prefix = line.match(DAY_HEAD);
+  const weekday = prefix ? dayName(prefix[1]) : undefined;
+  const rest = prefix ? line.slice(prefix[0].length) : line;
+  const iso = rest.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (iso) return { year: +iso[1], month: +iso[2], day: +iso[3], weekday };
+  const slash = rest.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+  if (slash && (prefix || slash[3])) return { month: +slash[1], day: +slash[2], year: slash[3] ? +slash[3] : undefined, weekday };
+  const named = rest.match(/^([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:[ ,]+(\d{4}))?$/i);
+  if (!named) return null;
+  const word = named[1].toLowerCase();
+  const month = MONTHS.findIndex(m => m === word || (word.length >= 3 && m.startsWith(word)));
+  return month < 0 ? null : { month: month + 1, day: +named[2], year: named[3] ? +named[3] : undefined, weekday };
+}
+
+export function resolveAgendaDate(date: AgendaDate, suppliedYear: string): { date?: string; problem?: string } {
+  const year = date.year?.toString() ?? suppliedYear.trim();
+  if (!/^\d{4}$/.test(year)) return { problem: 'Enter the year shown on your original schedule.' };
+  const value = `${year}-${pad(date.month)}-${pad(date.day)}`;
+  if (!isValidDate(value)) return { problem: 'Check this date against your original schedule.' };
+  if (date.weekday !== undefined && weekdayOf(value) !== date.weekday) {
+    return { date: value, problem: 'This date does not fall on the printed weekday. Check the year or choose the correct date.' };
+  }
+  return { date: value };
+}
+
+function agendaTime(line: string): { startTime: string; endTime: string; title: string } | null {
+  const plain = line.replace(/^(?:time|starts?|meeting time)\s*[:;]\s*/i, '');
+  const range = plain.match(TIME_RANGE);
+  if (range?.index === 0) {
+    const times = readTimes(range);
+    return times ? { ...times, title: tidy(plain.slice(range[0].length)) } : null;
+  }
+  // A bare "2:00" has no reliable AM/PM. Only accept unambiguous 24-hour or labeled times.
+  const single = plain.match(/^(\d{1,2}):(\d{2})(?:\s*([ap])\.?\s*m\.?)?(?=$|\s|[|–—])/i);
+  if (!single) return null;
+  const hour = +single[1], minute = +single[2];
+  if (minute > 59 || (single[3] ? hour < 1 || hour > 12 : hour > 23)) return null;
+  if (!single[3] && hour > 0 && hour <= 12 && !single[1].startsWith('0')) return null;
+  const rest = plain.slice(single[0].length);
+  if (/^\s*(?:[-–—]|to\b)\s*\d/i.test(rest)) return null;
+  return { startTime: clock(single[3] ? to24(hour, single[3]) : hour, minute), endTime: '', title: tidy(rest) };
+}
+
+function roomText(value: string): string {
+  return /^(?:(?:to be )?announced|to be determined|t\.?b\.?[ad]\.?|not assigned|n\/?a|[-–—]+)$/i.test(value.trim()) ? '' : value.trim();
+}
+
+/**
+ * Read a source's agenda/list view without needing its name or URL. Accept day headings plus
+ * separate meetings and only associate labeled rooms with the meeting directly above.
+ */
+function readAgenda(text: string): { rows: ScheduleRow[]; unread: string[]; remaining: string } {
+  const rows: ScheduleRow[] = [], unread: string[] = [], remaining: string[] = [];
+  const seen = new Set<string>();
+  let date: AgendaDate | null = null;
+  let entry: { startTime: string; endTime: string; title: string; location: string; original: string } | null = null;
+  function flush() {
+    if (!date || !entry) return;
+    if (!entry.title) { unread.push(entry.original); entry = null; return; }
+    const code = entry.title.match(CODE);
+    const name = tidy(code ? entry.title.replace(code[0], '') : entry.title);
+    const row: ScheduleRow = {
+      code: code ? `${code[1]} ${code[2]}` : '', name, days: date.weekday === undefined ? [] : [date.weekday],
+      startTime: entry.startTime, endTime: entry.endTime, location: entry.location, agendaDate: date, startDate: '', endDate: '',
+    };
+    const key = JSON.stringify(row);
+    if (!seen.has(key)) { seen.add(key); rows.push(row); }
+    entry = null;
+  }
+  for (const input of text.split(/\r?\n/)) {
+    const line = input.trim();
+    if (!line) continue;
+    const heading = agendaHeading(line);
+    if (heading) { flush(); date = heading; continue; }
+    if (!date) { remaining.push(input); continue; }
+    const time = agendaTime(line);
+    if (time) {
+      flush();
+      const inlinePlace = time.title.match(/\s+(?:room|location|place|building)\s*[:;]\s*(.+)$/i);
+      entry = { ...time, title: inlinePlace ? tidy(time.title.slice(0, inlinePlace.index)) : time.title,
+        location: inlinePlace ? roomText(inlinePlace[1]) : '', original: line };
+      continue;
+    }
+    const place = line.match(/^(?:room|location|place|building(?:\/room)?)\s*[:;]\s*(.*)$/i);
+    if (place && entry) { entry.location = roomText(place[1]); continue; }
+    if (/^(?:instructor|teacher|professor|e-?mail)\s*[:;]/i.test(line)) continue;
+    if (/^(?:(?:time|starts?|meeting time)\s*[:;]\s*)?\d{1,2}:\d{2}/i.test(line)) {
+      flush(); unread.push(line); continue;
+    }
+    if (entry && !entry.title && !place && line.length <= 180 && !/@/.test(line)) entry.title = line.replace(/^(?:course|subject|class)\s*:\s*/i, '');
+    else unread.push(line);
+  }
+  flush();
+  return { rows, unread, remaining: remaining.join('\n') };
+}
+
 /**
  * Reads what it can line by line. A line with a course code and no time names the class for the lines after it,
  * which is how most school portals print a schedule. Anything it can't read is handed back, never guessed.
  */
 export function readSchedule(text: string): { rows: ScheduleRow[]; unread: string[] } {
-  const rows: ScheduleRow[] = [];
-  const unread: string[] = [];
+  const agenda = readAgenda(text);
+  const rows = [...agenda.rows];
+  const unread = [...agenda.unread];
   let current = { code: '', name: '' };
-  for (const original of text.split(/\r?\n/)) {
+  for (const original of agenda.remaining.split(/\r?\n/)) {
     let line = scheduleLine(original);
     if (!line) continue;
     const dates = line.match(DATE_RANGE);

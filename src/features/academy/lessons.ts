@@ -281,7 +281,7 @@ export const MODULES: Module[] = [
         id: 'calendar',
         title: 'Using the calendar',
         intro: 'Calendar shows classes, events and deadlines by date. Use My Schedule to view or print class meetings or a school timetable. Use Plan → Schedule → Add class schedule to import or enter meetings.',
-        demo: { screen: screen('Schedule', ['Add class schedule', 'My Schedule']), highlight: 'Add class schedule', caption: 'Add class schedule can read a picture of your timetable.' },
+        demo: { screen: screen('Schedule', ['Add class schedule', 'My Schedule']), highlight: 'Add class schedule', caption: 'Add class schedule reads phone pictures, documents, or pasted lists. Review dates, times, and rooms before saving.' },
         activity: { type: 'find', screen: screen('Calendar', ['Google Calendar', 'Add to calendar', 'My Schedule']), target: 'Add to calendar', prompt: 'You have a study group on Thursday at 6 pm. Tap the button to put it on your calendar.', hint: 'A one-off thing you want on your calendar is an event.' },
         feedback: 'Right. Events can belong to a course, and deadlines from the Planner show on the calendar by themselves.',
       },
@@ -448,7 +448,7 @@ const TIPS: Record<string, string> = {
   'notes-lists': 'Notes are plain text with simple marks, not a word processor, and nothing in a note can run as code.',
   'record-lecture': 'Ask permission before recording where your class requires it. Audio is saved every 5 seconds, so a crash loses only a few seconds.',
   transcripts: 'In Transcript tools, export Text, Word, or Markdown, or choose PDF to open the print dialog. Captions are available when the full transcript has valid timestamps. Downloads stay on this device unless you share them.',
-  calendar: 'Google Calendar is read-only: Study Forge never changes your Google events. Day and week grids aren’t built yet; there are month and plan views.',
+  calendar: 'The incoming Google Calendar connection is read-only. After saving, Use another calendar offers a separate Google permission and confirmation, start-only markers for missing ends, or a calendar file to import on a computer.',
   trash: 'Courses, topics and files you delete stay where they were but hidden, so restoring is instant. The Trash page itself says how long things are kept, with one tap to change it.',
   'sync-status': 'Signing in, syncing and Google Drive need the internet; everything else works offline after your first visit.',
 };

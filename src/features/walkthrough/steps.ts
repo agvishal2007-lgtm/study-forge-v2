@@ -137,7 +137,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/calendar',
     target: ['[data-tour="calendar-add"]'],
     title: 'Your calendar',
-    body: 'See your classes, events, and deadlines. Open My Schedule to view and print your schedule: college shows course meetings by weekday; school timetables can use periods, blocks, or a daily routine. Timetable edits save automatically. To import a picture or file, paste a schedule, or enter meetings by hand, use Plan → Schedule → Add class schedule. For an A/B or other rotating school schedule, turn it on in Settings → School, then set the cycle and assign classes in Calendar → My Schedule.',
+    body: 'See your classes, events, and deadlines. Open My Schedule to view and print your schedule: college shows course meetings by weekday; school timetables can use periods, blocks, or a daily routine. Timetable edits save automatically. Use Plan → Schedule → Add class schedule to read a picture from your phone, choose a file, paste a schedule, or enter meetings. Review dates, times, and rooms before saving. To send meetings to Google Calendar, open Use another calendar after saving and confirm your Google account separately. Missing end times can be sent as start-only markers. For an A/B or other rotating school schedule, turn it on in Settings → School, then set the cycle and assign classes in Calendar → My Schedule.',
   },
   {
     id: 'notes',

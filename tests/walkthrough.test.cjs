@@ -612,7 +612,7 @@ test('Study Forge Academy teaches every major feature with hands-on lessons, and
   assert.match(all, /not an officially approved exam calculator/);
   assert.match(all, /Older \.doc, \.xls and \.ppt files are kept/);
   assert.match(all, /A saved link is just a shortcut/);
-  assert.match(all, /Google Calendar is read-only/);
+  assert.match(all, /incoming Google Calendar connection is read-only/);
   assert.match(all, /Work not yet graded never counts as a zero/);
   assert.doesNotMatch(all, /gray calendar/i);
   for (const lesson of ALL_LESSONS) {

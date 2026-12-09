@@ -178,7 +178,7 @@ export function GoogleCalendarPage() {
 
       {step === 'idle' && !connection && (
         <div data-testid="google-start">
-          <p>Bring your classes and appointments into Study Forge. Study Forge can only read your calendar, and never changes anything in Google Calendar.</p>
+          <p>Bring your classes and appointments into Study Forge. This connection only reads Google Calendar. To send reviewed class meetings to Google, use Schedule and grant permission separately.</p>
           <div className="notice">
             <p><strong>To get your Canvas work too:</strong> first add Canvas to Google Calendar. In Canvas, open Calendar, then Calendar Feed, and copy the link. In Google Calendar on a computer, next to Other calendars, press +, then From URL, and paste it.</p>
             <p><strong>Google may warn you:</strong> Study Forge is waiting on Google's review, so you may see "Google hasn't verified this app." To continue, choose Advanced, then Go to Study Forge. Some school accounts block this, so a personal account may work better.</p>

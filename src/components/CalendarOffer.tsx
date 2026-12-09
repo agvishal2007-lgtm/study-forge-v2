@@ -52,7 +52,7 @@ export function CalendarOffer() {
 
   return (
     <div className="site-notice calendar-offer" role="region" aria-label="Connect Google Calendar" data-testid="calendar-offer">
-      <span>Bring in your classes and Canvas work from the Google Calendar for {account.email}? Study Forge can only read it, never change it. Google may warn that it hasn't verified Study Forge yet.</span>
+      <span>Bring in your classes and Canvas work from the Google Calendar for {account.email}? This connection is read-only. Sending reviewed class meetings is separate. Google may warn that it hasn't verified Study Forge yet.</span>
       <span className="calendar-offer-actions">
         <button className="button primary" onClick={connect} disabled={busy || !ready}>{busy ? 'Connecting…' : 'Connect Google Calendar'}</button>
         <button className="text-button" onClick={() => { void skipOffer(); }}>Not now</button>

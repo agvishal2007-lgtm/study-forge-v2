@@ -684,3 +684,156 @@ test('light is the default, and dark can be chosen and is remembered', async () 
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });
+
+const sampleAgenda = [
+  'Monday March 6',
+  '2:00PM', 'ART 105 Studio', 'Room: Arts Center 215',
+  'Tuesday March 7',
+  '9:35AM', 'BIO 220 Lab', 'Room: To be Announced',
+  '12:20PM', 'MUS 150 Seminar', 'Location: Studio 8',
+  'Thursday March 9',
+  '2:00PM', 'ART 105 Studio', 'Room: Arts Center 215',
+  'Friday March 10',
+  '9:35AM', 'BIO 220 Lab', 'Room: To be Announced',
+  '12:20PM', 'MUS 150 Seminar', 'Location: Studio 8',
+].join('\n');
+
+test('dated agenda reads each meeting, keeps missing details blank, and detects year mismatch', async () => {
+  const { readSchedule, resolveAgendaDate } = await schedule();
+  const { rows, unread } = readSchedule(sampleAgenda);
+  assert.equal(rows.length, 6);
+  assert.deepEqual(unread, []);
+  assert.deepEqual(rows.map(row => [row.code, row.startTime, row.endTime, row.location]), [
+    ['ART 105', '14:00', '', 'Arts Center 215'], ['BIO 220', '09:35', '', ''], ['MUS 150', '12:20', '', 'Studio 8'],
+    ['ART 105', '14:00', '', 'Arts Center 215'], ['BIO 220', '09:35', '', ''], ['MUS 150', '12:20', '', 'Studio 8'],
+  ]);
+  assert.match(resolveAgendaDate(rows[0].agendaDate, '').problem, /year/);
+  assert.match(resolveAgendaDate(rows[0].agendaDate, '2027').problem, /weekday/);
+  assert.deepEqual(rows.map(row => resolveAgendaDate(row.agendaDate, '2028').date),
+    ['2028-03-06', '2028-03-07', '2028-03-07', '2028-03-09', '2028-03-10', '2028-03-10']);
+  const alternate = readSchedule('2028-03-08\nTime: 13:20–14:40 Design Lab\nLocation: Lab 4\nInstructor: Example Person');
+  assert.deepEqual(alternate.rows.map(row => [row.name, row.startTime, row.endTime, row.location]), [['Design Lab', '13:20', '14:40', 'Lab 4']]);
+  assert.deepEqual(resolveAgendaDate(alternate.rows[0].agendaDate, ''), {date:'2028-03-08'});
+  const ambiguous = readSchedule('March 6, 2028\n2:15\nAstronomy\nRoom: Somewhere');
+  assert.equal(ambiguous.rows.length, 0);
+  assert.ok(ambiguous.unread.includes('2:15'));
+});
+
+test('a dark phone agenda screenshot is read on-device on the same path as pasted text', async () => {
+  const shot = await context.newPage();
+  await shot.setViewportSize({ width: 390, height: 730 });
+  await shot.setContent(`<body style="font: 20px/1.5 Arial; padding: 18px; background: #14191f; color: #fff">
+    <b>Monday March 6</b><br>2:00PM<br>ART 105 Studio<br>Room: Arts Center 215<br><br>
+    <b>Tuesday March 7</b><br>9:35AM<br>BIO 220 Lab<br>Room: To be Announced</body>`);
+  const picture = path.join(work, 'phone-agenda.png');
+  await shot.screenshot({ path: picture });
+  await shot.close();
+  await page.goto(URL_BASE + '#/schedule/add');
+  await page.getByLabel('Choose a picture of your schedule').setInputFiles(picture);
+  const rows = page.getByTestId('schedule-row');
+  await rows.nth(1).waitFor({timeout: 90000});
+  assert.equal(await rows.count(), 2);
+  await page.getByLabel('Schedule year').fill('2028');
+  assert.equal(await rows.first().getByLabel('Meeting date').inputValue(), '2028-03-06');
+  assert.equal(await rows.first().getByLabel('Starts').inputValue(), '14:00');
+  assert.match(await rows.first().getByLabel('Room or location (optional)').inputValue(), /Arts Center 215/i);
+  assert.equal(await rows.nth(1).getByLabel('Room or location (optional)').inputValue(), '');
+});
+
+test('phone layout, agenda preview, Google authorization and separate confirmation work together', async () => {
+  const extra = await context.newPage();
+  const sent = [];
+  let deny = false;
+  try {
+    await extra.setViewportSize({ width: 390, height: 844 });
+    await extra.exposeFunction('__scheduleDeny', () => deny);
+    await extra.route('https://accounts.google.com/gsi/client', route => route.fulfill({ contentType: 'text/javascript', body: `
+      window.google = {accounts:{oauth2:{
+        hasGrantedAllScopes(grant, ...scopes){return scopes.every(scope => grant.scope.includes(scope))},
+        initTokenClient(config) { return { requestAccessToken: async () => config.callback(
+          await window.__scheduleDeny() ? { error: 'access_denied' } : { access_token: 'schedule-fake', scope: config.scope }) }; }
+      }}};
+    ` }));
+    await extra.route('https://www.googleapis.com/oauth2/v2/userinfo', route => route.fulfill({ json: { email: 'test-student@example.org', verified_email: true }, headers: { 'access-control-allow-origin': '*' } }));
+    await extra.route('https://www.googleapis.com/calendar/v3/calendars/primary/events', async route => {
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' };
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      assert.equal(route.request().headers().authorization, 'Bearer schedule-fake');
+      const event = route.request().postDataJSON();
+      const seen = sent.some(item => item.id === event.id);
+      sent.push(event);
+      return route.fulfill({ status: seen ? 409 : 200, headers, json: {} });
+    });
+    await extra.goto(URL_BASE + '#/schedule');
+    const action = extra.getByRole('link', {name:'Add class schedule'});
+    await action.waitFor();
+    assert.ok(await action.evaluate(el => el.getBoundingClientRect().top - el.closest('section').querySelector('p').getBoundingClientRect().bottom >= 12));
+    await action.click();
+    await extra.getByLabel('Or paste your schedule as text').fill(sampleAgenda);
+    await extra.getByRole('button', {name:'Read my schedule'}).click();
+    const rows = extra.getByTestId('schedule-row');
+    await rows.nth(5).waitFor();
+    const save = extra.getByRole('button', {name:'Save 6 classes'});
+    await save.click();
+    await extra.getByTestId('schedule-problems').getByText(/Enter the year/).first().waitFor();
+    await extra.getByLabel('Schedule year').fill('2028');
+    await rows.first().getByLabel('Ends (optional)').fill('14:50');
+    await save.click();
+    await extra.getByTestId('schedule-saved').getByText(/Saved 6 classes with 6 meetings/).waitFor();
+    assert.equal(sent.length, 0, 'saving in StudyForge must not send to Google');
+    await extra.getByText('Use another calendar', {exact:true}).click();
+    const [download] = await Promise.all([
+      extra.waitForEvent('download'), extra.getByRole('button',{name:'Download calendar file (.ics)'}).click(),
+    ]);
+    assert.match(download.suggestedFilename(), /\.ics$/);
+    const file = fs.readFileSync(await download.path(), 'utf8');
+    assert.equal((file.match(/BEGIN:VEVENT/g) ?? []).length, 6);
+    assert.equal((file.match(/DTEND:/g) ?? []).length, 1);
+    const account = extra.getByRole('button',{name:'Choose Google account'});
+    deny = true;
+    await account.click();
+    await extra.getByText(/permission wasn’t granted/).waitFor();
+    assert.equal(sent.length, 0);
+    deny = false;
+    await account.click();
+    await extra.getByText('test-student@example.org', {exact:true}).waitFor();
+    assert.equal(sent.length, 0, 'Google consent alone must not write anything');
+    await extra.getByRole('button',{name:'Cancel', exact:true}).click();
+    assert.equal(sent.length, 0);
+    await account.click();
+    await extra.getByLabel('Meeting time zone').fill('America/New_York');
+    await extra.getByRole('button',{name:'Confirm and add to Google Calendar'}).click();
+    await extra.getByText(/1 added, 0 already added/).waitFor();
+    assert.equal(sent.length, 1, 'rows with missing ends must not be guessed');
+    assert.deepEqual(sent[0].start, {dateTime:'2028-03-06T14:00:00', timeZone:'America/New_York'});
+    assert.deepEqual(sent[0].end, {dateTime:'2028-03-06T14:50:00', timeZone:'America/New_York'});
+    assert.equal(sent[0].location, 'Arts Center 215');
+    assert.equal(sent[0].attendees, undefined);
+    assert.equal(sent[0].visibility, 'private');
+    await account.click();
+    await extra.getByRole('button',{name:'Confirm and add to Google Calendar'}).click();
+    await extra.getByText(/0 added, 1 already added/).waitFor();
+    assert.equal(sent[0].id, sent[1].id);
+    const markers = extra.getByRole('checkbox', {name:/Include 5 meetings/});
+    assert.equal(await markers.isChecked(), false);
+    await markers.check();
+    await account.click();
+    await extra.getByRole('button',{name:'Confirm and add to Google Calendar'}).click();
+    await extra.getByText(/5 added, 1 already added/).waitFor();
+    assert.equal(sent.filter(row => row.transparency === 'transparent' && row.summary.endsWith('(start only)')).length, 5);
+  } finally { await extra.close(); }
+});
+
+test('Google start-only markers are opt-in, use the exact time, and do not block the calendar', async () => {
+  const { googleScheduleBatch, googleScheduleEvent } = await import('../src/data/googleScheduleRules.ts');
+  const classes = [{ dates: ['2028-03-06'], title: 'Evening studio', startTime: '23:59', endTime: '', location: 'Annex 4' }];
+  assert.equal(googleScheduleBatch(classes).included.length, 0);
+  const batch = googleScheduleBatch(classes, true);
+  assert.equal(batch.included.length, 1);
+  const marker = await googleScheduleEvent(batch.included[0], 'America/New_York');
+  assert.equal(marker.summary, 'Evening studio (start only)');
+  assert.equal(marker.transparency, 'transparent');
+  assert.match(marker.description, /end time was not listed/);
+  assert.equal(marker.start.dateTime, '2028-03-06T23:59:00');
+  assert.equal(marker.end.dateTime, '2028-03-07T00:00:00');
+});

@@ -11,24 +11,39 @@ export class ScheduleImageError extends Error {}
 
 /** Screenshots are often small, so they're enlarged. Huge phone photos are reduced so they don't run out of memory. */
 async function prepare(file: Blob): Promise<HTMLCanvasElement> {
-  let bitmap: ImageBitmap;
+  let width: number, height: number, source: CanvasImageSource;
+  let dispose = () => {};
   try {
-    bitmap = await createImageBitmap(file);
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    source = bitmap; width = bitmap.width; height = bitmap.height;
+    dispose = () => bitmap.close();
   } catch {
-    throw new ScheduleImageError("This picture couldn't be opened. Try a PNG or JPG. On an iPhone, take a screenshot of the photo and use that.");
+    // Some iPhone/Safari combinations can display a photo they can't pass to createImageBitmap.
+    const url = URL.createObjectURL(file);
+    try {
+      const photo = new Image();
+      photo.src = url;
+      await photo.decode();
+      if (!photo.naturalWidth || !photo.naturalHeight) throw new Error('Empty image');
+      source = photo; width = photo.naturalWidth; height = photo.naturalHeight;
+      dispose = () => URL.revokeObjectURL(url);
+    } catch {
+      URL.revokeObjectURL(url);
+      throw new ScheduleImageError("This picture couldn't be opened. Try a PNG or JPG. On an iPhone, take a screenshot of the photo and use that.");
+    }
   }
-  const longest = Math.max(bitmap.width, bitmap.height);
+  const longest = Math.max(width, height);
   const scale = longest > MAX_SIDE ? MAX_SIDE / longest : longest < SMALL_SIDE ? Math.min(2, SMALL_SIDE / longest) : 1;
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
   const context = canvas.getContext('2d');
-  if (!context) throw new ScheduleImageError("This browser couldn't read the picture.");
+  if (!context) { dispose(); throw new ScheduleImageError("This browser couldn't read the picture."); }
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.imageSmoothingQuality = 'high';
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
+  try { context.drawImage(source, 0, 0, canvas.width, canvas.height); }
+  finally { dispose(); }
   cleanForReading(context, canvas.width, canvas.height);
   return canvas;
 }

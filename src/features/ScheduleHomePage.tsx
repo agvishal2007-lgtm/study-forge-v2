@@ -10,7 +10,7 @@ const guidance = {
 
 export function ScheduleHomePage() {
   const { level } = useSchool();
-  return <div className="page">
+  return <div className="page schedule-home">
     <header className="page-head">
       <h1>Schedule</h1>
       <p className="muted">{guidance[level]}</p>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GoogleScheduleExport } from '../components/GoogleScheduleExport';
 import { ClassMeetingPattern, RotationSetup, WeekdayChoices } from '../components/ClassMeetingPattern';
 import { defaultMeetingPattern, manualMeetingDates, type ManualMeetings } from '../data/manualSchedule';
 import { datesThatDontMoveTheCycle, listSpecialDays, specialOn } from '../data/specialDays';
@@ -8,9 +9,10 @@ import { addDays, classClosures, matchCourse, weeklyDates } from '../data/calend
 import { readPlainText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import { isValidDate, localNow } from '../data/plannerRules';
 import { ScheduleImageError, readScheduleImage } from '../data/scheduleImage';
-import { cleanReadText, readSchedule } from '../data/scheduleRules';
-import { SCHOOL_WEEK, useSchool, useSchoolWords, type Rotation } from '../data/schoolLevel';
+import { cleanReadText, readSchedule, resolveAgendaDate, type AgendaDate } from '../data/scheduleRules';
+import { allowsAccounts, SCHOOL_WEEK, useSchool, useSchoolWords, type Rotation } from '../data/schoolLevel';
 import { createCourse, listCourses } from '../data/store';
+import { downloadScheduleCalendar } from '../data/scheduleCalendar';
 import { useLive } from '../data/useLive';
 
 const NEW_COURSE = 'new';
@@ -26,6 +28,8 @@ interface Row {
   /** A course id, 'new' to add one, or empty for none. */
   course: string;
   manual?: Omit<ManualMeetings, 'days'>;
+  agendaDate?: AgendaDate;
+  dateOverride?: string;
 }
 
 export function SchedulePage() {
@@ -49,6 +53,9 @@ export function SchedulePage() {
   const [text, setText] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [unread, setUnread] = useState<string[]>([]);
+  const [agendaYear, setAgendaYear] = useState('');
+  const [calendarExport, setCalendarExport] = useState<NewClass[]>([]);
+  const [showCalendarExport, setShowCalendarExport] = useState(false);
   const [read, setRead] = useState(false);
   const [first, setFirst] = useState(today);
   const [last, setLast] = useState(addDays(today, 105));
@@ -145,9 +152,13 @@ export function SchedulePage() {
         startTime: row.startTime,
         endTime: row.endTime,
         location: row.location,
+        agendaDate: row.agendaDate,
         course: course?.id ?? (row.code ? NEW_COURSE : ''),
       };
     }));
+    setAgendaYear('');
+    setCalendarExport([]);
+    setShowCalendarExport(false);
     setUnread(found.unread);
     setRead(true);
     const dated = found.rows.find((row) => row.startDate && row.endDate);
@@ -166,12 +177,21 @@ export function SchedulePage() {
   const calendarClosures = classClosures(data?.events ?? []);
   const closed = [...calendarClosures, ...specialDays.filter((day) => day.effect === 'no-classes').map((day) => day.date)];
   const skipCycle = datesThatDontMoveTheCycle(specialDays, calendarClosures);
-  const previews = rows.map((row) => row.manual
+  const confirmedDate = (row: Row) => row.dateOverride === undefined
+    ? resolveAgendaDate(row.agendaDate!, agendaYear)
+    : isValidDate(row.dateOverride) ? { date: row.dateOverride } : { problem: 'Choose a meeting date.' };
+  const previews = rows.map((row) => {
+    if (row.agendaDate) {
+      const result = confirmedDate(row);
+      return { dates: result.date && !result.problem ? [result.date] : [], problem: result.problem };
+    }
+    return row.manual
     ? manualMeetingDates({ ...row.manual, days: row.days }, { first, last }, { rotation, closed, skipCycle })
-    : { dates: isValidDate(first) && isValidDate(last) ? weeklyDates(first, last, row.days) : [], problem: undefined });
+    : { dates: isValidDate(first) && isValidDate(last) ? weeklyDates(first, last, row.days) : [], problem: undefined };
+  });
   const usesCycle = rows.some((row) => row.manual?.pattern === 'rotation');
   const usesSchoolDays = rows.some((row) => row.manual?.pattern === 'school-days');
-  const usesRange = rows.some((row) => row.manual?.pattern !== 'dates');
+  const usesRange = rows.some((row) => !row.agendaDate && row.manual?.pattern !== 'dates');
 
   const addManualRow = () => {
     const pattern = defaultMeetingPattern(school.level, Boolean(school.rotation));
@@ -190,12 +210,15 @@ export function SchedulePage() {
     rows.forEach((row, index) => {
       const name = row.title.trim() || `Class ${index + 1}`;
       if (!row.title.trim()) found.push(`${name} needs a name.`);
-      if (row.manual) {
+      if (row.manual || row.agendaDate) {
         const problem = previews[index].problem;
         if (problem) found.push(`${name}: ${problem}`);
       } else if (!row.days.length) found.push(`${name} needs its days.`);
       const untimed = row.manual && younger && !row.startTime && !row.endTime;
-      if (!untimed && (!row.startTime || !row.endTime || row.endTime <= row.startTime)) found.push(`${name} needs a start time and a later end time.`);
+      if (row.agendaDate) {
+        if (!row.startTime) found.push(`${name} needs a start time.`);
+        if (row.endTime && row.endTime <= row.startTime) found.push(`${name} needs an end time later than its start time.`);
+      } else if (!untimed && (!row.startTime || !row.endTime || row.endTime <= row.startTime)) found.push(`${name} needs a start time and a later end time.`);
     });
     setProblems(found);
     if (!data || found.length > 0 || saving || importInProgress.current) return;
@@ -209,10 +232,12 @@ export function SchedulePage() {
             ? (await courseForCode(row.code, row.title.replace(row.code, '').replace(/^[\s\-–—:]+/, '').trim())).id
             : (await createCourse(row.title.trim(), '')).id;
         }
-        classes.push({ title: row.title.trim(), courseId, days: row.manual?.pattern === 'school-days' ? rotation.weekdays : row.days, startTime: row.startTime, endTime: row.endTime, location: row.location.trim(), dates: previews[index].dates, seriesPattern: row.manual?.pattern === 'rotation' ? `rotation:${row.manual.cycleDays.join()}` : row.manual?.pattern === 'dates' ? 'specific-dates' : undefined });
+        classes.push({ title: row.title.trim(), courseId, days: row.manual?.pattern === 'school-days' ? rotation.weekdays : row.days, startTime: row.startTime, endTime: row.endTime, location: row.location.trim(), dates: previews[index].dates, seriesPattern: row.agendaDate ? `agenda:${previews[index].dates[0]}` : row.manual?.pattern === 'rotation' ? `rotation:${row.manual.cycleDays.join()}` : row.manual?.pattern === 'dates' ? 'specific-dates' : undefined });
       }
       const result = await saveClasses(classes);
       const meetings = result.added + result.updated;
+      setCalendarExport(classes);
+      setShowCalendarExport(false);
       setSavedWeek(classes.flatMap(entry => entry.dates ?? []).sort()[0] ?? today);
       setReport(`Saved ${classes.length} ${classes.length === 1 ? 'class' : 'classes'} with ${meetings} ${meetings === 1 ? 'meeting' : 'meetings'}.${result.alreadyThere > 0 ? ` ${result.alreadyThere} were already there from Google Calendar.` : ''}`);
       setRows([]);
@@ -236,11 +261,17 @@ export function SchedulePage() {
       {scheduleLoadError && <p className="error" role="alert">Couldn’t load your classes or calendar. {scheduleLoadError.message}</p>}
       {report && (
         <div className="notice" role="status" data-testid="schedule-saved">
-          <p>{report} Add breaks and holidays as No classes items, so you can see those days clearly.</p>
+          <p>{report} Your meetings are now in the StudyForge Calendar.</p>
           <div className="session-actions">
             {college && <Link className="button primary" to={`/calendar/my-schedule?day=${savedWeek}`}>See My Schedule</Link>}
             <button className="button" onClick={() => navigate('/calendar?view=plan')}>See Plan Calendar</button>
           </div>
+          {calendarExport.length > 0 && <details className="link-adder" onToggle={event => setShowCalendarExport(event.currentTarget.open)}>
+            <summary>Use another calendar</summary>
+            {showCalendarExport && allowsAccounts(school.level) && <GoogleScheduleExport classes={calendarExport} />}
+            <p>Download only these reviewed meetings. On a computer, go to Google Calendar → Settings → Import &amp; export, choose this file, then choose the calendar you want. StudyForge doesn’t send the file to Google.</p>
+            <button type="button" className="button" onClick={() => downloadScheduleCalendar(calendarExport)}>Download calendar file (.ics)</button>
+          </details>}
         </div>
       )}
       <div
@@ -256,7 +287,7 @@ export function SchedulePage() {
       >
         <div>
           <h2>Use a picture or file</h2>
-          <p className="muted">Choose a screenshot, photo, text-based PDF, Word document, spreadsheet, or text file. You can also drop it here. Files are read on your device.</p>
+          <p className="muted">On your phone, choose a screenshot or photo from Photos. You can also choose a text-based PDF, Word document, spreadsheet, or text file. A list of meetings usually reads better than a weekly grid. Files are read on your device.</p>
         </div>
         <input
           ref={fileInput}
@@ -310,7 +341,7 @@ export function SchedulePage() {
         <button className="button primary" onClick={() => readIt()} disabled={!text.trim() || reading !== null || readingDocument || saving}>Read my schedule</button>
         <button className="button" disabled={reading !== null || readingDocument || saving} onClick={addManualRow}>Add a class by hand</button>
       </div>
-      {read && rows.length === 0 && <p className="notice" data-testid="schedule-none">No classes were found. Each class needs its days and times, such as MWF 10:00-10:50 AM. A weekly grid is hard to read, so try a list view if your school has one. You can also fix the text above and read it again, or add a class by hand.</p>}
+      {read && rows.length === 0 && <p className="notice" data-testid="schedule-none">No classes were found. Try a list with a day or date, start time, and class name. If a picture is hard to read, crop it to the schedule, paste the text, or add classes by hand.</p>}
       {unread.length > 0 && (
         <div className="notice" data-testid="schedule-unread">
           <p>These lines couldn't be read, so they weren't added. Add them by hand if they're classes:</p>
@@ -328,6 +359,10 @@ export function SchedulePage() {
             </details>
           )}
           {picture && <p className="muted">Pictures can be misread, so compare each class with your picture.</p>}
+          {rows.some(row => row.agendaDate) && <p className="muted">Only the dates listed are added. If a room or end time wasn’t shown, leave it blank or enter it if you know it.</p>}
+          {rows.some(row => row.agendaDate && !row.agendaDate.year && row.dateOverride === undefined) && <label className="agenda-year">Schedule year
+            <input type="text" inputMode="numeric" maxLength={4} value={agendaYear} placeholder="YYYY" onChange={event => setAgendaYear(event.target.value)} />
+          </label>}
           {usesRange && <div className="form-row schedule-dates">
             <label>First day of classes<input type="date" value={first} onChange={(event) => setFirst(event.target.value)} /></label>
             <label>Last day of classes<input type="date" value={last} onChange={(event) => setLast(event.target.value)} /></label>
@@ -341,7 +376,12 @@ export function SchedulePage() {
                 setCustomRotation({ ...rotation, weekdays: SCHOOL_WEEK });
                 change(row.key, { manual: { ...row.manual!, pattern: 'school-days' } });
               }}>Select Monday through Friday</button>}
-              {row.manual ? <ClassMeetingPattern id={row.key} index={index + 1} value={{ ...row.manual, days: row.days }} rotation={rotation} offerRotation={!college || Boolean(school.rotation)} onChange={({ days, ...manual }) => change(row.key, {
+              {row.agendaDate ? <div className="form-row">
+                <label>Meeting date
+                  <input type="date" value={confirmedDate(row).date ?? ''} onChange={event => change(row.key, { dateOverride: event.target.value })} />
+                </label>
+                {confirmedDate(row).problem && <p className="muted small">{confirmedDate(row).problem}</p>}
+              </div> : row.manual ? <ClassMeetingPattern id={row.key} index={index + 1} value={{ ...row.manual, days: row.days }} rotation={rotation} offerRotation={!college || Boolean(school.rotation)} onChange={({ days, ...manual }) => change(row.key, {
                 days: days ?? row.days, manual: { ...row.manual!, ...manual },
               })} /> : <WeekdayChoices name={`Days for class ${index + 1}`} values={row.days} onChange={(days) => change(row.key, { days })} />}
               {row.manual && previews[index].dates.length > 0 && <details className="link-adder">
@@ -350,8 +390,8 @@ export function SchedulePage() {
               </details>}
               <div className="form-row">
                 <label>Starts<input type="time" value={row.startTime} onChange={(event) => change(row.key, { startTime: event.target.value })} /></label>
-                <label>Ends<input type="time" value={row.endTime} onChange={(event) => change(row.key, { endTime: event.target.value })} /></label>
-                <label>{row.manual ? manualPlace : 'Place'}<input value={row.location} onChange={(event) => change(row.key, { location: event.target.value })} /></label>
+                <label>{row.agendaDate ? 'Ends (optional)' : 'Ends'}<input type="time" value={row.endTime} onChange={(event) => change(row.key, { endTime: event.target.value })} /></label>
+                <label>{row.agendaDate ? 'Room or location (optional)' : row.manual ? manualPlace : 'Place'}<input value={row.location} onChange={(event) => change(row.key, { location: event.target.value })} /></label>
                 <label>{words.Course}
                   <select value={row.course} onChange={(event) => change(row.key, { course: event.target.value })}>
                     <option value="">{row.manual ? `Schedule only (no ${words.course})` : `No ${words.course}`}</option>
@@ -372,6 +412,7 @@ export function SchedulePage() {
           )}
           <div className="session-actions">
             {rows.some((row) => row.manual) && <button className="button" type="button" onClick={addManualRow} disabled={saving || reading !== null || readingDocument}>{school.level === 'elementary' ? 'Add another subject block' : 'Add another class block'}</button>}
+            {rows.some(row => row.agendaDate) && <p className="muted small">Saving adds these meetings to your StudyForge Calendar. It won’t change Google Calendar.</p>}
             <button className="button primary" onClick={() => { void save(); }} disabled={!data || saving || reading !== null || readingDocument}>Save {rows.length} {rows.length === 1 ? 'class' : 'classes'}</button>
           </div>
         </section>
