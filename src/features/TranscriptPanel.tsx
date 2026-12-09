@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { materialStudyPath } from '../data/materialStudySource';
 import { podcastTimestampResolver } from '../data/podcastTimestamps';
 import { StudyRecap } from '../components/StudyRecap';
+import { CitedSourcePassage } from '../components/CitedSourcePassage';
 import { deleteTranscript, getTranscript, saveTranscript } from '../data/transcripts';
 import { TRANSCRIBE_MODEL, TranscribeError, transcribe, type TranscribeProgress } from '../data/transcribe';
 import type { Material } from '../data/types';
@@ -16,7 +17,7 @@ const STAGE_WORDS: Record<TranscribeProgress['stage'], string> = {
   listening: 'Listening to your recording',
 };
 
-export function TranscriptPanel({ material, blob, show = false }: { material: Material; blob: Blob | null; show?: boolean }) {
+export function TranscriptPanel({ material, blob, show = false, citation }: { material: Material; blob: Blob | null; show?: boolean; citation?: string }) {
   const navigate = useNavigate();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -105,6 +106,7 @@ export function TranscriptPanel({ material, blob, show = false }: { material: Ma
       {problem && <p className="error" role="alert" data-testid="transcript-problem">{problem}</p>}
       {transcript && !working && (
         <div data-testid="transcript-text">
+          {citation && <CitedSourcePassage token={citation} text={transcript.text} autoFocus={false} />}
           <p className="muted file-meta">This transcript is searchable. It was made on your device and can have mistakes, so check anything important against the recording.</p>
           {transcript.segments?.length
             ? <p className="muted small">The timed version, with your notes, is shown under Notes at moments above.</p>
@@ -126,7 +128,7 @@ export function TranscriptPanel({ material, blob, show = false }: { material: Ma
             </>}
             <button className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete transcript</button>
           </div>
-          <StudyRecap key={`${material.id}:${transcript.updatedAt}`} title={material.name} text={transcript.text} sourcePath={`/files/${encodeURIComponent(material.id)}`}
+          <StudyRecap key={`${material.id}:${transcript.updatedAt}`} title={material.name} text={transcript.text} sourcePath={`/files/${encodeURIComponent(material.id)}?transcript=show`}
             resolveTimestamp={podcastTimestampResolver(transcript.text, transcript.segments ?? [], material.id, new URL(window.location.pathname, window.location.origin).href)} />
           {confirmDelete && (
             <div className="notice" role="alertdialog" aria-label="Delete transcript">

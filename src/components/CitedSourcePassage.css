@@ -1,0 +1,18 @@
+.cited-source h2 {
+  scroll-margin-block-start: 5rem;
+}
+
+.cited-source-context {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-block: .65rem;
+  line-height: 1.55;
+}
+
+.cited-source-context mark {
+  background: var(--accent-soft);
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: .12em;
+}

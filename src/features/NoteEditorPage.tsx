@@ -2,6 +2,7 @@ import { savedStudySource, savedStudySourceLabel, safeReadingSource } from '../d
 import { ReadAloud } from '../components/ReadAloud';
 import { VideoLectureTimeline } from '../components/VideoLectureNotes';
 import { videoStudyText } from '../data/videoNotes';
+import { CitedSourcePassage } from '../components/CitedSourcePassage';
 import { StudyRecap } from '../components/StudyRecap';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { getDisplayPrefs } from '../data/displayPrefs';
@@ -51,11 +52,12 @@ export interface NoteStart {
  * The note editor, on its own page or in a panel beside a file. Both use this one component, so
  * saving as you type, the other-tab conflict check and the save on leaving behave identically.
  */
-export function NoteEditor({ id, start, panel = false, onDeleted, onClose }: {
+export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citation }: {
   id: string;
   start: NoteStart;
   /** Beside a file: no page padding, and no line pointing back at the file already on screen. */
   panel?: boolean;
+  citation?: string;
   onDeleted: (where: { courseId: string | null }) => void;
   /** Leaves the note: Cancel when nothing was typed (nothing is saved), Done otherwise (saved first). */
   onClose?: () => void;
@@ -234,6 +236,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose }: {
         <Link to={studySourceQuery} onClick={openTool}>Make study materials</Link>
         <ReadAloud text={plainNote(videoStudyText(draft.body))} />
       </div>}
+      {hasRecord && !panel && citation && <CitedSourcePassage token={citation} text={plainNote(videoStudyText(draft.body))} />}
       {hasRecord && !panel && <StudyRecap title={draft.title || 'your note'} text={plainNote(videoStudyText(draft.body))} sourcePath={`/notes/${encodeURIComponent(id)}`} />}
 
       {!panel && <VideoLectureTimeline title={draft.title} body={draft.body} onAppend={line =>
@@ -353,6 +356,7 @@ export function NoteEditorPage() {
     <NoteEditor
       key={id}
       id={id}
+      citation={params.getAll('cite').length === 1 ? params.get('cite') ?? undefined : undefined}
       start={{ courseId: params.get('course'), topicId: params.get('topic'), materialId: params.get('file') }}
       onDeleted={({ courseId }) => navigate(courseId ? `/courses/${courseId}` : '/notes', { replace: true })}
       onClose={() => {

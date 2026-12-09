@@ -9,21 +9,26 @@ export const TEXT_IMPORT_ACCEPT = ".txt,.md,.csv,.tsv,.pdf,.docx,.xlsx,.pptx,.rt
 
 const MAX_BYTES = 30 * 1024 * 1024;
 
-async function readPdfLines(file: File): Promise<string> {
+export async function readPdfStudyPages(file: Blob, throughOffset = Infinity): Promise<string[]> {
+  if (file.size > MAX_BYTES) throw new Error('That file is over 30 MB. Copy the part you need and paste it instead.');
   const [pdfjs, { default: workerUrl }] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]);
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
   try {
     const doc = await task.promise;
     const pages: string[] = [];
+    let loadedLength = 0;
     for (let number = 1; number <= doc.numPages; number++) {
       const page = await doc.getPage(number);
       const content = await page.getTextContent();
       // Each piece of text says whether a line ends after it; that's what keeps one question per line.
       pages.push(content.items.map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : '')).join(''));
       page.cleanup();
+      loadedLength += pages.at(-1)!.length;
+      if (loadedLength >= throughOffset) break;
+      loadedLength += 2;
     }
-    return pages.join('\n\n');
+    return pages;
   } finally {
     await task.destroy();
   }
@@ -32,7 +37,7 @@ async function readPdfLines(file: File): Promise<string> {
 export async function readPlainText(file: File): Promise<string> {
   if (file.size > MAX_BYTES) throw new Error('That file is over 30 MB. Copy the part you need and paste it instead.');
   const name = file.name.toLowerCase();
-  if (name.endsWith('.pdf') || file.type === 'application/pdf') return readPdfLines(file);
+  if (name.endsWith('.pdf') || file.type === 'application/pdf') return (await readPdfStudyPages(file)).join('\n\n');
   if (name.endsWith('.docx')) {
     const { default: mammoth } = await import('mammoth/mammoth.browser');
     return (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value;

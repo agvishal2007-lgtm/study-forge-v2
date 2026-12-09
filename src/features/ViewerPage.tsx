@@ -23,6 +23,9 @@ import { TranscriptPanel } from './TranscriptPanel';
 import { useLive } from '../data/useLive';
 import { getActiveAccount } from '../data/account';
 import { FromDrive } from '../components/FromDrive';
+import { CitedSourcePassage } from '../components/CitedSourcePassage';
+import { citationPdfPage, parseSourcePassage, resolveSourcePassage } from '../data/sourcePassage';
+import { readPdfStudyPages } from '../data/pasteFiles';
 import { StudyRecap } from '../components/StudyRecap';
 import { canReadStudyFile, materialStudyPath, readStudyFile } from '../data/materialStudySource';
 import { lectureSectionSource, recordingSourceTime } from '../data/readingCards';
@@ -200,6 +203,7 @@ export default function ViewerPage() {
 function FileResourceView({ id }: { id: string }) {
   const words = useSchoolWords();
   const [params, setParams] = useSearchParams();
+  const citation = params.getAll('cite').length === 1 ? params.get('cite') ?? '' : '';
   const timestamp = params.getAll('atMs');
   const sectionKeys = params.getAll('section');
   const requestedMoment = timestamp.length === 1 ? recordingSourceTime(timestamp[0]) : null;
@@ -239,6 +243,31 @@ function FileResourceView({ id }: { id: string }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const blob = useMemo(() => blobIdentity ? loadedBlob : null, [blobIdentity]);
   const [url, setUrl] = useState<string | null>(null);
+  const [citedFile, setCitedFile] = useState<{ token: string; source: Blob; text: string; page: number | null } | null>(null);
+  const currentCitation = citedFile?.token === citation && citedFile?.source === blob ? citedFile : null;
+  const citedPage = currentCitation?.page ?? null;
+  useEffect(() => {
+    setCitedFile(null);
+    if (!citation || !blob || !material || !canReadStudyFile(material)) return;
+    let active = true;
+    void (async () => {
+      let text = '';
+      let page: number | null = null;
+      const range = parseSourcePassage(citation);
+      if (range) {
+        try {
+          if (kindOf(material) === 'pdf' || material.mimeType === 'application/pdf') {
+            const pages = await readPdfStudyPages(blob, range.end + 151);
+            text = pages.join('\n\n');
+            if (resolveSourcePassage(text, citation)) page = citationPdfPage(pages, range);
+          } else text = await readStudyFile(blob, material);
+        } catch { /* Keep viewing the original if its citation can’t be checked. */ }
+      }
+      if (active) setCitedFile({ token: citation, source: blob, text, page });
+    })();
+    return () => { active = false; };
+  }, [citation, blob, material?.name, material?.mimeType]);
+
   const { data: notes } = useLive(async () => (await listNotes()).filter((note) => note.materialId === id), [id]);
 
   // Files read back from storage lose their type, and some browsers need it to play them.
@@ -372,7 +401,7 @@ function FileResourceView({ id }: { id: string }) {
   else if (!blob && getActiveAccount() && material) body = <FromDrive material={material} email={getActiveAccount()?.email} />;
   else if (!blob) body = <p className="error" role="alert">This file is no longer on this device. The browser may have cleared it, or it was deleted in another tab.</p>;
   else if (viewFailure) body = fallback(`Study Forge couldn't display this ${KIND_LABEL[kind].toLowerCase()} file, but the original is safe. You can download it and open it in another app.`);
-  else if (kind === 'pdf') body = <Suspense fallback={<p className="muted">Opening PDF…</p>}><PdfViewer key={startPage ?? 'saved'} initialPage={startPage} blob={blob} onFail={fail} materialId={material.id} onNotePage={(page) => { void addPageNote({ materialId: material.id, courseId: material.courseId, topicId: material.topicId }, page).then((note) => openBeside(note.id)); }} /></Suspense>;
+  else if (kind === 'pdf') body = <Suspense fallback={<p className="muted">Opening PDF…</p>}><PdfViewer key={citedPage ?? startPage ?? 'saved'} initialPage={citedPage ?? startPage} blob={blob} onFail={fail} materialId={material.id} onNotePage={(page) => { void addPageNote({ materialId: material.id, courseId: material.courseId, topicId: material.topicId }, page).then((note) => openBeside(note.id)); }} /></Suspense>;
   else if (kind === 'word' || kind === 'sheet' || kind === 'slides') body = <Suspense fallback={<p className="muted">Opening file…</p>}><OfficeViewer kind={kind} blob={blob} onFail={fail} initialSlide={startPage} /></Suspense>;
   else if (kind === 'opendoc' || kind === 'ebook') body = <Suspense fallback={<p className="muted">Opening file…</p>}><OpenDocViewer blob={blob} name={material.name} materialId={material.id} onFail={fail} /></Suspense>;
   else if (kind === 'code') body = <TextView blob={blob} />;
@@ -399,6 +428,14 @@ function FileResourceView({ id }: { id: string }) {
           {!beside && <button className="button" aria-label="Write notes beside this" onClick={() => openBeside(crypto.randomUUID())}>Notes</button>}
         </div>
       </header>
+      {currentCitation && <CitedSourcePassage token={citation} text={currentCitation.text} actions={citedPage && (
+        <a className="button" href="#pdf-cited-page" onClick={event => {
+          event.preventDefault();
+          setPane('file');
+          window.dispatchEvent(new CustomEvent('study-forge-goto-page', { detail: citedPage }));
+          requestAnimationFrame(() => { stage.current?.focus({ preventScroll: true }); stage.current?.scrollIntoView({ block: 'start' }); });
+        }}>View PDF page {citedPage}</a>
+      )} />}
       {beside && (
         <div className="pane-switch" role="group" aria-label="Show">
           <button ref={fileTab} type="button" className="button" aria-pressed={pane === 'file'} onClick={() => setPane('file')}>File</button>
@@ -406,7 +443,7 @@ function FileResourceView({ id }: { id: string }) {
         </div>
       )}
       <div className={beside ? `workspace-split showing-${pane}` : undefined}>
-        <div ref={stage} className={full ? 'stage full' : 'stage'}>
+        <div id={citedPage ? 'pdf-cited-page' : undefined} ref={stage} className={full ? 'stage full' : 'stage'} role={citedPage ? 'region' : undefined} aria-label={citedPage ? 'PDF reader' : undefined} tabIndex={citedPage ? -1 : undefined}>
           {blob && full && <div className="file-viewer-exit"><button className="button" ref={exitFull} onClick={() => void toggleFull()}>Exit full screen</button></div>}
           {body}
         </div>
@@ -438,8 +475,8 @@ function FileResourceView({ id }: { id: string }) {
       {(kind === 'audio' || kind === 'video') && requestedMoment !== null && (!sectionKeys.length || selectedSection) && !blob && !blobLoading && (
         <p className="notice">Restore this recording to this device to play the source passage at its saved time.</p>
       )}
-      {(kind === 'audio' || kind === 'video') && blob && <RecordingNotes key={`recording-notes-${selectedSection ?? material.id}`} material={material} media={media} initialSection={selectedSection} />}
-      {(kind === 'audio' || kind === 'video') && <TranscriptPanel key={material.id} material={material} blob={blob ?? null} show={params.get('transcript') === 'show'} />}
+      {(kind === 'audio' || kind === 'video') && blob && <RecordingNotes key={`recording-notes-${selectedSection ?? material.id}`} material={material} media={media} initialSection={selectedSection} citation={selectedSection ? citation : undefined} />}
+      {(kind === 'audio' || kind === 'video') && <TranscriptPanel key={material.id} material={material} blob={blob ?? null} show={params.get('transcript') === 'show'} citation={sectionKeys.length ? undefined : citation} />}
       {blob && canReadStudyFile(material) && material.status !== 'trashed' && (
         <>
           <section className="file-notes" aria-labelledby="file-study-heading">

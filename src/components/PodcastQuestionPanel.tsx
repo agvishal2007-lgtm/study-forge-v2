@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { answerPodcastQuestion, type LocalPodcastAnswer } from '../data/podcastAnswers';
 import { findPodcastExcerpts, type PodcastExcerpt } from '../data/podcastQuestions';
+import { citationSourceUrl } from '../data/sourcePassage';
 import { podcastGoogleSearchUrl } from '../data/podcastWebSearch';
 import type { StudyLectureChapter } from '../data/studyLecture';
 import styles from './StudyPodcastPlayer.module.css';
@@ -44,9 +45,13 @@ export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
     setBusy(false);
   }
 
-  function lectureLink(excerpt: PodcastExcerpt, quote = excerpt.text) {
-    const link = podcast.resolveTimestamp?.(excerpt.sourceStart + Math.max(0, excerpt.text.indexOf(quote)));
-    return link && <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label} (new tab)</a>;
+  function citationLink(excerpt: PodcastExcerpt, quote = excerpt.text) {
+    const offset = excerpt.sourceStart + Math.max(0, excerpt.text.indexOf(quote));
+    const time = podcast.resolveTimestamp?.(offset);
+    const href = citationSourceUrl(time?.href ?? source, offset, quote);
+    return href && <a href={href} target="_blank" rel="noopener noreferrer">
+      {time?.label ?? 'Open highlighted passage'} (new tab)
+    </a>;
   }
 
   return <section className={styles.panel} aria-labelledby={heading}>
@@ -70,7 +75,7 @@ export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
             <p>{line.answer}</p>
             <strong>Chapter {evidence.chapter + 1}: {evidence.title}</strong>
             <blockquote>{line.quote}</blockquote>
-            {lectureLink(evidence, line.quote)}
+            {citationLink(evidence, line.quote)}
           </li>;
         })}</ol>
       </>}
@@ -79,7 +84,7 @@ export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
         <ol className={styles.matches}>{result.exact.map(excerpt => <li key={excerpt.sourceStart}>
           <strong>Chapter {excerpt.chapter + 1}: {excerpt.title}</strong>
           <blockquote>{excerpt.text}</blockquote>
-          {lectureLink(excerpt)}
+          {citationLink(excerpt)}
         </li>)}</ol>
         {result.model?.status === 'not-enough' && <p className="muted small">These passages mention your terms but may not fully answer the question.</p>}
       </> : !busy && <p>No matching passage in this lesson. There isn’t enough matching source text to answer that. Try a term used in the material, or search the web separately.</p>)}

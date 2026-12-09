@@ -10,6 +10,7 @@ import { materialStudyPath } from '../data/materialStudySource';
 import { lectureSectionSource } from '../data/readingCards';
 import { podcastTimestampResolver } from '../data/podcastTimestamps';
 import { StudyAudioLecture } from './StudyAudioLecture';
+import { CitedSourcePassage } from './CitedSourcePassage';
 import { LectureOutline } from './LectureOutline';
 import { MomentNoteCard, TranscriptView } from './MomentNotes';
 import './RecordingNotes.css';
@@ -19,7 +20,7 @@ import './RecordingNotes.css';
  * from that moment and shows its passage; clicking a passage shows its note. The recording file
  * itself is never changed.
  */
-export function RecordingNotes({ material, media, initialSection }: { material: Material; media: RefObject<HTMLMediaElement | null>; initialSection?: string }) {
+export function RecordingNotes({ material, media, initialSection, citation }: { material: Material; media: RefObject<HTMLMediaElement | null>; initialSection?: string; citation?: string }) {
   const { data } = useLive(async () => {
     const [notes, transcript] = await Promise.all([listNotes(), getTranscript(material.id)]);
     return { notes: notes.filter((note) => note.materialId === material.id), transcript };
@@ -297,6 +298,9 @@ export function RecordingNotes({ material, media, initialSection }: { material: 
         <h3 className="small-heading" id={studyId}>Study this section</h3>
         {study?.text ? <>
           <p className="muted small">{study.notice}</p>
+          {citation && initialSection === section.heading.id && (
+            <CitedSourcePassage token={citation} text={study.text} autoFocus={false} />
+          )}
           <Link className="button" to={materialStudyPath(material.id, true, section.heading.id)}>Make study materials from this section</Link>
           <StudyAudioLecture key={`${section.heading.id}:${data?.transcript?.updatedAt ?? 0}`} title={headingLabel(section.heading)} text={study.text}
             resolveTimestamp={podcastTimestampResolver(study.text, sectionSegments, material.id, new URL(window.location.pathname, window.location.origin).href, section.heading.id)}

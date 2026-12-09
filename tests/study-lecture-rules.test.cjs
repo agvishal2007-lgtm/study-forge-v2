@@ -154,3 +154,22 @@ test('podcast citations refuse guessed timestamps on untimed, changed, or out-of
   assert.equal(citation(0)?.href, base + '#/files/lecture?atMs=0');
   for (const invalidPosition of [-1, 1.5, 4, 5, 99]) assert.equal(citation(invalidPosition), null);
 });
+
+test('citation tokens carry no source words and reject stale, malformed, or cross-page locations', async () => {
+  const { citationSourceUrl, resolveSourcePassage, citationPdfPage } = await import('../src/data/sourcePassage.ts');
+  const pages = ['Introduction', 'Fog forms near the ground.'];
+  const quote = pages[1];
+  const raw = 'https://example.test/app/#/files/recording?atMs=3200';
+  const href = citationSourceUrl(raw, pages[0].length + 2, quote);
+  assert.match(href, /atMs=3200&cite=/);
+  assert.doesNotMatch(href, /Fog|ground/);
+  const token = href.split('cite=')[1];
+  const range = resolveSourcePassage(pages.join('\n\n'), token);
+  assert.equal(citationPdfPage(pages, range), 2);
+  assert.equal(citationPdfPage(pages, { ...range, start: 2 }), null);
+  assert.equal(resolveSourcePassage(pages.join('\n\n').replace('Fog', 'Sun'), token), null);
+  assert.equal(resolveSourcePassage(quote, '0.481.12345678'), null);
+  assert.equal(resolveSourcePassage(quote, '99999.10.12345678'), null);
+  assert.equal(citationSourceUrl('not-a-url', 0, quote), null);
+  assert.equal(citationSourceUrl('javascript:alert(1)#/notes/n1', 0, quote), null);
+});

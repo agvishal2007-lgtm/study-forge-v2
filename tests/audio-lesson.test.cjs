@@ -141,6 +141,14 @@ test('a saved note can become a lesson without adding a second note or overwriti
   await lesson.getByRole('button', { name:'Preview audio lesson' }).click();
   await lesson.getByText('Read the chapter script').click();
   await lesson.getByText(/Sound is a vibration that travels through a medium/).waitFor();
+  await lesson.getByLabel('Listening format').selectOption('podcast');
+  await lesson.getByText('Ask a question before making audio', { exact:true }).click();
+  await lesson.getByRole('textbox', { name:'Your question' }).fill('What is sound?');
+  await lesson.getByRole('button', { name:'Ask Study Forge' }).click();
+  const noteLink = lesson.getByRole('link', { name:'Open highlighted passage (new tab)' });
+  const [noteTab] = await Promise.all([page.waitForEvent('popup'), noteLink.click()]);
+  await noteTab.getByTestId('cited-source').locator('mark').getByText('Sound is a vibration that travels through a medium.', { exact:true }).waitFor();
+  await noteTab.close();
   await page.reload();
   assert.equal(await page.locator('textarea.note-body').inputValue(), body);
 });
@@ -227,6 +235,10 @@ test('two-voice podcast pauses for a source question, resumes at that instant, a
   const [sourceTab] = await Promise.all([page.waitForEvent('popup'), sourceLink.click()]);
   await sourceTab.getByRole('heading', { name: 'podcast-questions.txt', exact: true }).waitFor();
   await sourceTab.close();
+  const highlight = lesson.getByRole('link', { name:'Open highlighted passage (new tab)' }).first();
+  const [highlightedTab] = await Promise.all([page.waitForEvent('popup'), highlight.click()]);
+  await highlightedTab.getByTestId('cited-source').locator('mark').getByText(excerpt, { exact:true }).waitFor();
+  await highlightedTab.close();
   assert.equal(await player.evaluate(audio => audio.currentTime), interrupted.time, 'checking the source preserves the paused position');
   await question.fill('What is capillary action on Neptune?');
   await lesson.getByRole('button', { name:'Ask Study Forge' }).click();
@@ -266,4 +278,58 @@ test('two-voice podcast pauses for a source question, resumes at that instant, a
     crossingCounts.add(crossings);
   }
   assert.equal(crossingCounts.size, 2, 'deterministic test worker preserves both distinct speaker signals in the WAV');
+});
+
+function twoPageReadingPdf(second) {
+  const stream = text => {
+    const content = 'BT /F1 14 Tf 72 710 Td (' + text + ') Tj ET';
+    return '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream';
+  };
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    stream('Field guide to weather. This is the first page.'),
+    stream(second),
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((value, index) => {
+    const offset = pdf.length;
+    pdf += (index + 1) + ' 0 obj\n' + value + '\nendobj\n';
+    return offset;
+  });
+  const xref = pdf.length;
+  pdf += 'xref\n0 8\n0000000000 65535 f \n' +
+    offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('') +
+    'trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+  return Buffer.from(pdf);
+}
+
+test('a reading citation verifies and highlights its exact quote and opens the matching PDF page', async () => {
+  const excerpt = 'Fog forms when moisture condenses near the ground.';
+  await page.goto(url + '#/library');
+  await page.getByTestId('file-input').setInputFiles({ name:'field-guide.pdf', mimeType:'application/pdf', buffer:twoPageReadingPdf(excerpt) });
+  await page.getByRole('link', { name:'field-guide.pdf', exact:true }).click();
+  const lesson = page.getByTestId('study-audio-lecture');
+  await lesson.getByRole('button', { name:'Preview audio lesson' }).click();
+  await lesson.getByLabel('Listening format').selectOption('podcast');
+  await lesson.getByText('Ask a question before making audio', { exact:true }).click();
+  await lesson.getByRole('textbox', { name:'Your question' }).fill('Where does fog form?');
+  // Exact inflections match local fallback and need no downloaded model.
+  await lesson.getByRole('button', { name:'Ask Study Forge' }).click();
+  const citation = lesson.getByRole('link', { name:'Open highlighted passage (new tab)' });
+  const href = await citation.getAttribute('href');
+  assert.match(href, /[?&]cite=\d+\.\d+\.[0-9a-f]{8}$/);
+  assert.doesNotMatch(href, /fog|moisture/iu);
+  const [source] = await Promise.all([page.waitForEvent('popup'), citation.click()]);
+  await source.getByTestId('cited-source').locator('mark').getByText(excerpt, { exact:true }).waitFor();
+  await source.locator('canvas[data-rendered-page="2"]').waitFor();
+  await source.getByRole('link', { name:'View PDF page 2' }).click();
+  await source.getByLabel('PDF reader', { exact:true }).waitFor();
+  await source.goto(href.replace(/[0-9a-f]{8}$/, '00000000'));
+  await source.getByText(/This passage couldn’t be matched/).waitFor();
+  assert.equal(await source.locator('mark').count(), 0);
+  await source.close();
 });
