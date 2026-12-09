@@ -781,7 +781,13 @@ test('phone layout, agenda preview, Google authorization and separate confirmati
     await save.click();
     await extra.getByTestId('schedule-saved').getByText(/Saved 6 classes with 6 meetings/).waitFor();
     assert.equal(sent.length, 0, 'saving in StudyForge must not send to Google');
-    await extra.getByText('Use another calendar', {exact:true}).click();
+    const sync = extra.getByRole('button', {name:'Sync to another calendar'});
+    const chooser = extra.getByRole('region', {name:'Choose a calendar'});
+    await chooser.waitFor({state:'hidden'});
+    await sync.click();
+    await chooser.waitFor();
+    assert.equal(await chooser.getByRole('button', {name:'Choose Google account'}).count(), 0);
+    await chooser.getByRole('button',{name:'Download instead (.ics)'}).click();
     const [download] = await Promise.all([
       extra.waitForEvent('download'), extra.getByRole('button',{name:'Download calendar file (.ics)'}).click(),
     ]);
@@ -789,6 +795,8 @@ test('phone layout, agenda preview, Google authorization and separate confirmati
     const file = fs.readFileSync(await download.path(), 'utf8');
     assert.equal((file.match(/BEGIN:VEVENT/g) ?? []).length, 6);
     assert.equal((file.match(/DTEND:/g) ?? []).length, 1);
+    await chooser.getByRole('button',{name:'Google Calendar', exact:true}).click();
+    assert.equal(await chooser.getByRole('button',{name:/Download calendar file/}).count(), 0);
     const account = extra.getByRole('button',{name:'Choose Google account'});
     deny = true;
     await account.click();
@@ -821,6 +829,12 @@ test('phone layout, agenda preview, Google authorization and separate confirmati
     await extra.getByRole('button',{name:'Confirm and add to Google Calendar'}).click();
     await extra.getByText(/5 added, 1 already added/).waitFor();
     assert.equal(sent.filter(row => row.transparency === 'transparent' && row.summary.endsWith('(start only)')).length, 5);
+    await extra.setViewportSize({width: 1280, height: 900});
+    await sync.click();
+    await chooser.waitFor({state:'hidden'});
+    await sync.click();
+    await chooser.waitFor();
+    assert.equal(await chooser.getByRole('button',{name:'Choose Google account'}).count(), 0, 'reopening starts at destination choice');
   } finally { await extra.close(); }
 });
 
@@ -836,4 +850,170 @@ test('Google start-only markers are opt-in, use the exact time, and do not block
   assert.match(marker.description, /end time was not listed/);
   assert.equal(marker.start.dateTime, '2028-03-06T23:59:00');
   assert.equal(marker.end.dateTime, '2028-03-07T00:00:00');
+});
+
+test('online links in a dated schedule are read without confusing a room, login page or unrelated file for a meeting', async () => {
+  const { readSchedule } = await schedule();
+  const { cleanMeetingUrl, meetingLinksIn, withGoogleMeetingLink } = await import('../src/data/scheduleLinks.ts');
+  const zoom = 'https://school.zoom.us/j/123456789?pwd=synthetic';
+  const meet = 'https://meet.google.com/aaa-bbbb-ccc';
+  const rows = readSchedule(`2028-03-06\n9:30AM\nStudio class\nRoom: Arts 102\nZoom link: ${zoom}\n2028-03-07\n12:01PM\nSeminar\nLocation: ${meet}`).rows;
+  assert.equal(rows[0].meetingUrl, zoom);
+  assert.equal(rows[0].location, 'Arts 102');
+  assert.equal(rows[1].meetingUrl, meet);
+  assert.equal(rows[1].location, '');
+  assert.deepEqual(meetingLinksIn(`Join here: ${zoom}\nZoom info: https://zoom.us/signin\nTextbook: https://example.org/file\nVirtual classroom: https://example.org/classroom`), [zoom, 'https://example.org/classroom']);
+  assert.equal(cleanMeetingUrl('javascript:alert(1)'), '');
+  assert.equal(cleanMeetingUrl('http://example.org/room'), '');
+  assert.equal(cleanMeetingUrl('https://user:password@example.org/room'), '');
+  const text = 'Personal note.\nOther link: https://example.org/study';
+  assert.equal(withGoogleMeetingLink(withGoogleMeetingLink(text, zoom), meet), `${text}\n\nStudyForge meeting link: ${meet}`);
+});
+
+test('an instructor’s new link updates selected saved meetings and only the approved existing Google copy', async () => {
+  const extra = await context.newPage();
+  const googleCalls = [];
+  try {
+    await extra.setViewportSize({width:390,height:844});
+    await extra.route('https://accounts.google.com/gsi/client', route => route.fulfill({ contentType: 'text/javascript', body: `
+      window.google = {accounts:{oauth2:{
+        hasGrantedAllScopes(){return true},
+        initTokenClient(config) { return { requestAccessToken: () => config.callback({ access_token: 'links-token', scope: config.scope }) }; }
+      }}};
+    ` }));
+    await extra.route('https://www.googleapis.com/oauth2/v2/userinfo', route => route.fulfill({ json: { email: 'calendar-test@example.org', verified_email: true }, headers: { 'access-control-allow-origin': '*' } }));
+    let fetched = 0;
+    await extra.route('https://www.googleapis.com/calendar/v3/calendars/primary/events/**', route => {
+      const method = route.request().method();
+      const event = new URL(route.request().url()).pathname.split('/').at(-1);
+      const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'authorization, content-type, if-match','access-control-allow-methods':'GET,PATCH,OPTIONS'};
+      if (method === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      googleCalls.push({ method, id: event });
+      assert.equal(route.request().headers().authorization, 'Bearer links-token');
+      if (method === 'GET') return fetched++ === 0
+        ? route.fulfill({ headers, json:{ id:event, etag:'"specific-version"', description:'Keep this Google note.' } })
+        : route.fulfill({ status:404, headers, json:{} });
+      assert.equal(method, 'PATCH');
+      assert.equal(route.request().headers()['if-match'], '"specific-version"');
+      assert.deepEqual(route.request().postDataJSON(), { description: 'Keep this Google note.\n\nStudyForge meeting link: https://school.zoom.us/j/654321789' });
+      return route.fulfill({ headers, json:{ id:event } });
+    });
+    await extra.goto(URL_BASE + '#/schedule/add');
+    await extra.getByLabel('Or paste your schedule as text').fill('March 6, 2028\n9:35AM\nOnline Physics\nMeeting link: https://school.zoom.us/j/123456789\nMarch 7, 2028\n9:35AM\nOnline Physics\nMeeting link: https://school.zoom.us/j/123456789\nMarch 8, 2028\n9:35AM\nOnline Physics\nMeeting link: https://school.zoom.us/j/123456789');
+    await extra.getByRole('button', {name:'Read my schedule'}).click();
+    const preview = extra.getByTestId('schedule-row');
+    assert.equal(await preview.first().getByLabel('Online meeting link (optional)').inputValue(), 'https://school.zoom.us/j/123456789');
+    await extra.getByRole('button', {name:'Save 3 classes'}).click();
+    await extra.getByRole('link', {name:'See My Schedule'}).click();
+    const course = extra.getByRole('link', {name:'Online Physics', exact:true});
+    await course.first().waitFor();
+    assert.equal(await course.count(), 3);
+    const join = extra.getByRole('link', {name:'Join Zoom meeting', exact:true});
+    assert.equal(await join.count(), 3);
+    await course.first().click();
+    await extra.getByRole('link', {name:'Manage online meeting link'}).click();
+    await extra.getByLabel('Online meeting link', {exact:true}).fill('https://school.zoom.us/j/654321789');
+    const picked = extra.getByRole('group', {name:'Choose class meetings'}).getByRole('checkbox');
+    assert.equal(await picked.count(), 1, 'independent agenda meetings are only preselected individually');
+    await extra.getByRole('button', {name:'Save meeting link'}).click();
+    await extra.getByText(/Saved the link on 1 meeting/).waitFor();
+    assert.deepEqual(googleCalls, []);
+    // Pick two dates deliberately from the unscoped Schedule manager; leave the third untouched.
+    await extra.goto(URL_BASE + '#/schedule/links');
+    const choices = extra.getByRole('group', {name:'Choose class meetings'}).getByRole('checkbox', {name:/Online Physics/});
+    await choices.nth(2).waitFor();
+    await extra.getByLabel('Online meeting link', {exact:true}).fill('https://school.zoom.us/j/654321789');
+    await choices.nth(0).check();
+    await choices.nth(1).check();
+    await extra.getByRole('button', {name:'Save meeting link'}).click();
+    await extra.getByText(/Saved the link on 2 meetings/).waitFor();
+    await extra.getByRole('button', {name:'Update links in Google Calendar'}).click();
+    await extra.getByRole('button', {name:'Choose Google account to update'}).click();
+    await extra.getByText('calendar-test@example.org', {exact:true}).waitFor();
+    assert.deepEqual(googleCalls, [], 'authorizing does not read/patch meetings before confirmation');
+    await extra.getByRole('button', {name:'Confirm Google Calendar link update'}).click();
+    await extra.getByText(/1 updated, 0 unchanged, 1 had no matching copy/).waitFor();
+    assert.deepEqual(googleCalls.map(call => call.method), ['GET','PATCH','GET']);
+    assert.equal(googleCalls[0].id, googleCalls[1].id);
+    await extra.goto(URL_BASE + '#/calendar/my-schedule?day=2028-03-06');
+    await join.nth(2).waitFor();
+    assert.equal(await join.nth(0).getAttribute('href'), 'https://school.zoom.us/j/654321789');
+    assert.equal(await join.nth(1).getAttribute('href'), 'https://school.zoom.us/j/654321789');
+    assert.equal(await join.nth(2).getAttribute('href'), 'https://school.zoom.us/j/123456789');
+  } finally { await extra.close(); }
+});
+
+test('an explicitly fully online course inherits its saved link; one-off and in-person meetings stay separate', async () => {
+  const extra = await context.newPage();
+  const calls = [];
+  const oldLink = 'https://school.zoom.us/j/111222333';
+  const courseLink = 'https://school.zoom.us/j/444555666';
+  try {
+    await extra.setViewportSize({width:390,height:844});
+    await extra.clock.setFixedTime(new Date('2028-03-06T08:00:00-05:00'));
+    await extra.route('https://accounts.google.com/gsi/client', route => route.fulfill({ contentType:'text/javascript', body:`
+      window.google = {accounts:{oauth2:{
+        hasGrantedAllScopes(){return true},
+        initTokenClient(config) { return {requestAccessToken:() => config.callback({access_token:'recurring-token',scope:config.scope})}; }
+      }}};
+    ` }));
+    await extra.route('https://www.googleapis.com/oauth2/v2/userinfo', route => route.fulfill({ json:{email:'recurring@example.org',verified_email:true}, headers:{'access-control-allow-origin':'*'} }));
+    await extra.route('https://www.googleapis.com/calendar/v3/calendars/primary/events**', async route => {
+      const method = route.request().method();
+      const id = new URL(route.request().url()).pathname.split('/').at(-1);
+      const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'authorization, content-type, if-match','access-control-allow-methods':'GET,PATCH,OPTIONS'};
+      if (method === 'OPTIONS') return route.fulfill({status:204,headers});
+      calls.push({method,id});
+      assert.equal(route.request().headers().authorization,'Bearer recurring-token');
+      if (method === 'GET') return route.fulfill({headers,json:{id,etag:'"course-v1"',description:'Keep original event notes.'}});
+      assert.equal(method,'PATCH');
+      assert.equal(route.request().headers()['if-match'],'"course-v1"');
+      assert.deepEqual(route.request().postDataJSON(),{description:`Keep original event notes.\n\nStudyForge meeting link: ${courseLink}`});
+      return route.fulfill({headers,json:{id}});
+    });
+    async function paste(text, count) {
+      await extra.goto(URL_BASE + '#/schedule/add');
+      await extra.getByLabel('Or paste your schedule as text').fill(text);
+      await extra.getByRole('button',{name:'Read my schedule'}).click();
+      await extra.getByTestId('schedule-row').nth(count-1).waitFor();
+      await extra.getByRole('button',{name:count===1?'Save 1 class':`Save ${count} classes`}).click();
+      await extra.getByTestId('schedule-saved').waitFor();
+    }
+    await paste('March 6, 2028\n9:35AM\nBIO 246 Plant Biology\nMarch 7, 2028\n9:35AM\nBIO 246 Plant Biology\nMarch 8, 2028\n9:35AM\nAST 292 Stargazing Lab\nRoom: Lab 2', 3);
+    await extra.goto(URL_BASE + '#/schedule/links');
+    const check = extra.getByRole('checkbox',{name:/BIO 246 Plant Biology/});
+    await extra.getByRole('checkbox',{name:'This course meets online every time'}).isChecked().then(value => assert.equal(value,false));
+    await extra.getByLabel('Online meeting link',{exact:true}).fill(oldLink);
+    await check.first().check();
+    await extra.getByRole('button',{name:'Save meeting link'}).click();
+    await extra.getByText(/Saved the link on 1 meeting/).waitFor();
+    await extra.getByRole('checkbox',{name:'This course meets online every time'}).check();
+    const course = extra.getByLabel('Choose the online course');
+    const option = course.getByRole('option',{name:/BIO 246/});
+    await course.selectOption(await option.getAttribute('value'));
+    await extra.getByLabel('Online meeting link',{exact:true}).fill(courseLink);
+    await extra.getByRole('button',{name:'Connect Google Calendar for this save'}).click();
+    await extra.getByRole('button',{name:'Choose Google account for this save'}).click();
+    await extra.getByText('recurring@example.org',{exact:true}).waitFor();
+    assert.deepEqual(calls,[],'Google access alone does not update anything');
+    await extra.getByRole('button',{name:'Save course link and update Google Calendar'}).click();
+    await extra.getByText(/Saved the course default for 1 meeting/).waitFor();
+    await extra.getByText(/1 updated, 0 unchanged, 0 had no matching copy/).waitFor();
+    assert.deepEqual(calls.map(call => call.method),['GET','PATCH']);
+    assert.equal(calls[0].id,calls[1].id);
+    await paste('March 9, 2028\n9:35AM\nBIO 246 Plant Biology',1);
+    await extra.getByRole('link',{name:'See My Schedule'}).click();
+    const links = extra.getByRole('link',{name:'Join Zoom meeting',exact:true}).and(extra.locator('a[href="' + oldLink + '"], a[href="' + courseLink + '"]'));
+    await links.nth(2).waitFor();
+    assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.href)),[oldLink,courseLink,courseLink]);
+    await extra.goto(URL_BASE + '#/schedule/links');
+    await extra.getByRole('checkbox',{name:'This course meets online every time'}).check();
+    await course.selectOption(await option.getAttribute('value'));
+    assert.equal(await extra.getByLabel('Online meeting link',{exact:true}).inputValue(),courseLink);
+    await extra.getByRole('button',{name:'Remove course link',exact:true}).click();
+    await extra.getByText(/Removed the course default from 2 meetings/).waitFor();
+    await extra.goto(URL_BASE + '#/calendar/my-schedule?day=2028-03-06');
+    await links.first().waitFor();
+    assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.href)),[oldLink]);
+  } finally { await extra.close(); }
 });

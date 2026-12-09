@@ -1,3 +1,4 @@
+import { meetingLinksIn } from './scheduleLinks.ts';
 import { weekdayOf } from './calendarRules.ts';
 import { isValidDate } from './plannerRules.ts';
 
@@ -15,6 +16,7 @@ export interface ScheduleRow {
   endDate: string;
   /** A date explicitly printed in a daily agenda, not a guessed recurrence. */
   agendaDate?: AgendaDate;
+  meetingUrl?: string;
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -181,7 +183,7 @@ function readAgenda(text: string): { rows: ScheduleRow[]; unread: string[]; rema
   const rows: ScheduleRow[] = [], unread: string[] = [], remaining: string[] = [];
   const seen = new Set<string>();
   let date: AgendaDate | null = null;
-  let entry: { startTime: string; endTime: string; title: string; location: string; original: string } | null = null;
+  let entry: { startTime: string; endTime: string; title: string; location: string; original: string; meetingUrl?: string } | null = null;
   function flush() {
     if (!date || !entry) return;
     if (!entry.title) { unread.push(entry.original); entry = null; return; }
@@ -190,6 +192,7 @@ function readAgenda(text: string): { rows: ScheduleRow[]; unread: string[]; rema
     const row: ScheduleRow = {
       code: code ? `${code[1]} ${code[2]}` : '', name, days: date.weekday === undefined ? [] : [date.weekday],
       startTime: entry.startTime, endTime: entry.endTime, location: entry.location, agendaDate: date, startDate: '', endDate: '',
+      ...(entry.meetingUrl ? { meetingUrl: entry.meetingUrl } : {}),
     };
     const key = JSON.stringify(row);
     if (!seen.has(key)) { seen.add(key); rows.push(row); }
@@ -205,11 +208,21 @@ function readAgenda(text: string): { rows: ScheduleRow[]; unread: string[]; rema
     if (time) {
       flush();
       const inlinePlace = time.title.match(/\s+(?:room|location|place|building)\s*[:;]\s*(.+)$/i);
+      const links = meetingLinksIn(line);
+      const rawPlace = inlinePlace?.[1] ?? '';
       entry = { ...time, title: inlinePlace ? tidy(time.title.slice(0, inlinePlace.index)) : time.title,
-        location: inlinePlace ? roomText(inlinePlace[1]) : '', original: line };
+        location: roomText(rawPlace.replace(/https:\/\/\S+/gi, '')), original: line, meetingUrl: links.length === 1 ? links[0] : undefined };
+      if (links.length > 1) unread.push(line);
       continue;
     }
     const place = line.match(/^(?:room|location|place|building(?:\/room)?)\s*[:;]\s*(.*)$/i);
+    const links = meetingLinksIn(line);
+    if (entry && links.length === 1 && (!entry.meetingUrl || entry.meetingUrl === links[0])) {
+      entry.meetingUrl = links[0];
+      if (place) entry.location = roomText(place[1].replace(/https:\/\/\S+/gi, ''));
+      continue;
+    }
+    if (entry && links.length) { unread.push(line); continue; }
     if (place && entry) { entry.location = roomText(place[1]); continue; }
     if (/^(?:instructor|teacher|professor|e-?mail)\s*[:;]/i.test(line)) continue;
     if (/^(?:(?:time|starts?|meeting time)\s*[:;]\s*)?\d{1,2}:\d{2}/i.test(line)) {
@@ -278,12 +291,14 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
       unread.push(original.trim());
       continue;
     }
+    const links = meetingLinksIn(after);
     rows.push({
       code: current.code,
       name: current.name,
       days,
       ...times,
-      location: tidy(after.split(/\s{2,}|\|/).map(tidy).find(Boolean) ?? ''),
+      location: tidy((links.length === 1 ? after.replace(/https:\/\/\S+/gi, '') : after).split(/\s{2,}|\|/).map(tidy).find(Boolean) ?? ''),
+      ...(links.length === 1 ? { meetingUrl: links[0] } : {}),
       startDate: dates ? isoDate(dates[1], dates[2], dates[3]) : '',
       endDate: dates ? isoDate(dates[4], dates[5], dates[6]) : '',
     });

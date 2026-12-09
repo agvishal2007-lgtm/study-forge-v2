@@ -1,4 +1,5 @@
 import type { NewClass } from './calendar';
+import { cleanMeetingUrl } from './scheduleLinks.ts';
 import { stableId } from './calendarRules.ts';
 import { isValidDate } from './plannerRules.ts';
 
@@ -36,6 +37,8 @@ export function scheduleCalendarText(classes: NewClass[], now = new Date()): str
       if (start && end && end > start) lines.push(`DTEND:${day}T${end}`);
       lines.push(`SUMMARY:${escapeText(item.title)}`);
       if (item.location) lines.push(`LOCATION:${escapeText(item.location)}`);
+      const url = cleanMeetingUrl(item.meetingUrl ?? '');
+      if (url) lines.push(`DESCRIPTION:${escapeText('Online meeting: ' + url)}`);
       lines.push('END:VEVENT');
     }
   }

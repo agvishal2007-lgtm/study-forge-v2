@@ -14,6 +14,7 @@ import {
   cleanPlannerRubrics, type KeyPointRating, type Lesson, type Material, type MasteryStatus, type Note, type QuestionKind, type Reteach, type Topic,
 } from './types';
 import { isValidDate } from './plannerRules';
+import { cleanMeetingUrl, withMeetingLink } from './scheduleLinks';
 import { assignmentGoogleFile } from './assignmentGoogleFile';
 import { NotAZip, readZipEntries, type ZipEntry } from './zipReader';
 
@@ -305,9 +306,11 @@ function cleanCourse(raw: unknown): Course | null {
   if (!isObject(raw) || !isText(raw.id) || !raw.id || !isText(raw.name) || !isTime(raw.createdAt)) return null;
   const color = isText(raw.color) && /^#[0-9a-f]{6}$/i.test(raw.color) && raw.color !== OLD_YELLOW ? raw.color : SPINE_COLORS[0];
   const status = raw.status === 'archived' || raw.status === 'trashed' ? raw.status : 'active';
+  const defaultMeetingUrl = isText(raw.defaultMeetingUrl) ? cleanMeetingUrl(raw.defaultMeetingUrl) : '';
   return {
     id: raw.id, name: raw.name, code: isText(raw.code) ? raw.code : '', color,
     term: isText(raw.term) ? raw.term : '',
+    ...(defaultMeetingUrl ? { defaultMeetingUrl } : {}),
     position: typeof raw.position === 'number' && Number.isFinite(raw.position) ? raw.position : 0,
     status, statusAt: isTime(raw.statusAt) ? raw.statusAt : raw.createdAt,
     createdAt: raw.createdAt, updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : raw.createdAt,
@@ -474,6 +477,10 @@ function cleanCalendarEvent(raw: unknown): CalendarEvent | null {
   if (!isText(raw.date) || !isValidDate(raw.date)) return null;
   const pick = <T extends string>(list: readonly T[], value: unknown, fallback: T): T => (list.includes(value as T) ? value as T : fallback);
   const clock = (value: unknown) => (isText(value) && /^\d{2}:\d{2}$/.test(value) ? value : '');
+  const place = isText(raw.location) ? raw.location : '';
+  const source = pick(['manual', 'schedule', 'google'] as const, raw.source, 'manual');
+  const details = isObject(raw.details) && isObject(raw.details.meeting) && isText(raw.details.meeting.url)
+    ? cleanMeetingUrl(raw.details.meeting.url) : '';
   return {
     id: raw.id,
     title: raw.title,
@@ -482,13 +489,15 @@ function cleanCalendarEvent(raw: unknown): CalendarEvent | null {
     date: raw.date,
     startTime: clock(raw.startTime),
     endTime: clock(raw.endTime),
-    location: isText(raw.location) ? raw.location : '',
+    location: place,
     whatToDo: isText(raw.whatToDo) ? raw.whatToDo : '',
     priority: pick(PLAN_PRIORITIES, raw.priority, 'Normal'),
     completed: raw.completed === true,
     seriesId: isText(raw.seriesId) ? raw.seriesId : '',
     plannerItemId: isText(raw.plannerItemId) && raw.plannerItemId ? raw.plannerItemId : null,
-    source: pick(['manual', 'schedule', 'google'] as const, raw.source, 'manual'),
+    source,
+    ...(source !== 'google' && raw.meetingLinkOverride === true ? { meetingLinkOverride: true } : {}),
+    ...(source !== 'google' && details ? { details: withMeetingLink(undefined, place, details) } : {}),
     sourceCalendar: isText(raw.sourceCalendar) ? raw.sourceCalendar : '',
     hidden: raw.hidden === true,
     createdAt: raw.createdAt,

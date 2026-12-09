@@ -21,6 +21,11 @@ export function ScheduleHomePage() {
       <div className="row-actions"><Link className="button primary" to="/schedule/add">Add class schedule</Link></div>
     </section>
     <section className="dash-card">
+      <h2>Online meeting links</h2>
+      <p>Add a Zoom, Meet, Teams, or other link now or when your instructor shares it.</p>
+      <div className="row-actions"><Link className="button" to="/schedule/links">Manage meeting links</Link></div>
+    </section>
+    <section className="dash-card">
       <h2>View or print your schedule</h2>
       <p>{level === 'college' ? 'See your saved class meetings for any week.' : 'See your saved timetable or set up your school day.'}</p>
       <div className="row-actions"><Link className="button" to="/calendar/my-schedule">My Schedule</Link></div>

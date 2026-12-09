@@ -12,6 +12,7 @@ import { ScheduleImageError, readScheduleImage } from '../data/scheduleImage';
 import { cleanReadText, readSchedule, resolveAgendaDate, type AgendaDate } from '../data/scheduleRules';
 import { allowsAccounts, SCHOOL_WEEK, useSchool, useSchoolWords, type Rotation } from '../data/schoolLevel';
 import { createCourse, listCourses } from '../data/store';
+import { cleanMeetingUrl } from '../data/scheduleLinks';
 import { downloadScheduleCalendar } from '../data/scheduleCalendar';
 import { useLive } from '../data/useLive';
 
@@ -30,6 +31,7 @@ interface Row {
   manual?: Omit<ManualMeetings, 'days'>;
   agendaDate?: AgendaDate;
   dateOverride?: string;
+  meetingUrl?: string;
 }
 
 export function SchedulePage() {
@@ -56,6 +58,7 @@ export function SchedulePage() {
   const [agendaYear, setAgendaYear] = useState('');
   const [calendarExport, setCalendarExport] = useState<NewClass[]>([]);
   const [showCalendarExport, setShowCalendarExport] = useState(false);
+  const [calendarDestination, setCalendarDestination] = useState<'google' | 'file' | null>(null);
   const [read, setRead] = useState(false);
   const [first, setFirst] = useState(today);
   const [last, setLast] = useState(addDays(today, 105));
@@ -153,12 +156,14 @@ export function SchedulePage() {
         endTime: row.endTime,
         location: row.location,
         agendaDate: row.agendaDate,
+        meetingUrl: row.meetingUrl,
         course: course?.id ?? (row.code ? NEW_COURSE : ''),
       };
     }));
     setAgendaYear('');
     setCalendarExport([]);
     setShowCalendarExport(false);
+    setCalendarDestination(null);
     setUnread(found.unread);
     setRead(true);
     const dated = found.rows.find((row) => row.startDate && row.endDate);
@@ -210,6 +215,7 @@ export function SchedulePage() {
     rows.forEach((row, index) => {
       const name = row.title.trim() || `Class ${index + 1}`;
       if (!row.title.trim()) found.push(`${name} needs a name.`);
+      if (row.meetingUrl?.trim() && !cleanMeetingUrl(row.meetingUrl)) found.push(`${name} needs an HTTPS meeting link.`);
       if (row.manual || row.agendaDate) {
         const problem = previews[index].problem;
         if (problem) found.push(`${name}: ${problem}`);
@@ -232,12 +238,13 @@ export function SchedulePage() {
             ? (await courseForCode(row.code, row.title.replace(row.code, '').replace(/^[\s\-–—:]+/, '').trim())).id
             : (await createCourse(row.title.trim(), '')).id;
         }
-        classes.push({ title: row.title.trim(), courseId, days: row.manual?.pattern === 'school-days' ? rotation.weekdays : row.days, startTime: row.startTime, endTime: row.endTime, location: row.location.trim(), dates: previews[index].dates, seriesPattern: row.agendaDate ? `agenda:${previews[index].dates[0]}` : row.manual?.pattern === 'rotation' ? `rotation:${row.manual.cycleDays.join()}` : row.manual?.pattern === 'dates' ? 'specific-dates' : undefined });
+        classes.push({ title: row.title.trim(), courseId, days: row.manual?.pattern === 'school-days' ? rotation.weekdays : row.days, startTime: row.startTime, endTime: row.endTime, location: row.location.trim(), meetingUrl: cleanMeetingUrl(row.meetingUrl ?? '') || undefined, dates: previews[index].dates, seriesPattern: row.agendaDate ? `agenda:${previews[index].dates[0]}` : row.manual?.pattern === 'rotation' ? `rotation:${row.manual.cycleDays.join()}` : row.manual?.pattern === 'dates' ? 'specific-dates' : undefined });
       }
       const result = await saveClasses(classes);
       const meetings = result.added + result.updated;
-      setCalendarExport(classes);
+      setCalendarExport(result.exportClasses);
       setShowCalendarExport(false);
+      setCalendarDestination(null);
       setSavedWeek(classes.flatMap(entry => entry.dates ?? []).sort()[0] ?? today);
       setReport(`Saved ${classes.length} ${classes.length === 1 ? 'class' : 'classes'} with ${meetings} ${meetings === 1 ? 'meeting' : 'meetings'}.${result.alreadyThere > 0 ? ` ${result.alreadyThere} were already there from Google Calendar.` : ''}`);
       setRows([]);
@@ -266,12 +273,34 @@ export function SchedulePage() {
             {college && <Link className="button primary" to={`/calendar/my-schedule?day=${savedWeek}`}>See My Schedule</Link>}
             <button className="button" onClick={() => navigate('/calendar?view=plan')}>See Plan Calendar</button>
           </div>
-          {calendarExport.length > 0 && <details className="link-adder" onToggle={event => setShowCalendarExport(event.currentTarget.open)}>
-            <summary>Use another calendar</summary>
-            {showCalendarExport && allowsAccounts(school.level) && <GoogleScheduleExport classes={calendarExport} />}
-            <p>Download only these reviewed meetings. On a computer, go to Google Calendar → Settings → Import &amp; export, choose this file, then choose the calendar you want. StudyForge doesn’t send the file to Google.</p>
-            <button type="button" className="button" onClick={() => downloadScheduleCalendar(calendarExport)}>Download calendar file (.ics)</button>
-          </details>}
+          {calendarExport.length > 0 && <>
+            <div className="session-actions">
+              <button type="button" className="button" aria-expanded={showCalendarExport}
+                aria-controls="schedule-calendar-destinations" onClick={() => {
+                  setShowCalendarExport(!showCalendarExport);
+                  setCalendarDestination(null);
+                }}>Sync to another calendar</button>
+            </div>
+            <section id="schedule-calendar-destinations" aria-label="Choose a calendar" hidden={!showCalendarExport}>
+              {showCalendarExport && <>
+                <h2>Choose a calendar</h2>
+                <p className="muted">Add these meetings to Google Calendar after you confirm. This does not sync later edits automatically.</p>
+                <div className="session-actions">
+                  {allowsAccounts(school.level) && <button type="button" className={calendarDestination === 'google' ? 'button primary' : 'button'} aria-pressed={calendarDestination === 'google'}
+                    onClick={() => setCalendarDestination('google')}>Google Calendar</button>}
+                  <button type="button" className={calendarDestination === 'file' ? 'button primary' : 'button'} aria-pressed={calendarDestination === 'file'}
+                    onClick={() => setCalendarDestination('file')}>Download instead (.ics)</button>
+                </div>
+                {calendarDestination === 'google' && <GoogleScheduleExport classes={calendarExport} />}
+                {calendarDestination === 'file' && <>
+                  <p>Download the calendar file, then import it into your calendar app and choose where to put the meetings. You can also import it into Google Calendar on a computer if your school blocks the connection.</p>
+                  <div className="session-actions">
+                    <button type="button" className="button" onClick={() => downloadScheduleCalendar(calendarExport)}>Download calendar file (.ics)</button>
+                  </div>
+                </>}
+              </>}
+            </section>
+          </>}
         </div>
       )}
       <div
@@ -401,6 +430,11 @@ export function SchedulePage() {
                   </select>
                 </label>
               </div>
+              <label>Online meeting link (optional)
+                <input type="url" value={row.meetingUrl ?? ''} onChange={event => change(row.key, { meetingUrl: event.target.value })} placeholder="https://…" />
+              </label>
+              {!row.meetingUrl && courses?.some(course => course.id === row.course && course.defaultMeetingUrl) &&
+                <p className="muted small">This meeting will use the course’s saved online link.</p>}
               <button className="text-button danger-text" onClick={() => setRows((current) => current.filter((entry) => entry.key !== row.key))}>Remove this class</button>
             </fieldset>
           ))}

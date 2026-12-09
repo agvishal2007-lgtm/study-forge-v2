@@ -26,7 +26,7 @@ export function GoogleScheduleExport({ classes }: { classes: NewClass[] }) {
     return () => { active = false; cancellation.current?.abort(); };
   }, [exportable]);
 
-  if (!exportable || exportable > 400) return <p className="muted small">{exportable ? 'Use the calendar file below for more than 400 meetings.' : 'Direct import needs at least a start time. Untimed meetings are included in the calendar file below.'}</p>;
+  if (!exportable || exportable > 400) return <p className="muted small">{exportable ? 'Use the calendar file instead for more than 400 meetings.' : 'Direct import needs at least a start time. Untimed meetings are included in the calendar file instead.'}</p>;
 
   const connect = () => {
     setBusy(true);

@@ -2,6 +2,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarViewLinks } from '../components/WorkspaceViewLinks';
 import { listCalendarEvents } from '../data/calendar';
 import { addDays, classClosures, compareEvents, describeTime, visibleEvents, weekdayOf } from '../data/calendarRules';
+import { PROVIDER_ACTION } from '../data/eventDetails';
+import { cleanMeetingUrl } from '../data/scheduleLinks';
 import { formatDay } from '../data/dateFormat';
 import { isValidDate, localNow } from '../data/plannerRules';
 import { listSpecialDays, specialOn } from '../data/specialDays';
@@ -62,7 +64,8 @@ export function CollegeSchedule() {
               <h3>{formatDay(date, { weekday: 'long', month: 'short', day: 'numeric' })}</h3>
               <ul className="plain-list">{meetings.map(event => <li key={event.id}>
                 <Link to={'/calendar/event/' + encodeURIComponent(event.id)}>{event.title}</Link>
-                <p className="muted small">{[time(event), event.location].filter(Boolean).join(' · ')}</p>
+                <p className="muted small">{[time(event), event.location || (event.details?.meeting ? 'Online' : '')].filter(Boolean).join(' · ')}</p>
+                {event.details?.meeting && cleanMeetingUrl(event.details.meeting.url) && <a className="button" href={event.details.meeting.url} target="_blank" rel="noopener noreferrer">{PROVIDER_ACTION[event.details.meeting.provider]}</a>}
               </li>)}</ul>
             </section>;
           })}
@@ -75,7 +78,7 @@ export function CollegeSchedule() {
         <thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Course and location</th></tr></thead>
         <tbody>{dates.map(event => <tr key={event.id}>
           <th scope="row">{formatDay(event.date, { weekday: 'short', month: 'short', day: 'numeric' })}</th>
-          <td>{time(event)}</td><td>{event.title}{event.location && <><br />{event.location}</>}</td>
+          <td>{time(event)}</td><td>{event.title}{event.location ? <><br />{event.location}</> : event.details?.meeting && <><br />Online</>}</td>
         </tr>)}</tbody>
       </table>
     </article>}

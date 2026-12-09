@@ -437,3 +437,31 @@ test('public research metadata is an explicit read and fills only available empt
   await page.unroute(publicPage);
   await page.unroute('https://canvas.example.edu/**');
 });
+
+test('a saved syllabus PDF can suggest a hidden Zoom link without adding it to any meeting', async () => {
+  await page.goto(url + '#/courses');
+  await page.getByRole('link', { name: /History workshop/ }).first().click();
+  const id = page.url().split('/').at(-1);
+  await page.goto(url + '#/planner?course=' + id + '&syllabus=1');
+  const panel = page.getByTestId('syllabus-import');
+  const stream = 'BT /F1 12 Tf 30 150 Td (Online classroom) Tj ET';
+  const data = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 220 180] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R] >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Type /Annot /Subtype /Link /Rect [30 145 130 165] /A << /S /URI /URI (https://school.zoom.us/j/1122334455) >> >>',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = data.map((object, i) => {const offset=pdf.length; pdf += `${i+1} 0 obj\n${object}\nendobj\n`; return offset;});
+  const xref = pdf.length;
+  pdf += 'xref\n0 7\n0000000000 65535 f \n' + offsets.map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('')
+    + `trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  await panel.getByLabel('Syllabus file').setInputFiles({name:'online-class.pdf', mimeType:'application/pdf', buffer:Buffer.from(pdf)});
+  await panel.getByText('Review online meeting links found in the syllabus').click();
+  const found = panel.getByLabel('Links found in the syllabus');
+  await found.selectOption('https://school.zoom.us/j/1122334455');
+  assert.equal(await panel.getByLabel('Online meeting link', {exact:true}).inputValue(), 'https://school.zoom.us/j/1122334455');
+  assert.equal(await panel.getByRole('button', {name:'Save meeting link'}).isDisabled(), true, 'no meetings were chosen');
+});

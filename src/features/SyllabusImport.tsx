@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { readPlainText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
+import { readSyllabusText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import { importSyllabusItems } from '../data/planner';
 import { useSchoolWords } from '../data/schoolLevel';
 import { getCourse, hashFile, materialsForCourse, requestKeepFiles, storeMaterial } from '../data/store';
+import { ClassMeetingLinks } from '../components/ClassMeetingLinks';
+import { meetingLinksIn } from '../data/scheduleLinks';
 import { parseSyllabus } from '../data/syllabusRules';
 import type { Course, Material, PlannerItem } from '../data/types';
 
@@ -16,6 +18,8 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
   const words = useSchoolWords();
   const available = courses.filter((course) => course.status === 'active');
   const [destination, setDestination] = useState<string>();
+  const [sourceLinks, setSourceLinks] = useState<string[]>([]);
+  const [showMeetingLinks, setShowMeetingLinks] = useState(false);
   const [year, setYear] = useState('');
   const [text, setText] = useState('');
   const [review, setReview] = useState(false);
@@ -28,6 +32,7 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
   const inProgress = useRef(false);
   const course = available.find((entry) => entry.id === (destination ?? initialCourse));
   const courseId = course?.id;
+  const meetingLinks = useMemo(() => [...new Set([...sourceLinks, ...meetingLinksIn(text)])], [sourceLinks, text]);
   const found = parseSyllabus(text, year, items.filter((item) => item.courseId === courseId));
 
   async function upload(file: File) {
@@ -41,6 +46,7 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
     setMessage('');
     setText('');
     setSaved(undefined);
+    setSourceLinks([]); setShowMeetingLinks(false);
     try {
       if ((await getCourse(courseId))?.status !== 'active') throw new Error(`Choose an active ${words.course} first.`);
       if (!file.size) throw new Error('This file is empty.');
@@ -53,7 +59,9 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
       setBusy('Looking for dates…');
       setReview(true);
       try {
-        const extracted = await readPlainText(file);
+        const { text: extracted, linkTargets } = await readSyllabusText(file);
+        const links = meetingLinksIn([extracted, ...linkTargets].join('\n'));
+        setSourceLinks(links);
         if (extracted.trim()) setText(extracted);
         else setWarning('No text could be read from this file. You can paste dates to review below.');
       } catch {
@@ -97,6 +105,7 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
             <select aria-label={`Save to ${words.course}`} value={courseId ?? ''} disabled={Boolean(busy)} onChange={(event) => {
               setDestination(event.target.value);
               setSaved(undefined);
+              setSourceLinks([]); setShowMeetingLinks(false);
               setText('');
               setWarning('');
               setFailure('');
@@ -121,6 +130,10 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
       {warning && <p className="muted" role="status">{warning}</p>}
       {failure && <p className="error" role="alert">{failure}</p>}
       {message && <p className="success-note" role="status">{message}</p>}
+      {courseId && <details onToggle={event => setShowMeetingLinks(event.currentTarget.open)}>
+        <summary>{meetingLinks.length ? 'Review online meeting links found in the syllabus' : 'Add an online meeting link'}</summary>
+        {showMeetingLinks && <ClassMeetingLinks key={courseId} courseId={courseId} suggested={meetingLinks} />}
+      </details>}
       {courseId && (
         <details open={review} onToggle={(event) => setReview(event.currentTarget.open)}>
           <summary>Review or paste dates <span className="muted small">(optional)</span></summary>

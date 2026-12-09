@@ -1,6 +1,8 @@
 import { GOOGLE_DRIVE_CLIENT_ID } from './cloudSetup';
 import { isDeviceOnly } from './schoolLevel';
-import { googleScheduleEvent, googleScheduleBatch, validScheduleZone } from './googleScheduleRules';
+import { googleScheduleEvent, googleScheduleEventId, googleScheduleBatch, validScheduleZone } from './googleScheduleRules';
+import { withGoogleMeetingLink } from './scheduleLinks';
+import type { CalendarEvent } from './types';
 import type { NewClass } from './calendar';
 
 const WRITE = 'https://www.googleapis.com/auth/calendar.events.owned';
@@ -58,6 +60,40 @@ export async function addScheduleToGoogle(grant: GoogleScheduleGrant, classes: N
       else if (response.status === 409) result.existing++;
       else break;
       result.unconfirmed--;
+    } catch { break; }
+  }
+  return result;
+}
+
+
+/** Update only matching copies previously sent by StudyForge. Never create an event from this action. */
+export async function updateGoogleScheduleLinks(grant: GoogleScheduleGrant, meetings: CalendarEvent[], link: string, signal: AbortSignal) {
+  if (isDeviceOnly()) throw new Error('Google Calendar is unavailable in device-only mode.');
+  const result = { updated: 0, unchanged: 0, notFound: 0, unconfirmed: meetings.length };
+  const auth = { Authorization: `Bearer ${grant.token}` };
+  for (const row of meetings) {
+    if (signal.aborted) break;
+    const id = await googleScheduleEventId({ date: row.date, title: row.title, start: row.startTime });
+    const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events/${id}`;
+    try {
+      const first = await fetch(url + '?fields=id,etag,description,status', {
+        headers: auth, signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+      });
+      if (first.status === 404 || first.status === 410) { result.notFound++; result.unconfirmed--; continue; }
+      if (!first.ok) break;
+      const saved = await first.json();
+      if (saved.id !== id || typeof saved.etag !== 'string' || !saved.etag) break;
+      if (saved.status === 'cancelled') { result.notFound++; result.unconfirmed--; continue; }
+      const original = typeof saved.description === 'string' ? saved.description : '';
+      const description = withGoogleMeetingLink(original, link);
+      if (description === original) { result.unchanged++; result.unconfirmed--; continue; }
+      const write = await fetch(url, {
+        method: 'PATCH', signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+        headers: { ...auth, 'Content-Type': 'application/json', 'If-Match': saved.etag },
+        body: JSON.stringify({ description }),
+      });
+      if (!write.ok) break;
+      result.updated++; result.unconfirmed--;
     } catch { break; }
   }
   return result;

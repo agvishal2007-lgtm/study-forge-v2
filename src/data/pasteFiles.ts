@@ -9,7 +9,7 @@ export const TEXT_IMPORT_ACCEPT = ".txt,.md,.csv,.tsv,.pdf,.docx,.xlsx,.pptx,.rt
 
 const MAX_BYTES = 30 * 1024 * 1024;
 
-export async function readPdfStudyPages(file: Blob, throughOffset = Infinity): Promise<string[]> {
+export async function readPdfStudyPages(file: Blob, throughOffset = Infinity, linkTargets?: Set<string>): Promise<string[]> {
   if (file.size > MAX_BYTES) throw new Error('That file is over 30 MB. Copy the part you need and paste it instead.');
   const [pdfjs, { default: workerUrl }] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]);
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -21,6 +21,13 @@ export async function readPdfStudyPages(file: Blob, throughOffset = Infinity): P
     for (let number = 1; number <= doc.numPages; number++) {
       const page = await doc.getPage(number);
       const content = await page.getTextContent();
+      if (linkTargets) {
+        try {
+          for (const annotation of await page.getAnnotations()) {
+            if (typeof annotation.url === 'string' && /^https:\/\//i.test(annotation.url)) linkTargets.add(annotation.url);
+          }
+        } catch { /* Unreadable annotations never stop the ordinary text import. */ }
+      }
       // Each piece of text says whether a line ends after it; that's what keeps one question per line.
       pages.push(content.items.map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : '')).join(''));
       page.cleanup();
@@ -80,4 +87,24 @@ export async function readPlainText(file: File): Promise<string> {
     ).join('\n');
   }
   return file.text();
+}
+
+
+/** Syllabus import also finds link targets behind labels in PDF and modern Word files. */
+export async function readSyllabusText(file: File): Promise<{ text: string; linkTargets: string[] }> {
+  if (file.size > MAX_BYTES) throw new Error('That file is over 30 MB. Copy the part you need and paste it instead.');
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.pdf') || file.type === 'application/pdf') {
+    const links = new Set<string>();
+    const text = (await readPdfStudyPages(file, Infinity, links)).join('\n\n');
+    return { text, linkTargets: [...links] };
+  }
+  if (name.endsWith('.docx')) {
+    const [{ default: mammoth }, buffer] = await Promise.all([import('mammoth/mammoth.browser'), file.arrayBuffer()]);
+    const text = (await mammoth.extractRawText({ arrayBuffer: buffer })).value;
+    const result = await mammoth.convertToHtml({ arrayBuffer: buffer }).catch(() => null);
+    const linkTargets = [...(result?.value ?? '').matchAll(/href="(https:\/\/[^"]+)"/gi)].map(match => match[1].replace(/&amp;/gi, '&'));
+    return { text, linkTargets };
+  }
+  return { text: await readPlainText(file), linkTargets: [] };
 }

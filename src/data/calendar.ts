@@ -18,6 +18,7 @@ function deadlineNotes(item: GoogleItem): string {
   ];
   return [notes, ...extra].filter(Boolean).join('\n');
 }
+import { cleanMeetingUrl, withMeetingLink } from './scheduleLinks';
 import type { CalendarEvent, CalendarKind, Course, PlannerItem } from './types';
 
 export const listCalendarEvents = async (): Promise<CalendarEvent[]> => (await getDb()).getAll('calendarEvents');
@@ -43,6 +44,58 @@ export async function setEventCompleted(id: string, completed: boolean): Promise
   await tx.store.put({ ...event, completed, updatedAt: later(event.updatedAt) });
   await tx.done;
   notifyChanged();
+}
+
+/** Update only the link for the selected saved classes, preserving their dates and all other settings. */
+export async function saveClassMeetingLinks(ids: string[], input: string): Promise<CalendarEvent[]> {
+  const link = cleanMeetingUrl(input);
+  if (input.trim() && !link) throw new Error('Paste an HTTPS meeting link.');
+  const tx = (await getDb()).transaction('calendarEvents', 'readwrite');
+  const selected: CalendarEvent[] = [];
+  for (const id of new Set(ids)) {
+    const item = await tx.store.get(id);
+    if (!item || item.hidden || item.kind !== 'Class' || item.source === 'google') {
+      tx.abort();
+      await tx.done.catch(() => undefined);
+      throw new Error('A selected class changed. Reopen the meeting links page and check the selection.');
+    }
+    selected.push(item);
+  }
+  const updated = selected.map(item => ({ ...item, details: withMeetingLink(item.details, item.location, link), meetingLinkOverride: true as const, updatedAt: later(item.updatedAt) }));
+  for (const item of updated) await tx.store.put(item);
+  await tx.done;
+  notifyChanged();
+  return updated;
+}
+
+/** Save the course default and refresh upcoming meetings in the same local transaction. */
+export async function saveCourseMeetingLink(courseId: string, input: string, fromDate: string) {
+  const link = cleanMeetingUrl(input);
+  if (input.trim() && !link) throw new Error('Paste an HTTPS meeting link.');
+  const tx = (await getDb()).transaction(['courses', 'calendarEvents'], 'readwrite');
+  const courses = tx.objectStore('courses');
+  const course = await courses.get(courseId);
+  if (!course || course.status !== 'active') {
+    tx.abort();
+    await tx.done.catch(() => undefined);
+    throw new Error('This course is no longer active. Choose an active course and try again.');
+  }
+  const { defaultMeetingUrl, ...unchanged } = course;
+  await courses.put({ ...unchanged, ...(link ? { defaultMeetingUrl: link } : {}), updatedAt: later(course.updatedAt) });
+  const store = tx.objectStore('calendarEvents');
+  const updated: CalendarEvent[] = [];
+  let overrides = 0;
+  for (const item of await store.getAll()) {
+    if (item.courseId !== courseId || item.hidden || item.kind !== 'Class' || item.source === 'google' || item.date < fromDate) continue;
+    if (item.meetingLinkOverride) { overrides++; continue; }
+    if (!link && item.details?.meeting?.url !== defaultMeetingUrl) continue;
+    const next = { ...item, details: withMeetingLink(item.details, item.location, link), updatedAt: later(item.updatedAt) };
+    await store.put(next);
+    updated.push(next);
+  }
+  await tx.done;
+  notifyChanged();
+  return { events: updated, overrides };
 }
 
 /**
@@ -97,14 +150,20 @@ export interface NewClass {
   location: string;
   dates: string[];
   seriesPattern?: string;
+  meetingUrl?: string;
 }
 
 /** Saving the same class again updates it. A meeting Google already brought in isn't added twice. */
-export async function saveClasses(classes: NewClass[]): Promise<{ added: number; updated: number; alreadyThere: number }> {
-  const tx = (await getDb()).transaction('calendarEvents', 'readwrite');
-  const report = { added: 0, updated: 0, alreadyThere: 0 };
-  const all = await tx.store.getAll();
+export async function saveClasses(classes: NewClass[]): Promise<{ added: number; updated: number; alreadyThere: number; exportClasses: NewClass[] }> {
+  const tx = (await getDb()).transaction(['courses', 'calendarEvents'], 'readwrite');
+  const events = tx.objectStore('calendarEvents');
+  const courses = tx.objectStore('courses');
+  const report = { added: 0, updated: 0, alreadyThere: 0, exportClasses: [] as NewClass[] };
+  const all = await events.getAll();
   for (const item of classes) {
+    const course = item.courseId ? await courses.get(item.courseId) : undefined;
+    const courseLink = course?.status === 'active' ? cleanMeetingUrl(course.defaultMeetingUrl ?? '') : '';
+    const explicitLink = cleanMeetingUrl(item.meetingUrl ?? '');
     const seriesId = stableId('class', item.title, item.seriesPattern ?? item.days.join(), item.startTime);
     for (const date of item.dates) {
       if (item.courseId && all.some((event) => event.source === 'google' && !event.hidden && event.kind === 'Class' && event.date === date && event.startTime === item.startTime && event.courseId === item.courseId)) {
@@ -112,8 +171,13 @@ export async function saveClasses(classes: NewClass[]): Promise<{ added: number;
         continue;
       }
       const id = stableId('class', item.title, date, item.startTime);
-      const current = await tx.store.get(id);
-      await tx.store.put({
+      const current = await events.get(id);
+      const sameCourse = current?.courseId === item.courseId;
+      const inheritedLink = courseLink || (sameCourse ? current?.details?.meeting?.url ?? '' : '');
+      const override = Boolean(explicitLink && courseLink && explicitLink !== courseLink) || (sameCourse && current?.meetingLinkOverride === true && !explicitLink);
+      const link = explicitLink || (override ? current?.details?.meeting?.url ?? '' : inheritedLink);
+      report.exportClasses.push({ ...item, dates: [date], meetingUrl: link || undefined });
+      await events.put({
         id,
         title: item.title,
         courseId: item.courseId,
@@ -122,6 +186,8 @@ export async function saveClasses(classes: NewClass[]): Promise<{ added: number;
         startTime: item.startTime,
         endTime: item.endTime,
         location: item.location,
+        ...(link || current?.details ? { details: withMeetingLink(current?.details, item.location, link) } : {}),
+        ...(override ? { meetingLinkOverride: true } : {}),
         whatToDo: current?.whatToDo ?? '',
         priority: current?.priority ?? 'Normal',
         completed: current?.completed ?? false,

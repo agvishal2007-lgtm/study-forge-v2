@@ -2644,3 +2644,8 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
 .schedule-home > .page-head { padding-block-start: .45rem; }
 .schedule-home .dash-card > .row-actions { margin-block-start: .85rem; }
 .schedule-page .agenda-year { width: min(100%, 14rem); margin-block: 1rem; }
+
+.meeting-link-editor { margin-block: 1rem; overflow-wrap: anywhere; }
+.meeting-link-editor > .row-actions { margin-block: 1rem; }
+.meeting-link-picker { margin-block: 1rem; max-height: 28rem; overflow-y: auto; min-inline-size: 0; }
+.meeting-link-picker .check-line { margin-block: .5rem; }

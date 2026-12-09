@@ -110,7 +110,10 @@ export function CalendarEventPage() {
           const all = await listCalendarEvents();
           targets.push(...all.filter((event) => event.seriesId === original.seriesId && event.date > original.date && !event.hidden));
         }
-        await saveCalendarEvents(targets.map((target) => ({ ...target, ...shared, date: target.id === original.id ? date : target.date })));
+        await saveCalendarEvents(targets.map((target) => ({
+          ...target, ...shared, date: target.id === original.id ? date : target.date,
+          ...(target.source !== 'google' && target.details ? { details: { ...target.details, place: shared.location } } : {}),
+        })));
       } else {
         const seriesId = repeats ? crypto.randomUUID() : '';
         const dates = repeats ? weeklyDates(date, until, days) : [date];
@@ -141,7 +144,10 @@ export function CalendarEventPage() {
   return (
     <div className="page planner-form">
       <h1>{isNew ? 'Add to calendar' : fromGoogle ? 'Calendar event' : 'Edit calendar item'}</h1>
-      {fromGoogle && original?.details && <EventDetailsCard event={original} details={original.details} />}
+      {original?.details && (fromGoogle || original.details.meeting) && <EventDetailsCard event={original} details={original.details} />}
+      {original && !fromGoogle && original.kind === 'Class' && <div className="row-actions">
+        <Link className="button" to={'/schedule/links?event=' + encodeURIComponent(original.id)}>Manage online meeting link</Link>
+      </div>}
       {fromGoogle && original && !original.details && (
         <p className="notice">This came from Google Calendar before Study Forge kept meeting links and descriptions. Choose Refresh calendars in Google Calendar settings and they'll appear here.</p>
       )}

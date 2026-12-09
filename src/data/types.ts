@@ -27,6 +27,8 @@ export interface Course {
    * empty means every day, so a class is never hidden because this was never filled in.
    */
   meetsOn?: number[];
+  /** Default online join link for future meetings in this course. */
+  defaultMeetingUrl?: string;
   /**
    * What kind of thing this is — a class, software, an exam, and so on. Optional, never guessed,
    * and missing is a real answer: a course that has not said behaves exactly as it always did.
@@ -468,6 +470,8 @@ export interface CalendarEvent {
   hidden: boolean;
   /** For events from Google Calendar: everything useful the event carried. Missing on older imports. */
   details?: EventDetails;
+  /** Explicitly changed for this date rather than inherited from the course, including no link. */
+  meetingLinkOverride?: true;
   createdAt: number;
   updatedAt: number;
 }
