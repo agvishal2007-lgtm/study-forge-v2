@@ -1,7 +1,9 @@
 import './TodayRefresh.css';
 import { listFocusSessions } from '../data/focusTimer';
 import { formatWhen } from '../data/dateFormat';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { DailyGreeting } from './DailyGreeting';
+import { DailyHomePlan } from './DailyHomePlan';
 import { RecentActivity } from '../components/RecentActivity';
 import { useWalkthrough } from './walkthrough/Walkthrough';
 import { Link } from 'react-router-dom';
@@ -98,6 +100,13 @@ function ViewModeButton({ simple }: { simple: boolean }) {
 export function TodayPage() {
   const { start } = useWalkthrough();
   const [askedToKeep, setAskedToKeep] = useState(false);
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => {
+    const tick = () => setClock(new Date());
+    const interval = window.setInterval(tick, 30_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', tick); };
+  }, []);
   const { data, error } = useLive(async () => {
     const [courses, materials, storage, unfinished, notes, lastBackup] = await Promise.all([listCourses(), listMaterials(), getStorageStatus(), listUnfinished(), listNotes(), getLastBackupAt()]);
     const [lessons, checkpoints, progress, plannerItems, gradeCategories] = await Promise.all([listLessons(), listCheckpoints(), listProgress(), listPlannerItems(), listAllGradeCategories()]);
@@ -137,6 +146,7 @@ export function TodayPage() {
           <p className="today-kicker">Get set up</p>
           <h1>Start with one {school.level === 'elementary' ? 'subject' : words.course}</h1>
           <p>Keep your files, notes, and recordings together in one place. You can add the rest later.</p>
+          <DailyGreeting />
           <div className="today-view-controls"><ViewModeButton simple={simple} /></div>
         </div>
         <NewCourseForm simple />
@@ -151,7 +161,7 @@ export function TodayPage() {
     );
   }
 
-  const now = localNow();
+  const now = localNow(clock);
   const sorted = [...plannerItems].sort(comparePlanner);
   const overdue = sorted.filter((item) => groupOf(item, now) === 'overdue');
   const dueThisWeek = sorted.filter((item) => ['today', 'tomorrow', 'week'].includes(groupOf(item, now)));
@@ -285,6 +295,7 @@ export function TodayPage() {
             {words.Courses} today: {meetingToday.map((course) => course.name).join(', ')}
           </p>
         )}
+        <DailyGreeting />
         <p className="dash-lead" data-testid="day-summary">{simple && school.level === 'elementary' ? 'One thing to start with.' : summaryText}</p>
         <StartStudying choice={choice} />
         <div className="today-view-controls"><ViewModeButton simple={simple} /></div>
@@ -311,6 +322,14 @@ export function TodayPage() {
           )}
         </div>
       )}
+
+      <DailyHomePlan now={now} events={calendarEvents} work={sorted} courses={courses} materials={materials} schoolIsClosed={schoolIsClosed}
+        classes={todaySlots.length ? todaySlots.map((slot, index) => ({
+          key: `slot-${index}-${slot.courseId}`, title: named(slot.courseId), courseId: slot.courseId,
+          startTime: slot.time?.start ?? '', endTime: slot.time?.end ?? '',
+        })) : meetingToday.map(course => ({
+          key: 'class-' + course.id, title: course.name, courseId: course.id, startTime: '', endTime: '',
+        }))} />
 
       {todayShortcuts !== 'hidden' && <nav className="dash-actions today-shortcuts" aria-label="Quick actions">
         <span className="today-shortcuts-label" aria-hidden="true">Quick actions</span>

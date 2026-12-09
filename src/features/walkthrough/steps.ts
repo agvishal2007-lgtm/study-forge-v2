@@ -83,7 +83,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-testid=start-studying]', '#content .page h1'],
     title: 'Today',
-    body: 'Start studying picks a next step and says why. Try Simple Mode for a shorter view. Settings → Appearance lets you pick a different start page or change the Today shortcuts.',
+    body: 'Today is your homepage for classes, calendar plans, due dates, and the work you choose to do today. Start studying suggests a next step. The greeting name stays on this device. Try Simple Mode for a shorter view.',
   },
   {
     id: 'courses',

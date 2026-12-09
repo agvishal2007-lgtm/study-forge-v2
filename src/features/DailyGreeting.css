@@ -1,0 +1,23 @@
+.daily-greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+  margin-block: 0 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+}
+.daily-greeting-copy { flex: 1 1 14rem; min-inline-size: 0; }
+.daily-greeting .daily-greeting-time { margin: 0; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.daily-greeting .daily-greeting-heading { margin: .16rem 0 .28rem; overflow-wrap: anywhere; font-size: var(--fs-h2); }
+.daily-greeting .daily-greeting-message { margin: 0; }
+.daily-greeting-preference { max-inline-size: 100%; }
+.daily-greeting-editor { flex-basis: 100%; min-inline-size: 0; padding-block-start: .7rem; border-block-start: 1px solid var(--line); }
+.daily-greeting-editor[hidden] { display: none; }
+.daily-greeting-editor label { display: grid; gap: .3rem; max-inline-size: 24rem; }
+.daily-greeting-editor input { min-inline-size: 0; width: 100%; font-size: max(16px, 1em); }
+.daily-greeting .daily-greeting-confirmation { flex-basis: 100%; margin: 0; }
+.daily-greeting-confirmation:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }

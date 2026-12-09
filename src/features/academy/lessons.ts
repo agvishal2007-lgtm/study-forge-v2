@@ -62,10 +62,11 @@ export const MODULES: Module[] = [
       {
         id: 'today',
         title: 'Your Today dashboard',
-        intro: 'Today is your home screen. Start studying picks the most useful next thing and tells you why.',
+        intro: 'Today is your homepage. See classes and plans next to your work on a computer, or one below the other on a phone. Start studying suggests one next step and explains why.',
         demo: { screen: screen('Today', ['Start studying', 'Also worth doing', 'Next 7 days']), highlight: 'Start studying', caption: 'Start studying sits at the top of Today.' },
         activity: { type: 'find', screen: screen('Today', ['Next 7 days', 'Start studying', 'Your last 7 days', 'Also worth doing']), target: 'Start studying', prompt: 'Tap the button that picks your next study task.', hint: 'It’s the one that starts studying for you.' },
-        feedback: 'That’s it. Press it whenever you’re not sure what to do next; it says why it chose each thing.',
+        feedback: 'That’s it. Today also suggests saved assignment steps. Coming up links you to the assignment and its working document or materials when you’ve saved them.',
+        tip: 'Due today is the real deadline. Work today or Work tomorrow only changes your work plan on this device. The optional greeting name also stays on this device.',
       },
       {
         id: 'navigation',

@@ -8,7 +8,8 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const returningStudent = require('./returningStudent.cjs');
 
-const URL_BASE = 'http://localhost:4232/';
+const PORT = process.env.SF_ACADEMY_PORT || '4627';
+const URL_BASE = 'http://localhost:' + PORT + '/';
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-academy-'));
 let server;
 let browser;
@@ -17,7 +18,7 @@ let page;
 const pageErrors = [];
 
 before(async () => {
-  server = spawn('npx', ['vite', 'preview', '--port', '4232', '--strictPort', ...(process.env.SF_RUBRIC_TEST_DIST ? ['--outDir', process.env.SF_RUBRIC_TEST_DIST] : [])], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
+  server = spawn('npx', ['vite', 'preview', '--port', PORT, '--strictPort', ...(process.env.SF_RUBRIC_TEST_DIST ? ['--outDir', process.env.SF_RUBRIC_TEST_DIST] : [])], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
   for (let i = 0; i < 100; i++) {
     try { if ((await fetch(URL_BASE)).ok) break; } catch { /* starting */ }
     await new Promise((resolve) => setTimeout(resolve, 100));

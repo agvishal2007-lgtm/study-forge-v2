@@ -1,0 +1,86 @@
+const assert = require('node:assert/strict');
+const { before, after, test } = require('node:test');
+const { spawn } = require('node:child_process');
+const { chromium } = require('playwright');
+const returningStudent = require('./returningStudent.cjs');
+const port = Number(process.env.DAILY_HOME_TEST_PORT || 4526);
+const root = 'http://localhost:' + port + '/';
+let browser, preview;
+before(async () => {
+  preview = spawn('npx', ['vite','preview','--port',String(port),'--strictPort'], {stdio:'ignore',detached:true});
+  for (let i=0;i<90;i++) { try { if ((await fetch(root)).ok) break; } catch {} await new Promise(resolve => setTimeout(resolve,100)); }
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); try { process.kill(-preview.pid); } catch {} });
+
+async function home(t, width) {
+  const context = await browser.newContext({viewport:{width,height:850},timezoneId:'America/New_York',serviceWorkers:'block'});
+  t.after(() => context.close());
+  await returningStudent(context);
+  const page = await context.newPage();
+  await page.clock.install({ time: new Date('2026-12-08T15:30:00Z') });
+  await page.goto(root + '#/');
+  await page.getByRole('heading',{name:/Start with one/}).waitFor();
+  await page.evaluate(() => new Promise((resolve,reject) => {
+    const open = indexedDB.open('study-forge');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db=open.result, tx=db.transaction(['plannerItems','calendarEvents'],'readwrite');
+      tx.onabort=()=>reject(tx.error);
+      tx.oncomplete=()=>{db.close();resolve();};
+      const clock={createdAt:1,updatedAt:1};
+      for(const [id,title,dueDate] of [['paper','History paper','2026-12-11'],['math','Math homework','2026-12-08'],['todo','Buy a notebook','']])
+        tx.objectStore('plannerItems').add({id,title,dueDate,dueTime:'',courseId:null,type:id==='todo'?'To-do':'Assignment',priority:'Normal',status:'Not Started',estimateHours:null,points:null,earnedPoints:null,categoryId:null,details:'',...(id==='paper'?{googleWorkUrl:'https://docs.google.com/document/d/example-test-doc/edit'}:{}),...(id==='math'?{steps:[{id:'math-step',title:'Finish the last three problems',done:false,targetDate:'2026-12-08'}]}:{}),...clock});
+      for(const [id,title,kind,startTime,location] of [['class','Algebra class','Class','11:30','Room 204'],['study','Library study','Study block','13:00','Library']])
+        tx.objectStore('calendarEvents').add({id,title,kind,startTime,endTime:'',location,date:'2026-12-08',courseId:null,whatToDo:'',priority:'Normal',completed:false,seriesId:'',plannerItemId:null,source:'manual',sourceCalendar:'',hidden:false,...clock});
+    };
+  }));
+  await page.reload();
+  await page.getByTestId('daily-home').waitFor();
+  return page;
+}
+test('home shows class times and rooms alongside deadlines and separately planned work', async t => {
+  const page = await home(t,1280);
+  const dashboard = page.getByTestId('daily-home');
+  const schedule = dashboard.getByRole('region',{name:'Today’s schedule'});
+  const work = dashboard.getByRole('region',{name:'Work to do'});
+  const [a,b] = await Promise.all([schedule.boundingBox(),work.boundingBox()]);
+  assert.ok(b.x>a.x+a.width && Math.abs(a.y-b.y)<2);
+  const next = schedule.getByRole('listitem').filter({hasText:'Algebra class'});
+  await next.getByText('Up next').waitFor();
+  await next.getByText('Class · Room 204',{exact:true}).waitFor();
+  await work.getByRole('heading',{name:'Suggested next step'}).waitFor();
+  await work.getByText('Finish the last three problems',{exact:true}).waitFor();
+  const savedDraft = schedule.getByRole('link',{name:'Open saved work for History paper (new tab)',exact:true});
+  assert.match(await savedDraft.getAttribute('href'), /^https:\/\/docs\.google\.com\/document\/d\/example-test-doc\//);
+  await work.getByText('Choose work to plan',{exact:true}).click();
+  await work.getByLabel('Work day for History paper').selectOption('2026-12-08');
+  await work.getByRole('button',{name:'Complete History paper'}).waitFor();
+  await work.getByLabel('Work day for History paper').selectOption('2026-12-09');
+  await work.getByRole('heading',{name:'Planned for later'}).waitFor();
+  await page.reload();
+  await work.getByRole('heading',{name:'Planned for later'}).waitFor();
+  assert.equal(await work.getByLabel('Work day for History paper').inputValue(),'2026-12-09');
+  const due = await page.evaluate(() => new Promise(resolve => { const request=indexedDB.open('study-forge');request.onsuccess=()=>{const db=request.result;const read=db.transaction('plannerItems').objectStore('plannerItems').get('paper');read.onsuccess=()=>{db.close();resolve(read.result.dueDate);};};}));
+  assert.equal(due,'2026-12-11');
+  await work.getByRole('button',{name:'Complete Math homework'}).click();
+  await work.getByText('No work due today.').waitFor();
+});
+test('phone homepage stacks without overflow, and an optional greeting name is only local', async t => {
+  const page = await home(t,320);
+  const dashboard = page.getByTestId('daily-home');
+  const [a,b] = await Promise.all([dashboard.getByRole('region',{name:'Today’s schedule'}).boundingBox(),dashboard.getByRole('region',{name:'Work to do'}).boundingBox()]);
+  assert.ok(b.y>a.y+a.height && Math.abs(a.x-b.x)<2);
+  const greeting = page.locator('.daily-greeting');
+  await greeting.getByRole('heading',{name:'Good morning.'}).waitFor();
+  await greeting.getByRole('button',{name:'Add a greeting name'}).click();
+  await greeting.getByLabel('Name for your greeting (optional)').fill('Jordan');
+  await greeting.getByRole('button',{name:'Save greeting name'}).click();
+  await greeting.getByRole('heading',{name:'Good morning, Jordan.'}).waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('study-forge-today-greeting-name')),'Jordan');
+  assert.equal(await page.evaluate(()=>document.querySelector('main').scrollWidth <= innerWidth+1),true);
+  await greeting.getByRole('button',{name:'Edit greeting name'}).click();
+  await greeting.getByRole('button',{name:'Clear name'}).click();
+  await greeting.getByRole('heading',{name:'Good morning.'}).waitFor();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('study-forge-today-greeting-name')),null);
+});
