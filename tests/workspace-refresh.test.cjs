@@ -60,6 +60,64 @@ test('mobile workspaces work by keyboard and fit larger text in a short viewport
   }
 });
 
+test('primary tabs return to their homes and keep deep tools easy to reach by keyboard', async () => {
+  const destinations = [
+    ['Learn & Capture', '/learn', 'learn', 'Go to Notes', '/notes', 'Notes'],
+    ['Review', '/review', 'review', 'Open Flashcards', '/cards', 'Flashcards'],
+    ['Manage', '/manage', 'manage', 'Open Settings', '/settings', 'Settings'],
+  ];
+  for (const width of [320,390,1280]) {
+    await page.setViewportSize({ width, height: 760 });
+    for (const [area, route, home, action, tool, label] of destinations) {
+      await go(tool);
+      const tab = mainTab(page, area);
+      await tab.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForURL(url => url.hash === '#' + route);
+      const pageHome = page.getByTestId('workspace-home-' + home);
+      await pageHome.getByRole('heading', { name:area,level:1,exact:true }).waitFor();
+      assert.equal(await tools(page,area).locator('[aria-current="page"]').count(),0);
+      assert.equal(await tab.getAttribute('aria-current'),'location');
+      assert.ok(await noOverflow(),area+' fits at '+width+'px');
+      const shortcut = pageHome.getByRole('link', { name:action,exact:true });
+      assert.ok((await shortcut.boundingBox()).height >= 44);
+      await shortcut.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForURL(url => url.hash === '#' + tool);
+      await tools(page,area).getByRole('link',{ name:label,exact:true }).and(page.locator('[aria-current="page"]')).waitFor();
+      assert.equal(await pageHome.count(),0);
+    }
+    await mainTab(page,'Plan').click();
+    await page.waitForURL(url => url.hash === '#/');
+    await tools(page,'Plan').getByRole('link',{ name:'Today',exact:true }).and(page.locator('[aria-current="page"]')).waitFor();
+    assert.equal(await page.getByTestId('workspace-primary').getByRole('link').count(),4);
+  }
+});
+
+test('the workspace homes read local counts without opening tools or exposing unavailable school features', async () => {
+  await go('/review');
+  const review = page.getByTestId('workspace-home-review');
+  await review.getByText('Ready for your first deck').waitFor();
+  await review.getByRole('link',{ name:'Open Exam Hall',exact:true }).waitFor();
+  await go('/settings/school');
+  await page.getByTestId('school-level').selectOption('elementary');
+  try {
+    await go('/review');
+    await review.waitFor();
+    assert.equal(await review.getByRole('link',{ name:'Open Exam Hall',exact:true }).count(),0);
+    await go('/manage');
+    const manage = page.getByTestId('workspace-home-manage');
+    await manage.getByText('No backup date saved on this device').waitFor();
+    assert.equal(await manage.getByRole('link',{ name:'Manage connections',exact:true }).count(),0);
+    await manage.getByRole('link',{ name:'Open backups',exact:true }).click();
+    await page.waitForURL(url => url.hash === '#/settings/account?go=backup');
+    await page.getByRole('button',{ name:'Create backup',exact:true }).waitFor();
+  } finally {
+    await go('/settings/school');
+    await page.getByTestId('school-level').selectOption('college');
+  }
+});
+
 test('mobile workspace tabs have gutters and room above the bottom edge', async () => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 760 });

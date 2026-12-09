@@ -63,6 +63,7 @@ import { TodayPage } from './features/TodayPage';
 const ViewerPage = lazy(() => import('./features/ViewerPage'));
 const WritingToolsPage = lazy(() => import('./features/WritingToolsPage').then((module) => ({ default: module.WritingToolsPage })));
 const CombineStudySetsPage = lazy(() => import('./features/CombineStudySetsPage').then(module => ({ default: module.CombineStudySetsPage })));
+const WorkspaceHomePage = lazy(() => import('./features/WorkspaceHomePage').then(module => ({ default: module.WorkspaceHomePage })));
 const MultiStudyPage = lazy(() => import('./features/MultiStudyPage').then(module => ({ default: module.MultiStudyPage })));
 const StudyImportPage = lazy(() => import('./features/StudyImportPage').then((module) => ({ default: module.StudyImportPage })));
 const FocusTimerPage = lazy(() => import('./features/FocusTimerPage').then((module) => ({ default: module.FocusTimerPage })));
@@ -207,6 +208,9 @@ export function App() {
             <Suspense fallback={<p className="page muted">Loading…</p>}>
               <Routes>
                 <Route path="/" element={<TodayPage />} />
+                <Route path="/learn" element={<WorkspaceHomePage key="learn" workspace="learn" />} />
+                <Route path="/review" element={<WorkspaceHomePage key="review" workspace="review" />} />
+                <Route path="/manage" element={<WorkspaceHomePage key="manage" workspace="manage" />} />
                 <Route path="/courses" element={<CoursesPage />} />
                 <Route path="/courses/new-semester" element={<SemesterPage />} />
                 <Route path="/courses/gpa" element={<GpaCalculatorPage />} />

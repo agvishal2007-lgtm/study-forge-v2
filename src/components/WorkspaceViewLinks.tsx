@@ -45,7 +45,7 @@ export function CalendarViewLinks({ active }: { active: CalendarView | 'schedule
   ]} />;
 }
 
-export function ReviewViewLinks({ active, courseId, showCreate = true }: { active: 'cards' | 'practice' | 'exams' | 'progress'; courseId: string; showCreate?: boolean }) {
+export function ReviewViewLinks({ active, courseId, showCreate = true }: { active: 'home' | 'cards' | 'practice' | 'exams' | 'progress'; courseId: string; showCreate?: boolean }) {
   const examAvailable = showsExamTools(useSchool().level);
   const output = active === 'cards' ? 'cards' : active === 'practice' ? 'quiz' : 'exam';
   return <>
@@ -55,7 +55,7 @@ export function ReviewViewLinks({ active, courseId, showCreate = true }: { activ
       ...(examAvailable ? [{ key: 'exams', label: 'Exam Hall', to: scopedPath('/exams', courseId === 'none' ? '' : courseId) }] : []),
       { key: 'progress', label: 'Progress', to: '/progress' },
     ]} />
-    {showCreate && active !== 'progress' && <div className="row-actions review-source-actions">
+    {showCreate && active !== 'progress' && active !== 'home' && <div className="row-actions review-source-actions">
       <Link className="button" to={scopedPath(`/study/create?output=${output}`, courseId === 'none' ? '' : courseId)}>
         Create from study materials
       </Link>

@@ -8,17 +8,17 @@ import './WorkspaceNavigation.css';
 type Area = 'plan' | 'learn' | 'review' | 'manage';
 const areas = [
   { key: 'plan', label: 'Plan', to: '/', icon: '/planner' },
-  { key: 'learn', label: 'Learn & Capture', to: '/study', icon: '/study' },
-  { key: 'review', label: 'Review', to: '/cards', icon: '/cards' },
-  { key: 'manage', label: 'Manage', to: '/settings', icon: '/settings' },
+  { key: 'learn', label: 'Learn & Capture', to: '/learn', icon: '/study' },
+  { key: 'review', label: 'Review', to: '/review', icon: '/cards' },
+  { key: 'manage', label: 'Manage', to: '/manage', icon: '/settings' },
 ] as const;
 
 const isUnder = (pathname: string, route: string) => pathname === route || pathname.startsWith(`${route}/`);
 function areaFor(pathname: string): Area | undefined {
   if (pathname === '/' || ['/courses', '/classroom', '/library', '/files', '/import-from-files', '/planner', '/calendar'].some(route => isUnder(pathname, route))) return 'plan';
-  if (['/study', '/notes', '/record'].some(route => isUnder(pathname, route))) return 'learn';
-  if (['/cards', '/practice', '/exams', '/test-prep', '/progress'].some(route => isUnder(pathname, route))) return 'review';
-  if (['/settings', '/trash', '/bin', '/help', '/academy', '/privacy', '/terms'].some(route => isUnder(pathname, route))) return 'manage';
+  if (pathname === '/learn' || ['/study', '/notes', '/record'].some(route => isUnder(pathname, route))) return 'learn';
+  if (pathname === '/review' || ['/cards', '/practice', '/exams', '/test-prep', '/progress'].some(route => isUnder(pathname, route))) return 'review';
+  if (pathname === '/manage' || ['/settings', '/trash', '/bin', '/help', '/academy', '/privacy', '/terms'].some(route => isUnder(pathname, route))) return 'manage';
   return undefined;
 }
 
@@ -54,7 +54,7 @@ export function SecondaryWorkspaceNavigation() {
   if (active === 'review') {
     // The three landing pages render their own Review links to preserve the selected course.
     if (['/cards', '/practice', '/exams'].includes(pathname)) return null;
-    const tab = isUnder(pathname, '/exams') ? 'exams' : (isUnder(pathname, '/practice') || pathname === '/test-prep') ? 'practice' : isUnder(pathname, '/progress') ? 'progress' : 'cards';
+    const tab = pathname === '/review' ? 'home' : isUnder(pathname, '/exams') ? 'exams' : (isUnder(pathname, '/practice') || pathname === '/test-prep') ? 'practice' : isUnder(pathname, '/progress') ? 'progress' : 'cards';
     return <div className="workspace-secondary"><ReviewViewLinks active={tab} courseId={query.get('course') ?? ''} showCreate={false} /></div>;
   }
   if (active === 'plan') {
@@ -72,7 +72,7 @@ export function SecondaryWorkspaceNavigation() {
     return <div className={isUnder(pathname, '/files') ? 'workspace-secondary workspace-secondary-file' : 'workspace-secondary'}><WorkspaceViewLinks label="Plan tools" active={tab} links={paths} /></div>;
   }
   if (active === 'learn') {
-    const tab = isUnder(pathname, '/study/create') ? 'materials' : isUnder(pathname, '/notes') ? 'notes' : isUnder(pathname, '/record') ? 'record' : 'study';
+    const tab = pathname === '/learn' ? 'home' : isUnder(pathname, '/study/create') ? 'materials' : isUnder(pathname, '/notes') ? 'notes' : isUnder(pathname, '/record') ? 'record' : 'study';
     return <div className="workspace-secondary"><WorkspaceViewLinks label="Learn & Capture tools" active={tab} links={[
       { key: 'study', label: 'Study', to: '/study' },
       { key: 'notes', label: 'Notes', to: '/notes' },
@@ -80,7 +80,7 @@ export function SecondaryWorkspaceNavigation() {
       { key: 'materials', label: 'Study materials', to: '/study/create' },
     ]} /></div>;
   }
-  const tab = ['/trash', '/bin'].includes(pathname) ? 'trash'
+  const tab = pathname === '/manage' ? 'home' : ['/trash', '/bin'].includes(pathname) ? 'trash'
     : ['/help', '/academy'].some(route => isUnder(pathname, route)) ? 'help'
     : pathname === '/settings/account' && query.get('go') === 'backup' ? 'backups'
     : pathname === '/settings/account' ? 'connections' : 'settings';

@@ -5,17 +5,22 @@ const areas = {
   Review: ['Flashcards', 'Practice', 'Exam Hall', 'Progress'],
   Manage: ['Settings', 'Trash', 'Connections', 'Backups', 'Academy'],
 };
-const defaults = { Plan: 'Today', 'Learn & Capture': 'Study', Review: 'Flashcards', Manage: 'Settings' };
+const defaults = { Plan: 'Today' };
 const main = (page) => page.getByRole('navigation', { name: 'Main', exact: true });
 const mainTab = (page, name) => main(page).locator('[data-testid="workspace-primary"]').getByRole('link', { name, exact: true });
 const tools = (page, area) => page.getByRole('navigation', { name: `${area} tools`, exact: true });
+async function follow(page, link) {
+  const target = await link.getAttribute('href');
+  await link.click();
+  await page.waitForURL(url => url.hash === target);
+}
 async function openTool(page, label) {
-  if (Object.hasOwn(areas, label)) return mainTab(page, label).click();
+  if (Object.hasOwn(areas, label)) return follow(page, mainTab(page, label));
   const area = Object.keys(areas).find(group => areas[group].includes(label));
   if (!area) return page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: label, exact: true }).click();
-  await mainTab(page, area).click();
+  await follow(page, mainTab(page, area));
   const tool = tools(page, area).getByRole('link', { name: label, exact: true });
-  if (defaults[area] !== label) await tool.click();
+  if (defaults[area] !== label) await follow(page, tool);
   await tool.and(page.locator('[aria-current="page"]')).waitFor();
 }
 module.exports = { main, mainTab, tools, openTool };

@@ -105,7 +105,7 @@ test('the tiles and lists match what was saved', async () => {
   await addItem('Midterm', '2026-11-05', 'Exam', 'High');
   await addItem('Project draft', '2026-11-09', 'Project');
   await addItem('Final paper', '2026-12-20');
-  await nav('Review');
+  await nav('Flashcards');
   await page.getByLabel('New deck').fill('Terms');
   await page.getByRole('button', { name: 'Create deck' }).click();
   await page.getByRole('heading', { name: 'Terms' }).waitFor();

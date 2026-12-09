@@ -56,9 +56,9 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['.nav-links'],
     title: 'Your sections',
-    body: 'Choose one of four workspaces: Plan, Learn & Capture, Review, or Manage. Each opens a useful page with its own tools; Trash is inside Manage.',
+    body: 'Choose one of four workspaces: Plan, Learn & Capture, Review, or Manage. Each opens its own home, with shortcuts to the tools inside. Tap the main tab again to return to that home.',
     phone: {
-      body: 'The four tabs at the bottom open Plan, Learn & Capture, Review, and Manage. Open Plan for Today, Courses, Planner, Calendar, and Library. Manage has Settings and Trash.',
+      body: 'The four tabs at the bottom open Plan, Learn & Capture, Review, and Manage. Each opens its own home and shows its tools. Tap the same tab again to return to its home.',
     },
   },
   {

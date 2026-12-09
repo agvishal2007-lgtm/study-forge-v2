@@ -117,7 +117,7 @@ test('work saves with no internet and is still there afterward', async () => {
   await page.getByLabel('Name', { exact: true }).fill('Written offline');
   await page.getByRole('button', { name: 'Save item' }).click();
   await page.getByRole('link', { name: 'Written offline' }).waitFor();
-  await nav('Review');
+  await nav('Flashcards');
   await page.getByLabel('New deck').fill('Offline deck');
   await page.getByRole('button', { name: 'Create deck' }).click();
   await page.getByRole('heading', { name: 'Offline deck' }).waitFor();

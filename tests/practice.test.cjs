@@ -425,7 +425,7 @@ test('someone already using the site keeps everything when Practice arrives', as
   }));
   await page.goto(URL_BASE);
   await page.getByRole('heading', { name: /^Today:/ }).waitFor();
-  await nav('Review');
+  await nav('Flashcards');
   await page.getByTestId('deck-row').getByText('Older deck').waitFor();
   await nav('Practice');
   await page.getByLabel('New practice set').fill('First set after updating');

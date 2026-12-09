@@ -285,7 +285,7 @@ test('in a note, the Equation menu and the calculator put equations in, with a n
 });
 
 test('search finds notes, flashcards, practice, and the planner, and highlights the words', async () => {
-  await nav('Review');
+  await nav('Flashcards');
   await page.getByLabel('New deck').fill('Cell parts');
   await page.getByRole('button', { name: 'Create deck' }).click();
   await page.getByRole('heading', { name: 'Cell parts' }).waitFor();

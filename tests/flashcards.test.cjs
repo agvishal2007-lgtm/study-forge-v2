@@ -123,7 +123,7 @@ test('a deck and cards can be made, and empty ones are refused', async () => {
   await page.getByLabel('Course name').fill('Accounting');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Accounting' }).waitFor();
-  await nav('Review');
+  await nav('Flashcards');
   await page.getByText('No decks yet').waitFor();
   await page.getByRole('button', { name: 'Create deck' }).click();
   await page.getByRole('alert').getByText('Enter a name').waitFor();
@@ -264,14 +264,14 @@ test('cards come back on the right day, and a backup restores them with their sc
   backupFile = path.join(work, 'cards-backup.zip');
   await file.saveAs(backupFile);
   await page.clock.setFixedTime(new Date('2026-11-05T10:00:00-05:00'));
-  await nav('Review');
+  await nav('Flashcards');
   await page.getByRole('link', { name: 'Review 2 cards due' }).waitFor();
   await open('fresh');
   await nav('Settings');
   await page.getByTestId('restore-input').setInputFiles(backupFile);
   await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
   await page.getByTestId('restore-report').getByText('2 flashcards').waitFor();
-  await nav('Review');
+  await nav('Flashcards');
   await page.getByTestId('deck-row').getByText('2 cards, 0 due').waitFor();
   await page.getByTestId('deck-row').getByText('Accounting').waitFor();
   await nav('Settings');
@@ -291,7 +291,7 @@ test('deleting a course keeps its deck, and deleting a deck removes its cards', 
   await page.getByRole('dialog').getByText('any flashcards stay').waitFor();
   await page.getByRole('dialog').getByRole('button', { name: 'Permanently delete' }).click();
   await page.getByTestId('trash-message').filter({ hasText: 'Permanently deleted' }).waitFor();
-  await nav('Review');
+  await nav('Flashcards');
   await page.getByRole('link', { name: 'Chapter 1', exact: true }).click();
   await page.getByRole('button', { name: 'Delete deck' }).click();
   await page.getByRole('dialog').getByText('its 2 cards').waitFor();
@@ -347,7 +347,7 @@ test('someone already using the site keeps everything when Flashcards arrive', a
   await page.getByRole('heading', { name: /^Today:/ }).waitFor();
   await nav('Planner');
   await page.getByRole('link', { name: 'Older item', exact: true }).waitFor();
-  await nav('Review');
+  await nav('Flashcards');
   await page.getByLabel('New deck').fill('First deck after updating');
   await page.getByRole('button', { name: 'Create deck' }).click();
   await page.getByRole('heading', { name: 'First deck after updating' }).waitFor();
@@ -362,7 +362,7 @@ test('it works on a phone, with every destination in reach', async () => {
     const nav = document.querySelector('nav');
     return Math.max(document.documentElement.scrollWidth - innerWidth, main.scrollWidth - main.clientWidth, nav.scrollWidth - nav.clientWidth);
   });
-  await nav('Review');
+  await nav('Flashcards');
   await page.screenshot({ path: path.join(shots, 'phone-cards.png') });
   await page.getByLabel('New deck').fill('Phone deck');
   await page.getByRole('button', { name: 'Create deck' }).click();
@@ -441,7 +441,7 @@ test('phone-sized matching gives feedback, can be played by keyboard, and never 
 
 test('a deck makes a separate review note only from selected cards', async () => {
   await open('deck-review-note');
-  await nav('Review');
+  await nav('Flashcards');
   await page.getByLabel('New deck').fill('Biology cards');
   await page.getByRole('button', { name: 'Create deck', exact: true }).click();
   await page.getByRole('heading', { name: 'Biology cards', exact: true }).waitFor();
