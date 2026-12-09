@@ -80,7 +80,8 @@ test('blocks take any name and any length, and the length is worked out not assu
   await page.getByTestId('length-1').filter({ hasText: '2 hr' }).waitFor();
   // A block with no times at all is allowed and shows no length.
   assert.equal(await page.getByTestId('length-2').count(), 0);
-  // The names survive a reload, because typing is the save.
+  // Typing saves automatically, but refresh only after storage confirms the write.
+  await page.getByTestId('timetable-save-state').getByText('Schedule saved.', { exact: true }).waitFor();
   await page.reload();
   await page.getByTestId('timetable').waitFor();
   assert.equal(await page.getByTestId('period-name-0').inputValue(), 'Homeroom');
@@ -123,6 +124,7 @@ test('turning rotation off and back on keeps its cycle and other day assignments
   assert.equal(await grid.locator('thead th').count(), 2, 'only one day is shown while rotation is off');
   await page.getByTestId('period-name-0').fill('Morning');
   await page.getByTestId('period-name-0').fill('Homeroom');
+  await page.getByTestId('timetable-save-state').getByText('Schedule saved.', { exact: true }).waitFor();
   await page.reload();
   assert.equal(await page.getByTestId('period-name-0').inputValue(), 'Homeroom');
   await page.goto(`${URL_BASE}#/settings/school`);

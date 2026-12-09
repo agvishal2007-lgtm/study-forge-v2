@@ -821,7 +821,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'open-and-print-my-schedule',
       title: 'Open and print My Schedule',
-      intro: 'Open Calendar → My Schedule to see your saved class timetable. Use Print schedule for a paper copy without the editing controls. A printable study plan is a separate tool.',
+      intro: 'Open Calendar → My Schedule to see your saved class timetable. Edits save automatically; look for “Schedule saved” before refreshing. Use Print schedule for a paper copy without the editing controls. A printable study plan is a separate tool.',
       activity: find('Calendar', ['My Schedule', 'Add class schedule', 'Print a study plan'], 'My Schedule',
         'You want a hard copy of your existing class timetable. What do you open first?', 'Open the saved timetable, then choose Print schedule.'),
       feedback: 'Right. Printing keeps the saved timetable as it was. You can print it or save a PDF from your browser’s print dialog.',

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarViewLinks } from '../components/WorkspaceViewLinks';
 import { SpecialDays } from '../components/SpecialDays';
@@ -28,6 +28,8 @@ export function TimetablePage() {
   const cycle = rotation?.length ?? 1;
   const [saving, setSaving] = useState('');
   const [notice, setNotice] = useState('');
+  const [saveState, setSaveState] = useState<'idle' | 'pending' | 'saved' | 'failed'>('idle');
+  const latestSave = useRef(0);
   /*
    * What is on screen leads and the save follows. Every field here is driven by stored data, and
    * stored data arrives a moment after the write — so without this, a name being typed or a time
@@ -56,7 +58,13 @@ export function TimetablePage() {
     setNotice(message);
     setLocal(next);
     setSaving('');
-    void saveTimetable(next).catch((failure: Error) => {
+    const request = ++latestSave.current;
+    setSaveState('pending');
+    void saveTimetable(next).then(() => {
+      if (request === latestSave.current) setSaveState('saved');
+    }).catch((failure: Error) => {
+      if (request !== latestSave.current) return;
+      setSaveState('failed');
       // The screen keeps what was typed and says plainly that it isn't stored, rather than
       // throwing the edit away or pretending it saved.
       setSaving(`That wasn't saved, so it is only on this screen. ${failure.message}`);
@@ -128,6 +136,9 @@ export function TimetablePage() {
       )}
       {saving && <p className="error" role="alert">{saving}</p>}
       {notice && <p className="muted small" role="status" data-testid="timetable-notice">{notice}</p>}
+      <p className="muted small" role="status" data-testid="timetable-save-state">
+        {saveState === 'pending' ? 'Saving schedule…' : saveState === 'saved' ? 'Schedule saved.' : ''}
+      </p>
 
       <label className="check-line">
         <input
