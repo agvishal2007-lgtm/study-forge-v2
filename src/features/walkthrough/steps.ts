@@ -109,7 +109,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/planner',
     target: ['[data-tour="add-planner"]'],
     title: 'Planner',
-    body: 'Add assignments and exams, or select Import assignment to preview a link or pasted instructions. Use Upload Syllabus to review proposed deadlines. Review a draft lets you paste your work to check a saved rubric or choose the separate Writing Helper.',
+    body: 'Add assignments and exams, or select Import assignment to preview a link or pasted instructions. Use Upload Syllabus to review proposed deadlines. Review a draft checks your paste against a saved rubric. The separate Writing Helper flags grammar, punctuation, flow, and repetition, and jumps to the wording.',
   },
   {
     id: 'study',

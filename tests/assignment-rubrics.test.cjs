@@ -209,6 +209,20 @@ test('Writing Helper is opt-in, works without rubrics, and discards review outpu
     assert.equal(await output.locator('q').textContent(), 'Research shows 42% of people prefer it.');
     assert.equal(await editor.inputValue(), draft);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const repeated = 'This sentence explains how the complete process works in practice.';
+    const long = [repeated, ...Array.from({length:30}, (_, i) => 'The observation for row ' + i + ' appears on page ' + (i+1) + '.'), repeated, 'We could of checked the source last week.'].join('\n\n');
+    await editor.fill(long);
+    await button.click();
+    await output.getByRole('combobox', { name: 'Show suggestions' }).selectOption('grammar');
+    await output.getByRole('button', { name: 'Show in pasted draft', exact: true }).click();
+    const selected = () => editor.evaluate(el => ({ value: el.value.slice(el.selectionStart, el.selectionEnd), at: el.selectionStart, scroll: el.scrollTop }));
+    const grammar = await selected();
+    assert.equal(grammar.value, 'could of');
+    assert.ok(grammar.scroll > 0, 'jump scrolls inside the draft to the later paragraph');
+    await output.getByRole('combobox', { name: 'Show suggestions' }).selectOption('repetition');
+    const duplicate = output.locator('li').filter({hasText:'This sentence repeats earlier wording'}).first();
+    await duplicate.getByRole('button', { name: 'Show earlier passage', exact: true }).click();
+    assert.deepEqual(await selected(), {value: repeated, at: 0, scroll: 0});
     assert.deepEqual(requests, []);
     await editor.fill('The team considered several options.');
     await output.waitFor({state:'detached'});
@@ -221,4 +235,28 @@ test('Writing Helper is opt-in, works without rubrics, and discards review outpu
     await browser?.close();
     if (server.pid) try { process.kill(-server.pid, 'SIGTERM'); } catch {}
   }
+});
+
+
+test('Writing Helper makes common punctuation and grammar suggestions, separates flow from repetition, and preserves qualifying differences', async () => {
+  const { reviewDraftWriting } = await import('../src/data/draftWritingHelper.ts');
+  const repeated = 'The final report explains how the entire process worked during review.';
+  const contrast = 'The final report does not explain how the entire process worked during review.';
+  const similar = 'The final report explains how the entire process worked during our review.';
+  const sample = [
+    'The result , however, is a preliminary finding. We could of checked it earlier.',
+    'The witness said “She are ready” in the recorded conversation.',
+    'The first test included a separate control sample. The first result showed a broad range. The first response was to rerun the trial.',
+    repeated, contrast, similar, repeated,
+  ].join('\n\n');
+  const { tips } = reviewDraftWriting(sample);
+  assert.ok(tips.some(tip => tip.kind === 'punctuation' && tip.example));
+  assert.ok(tips.some(tip => tip.kind === 'grammar' && sample.slice(tip.start, tip.end) === 'could of'));
+  assert.ok(!tips.some(tip => tip.kind === 'grammar' && sample.slice(tip.start, tip.end) === 'She are'));
+  assert.ok(tips.some(tip => tip.kind === 'flow' && /openings/.test(tip.title)));
+  const repetitions = tips.filter(tip => tip.kind === 'repetition');
+  assert.ok(repetitions.some(tip => sample.slice(tip.start, tip.end) === repeated));
+  assert.ok(repetitions.some(tip => sample.slice(tip.start, tip.end) === similar && /overlap/.test(tip.title)));
+  assert.ok(!repetitions.some(tip => sample.slice(tip.start, tip.end) === contrast));
+  assert.ok(repetitions.every(tip => tip.compare.start < tip.start));
 });

@@ -110,7 +110,7 @@ const QUICK_LOOKS: readonly QuickLook[] = [
   { name: 'Classic teal', mode: 'system', accent: 'teal', background: 'classic', swatch: '#0b6f74', surface: '#f2f6f8' },
   { name: 'Day & night blue', mode: 'system', accent: 'blue', background: 'navy', swatch: '#1959ad', surface: '#e9effa' },
 ];
-const QUICK_LOOK_GROUPS = [{ mode: 'dark', title: 'Dark' }, { mode: 'light', title: 'Light' }, { mode: 'system', title: 'Match Device' }] as const;
+const QUICK_LOOK_GROUPS = [{ mode: 'dark', title: 'Dark palettes' }, { mode: 'light', title: 'Light palettes' }, { mode: 'system', title: 'Follow the device' }] as const;
 
 function QuickLooks() {
   const theme = useTheme();
@@ -119,7 +119,7 @@ function QuickLooks() {
     <h3 id="quick-looks">Quick looks</h3>
     <p className="muted">Choose a light, dark, or device-matched look. Each sets a mode, accent, and background together. You can still adjust each one below.</p>
     <div className="appearance-look-groups" role="group" aria-labelledby="quick-looks">
-      {QUICK_LOOK_GROUPS.map(group => <div className="appearance-look-group" role="group" aria-label={group.title + ' quick looks'} key={group.mode}>
+      {QUICK_LOOK_GROUPS.map(group => <div className="appearance-look-group" role="group" aria-label={group.title} key={group.mode}>
         <h4>{group.title}</h4>
         <div className="row-actions">
           {QUICK_LOOKS.filter(look => look.mode === group.mode).map(look => <button key={look.name} type="button" className="button appearance-quick-look"

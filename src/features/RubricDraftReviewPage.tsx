@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { DraftWritingHelper } from '../components/DraftWritingHelper';
+import { locateDraftText } from '../components/locateDraftText';
 import { listPlannerItems } from '../data/planner';
 import { listAllCourses } from '../data/store';
 import { cleanPlannerRubrics } from '../data/types';
@@ -26,6 +27,7 @@ export function RubricDraftReviewPage() {
     (!params.get('rubric') && picked?.rubrics.length === 1 ? picked.rubrics[0] : undefined);
   const key = rubric ? JSON.stringify([picked?.item.id, rubric.id, rubric.updatedAt, rubric.text]) : '';
   const [draft, setDraft] = useState('');
+  const editor = useRef<HTMLTextAreaElement>(null);
   const [draftRevision, setDraftRevision] = useState(0);
   const [outcome, setOutcome] = useState<{ key: string; rows: RubricReviewRow[] } | null>(null);
   const [problem, setProblem] = useState('');
@@ -77,7 +79,7 @@ export function RubricDraftReviewPage() {
         {rubric && <details><summary>Read the saved rubric</summary><pre className="rubric-review-original">{rubric.text}</pre></details>}
         </>}
         <label>Paste your draft
-          <textarea rows={10} autoComplete="off" spellCheck={false} value={draft} onChange={event => changeDraft(event.target.value)} aria-describedby="rubric-check-limits" />
+          <textarea ref={editor} rows={10} autoComplete="off" spellCheck={false} value={draft} onChange={event => changeDraft(event.target.value)} aria-describedby="rubric-check-limits" />
         </label>
         <p className="muted small" id="rubric-check-limits">Checks plain text up to 100,000 characters. The rubric check can find exact wording and check simple word limits, but writing quality, formatting, source accuracy, and figures still need your judgment.</p>
         {excess && <p role="alert">This draft is over 100,000 characters. Review it in sections; no text was cut.</p>}
@@ -87,7 +89,9 @@ export function RubricDraftReviewPage() {
           {draft && <button className="button" type="button" onClick={() => changeDraft('')}>Clear draft</button>}
         </div>
       </form>
-      <DraftWritingHelper key={draftRevision} draft={draft} />
+      <DraftWritingHelper key={draftRevision} draft={draft} onLocate={(start, end) => {
+        if (editor.current) locateDraftText(editor.current, start, end);
+      }} />
     </>}
     {rows && <section aria-labelledby="rubric-review-heading" className="rubric-review-results">
       <h2 id="rubric-review-heading">What to review</h2>

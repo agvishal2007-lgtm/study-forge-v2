@@ -422,7 +422,7 @@ test('Quick looks give distinct dark, light, and device-matched choices without 
   await page.goto(URL_BASE + '#/settings/appearance');
   const looks = page.getByRole('group', { name: 'Quick looks', exact: true });
   assert.equal(await looks.getByRole('button').count(), 12);
-  for (const [name, theme] of [['Dark quick looks',7],['Light quick looks',3],['Match Device quick looks',2]]) {
+  for (const [name, theme] of [['Dark palettes',7],['Light palettes',3],['Follow the device',2]]) {
     assert.equal(await looks.getByRole('group', { name }).getByRole('button').count(), theme);
   }
   for (const name of ['Green & black', 'Navy & violet', 'Red & pine']) assert.equal(await looks.getByRole('button', { name }).count(), 1);

@@ -809,12 +809,12 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'writing-helper',
       title: 'Get feedback from Writing Helper',
-      intro: 'Open Planner → Review a draft, paste your text, then choose Get writing suggestions. The Writing Helper is optional and separate from your rubric; it points to exact wording for you to review.',
+      intro: 'In Planner → Review a draft, paste your text and choose Get writing suggestions. Check punctuation, grammar, flow, and repeated wording, then select Show in pasted draft to jump to the relevant text.',
       activity: ask('The Writing Helper asks about the source for a number. What should you do?',
         ['Check the source and decide if the citation should be clearer', 'The helper highlights wording and asks a question; you decide whether to revise.'],
         ['Let the helper insert a citation for you', 'It doesn’t open sources or insert citations.'],
         ['Use its score to prove you wrote the draft', 'It does not assign a score or judge who wrote the text.']),
-      feedback: 'Right. Review the quoted wording for clarity, evidence, citations, or structure. It only uses the pasted text, not your original file, and it never saves changes.',
+      feedback: 'Right. Review the wording in context. For a possible repeat, compare the earlier and later passages. Keep deliberate emphasis and new evidence. The helper selects text in your paste, never in the original document.',
     },
     {
       id: 'temporary-rubric-draft-review',

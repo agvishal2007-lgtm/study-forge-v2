@@ -7,3 +7,5 @@ Preserve all original nonblank rubric lines, including headings and grading desc
 If the extension later makes this fallback unnecessary, retire the single Planner route and its two entry points only after an explicit decision. Preserve all saved rubrics and original attachments and revise the walkthrough and Academy at the same time.
 
 The optional Writing Helper sits beside (not within) the rubric results and can run without an assignment. Only the explicit Get writing suggestions action produces text-pattern prompts. Cite exact draft spans, clear suggestions as the draft changes, and never label authorship or invent a citation, replacement text, or grade.
+
+Mechanical punctuation and grammar checks include short examples where useful; flow is a judgment prompt. Repetition compares exact or very similar wording and surfaces both passages instead of deleting either. Select the exact source range in the pasted draft on request. Do not propagate these controls to the browser extension until the separately authorized post-trial work resumes.
