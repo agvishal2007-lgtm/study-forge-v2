@@ -307,11 +307,18 @@ test('Exam Hall can be limited to one course', async () => {
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Biology' }).waitFor();
   await nav('Exam Hall');
-  await page.locator('.exam-course select').selectOption({ label: 'Biology' });
-  assert.equal(await page.getByTestId('evidence-answered').innerText(), '0/0');
+  const course = page.locator('.exam-course select');
+  const answered = page.getByTestId('evidence-answered');
+  assert.equal(await answered.innerText(), '4/4');
+  const [biology] = await course.selectOption({ label: 'Biology' });
+  // Selecting changes the URL; wait for React Router to render the matching evidence.
+  await page.waitForURL(url => new URLSearchParams(url.hash.split('?')[1]).get('course') === biology);
+  await answered.filter({ hasText: /^0\/0$/ }).waitFor();
+  assert.equal(await answered.innerText(), '0/0');
   await page.getByTestId('exam-scores').getByText('No mock exams yet').waitFor();
-  await page.locator('.exam-course select').selectOption({ label: 'All courses' });
-  await page.getByText('Biology').count();
+  await course.selectOption({ label: 'All courses' });
+  await page.waitForURL(url => !url.hash.includes('course='));
+  await answered.filter({ hasText: /^4\/4$/ }).waitFor();
 });
 
 test('a backup restores saved scores, and deleting a score leaves practice alone', async () => {
