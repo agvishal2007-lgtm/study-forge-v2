@@ -8,7 +8,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const returningStudent = require('./returningStudent.cjs');
 
-const PORT = 4223;
+const PORT = Number(process.env.SF_THEME_PORT || 4223);
 const URL_BASE = `http://localhost:${PORT}/`;
 let server;
 let context;
@@ -23,7 +23,7 @@ const choose = (name) => page.locator('label.segment').filter({ hasText: new Reg
 
 before(async () => {
   work = fs.mkdtempSync(path.join(os.tmpdir(), 'study-forge-theme-'));
-  server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
+  server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', ...(process.env.SF_THEME_DIST ? ['--outDir', process.env.SF_THEME_DIST] : [])], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
   for (let attempt = 0; attempt < 100; attempt++) {
     try { await fetch(URL_BASE); break; } catch { await new Promise((resolve) => setTimeout(resolve, 150)); }
   }
@@ -354,7 +354,7 @@ test('all preset combinations keep text, buttons and focus readable', async () =
     const checks = [];
     let combos = 0;
     for (const theme of ['light','dark']) for (const accent of ['teal','purple','violet','lime','blue','cobalt','red','rose','amber'])
-      for (const canvasTone of ['classic','neutral','navy','warm','lavender']) for (const contrast of ['standard','strong']) {
+      for (const canvasTone of ['classic','neutral','navy','pine','warm','lavender']) for (const contrast of ['standard','strong']) {
         Object.assign(root.dataset, {theme,accent,canvasTone,contrast});
         const vars = getComputedStyle(root);
         combos++;
@@ -371,7 +371,7 @@ test('all preset combinations keep text, buttons and focus readable', async () =
     Object.assign(root.dataset, original);
     return {combos,checks};
   });
-  assert.equal(result.combos, 180);
+  assert.equal(result.combos, 216);
   assert.deepEqual(result.checks, []);
 });
 
@@ -415,4 +415,40 @@ test('Navy and black is optional and keeps appearance controls independently adj
   assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), 'cobalt');
   await page.getByRole('button', { name: 'Reset colors and contrast' }).click();
   await choose('Light');
+});
+
+test('Quick looks give distinct dark, light, and device-matched choices without changing unrelated preferences', async () => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(URL_BASE + '#/settings/appearance');
+  const looks = page.getByRole('group', { name: 'Quick looks', exact: true });
+  assert.equal(await looks.getByRole('button').count(), 12);
+  for (const [name, theme] of [['Dark quick looks',7],['Light quick looks',3],['Match Device quick looks',2]]) {
+    assert.equal(await looks.getByRole('group', { name }).getByRole('button').count(), theme);
+  }
+  for (const name of ['Green & black', 'Navy & violet', 'Red & pine']) assert.equal(await looks.getByRole('button', { name }).count(), 1);
+  await looks.getByRole('button', { name: 'Red & pine' }).click();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.canvasTone), 'pine');
+  const align = (name, choice) => page.getByRole('radiogroup', { name }).locator('label.segment').filter({ hasText: new RegExp('^' + choice + '$') }).click();
+  await align('Heading alignment', 'Right');
+  await align('Button alignment', 'Left');
+  const paper = looks.getByRole('button', { name: 'Paper & amber' });
+  await paper.click();
+  assert.equal(await paper.getAttribute('aria-pressed'), 'true');
+  const look = () => page.evaluate(() => {
+    const { accent, canvasTone, theme, headingAlignment, buttonAlignment } = document.documentElement.dataset;
+    return { accent, canvasTone, theme, headingAlignment, buttonAlignment };
+  });
+  assert.deepEqual(await look(), { accent: 'amber', canvasTone: 'warm', theme: 'light', headingAlignment: 'right', buttonAlignment: 'left' });
+  const classic = looks.getByRole('button', { name: 'Classic teal' });
+  await classic.click();
+  await page.reload();
+  assert.equal(await classic.getAttribute('aria-pressed'), 'true');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  assert.equal((await look()).accent, 'teal');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await choose('Light');
+  await align('Heading alignment', 'Center');
+  await align('Button alignment', 'Center');
 });

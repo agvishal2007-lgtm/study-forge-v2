@@ -717,7 +717,7 @@ const ACCOUNT_MORE: Lesson[] = [
     title: 'Make the workspace yours',
     intro: 'Switch Light and Dark at the top. Open Settings → Appearance to choose an accent, background, contrast, and reading font, line spacing, and width.',
     activity: find('Today', ['Start studying'], 'Light / dark', 'It’s late and the screen is too bright. Tap the quickest way to switch to dark.', 'It’s the sun or moon at the top.'),
-    feedback: 'Right. Match Device and Sunrise/Sunset are also available. Choose a Quick look such as Navy & black to set three colors together, or change the mode, accent, and background independently.',
+    feedback: 'Right. Match Device and Sunrise/Sunset are also available. Quick looks include dark Navy & violet and Red & pine, light Paper & amber, and Classic teal that follows your device. Adjust the mode, accent, or background separately afterward.',
   },
   {
     id: 'privacy',

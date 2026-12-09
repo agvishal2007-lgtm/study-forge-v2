@@ -188,6 +188,6 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'finish',
     route: '/',
     title: 'You’re ready',
-    body: 'In Settings → Appearance, change colors and reading preferences, or align headings and buttons separately. The ? at the top opens this tour again or takes you to Study Forge Academy for practice.',
+    body: 'In Settings → Appearance, try Quick looks or change colors yourself. Adjust reading preferences or align headings and buttons separately. The ? at the top opens this tour again or takes you to Study Forge Academy for practice.',
   },
 ];
