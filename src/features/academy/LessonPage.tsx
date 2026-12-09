@@ -10,11 +10,16 @@ import { ALL_LESSONS, lessonById, MODULES } from './lessons';
  */
 export function LessonPage() {
   const { id = '' } = useParams();
+  return <LessonSession key={id} id={id} />;
+}
+
+function LessonSession({ id }: { id: string }) {
   const navigate = useNavigate();
   const lesson = lessonById(id);
   type Part = 'intro' | 'demo' | 'try' | 'done';
   const parts: Part[] = lesson ? ['intro', ...(lesson.demo ? ['demo' as const] : []), 'try', 'done'] : [];
   const [stage, setStage] = useState(0);
+  const [ready, setReady] = useState(false);
   const [activityDone, setActivityDone] = useState(false);
   const [finishedBefore, setFinishedBefore] = useState(false);
   const [completion, setCompletion] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -27,24 +32,21 @@ export function LessonPage() {
   // Pick up where the student stopped, but never past the activity: it has to be done again to see the result.
   useEffect(() => {
     let active = true;
-    setActivityDone(false);
-    setCompletion('idle');
-    saving.current = false;
-    setStage(0);
-    moved.current = false;
     void getAcademyProgress().then((all) => {
       if (!active || !lesson) return;
       const saved = all[lesson.id];
       setFinishedBefore(Boolean(saved?.done));
       // A finished lesson opens at the start, ready to do again; an unfinished one where it was left.
       if (!moved.current) setStage(saved?.done ? 0 : Math.min(saved?.stage ?? 0, parts.indexOf('try')));
-    });
+      setReady(true);
+    }).catch(() => { if (active) setReady(true); });
     return () => { active = false; progressGeneration.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
-  useEffect(() => { heading.current?.focus(); }, [stage]);
+  useEffect(() => { if (ready) heading.current?.focus(); }, [stage, ready]);
 
   if (!lesson) return <div className="page"><h1>Lesson not found</h1><Link to="/help">Back to the Academy</Link></div>;
+  if (!ready) return <div className="page academy-lesson"><h1>{lesson.title}</h1><p role="status">Loading lesson…</p></div>;
   const saveCompletion = () => {
     if (saving.current || completion === 'saved') return;
     saving.current = true;
