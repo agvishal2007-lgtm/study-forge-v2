@@ -11,3 +11,7 @@
 .rubric-review-wording { white-space: pre-wrap; }
 .rubric-manual-check { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
 .rubric-manual-check input { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; accent-color: var(--accent); }
+
+.writing-helper { border: 1px solid var(--line); border-radius: 1rem; padding: .9rem; background: var(--raised); }
+.writing-helper blockquote { margin-inline: 0; padding-inline-start: .75rem; border-inline-start: 3px solid var(--accent); }
+.writing-helper select { max-width: 100%; }

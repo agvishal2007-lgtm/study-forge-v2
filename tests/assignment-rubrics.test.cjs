@@ -160,3 +160,65 @@ test('draft review preserves every original line, finds literal requirements, an
   const rows = Array.from({length:1000},(_,i) => 'Rubric line ' + i).join('\n');
   assert.equal(checkRubricDraft(rows, 'Draft').at(-1).original, 'Rubric line 999');
 });
+
+test('Writing Helper cites exact draft text and leaves sourced figures and clear text alone', async () => {
+  const { reviewDraftWriting } = await import('../src/data/draftWritingHelper.ts');
+  const sample = 'This shows an improvement. Research shows 42% of people prefer it.\n\nThe trial recorded 70% participation (Lee, 2024).';
+  const report = reviewDraftWriting(sample);
+  assert.equal(report.paragraphs, 2);
+  assert.deepEqual(report.tips.map(tip => [tip.kind, tip.paragraph, sample.slice(tip.start, tip.end)]), [
+    ['clarity', 1, 'This shows an improvement.'],
+    ['support', 1, 'Research shows 42% of people prefer it.'],
+  ]);
+  assert.deepEqual(reviewDraftWriting('The team reviewed three options.').tips, []);
+  const big = 'word '.repeat(200) + ' end.';
+  assert.ok(reviewDraftWriting(big).tips.some(tip => tip.kind === 'structure'));
+  assert.throws(() => reviewDraftWriting('x'.repeat(100_001)), /100,000/);
+});
+
+test('Writing Helper is opt-in, works without rubrics, and discards review output when text changes', async () => {
+  const outDir = process.env.SF_RUBRIC_TEST_DIST || 'dist';
+  const server = spawn('npx', ['vite','preview','--outDir',outDir,'--port','4289','--strictPort'], { stdio:'ignore', detached:true });
+  let browser;
+  try {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try { if ((await fetch(base)).ok) break; } catch {}
+      await new Promise(resolve => setTimeout(resolve,100));
+    }
+    browser = await chromium.launch();
+    const context = await browser.newContext({ viewport: { width: 320, height: 720 }, serviceWorkers: 'block' });
+    await returningStudent(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    const requests = [];
+    page.on('request', request => { if (request.method() !== 'GET') requests.push(request.url()); });
+    await page.goto(base + '#/planner');
+    await page.getByRole('link', { name: 'Review a draft', exact: true }).click();
+    const button = page.getByRole('button', { name: 'Get writing suggestions' });
+    const output = page.getByTestId('writing-helper-results');
+    await button.waitFor();
+    assert.ok(await button.isDisabled());
+    const editor = page.getByLabel('Paste your draft');
+    const draft = 'This shows a difference. Research shows 42% of people prefer it.';
+    await editor.fill(draft);
+    assert.equal(await output.count(), 0);
+    assert.ok(await page.getByRole('button', { name: 'Check draft', exact: true }).isDisabled());
+    await button.click();
+    await output.getByText('2 places to review.', { exact: false }).waitFor();
+    await output.getByRole('combobox', { name: 'Show suggestions' }).selectOption('support');
+    assert.equal(await output.locator('q').textContent(), 'Research shows 42% of people prefer it.');
+    assert.equal(await editor.inputValue(), draft);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.deepEqual(requests, []);
+    await editor.fill('The team considered several options.');
+    await output.waitFor({state:'detached'});
+    await button.click();
+    await output.getByText('No suggestions from these checks.', { exact: false }).waitFor();
+    await page.reload();
+    assert.equal(await editor.inputValue(), '');
+    assert.equal(await output.count(), 0);
+  } finally {
+    await browser?.close();
+    if (server.pid) try { process.kill(-server.pid, 'SIGTERM'); } catch {}
+  }
+});

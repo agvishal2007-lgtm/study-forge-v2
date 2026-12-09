@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { DraftWritingHelper } from '../components/DraftWritingHelper';
 import { listPlannerItems } from '../data/planner';
 import { listAllCourses } from '../data/store';
 import { cleanPlannerRubrics } from '../data/types';
@@ -25,6 +26,7 @@ export function RubricDraftReviewPage() {
     (!params.get('rubric') && picked?.rubrics.length === 1 ? picked.rubrics[0] : undefined);
   const key = rubric ? JSON.stringify([picked?.item.id, rubric.id, rubric.updatedAt, rubric.text]) : '';
   const [draft, setDraft] = useState('');
+  const [draftRevision, setDraftRevision] = useState(0);
   const [outcome, setOutcome] = useState<{ key: string; rows: RubricReviewRow[] } | null>(null);
   const [problem, setProblem] = useState('');
   const [reviewed, setReviewed] = useState<Set<number>>(() => new Set());
@@ -36,6 +38,7 @@ export function RubricDraftReviewPage() {
   const excess = draft.length > MAX_RUBRIC_DRAFT;
 
   const invalidate = () => { setOutcome(null); setReviewed(new Set()); setValues({}); setActivePage(0); setProblem(''); };
+  const changeDraft = (value: string) => { setDraft(value); setDraftRevision(before => before + 1); invalidate(); };
   const choose = (assignmentId: string, rubricId?: string) => {
     invalidate();
     setParams(new URLSearchParams({ ...(assignmentId ? { assignment: assignmentId } : {}), ...(rubricId ? { rubric: rubricId } : {}) }), { replace: true });
@@ -47,9 +50,9 @@ export function RubricDraftReviewPage() {
     <p>Paste a draft from Docs, Slides, Word, or another editor. This temporary review stays in this tab and never edits the original, uploads your draft, or saves a grade.</p>
     {error && <p className="error" role="alert">Couldn’t load saved assignments. Reopen this page to try again.</p>}
     {!data && !error && <p role="status">Loading saved rubrics…</p>}
-    {data && data.options.length === 0 && <p className="notice">Open an assignment in <Link to="/planner">Planner</Link> and save the instructor’s rubric first. You won’t have to paste the rubric here.</p>}
-    {data && data.options.length > 0 && <>
-      {params.has('assignment') && !picked && <p className="notice">That assignment or its saved rubric is unavailable. Choose another assignment.</p>}
+    {data && data.options.length === 0 && <p className="notice">To check a rubric, save it with an assignment in <Link to="/planner">Planner</Link> first. The Writing Helper below works without a rubric.</p>}
+    {(data || error) && <>
+      {!!data?.options.length && params.has('assignment') && !picked && <p className="notice">That assignment or its saved rubric is unavailable. Choose another assignment.</p>}
       {picked && params.has('rubric') && !rubric && <p className="notice">That rubric is no longer saved. Choose another rubric.</p>}
       <form className="card-form rubric-draft-form" onSubmit={event => {
         event.preventDefault();
@@ -58,6 +61,7 @@ export function RubricDraftReviewPage() {
         try { setOutcome({ key, rows: checkRubricDraft(rubric.text, draft) }); }
         catch (error) { setProblem((error as Error).message); }
       }}>
+        {!!data?.options.length && <>
         <label>Assignment
           <select aria-label="Assignment" value={picked?.item.id ?? ''} onChange={event => choose(event.target.value)}>
             <option value="">Choose an assignment with a rubric</option>
@@ -71,17 +75,19 @@ export function RubricDraftReviewPage() {
           </select>
         </label>
         {rubric && <details><summary>Read the saved rubric</summary><pre className="rubric-review-original">{rubric.text}</pre></details>}
+        </>}
         <label>Paste your draft
-          <textarea rows={10} autoComplete="off" value={draft} onChange={event => { setDraft(event.target.value); invalidate(); }} aria-describedby="rubric-check-limits" />
+          <textarea rows={10} autoComplete="off" spellCheck={false} value={draft} onChange={event => changeDraft(event.target.value)} aria-describedby="rubric-check-limits" />
         </label>
-        <p className="muted small" id="rubric-check-limits">Checks plain text up to 100,000 characters. It can find exact wording and check simple word limits, but writing quality, formatting, source accuracy, and figures still need your judgment.</p>
+        <p className="muted small" id="rubric-check-limits">Checks plain text up to 100,000 characters. The rubric check can find exact wording and check simple word limits, but writing quality, formatting, source accuracy, and figures still need your judgment.</p>
         {excess && <p role="alert">This draft is over 100,000 characters. Review it in sections; no text was cut.</p>}
         {problem && <p className="error" role="alert">{problem}</p>}
         <div className="session-actions">
           <button className="button primary" type="submit" disabled={!rubric || !draft.trim() || excess}>Check draft</button>
-          {draft && <button className="button" type="button" onClick={() => { setDraft(''); invalidate(); }}>Clear draft</button>}
+          {draft && <button className="button" type="button" onClick={() => changeDraft('')}>Clear draft</button>}
         </div>
       </form>
+      <DraftWritingHelper key={draftRevision} draft={draft} />
     </>}
     {rows && <section aria-labelledby="rubric-review-heading" className="rubric-review-results">
       <h2 id="rubric-review-heading">What to review</h2>
