@@ -30,7 +30,7 @@
 #content .page :is(.row-actions, .session-actions, .workspace-tools):not(:is(li *, tr *, .workspace-filters *, .segmented *, [role='dialog'] *, [role='alertdialog'] *)) {
   justify-content: var(--sf-action-align);
 }
-#content .today-dashboard .today-hero :is(.today-view-controls, .start-studying) {
+#content :is(.today-hero, .today-welcome-intro) :is(.today-view-controls, .start-studying) {
   justify-content: var(--sf-action-align);
 }
 #content .today-dashboard .today-hero .start-button { justify-content: center; }
