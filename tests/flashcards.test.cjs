@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // The review schedule's rules, then all of Flashcards in a real browser.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -87,15 +88,7 @@ async function open(profile, viewport = { width: 1280, height: 800 }, when = '20
   await page.goto(URL_BASE);
 }
 // On a phone, sections that aren't on the bottom bar are under More.
-const nav = async (name) => {
-  const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
-  const more = page.getByRole('button', { name: 'More', exact: true });
-  if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
-    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
-    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
-  }
-  return link.first().click();
-};
+const nav = (name) => openTool(page, name);
 const front = () => page.getByLabel('Front', { exact: true });
 const back = () => page.getByLabel('Back', { exact: true });
 let tick = 0;

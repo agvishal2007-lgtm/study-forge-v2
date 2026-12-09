@@ -8,7 +8,7 @@ import { WalkthroughButton } from '../features/walkthrough/Walkthrough';
 import { getActiveAccount, switchAccount } from '../data/account';
 import { toggleLook, useIsDark } from '../data/theme';
 import { getSyncState, loadBackend, signOutOfAccount, subscribeSync, syncNow } from '../data/sync';
-import { isDeviceOnly } from '../data/schoolLevel';
+import { allowsAccounts, useSchool } from '../data/schoolLevel';
 
 /** One tap between light and dark, and nothing else. Automatic options live only in Settings. */
 function ThemeButton() {
@@ -190,7 +190,8 @@ function Avatar({ photoURL, email }: { photoURL?: string; email: string }) {
 
 function SignedOut() {
   // Getting this ready early means the sign-in window can open as soon as it's tapped.
-  useEffect(() => { if (!isDeviceOnly()) void loadBackend().catch(() => undefined); }, []);
+  const canSignIn = allowsAccounts(useSchool().level);
+  useEffect(() => { if (canSignIn) void loadBackend().catch(() => undefined); }, [canSignIn]);
   return (
     <>
       <Link className="icon-button" to="/settings" aria-label="Settings" title="Settings"><GearIcon /></Link>
@@ -201,7 +202,7 @@ function SignedOut() {
         * looking for it are unaffected — only the visible wording is shorter where room is short,
         * and the page it opens offers both anyway.
         */}
-      {!isDeviceOnly() && (
+      {canSignIn && (
         <Link className="button primary" to="/auth" data-tour="account" aria-label="Log In / Sign Up">
           <span className="wide-label">Log In / Sign Up</span>
           <span className="narrow-label">Log in</span>

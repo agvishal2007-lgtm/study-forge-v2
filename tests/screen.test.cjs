@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Virtual lecture tests. The browser's simulated screen and sound stand in for a real lecture.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -249,7 +250,7 @@ test('closing the browser during a virtual lecture keeps it', async () => {
   await page.goto(`${URL_BASE}#/record`);
   await page.getByRole('button', { name: 'Save recording' }).click();
   await page.getByRole('heading', { name: 'Interrupted recordings' }).waitFor({ state: 'detached' });
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library' }).click();
+  await openTool(page, 'Library');
   await page.getByRole('link', { name: /Lecture/ }).click();
   assert.ok((await inspectSaved()).width > 0);
 });

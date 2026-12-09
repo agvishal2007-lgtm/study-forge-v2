@@ -13,7 +13,7 @@ export interface MockScreen {
   buttons: string[];
 }
 
-const NAV = ['Today', 'Courses', 'Library', 'Planner', 'Calendar', 'Flashcards', 'Practice', 'Study', 'Notes', 'Record'];
+const NAV = ['Plan', 'Learn & Capture', 'Review', 'Manage'];
 const TOP = ['+', 'Search', 'Light / dark', '?'];
 export const screen = (page: string, buttons: string[]): MockScreen => ({ page, nav: NAV, top: TOP, buttons });
 
@@ -70,10 +70,10 @@ export const MODULES: Module[] = [
       {
         id: 'navigation',
         title: 'Getting around',
-        intro: 'Every section is in the menu: down the side on a computer, along the bottom on a phone. Open Review to switch between Flashcards, Practice and (where available) Exam Hall. The + at the top adds anything from anywhere.',
-        demo: { screen: screen('Today', ['Start studying']), highlight: 'Planner', caption: 'Planner holds your assignments and exams.' },
-        activity: { type: 'find', screen: screen('Today', ['Start studying']), target: 'Planner', prompt: 'You have an essay due Friday. Where do you add it? Tap that section.', hint: 'Assignments and exams live in the section named after planning.' },
-        feedback: 'Right: assignments, exams and their due dates go in Planner. The + at the top can add one too.',
+        intro: 'The four main tabs are Plan, Learn & Capture, Review, and Manage. Plan opens Today, Learn & Capture opens Study, Review opens Flashcards, and Manage opens Settings. Each has its own tools, with Search and the + button available throughout.',
+        demo: { screen: screen('Today', ['Start studying']), highlight: 'Plan', caption: 'Plan opens Today, with Planner and Calendar alongside it.' },
+        activity: { type: 'find', screen: screen('Today', ['Start studying']), target: 'Plan', prompt: 'You have an essay due Friday. Which workspace contains Planner?', hint: 'Choose the workspace for planning your days and deadlines.' },
+        feedback: 'Right: open Plan, then Planner for assignments, exams, and due dates. The + at the top can add one too.',
       },
       {
         id: 'school-level',
@@ -90,7 +90,7 @@ export const MODULES: Module[] = [
           ],
         },
         feedback: 'Your classes are grouped under the term you name, so next year\u2019s stay apart from this year\u2019s. Change your school any time in Settings.',
-        tip: 'Turn on rotation in Settings → School. In Calendar → My Schedule, choose the cycle and a known school day, then assign classes to the right blocks. Elementary and Middle school cannot sync, so make a backup from Settings to keep a copy of your work.',
+        tip: 'Turn on rotation in Settings → School. Choose the cycle and class blocks in Calendar → My Schedule.',
       },
       {
         id: 'create-course',
@@ -127,7 +127,7 @@ export const MODULES: Module[] = [
       {
         id: 'make-study-materials',
         title: 'Turn class material into study tools',
-        intro: 'Start with a saved class note, a readable file like a handout or slideshow, or a saved lecture transcript. Choose study notes, flashcards, or a practice set, then review the preview before saving. You can also start with Create from study materials in Review.',
+        intro: 'In Review, choose Create from study materials. Start with a saved note, a readable file, or a lecture transcript. Preview your study notes, flashcards, or practice set before saving.',
         demo: { screen: screen('Class handout', ['Download', 'Make study materials', 'Back to Library']), highlight: 'Make study materials', caption: 'Start from the saved material, then choose the kind of practice you want. The original stays where it is.' },
         activity: {
           type: 'choice',

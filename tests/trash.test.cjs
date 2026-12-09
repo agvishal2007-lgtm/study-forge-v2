@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Trash: one place, apart from Courses, for everything deleted anywhere in Study Forge.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -39,14 +40,12 @@ after(async () => {
 const row = (name) => page.getByTestId('trash-row').filter({ hasText: name });
 const openTrash = async () => { await page.goto(`${URL_BASE}#/trash`); await page.getByRole('heading', { name: 'Trash', level: 1 }).waitFor(); };
 
-test('Trash is its own section, not part of Courses, and the old address still leads there', async () => {
+test('Trash is under Manage, not Courses, and the old address still leads there', async () => {
   await page.goto(`${URL_BASE}#/courses`);
   await page.getByRole('heading', { name: 'Courses', level: 1 }).waitFor();
   assert.equal(await page.locator('main').getByText(/bin/i).count(), 0, 'nothing about a bin on Courses');
-  const link = page.getByTestId('nav-trash');
-  assert.equal(await link.innerText(), 'Trash');
-  assert.ok(await link.locator('svg').count(), 'it has an icon');
-  await link.click();
+  assert.equal(await page.getByTestId('nav-trash').count(), 0);
+  await openTool(page, 'Trash');
   await page.getByTestId('trash-empty').waitFor();
   await page.goto(`${URL_BASE}#/bin`);
   await page.getByRole('heading', { name: 'Trash', level: 1 }).waitFor();
@@ -54,8 +53,7 @@ test('Trash is its own section, not part of Courses, and the old address still l
   // On a phone the bottom bar stays short; Trash is reached from Settings (and the account menu when signed in).
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${URL_BASE}#/settings`);
-  assert.equal(await page.getByTestId('nav-trash').isVisible(), false);
-  await page.getByRole('link', { name: 'Open Trash' }).click();
+  await page.getByTestId('nav-trash').click();
   await page.getByRole('heading', { name: 'Trash', level: 1 }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await page.setViewportSize({ width: 1280, height: 900 });

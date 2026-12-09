@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Real-browser tests. Run with: npm test
 // They use a real profile folder, so "close the browser and reopen it" is genuinely tested.
 const { test, before, after } = require('node:test');
@@ -157,7 +158,7 @@ test('files and courses survive closing the browser completely', async () => {
   await open();
   await page.getByRole('link', { name: /Financial Accounting/ }).first().waitFor();
   await page.screenshot({ path: path.join(shots, 'today.png') });
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library' }).click();
+  await openTool(page, 'Library');
   await page.getByRole('link', { name: 'accounting-notes.pdf' }).click();
   await page.getByText('Page 1 of 3').waitFor();
   await page.waitForSelector('[data-rendered-page="1"]');
@@ -188,7 +189,7 @@ test('download returns the identical original file', async () => {
 });
 
 async function openFile(name) {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library' }).click();
+  await openTool(page, 'Library');
   await page.getByRole('link', { name, exact: true }).click();
 }
 
@@ -218,7 +219,7 @@ test('files that cannot display offer a download, not a crash', async () => {
 });
 
 test('a duplicate is caught, and can be moved instead of saved twice', async () => {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses' }).click();
+  await openTool(page, 'Courses');
   await page.getByRole('link', { name: /Financial Accounting/ }).click();
   await page.getByRole('heading', { name: 'Financial Accounting' }).waitFor();
   const topic = page.locator('.topic', { hasText: 'Chapter 1' });
@@ -228,7 +229,7 @@ test('a duplicate is caught, and can be moved instead of saved twice', async () 
   await page.getByRole('button', { name: 'Move it here' }).click();
   await topic.getByRole('link', { name: 'reading-list.txt' }).waitFor();
   await page.screenshot({ path: path.join(shots, 'course.png') });
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library' }).click();
+  await openTool(page, 'Library');
   await page.getByRole('heading', { name: 'Library' }).waitFor();
   await page.locator('.files li', { hasText: 'accounting-notes.pdf' }).waitFor();
   assert.equal(await page.locator('.files li', { hasText: 'reading-list.txt' }).count(), 1);
@@ -324,13 +325,13 @@ test('moving to another screen during a delete does not get overridden', async (
    */
   await page.waitForTimeout(2500);
   assert.match(page.url(), /#\/settings$/);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library' }).click();
+  await openTool(page, 'Library');
   await page.getByRole('link', { name: 'accounting-notes.pdf' }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'extra-note.txt' }).count(), 0);
 });
 
 test('deleting a course keeps its files in the Library', async () => {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses' }).click();
+  await openTool(page, 'Courses');
   await page.getByRole('link', { name: /Financial Accounting/ }).click();
   await page.getByRole('button', { name: 'Move to Trash' }).click();
   await page.getByRole('heading', { name: 'Courses', exact: true }).waitFor();
@@ -340,7 +341,7 @@ test('deleting a course keeps its files in the Library', async () => {
   await page.getByRole('dialog').getByText('Its files stay in your Library').waitFor();
   await page.getByRole('dialog').getByRole('button', { name: 'Permanently delete' }).click();
   await page.getByTestId('trash-message').filter({ hasText: 'Permanently deleted “Financial Accounting”.' }).waitFor();
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library' }).click();
+  await openTool(page, 'Library');
   await page.getByRole('link', { name: 'accounting-notes.pdf' }).waitFor();
   assert.equal(await page.locator('.files li').count(), 7);
   // The files themselves must still open, not just their names.
@@ -351,14 +352,7 @@ test('deleting a course keeps its files in the Library', async () => {
 test('phone layout has no sideways scrolling and keeps every destination', async () => {
   await page.setViewportSize({ width: 375, height: 700 });
   for (const [label, heading] of [['Today', 'Today'], ['Courses', 'Courses'], ['Library', 'Library'], ['Settings', 'Settings']]) {
-    // Settings lives in the account bar, not the main nav.
-    const bar = page.getByRole('navigation', { name: label === 'Settings' ? 'Account' : 'Main' });
-    const link = bar.getByRole('link', { name: label, exact: true }).first();
-    // Sections not on the phone's bottom bar are one tap away under More.
-    if (label !== 'Settings' && !(await link.isVisible())) {
-      await page.getByRole('button', { name: 'More', exact: true }).click();
-      await page.getByTestId('nav-more-sheet').getByRole('link', { name: label, exact: true }).click();
-    } else await link.click();
+    await openTool(page, label);
     await page.getByRole('heading', { name: heading === 'Today' ? /^Today:/ : heading, exact: heading === 'Today' ? undefined : true }).first().waitFor();
     const overflow = await page.evaluate(() => {
       const main = document.querySelector('main');

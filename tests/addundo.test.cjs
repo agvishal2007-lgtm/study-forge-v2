@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Smart Add starts anything from where the student already is; Undo puts the last change back,
 // but never on top of work done since.
 const { test, before, after } = require('node:test');
@@ -173,8 +174,8 @@ test('the Undo bar never hides the side menu, the end of a page, or the saving c
     return !overlap(await last.boundingBox(), await bar.boundingBox());
   };
   // On a computer it stays off the side menu, where Trash is.
-  const trashLink = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Trash' });
-  assert.ok(!overlap(await trashLink.boundingBox(), await bar.boundingBox()), 'the Undo bar covers Trash in the side menu');
+  const manage = mainTab(page, 'Manage');
+  assert.ok(!overlap(await manage.boundingBox(), await bar.boundingBox()), 'the Undo bar covers the Manage tab');
   assert.ok(await lastClear(), 'the Undo bar covers the end of the page on a computer');
   await page.setViewportSize({ width: 375, height: 700 });
   try {

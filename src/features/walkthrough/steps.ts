@@ -56,9 +56,9 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['.nav-links'],
     title: 'Your sections',
-    body: 'Use the menu down the side to move between the parts of Study Forge. Trash sits at the bottom of it.',
+    body: 'Choose one of four workspaces: Plan, Learn & Capture, Review, or Manage. Each opens a useful page with its own tools; Trash is inside Manage.',
     phone: {
-      body: 'Use Today, Courses, Planner, or Review here. Inside Review, choose Flashcards, Practice, or Exam Hall where available. Tap More for Calendar and the other sections.',
+      body: 'The four tabs at the bottom open Plan, Learn & Capture, Review, and Manage. Open Plan for Today, Courses, Planner, Calendar, and Library. Manage has Settings and Trash.',
     },
   },
   {
@@ -171,10 +171,10 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/settings',
     target: ['[data-testid=nav-trash]', '[aria-labelledby=trash-heading]'],
     title: 'Nothing is deleted straight away',
-    body: 'Anything you delete anywhere in Study Forge waits in Trash, at the bottom of the menu down the side. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
+    body: 'Anything you delete anywhere in Study Forge waits in Trash. Open the Manage workspace, then Trash. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
     phone: {
-      target: ['[aria-labelledby=trash-heading]', '[data-tour=account]'],
-      body: 'Anything you delete anywhere in Study Forge waits in Trash. On a phone you reach it with Open Trash here in Settings, or from More in the bottom navigation. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
+      target: ['[data-testid=nav-trash]', '[aria-labelledby=trash-heading]'],
+      body: 'Anything you delete anywhere in Study Forge waits in Trash under Manage. Open Trash inside Manage, or use Open Trash here in Settings. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
     },
   },
   {

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { NewCourseForm } from '../components/NewCourseForm';
 import { MyTemplates } from '../components/CourseTemplates';
@@ -26,11 +27,28 @@ export function CoursesPage() {
   const showTerms = groups.length > 1 || Boolean(groups[0]?.term);
   const hasCourses = groups.length > 0;
   const addCourse = (
-    <section className="add-course-section" aria-labelledby="add-course" data-tour="add-course">
+    <section key="add-course-form" className="add-course-section" aria-labelledby="add-course" data-tour="add-course">
       <h2 id="add-course" tabIndex={-1}>Add a {words.course}</h2>
       <NewCourseForm />
     </section>
   );
+  const courseCards = (
+    <Fragment key="course-cards">
+      {groups.map((group) => (
+        <section key={group.term || 'no-term'} className="course-group" aria-label={group.term === ALL_YEAR ? `${words.Courses} that run all year` : group.term || `${words.Courses} with no ${words.term}`}>
+          {(showTerms || group.term === ALL_YEAR) && <h2>{groupName(group.term)}</h2>}
+          <Shelf courses={group.courses} materials={data?.materials ?? []} onReorder={reorderCourse} />
+        </section>
+      ))}
+
+      {groups.some((group) => group.courses.length > 1) && (
+        <p className="muted small course-order-hint">Drag a card by its handle to reorder within its group. Tap the handle for move options.</p>
+      )}
+    </Fragment>
+  );
+  // Move the same keyed form when the first course saves; unmounting it would interrupt
+  // applying a template and prevent its own callback from opening the new course.
+  const sections = hasCourses ? [courseCards, addCourse] : [addCourse, courseCards];
   return (
     <div className="page courses-page">
       <header className="workspace-page-head">
@@ -45,19 +63,8 @@ export function CoursesPage() {
           heading?.scrollIntoView({ block: 'start' });
         }}>Add a {words.course}</button>}
       </header>
-      {!hasCourses && addCourse}
       {error && <p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p>}
-      {groups.map((group) => (
-        <section key={group.term || 'no-term'} className="course-group" aria-label={group.term === ALL_YEAR ? `${words.Courses} that run all year` : group.term || `${words.Courses} with no ${words.term}`}>
-          {(showTerms || group.term === ALL_YEAR) && <h2>{groupName(group.term)}</h2>}
-          <Shelf courses={group.courses} materials={data?.materials ?? []} onReorder={reorderCourse} />
-        </section>
-      ))}
-
-      {groups.some((group) => group.courses.length > 1) && (
-        <p className="muted small course-order-hint">Drag a card by its handle to reorder within its group. Tap the handle for move options.</p>
-      )}
-      {hasCourses && addCourse}
+      {sections}
       <ImportReviewNotice />
       <ClassroomOffer />
 

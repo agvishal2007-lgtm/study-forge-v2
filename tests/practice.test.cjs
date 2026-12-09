@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Practice's rules, then the whole Practice flow in a real browser.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -79,19 +80,7 @@ async function open(profile, viewport = { width: 1280, height: 800 }) {
   await page.goto(URL_BASE);
 }
 // On a phone, sections that aren't on the bottom bar are under More.
-const nav = async (name) => {
-  if (name === 'Practice' || name === 'Exam Hall') {
-    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Review', exact: true }).click();
-    return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
-  }
-  const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
-  const more = page.getByRole('button', { name: 'More', exact: true });
-  if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
-    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
-    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
-  }
-  return link.first().click();
-};
+const nav = (name) => openTool(page, name);
 async function addChoice(prompt, topic = '') {
   await page.getByLabel('Question', { exact: true }).fill(prompt);
   await page.getByLabel('Answer choices').fill('Assets\nEquity\nRevenue');

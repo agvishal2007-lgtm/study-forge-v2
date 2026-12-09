@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Guided Study acceptance tests, in a real browser, following the spec's rules.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,15 +30,7 @@ async function open(profile = 'main') {
   await page.goto(URL_BASE);
 }
 // On a phone, sections that aren't on the bottom bar are under More.
-const nav = async (name) => {
-  const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
-  const more = page.getByRole('button', { name: 'More', exact: true });
-  if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
-    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
-    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
-  }
-  return link.first().click();
-};
+const nav = (name) => openTool(page, name);
 const submit = () => page.getByRole('button', { name: 'Submit answer' });
 const proceed = (name = 'Continue') => page.getByRole('button', { name, exact: true }).click();
 const question = () => page.getByTestId('question');

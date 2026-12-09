@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Turns the network off in a real browser and checks that Study Forge keeps working.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -20,19 +21,7 @@ let context;
 let page;
 const pageErrors = [];
 // On a phone, sections that aren't on the bottom bar are under More.
-const nav = async (name) => {
-  if (name === 'Practice' || name === 'Exam Hall') {
-    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Review', exact: true }).click();
-    return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
-  }
-  const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
-  const more = page.getByRole('button', { name: 'More', exact: true });
-  if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
-    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
-    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
-  }
-  return link.first().click();
-};
+const nav = (name) => openTool(page, name);
 
 const PDF = `%PDF-1.4
 1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
@@ -190,7 +179,7 @@ test('a fresh phone profile reopens a saved class PDF after restarting offline',
     // Only seed the first launch: the new browser must retain the welcome/terms state itself.
     await returningStudent(mobile);
     await online.goto(`${URL_BASE}#/courses`);
-    await online.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses', exact: true }).waitFor();
+    await tools(online, 'Plan').getByRole('link', { name: 'Courses', exact: true }).waitFor();
     await online.getByLabel('Course name').fill('Phone Biology');
     await online.getByRole('button', { name: 'Create course', exact: true }).click();
     await online.getByRole('heading', { name: 'Phone Biology', exact: true }).waitFor();
@@ -206,8 +195,7 @@ test('a fresh phone profile reopens a saved class PDF after restarting offline',
     await mobile.setOffline(true);
     await offline.goto(URL_BASE);
     await offline.getByTestId('offline-notice').waitFor();
-    const courses = offline.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses', exact: true });
-    await courses.click();
+    await openTool(offline, 'Courses');
     await offline.getByText('Phone Biology', { exact: true }).click();
     await offline.getByRole('region', { name: 'Files', exact: true })
       .getByRole('link', { name: 'Biology syllabus.pdf', exact: true }).click();

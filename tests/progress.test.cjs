@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Streak rules, then the Progress page in a real browser.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -42,15 +43,7 @@ let page;
 let work;
 const pageErrors = [];
 // On a phone, sections that aren't on the bottom bar are under More.
-const nav = async (name) => {
-  const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
-  const more = page.getByRole('button', { name: 'More', exact: true });
-  if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
-    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
-    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
-  }
-  return link.first().click();
-};
+const nav = (name) => openTool(page, name);
 const tile = (id) => page.getByTestId(`progress-${id}`).locator('b').innerText();
 
 before(async () => {

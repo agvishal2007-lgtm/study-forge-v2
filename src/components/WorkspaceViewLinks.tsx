@@ -5,7 +5,7 @@ import './WorkspaceViewLinks.css';
 
 type ViewLink = { key: string; label: string; to: string; testId?: string };
 
-function WorkspaceViewLinks({ label, links, active }: { label: string; links: ViewLink[]; active: string }) {
+export function WorkspaceViewLinks({ label, links, active }: { label: string; links: ViewLink[]; active: string }) {
   return (
     <nav className="workspace-view-links" aria-label={label}>
       {links.map((link) => (
@@ -45,7 +45,7 @@ export function CalendarViewLinks({ active }: { active: CalendarView | 'schedule
   ]} />;
 }
 
-export function ReviewViewLinks({ active, courseId }: { active: 'cards' | 'practice' | 'exams'; courseId: string }) {
+export function ReviewViewLinks({ active, courseId, showCreate = true }: { active: 'cards' | 'practice' | 'exams' | 'progress'; courseId: string; showCreate?: boolean }) {
   const examAvailable = showsExamTools(useSchool().level);
   const output = active === 'cards' ? 'cards' : active === 'practice' ? 'quiz' : 'exam';
   return <>
@@ -53,11 +53,12 @@ export function ReviewViewLinks({ active, courseId }: { active: 'cards' | 'pract
       { key: 'cards', label: 'Flashcards', to: scopedPath('/cards', courseId) },
       { key: 'practice', label: 'Practice', to: scopedPath('/practice', courseId) },
       ...(examAvailable ? [{ key: 'exams', label: 'Exam Hall', to: scopedPath('/exams', courseId === 'none' ? '' : courseId) }] : []),
+      { key: 'progress', label: 'Progress', to: '/progress' },
     ]} />
-    <div className="row-actions review-source-actions">
+    {showCreate && active !== 'progress' && <div className="row-actions review-source-actions">
       <Link className="button" to={scopedPath(`/study/create?output=${output}`, courseId === 'none' ? '' : courseId)}>
         Create from study materials
       </Link>
-    </div>
+    </div>}
   </>;
 }

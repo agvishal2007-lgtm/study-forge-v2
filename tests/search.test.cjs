@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Note formatting and search rules, then both in a real browser.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -154,19 +155,7 @@ let server;
 let context;
 let page;
 const pageErrors = [];
-const nav = async (name) => {
-  if (name === 'Practice' || name === 'Exam Hall') {
-    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Review', exact: true }).click();
-    return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
-  }
-  const link = page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name, exact: true });
-  const more = page.getByRole('button', { name: 'More', exact: true });
-  if (!(await link.first().isVisible()) && (await more.isVisible())) {
-    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
-    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
-  }
-  return link.first().click();
-};
+const nav = (name) => openTool(page, name);
 const body = () => page.locator('textarea.note-body');
 const searchFor = async (words) => {
   await page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Search' }).click();

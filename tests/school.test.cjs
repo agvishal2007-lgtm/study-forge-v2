@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // School level and batch setup in Settings: the words change, classes are created, and the
 // levels meant for younger students keep everything on the device.
 const { test, before, after } = require('node:test');
@@ -80,27 +81,28 @@ test('iPhone install guide leads to a Files import that saves a copy in the chos
   } finally { await context.close(); }
 });
 
-test('Plan comes before Learn and capture, then Review, on desktop and in the phone menu', async () => {
+test('four workspaces contain the right tools on desktop and narrow phones', async () => {
   const { context, page } = await fresh();
   try {
     await page.goto(URL_BASE + '#/courses');
-    const nav = page.getByRole('navigation', { name: 'Main' });
-    await nav.getByRole('link', { name: 'Courses', exact: true }).waitFor();
-    assert.deepEqual(await nav.locator('.nav-group').allTextContents(), ['Plan', 'Learn and capture', 'Review']);
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    const bar = nav.locator('.nav-links');
-    assert.deepEqual(await bar.locator(':scope > a:visible').allInnerTexts(), ['Today', 'Courses', 'Planner', 'Review']);
-    await bar.getByRole('button', { name: 'More', exact: true }).click();
-    assert.deepEqual(await bar.getByTestId('nav-more-sheet').getByRole('link').allTextContents(), [
-      'Library', 'Calendar', 'Study', 'Notes', 'Record', 'Progress', 'Trash',
-    ]);
-    await page.setViewportSize({ width: 320, height: 760 });
-    await page.evaluate(() => localStorage.setItem('study-forge-text', 'larger'));
-    await page.reload();
-    const cards = bar.getByRole('link', { name: 'Review', exact: true });
-    await cards.waitFor();
-    assert.equal(await cards.innerText(), 'Review');
+    const bar = page.getByTestId('workspace-primary');
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      if (width === 320) await page.evaluate(() => { document.documentElement.dataset.text = 'larger'; });
+      await bar.waitFor();
+      assert.deepEqual(await bar.getByRole('link').allTextContents(), ['Plan', 'Learn & Capture', 'Review', 'Manage']);
+      const labels = [['Plan', ['Today','Courses','Planner','Calendar','Library']], ['Learn & Capture',['Study','Notes','Record','Study materials']], ['Review',['Flashcards','Practice','Exam Hall','Progress']], ['Manage',['Settings','Connections','Backups','Trash','Academy']]];
+      for (const [area, expected] of labels) {
+        const tab = mainTab(page, area);
+        await tab.click();
+        const sub = tools(page, area);
+        await sub.waitFor();
+        assert.deepEqual(await sub.getByRole('link').allTextContents(), expected);
+        assert.equal(await tab.getAttribute('aria-current'), 'location');
+        const r = await tab.boundingBox();
+        assert.ok(r.x >= 0 && r.x + r.width <= width + 1);
+      }
+    }
   } finally { await context.close(); }
 });
 
@@ -152,7 +154,7 @@ test('phone navigation and schedule use the wording selected in School settings'
     await page.getByTestId('college-label').selectOption('university');
     assert.equal(await page.getByTestId('school-level').locator('option:checked').innerText(), 'University');
     assert.equal(await page.getByTestId('school-level').inputValue(), 'college');
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Classes', exact: true }).click();
+    await openTool(page, 'Classes');
     await page.getByRole('heading', { name: 'Classes', level: 1 }).waitFor();
     const firstForm = page.locator('[data-tour="add-course"]');
     await firstForm.waitFor();
@@ -266,9 +268,8 @@ test('long checkbox captions stay with their controls on narrow screens and larg
       await caption.click();
       await page.waitForFunction(({ id, expected }) => document.querySelector(`[data-testid="${id}"]`)?.checked === expected, { id, expected: !checked });
     }
-    const more = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More', exact: true });
-    await more.click();
-    const panel = page.locator('.nav-more-sheet');
+    await mainTab(page, 'Manage').click();
+    const panel = tools(page, 'Manage');
     await panel.waitFor();
     const panelBox = await panel.boundingBox();
     assert.ok(panelBox && panelBox.x >= 0 && panelBox.x + panelBox.width <= 320);
@@ -321,8 +322,7 @@ test('elementary school gets the simpler app, in its own words', async () => {
     assert.equal(await page.getByTestId('new-semester').count(), 0, 'no semester button for the youngest');
     const nav = page.getByRole('navigation', { name: 'Main' });
     assert.equal(await nav.getByRole('link', { name: 'Exam Hall' }).count(), 0, 'Exam Hall is not in the menu');
-    await nav.getByRole('link', { name: 'Review' }).waitFor();
-    await nav.getByRole('link', { name: 'Review' }).click();
+    await mainTab(page, 'Review').click();
     const review = page.getByRole('navigation', { name: 'Review tools' });
     await review.getByRole('link', { name: 'Practice', exact: true }).waitFor();
     assert.equal(await review.getByRole('link', { name: 'Exam Hall' }).count(), 0);
@@ -351,7 +351,7 @@ test('a block schedule says what day it is, and a day off is put right in one go
     await page.getByTestId('school-section').waitFor();
     await page.getByTestId('block-on').check();
     assert.equal(await page.getByTestId('block-length').count(), 0);
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar', exact: true }).click();
+    await openTool(page, 'Calendar');
     await page.getByTestId('calendar-my-schedule').click();
     await page.getByTestId('block-length').waitFor();
 

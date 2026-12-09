@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 const assert = require('node:assert/strict');
 const { test, before, after } = require('node:test');
 const { spawn } = require('node:child_process');
@@ -66,13 +67,11 @@ async function student(t, mobile = false) {
   return { page, start };
 }
 
-test('desktop Simple Mode keeps the same next action, keyboard access to More, and the chosen mode after reload', async (t) => {
+test('desktop Simple Mode keeps the same next action, keyboard workspace access, and the chosen mode after reload', async (t) => {
   const { page, start } = await student(t);
-  const mainNav = page.getByRole('navigation', { name: 'Main', exact: true });
   const fullStats = page.getByRole('group', { name: 'Activity and workload totals' });
   const firstAction = await start.getAttribute('href');
   await fullStats.waitFor();
-  assert.equal(await mainNav.getByRole('link', { name: 'Notes', exact: true }).count(), 1);
 
   await page.getByRole('button', { name: 'Try Simple Mode' }).click();
   await fullStats.waitFor({ state: 'hidden' });
@@ -83,24 +82,13 @@ test('desktop Simple Mode keeps the same next action, keyboard access to More, a
   await page.getByTestId('backup-reminder').waitFor();
   await page.reload();
   await compact.waitFor();
-  assert.equal(await mainNav.getByRole('link', { name: 'Notes', exact: true }).count(), 0);
 
-  const more = mainNav.getByRole('button', { name: 'More', exact: true });
-  await more.focus();
-  await page.keyboard.press('Enter');
-  const panel = page.getByTestId('nav-more-sheet');
-  await panel.getByRole('link', { name: 'Notes', exact: true }).waitFor();
-  await page.keyboard.press('Escape');
-  await panel.waitFor({ state: 'detached' });
-  assert.equal(await more.evaluate((el) => el === document.activeElement), true);
-  await more.click();
-  await panel.getByRole('link', { name: 'Notes', exact: true }).click();
+  await mainTab(page, 'Learn & Capture').press('Enter');
+  await tools(page, 'Learn & Capture').getByRole('link', { name: 'Notes', exact: true }).press('Enter');
   await page.getByRole('heading', { name: 'Notes', exact: true }).waitFor();
-  await more.click();
-  await panel.getByRole('button', { name: 'Switch to Full view' }).click();
-  await panel.waitFor({ state: 'detached' });
-  assert.equal(await mainNav.getByRole('link', { name: 'Notes', exact: true }).count(), 1);
-  await mainNav.getByRole('link', { name: 'Today', exact: true }).click();
+  await mainTab(page, 'Manage').click();
+  await page.getByRole('button', { name: 'Switch to Full view' }).click();
+  await openTool(page, 'Today');
   await fullStats.waitFor();
   assert.equal(await start.getAttribute('href'), firstAction);
 });
@@ -127,12 +115,11 @@ test('phone Simple Mode uses each school level’s wording without closing off F
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
   }
-  const more = page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('button', { name: 'More', exact: true });
-  await more.click();
-  const panel = page.getByTestId('nav-more-sheet');
-  await panel.getByRole('link', { name: 'Trash' }).waitFor();
+  await mainTab(page, 'Manage').click();
+  const trash = tools(page, 'Manage').getByRole('link', { name: 'Trash', exact: true });
+  await trash.waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
-  await panel.getByRole('link', { name: 'Trash' }).click();
+  await trash.click();
   await page.getByRole('heading', { name: 'Trash', exact: true }).waitFor();
   await page.goto(base + '#/settings/school');
   await page.getByTestId('school-level').selectOption('middle');
@@ -155,10 +142,10 @@ test('the walkthrough can still highlight its Full view targets while Simple Mod
   await page.getByRole('button', { name: 'Help', exact: true }).click();
   await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
   await page.locator('body.tour-active').waitFor();
-  await page.locator('.nav-links > .nav-extra[href="#/notes"]').waitFor({ state: 'visible' });
+  await mainTab(page, 'Learn & Capture').waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Close walkthrough' }).click();
   await page.locator('body.tour-active').waitFor({ state: 'detached' });
-  await page.locator('.nav-links > .nav-extra[href="#/notes"]').waitFor({ state: 'hidden' });
+  await mainTab(page, 'Learn & Capture').waitFor({ state: 'visible' });
   await page.getByRole('region', { name: 'Workload and sources' }).waitFor();
 });
 

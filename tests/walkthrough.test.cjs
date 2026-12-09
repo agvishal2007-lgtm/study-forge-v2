@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // The walkthrough, in a real browser, on the real screens.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -247,7 +248,7 @@ test('the X cleans up completely, and it does not come back by itself', async ()
   await card().waitFor({ state: 'detached' });
   assert.equal(await page.getByTestId('tour-blocker').count(), 0);
   assert.equal(await page.evaluate(() => document.getElementById('root').hasAttribute('inert')), false);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Notes', exact: true }).click();
+  await openTool(page, 'Notes');
   await page.getByRole('heading', { name: 'Notes', exact: true }).waitFor();
   await page.reload();
   await page.getByRole('heading', { name: 'Notes', exact: true }).waitFor();
@@ -289,7 +290,7 @@ test('finishing reaches the last step, cleans up, and does not repeat', async ()
   await press('Finish');
   await card().waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => document.getElementById('root').hasAttribute('inert')), false);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses', exact: true }).click();
+  await openTool(page, 'Courses');
   await page.getByRole('heading', { name: 'Courses', exact: true }).waitFor();
   await page.reload();
   await page.getByRole('heading', { name: 'Courses', exact: true }).waitFor();
@@ -329,10 +330,10 @@ test('a hands-on step whose part is missing never traps anyone', async () => {
 
 test('a student with real content gets accurate boxes too, and their work is untouched', async () => {
   await open('with-content', { auto: false });
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Study', exact: true }).click();
+  await openTool(page, 'Study');
   await page.getByRole('button', { name: 'Add sample lesson' }).click();
   await page.getByRole('heading', { name: /Lesson 1/ }).waitFor();
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today', exact: true }).click();
+  await openTool(page, 'Today');
   await page.getByRole('link', { name: /Sample: Accounting Basics/ }).waitFor();
   await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
   await atStep(1);
@@ -345,7 +346,7 @@ test('a student with real content gets accurate boxes too, and their work is unt
 });
 
 test('starting from an unsaved lesson editor asks first', async () => {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Study', exact: true }).click();
+  await openTool(page, 'Study');
   await page.getByRole('link', { name: /Lesson 1/ }).click();
   await page.getByRole('button', { name: 'Add checkpoint' }).click();
   await page.getByLabel('Checkpoint title').fill('Half written');
@@ -471,7 +472,7 @@ test('during a hands-on step, only the highlighted part works', async () => {
   await next();
   // Their work is real and stays.
   await closeTour();
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Courses', exact: true }).click();
+  await openTool(page, 'Courses');
   await page.getByRole('link', { name: /Biology/ }).waitFor();
 });
 
@@ -665,12 +666,7 @@ test('the ? button offers both kinds of help: the quick walkthrough or the Acade
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 
-test('the tour tells a phone where Trash really is, and never points at the hidden sidebar', async () => {
-  /*
-   * One tour, two truths. On a computer Trash is at the bottom of the side menu; on a phone that
-   * menu isn't there and Trash is in Settings and the account menu. A tour that said the same thing
-   * on both would be sending half its students to a control they cannot see.
-   */
+test('the tour points to Trash in Manage on both desktop and phone', async () => {
   const reach = async () => {
     for (let at = Number((await count()).match(/Step (\d+)/)[1]); at < numberOf('trash'); at += 1) await next();
     await atStep(numberOf('trash'));
@@ -679,7 +675,7 @@ test('the tour tells a phone where Trash really is, and never points at the hidd
   await open('tour-trash-desktop');
   await reach();
   const onComputer = await page.locator('#tour-body').innerText();
-  assert.match(onComputer, /menu down the side/, 'a computer is told about its sidebar');
+  assert.match(onComputer, /Manage/, 'the tour gives the right workspace');
   assert.equal(await page.getByTestId('nav-trash').isVisible(), true, 'and that sidebar Trash is really there');
 
   await open('tour-trash-phone', { viewport: { width: 393, height: 830 }, mobile: true });
@@ -687,7 +683,7 @@ test('the tour tells a phone where Trash really is, and never points at the hidd
   const onPhone = await page.locator('#tour-body').innerText();
   assert.doesNotMatch(onPhone, /menu down the side/, 'a phone is not sent to a menu it does not have');
   assert.match(onPhone, /Open Trash|account menu/, 'it is told where Trash actually is');
-  assert.equal(await page.getByTestId('nav-trash').isVisible(), false, 'the sidebar Trash is genuinely hidden here');
+  assert.equal(await page.getByTestId('nav-trash').isVisible(), true, 'Trash is reachable inside Manage on phone');
   // The highlight sits on something real, and the card stays on screen.
   await page.getByTestId('tour-box').waitFor();
   const fits = await page.evaluate(() => {

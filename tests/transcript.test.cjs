@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Making a transcript on the device (with the speech model stubbed), then finding it in search.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,15 +16,7 @@ const pageErrors = [];
 // A timed transcript is read beside the notes at moments; the panel keeps its controls.
 const transcriptWords = (pattern) => page.getByTestId('transcript-view').getByText(pattern).first();
 // On a phone, sections that aren't on the bottom bar are under More.
-const nav = async (name) => {
-  const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
-  const more = page.getByRole('button', { name: 'More', exact: true });
-  if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
-    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
-    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
-  }
-  return link.first().click();
-};
+const nav = (name) => openTool(page, name);
 
 // A tiny, valid silent WAV so the browser treats it as real audio.
 function silentWav(file) {

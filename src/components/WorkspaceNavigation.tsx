@@ -1,0 +1,95 @@
+import { Link, useLocation } from 'react-router-dom';
+import { setDisplayPref, useDisplayPrefs } from '../data/displayPrefs';
+import { allowsAccounts, useSchool, useSchoolWords } from '../data/schoolLevel';
+import { NAV_ICONS } from './NavIcons';
+import { ReviewViewLinks, WorkspaceViewLinks } from './WorkspaceViewLinks';
+import './WorkspaceNavigation.css';
+
+type Area = 'plan' | 'learn' | 'review' | 'manage';
+const areas = [
+  { key: 'plan', label: 'Plan', to: '/', icon: '/planner' },
+  { key: 'learn', label: 'Learn & Capture', to: '/study', icon: '/study' },
+  { key: 'review', label: 'Review', to: '/cards', icon: '/cards' },
+  { key: 'manage', label: 'Manage', to: '/settings', icon: '/settings' },
+] as const;
+
+const isUnder = (pathname: string, route: string) => pathname === route || pathname.startsWith(`${route}/`);
+function areaFor(pathname: string): Area | undefined {
+  if (pathname === '/' || ['/courses', '/classroom', '/library', '/files', '/import-from-files', '/planner', '/calendar'].some(route => isUnder(pathname, route))) return 'plan';
+  if (['/study', '/notes', '/record'].some(route => isUnder(pathname, route))) return 'learn';
+  if (['/cards', '/practice', '/exams', '/test-prep', '/progress'].some(route => isUnder(pathname, route))) return 'review';
+  if (['/settings', '/trash', '/bin', '/help', '/academy', '/privacy', '/terms'].some(route => isUnder(pathname, route))) return 'manage';
+  return undefined;
+}
+
+export function PrimaryWorkspaceNavigation() {
+  const { pathname } = useLocation();
+  const active = areaFor(pathname);
+  return (
+    <nav className="nav workspace-primary" aria-label="Main">
+      <Link to="/" className="brand" aria-label="Study Forge, go to Today">
+        <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+        Study Forge
+      </Link>
+      <div className="nav-links" data-testid="workspace-primary">
+        {areas.map(area => (
+          <Link key={area.key} to={area.to} aria-current={active === area.key ? 'location' : undefined}
+            className={active === area.key ? 'active' : undefined}>
+            {NAV_ICONS[area.icon]}<span>{area.label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+export function SecondaryWorkspaceNavigation() {
+  const { pathname, search } = useLocation();
+  const words = useSchoolWords();
+  const canConnect = allowsAccounts(useSchool().level);
+  const simple = useDisplayPrefs().workspaceView === 'simple';
+  const query = new URLSearchParams(search);
+  const active = areaFor(pathname);
+  if (!active) return null;
+  if (active === 'review') {
+    // The three landing pages render their own Review links to preserve the selected course.
+    if (['/cards', '/practice', '/exams'].includes(pathname)) return null;
+    const tab = isUnder(pathname, '/exams') ? 'exams' : (isUnder(pathname, '/practice') || pathname === '/test-prep') ? 'practice' : isUnder(pathname, '/progress') ? 'progress' : 'cards';
+    return <div className="workspace-secondary"><ReviewViewLinks active={tab} courseId={query.get('course') ?? ''} showCreate={false} /></div>;
+  }
+  if (active === 'plan') {
+    const paths = [
+      { key: '/', label: 'Today', to: '/' },
+      { key: '/courses', label: words.Courses, to: '/courses' },
+      { key: '/planner', label: 'Planner', to: '/planner' },
+      { key: '/calendar', label: 'Calendar', to: '/calendar' },
+      { key: '/library', label: 'Library', to: '/library' },
+    ];
+    const tab = paths.find(item => isUnder(pathname, item.key))?.key
+      ?? (pathname === '/classroom' ? '/courses' : '/library');
+    return <div className="workspace-secondary"><WorkspaceViewLinks label="Plan tools" active={tab} links={paths} /></div>;
+  }
+  if (active === 'learn') {
+    const tab = isUnder(pathname, '/study/create') ? 'materials' : isUnder(pathname, '/notes') ? 'notes' : isUnder(pathname, '/record') ? 'record' : 'study';
+    return <div className="workspace-secondary"><WorkspaceViewLinks label="Learn & Capture tools" active={tab} links={[
+      { key: 'study', label: 'Study', to: '/study' },
+      { key: 'notes', label: 'Notes', to: '/notes' },
+      { key: 'record', label: 'Record', to: '/record' },
+      { key: 'materials', label: 'Study materials', to: '/study/create' },
+    ]} /></div>;
+  }
+  const tab = ['/trash', '/bin'].includes(pathname) ? 'trash'
+    : ['/help', '/academy'].some(route => isUnder(pathname, route)) ? 'help'
+    : pathname === '/settings/account' && query.get('go') === 'backup' ? 'backups'
+    : pathname === '/settings/account' ? 'connections' : 'settings';
+  return <div className="workspace-secondary">
+    <WorkspaceViewLinks label="Manage tools" active={tab} links={[
+      { key: 'settings', label: 'Settings', to: '/settings' },
+      ...(canConnect ? [{ key: 'connections', label: 'Connections', to: '/settings/account?go=school-connections' }] : []),
+      { key: 'backups', label: 'Backups', to: '/settings/account?go=backup' },
+      { key: 'trash', label: 'Trash', to: '/trash', testId: 'nav-trash' },
+      { key: 'help', label: 'Academy', to: '/help' },
+    ]} />
+    {simple && <p className="row-actions"><button className="button quiet" type="button" onClick={() => setDisplayPref('workspaceView', 'full')}>Switch to Full view</button></p>}
+  </div>;
+}

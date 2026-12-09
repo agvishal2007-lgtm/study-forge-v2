@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // The calendar's rules, reading pasted schedules, then the calendar and Google connection in a real browser.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -135,15 +136,7 @@ let work;
 const pageErrors = [];
 const shots = path.join(__dirname, '..', 'test-output');
 // On a phone, sections that aren't on the bottom bar are under More.
-const nav = async (name) => {
-  const link = page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true });
-  const more = page.getByRole('button', { name: 'More', exact: true });
-  if (name !== 'Settings' && !(await link.first().isVisible()) && (await more.isVisible())) {
-    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
-    return page.getByTestId('nav-more-sheet').getByRole('link', { name, exact: true }).click();
-  }
-  return link.first().click();
-};
+const nav = (name) => openTool(page, name);
 
 const cellHas = (date, pattern) => page.waitForFunction(([day, source]) => new RegExp(source).test(document.querySelector(`[data-date="${day}"]`)?.innerText ?? ''), [date, pattern.source]);
 
@@ -547,13 +540,12 @@ test('it fits a phone, and every section stays reachable', async () => {
   await page.goto(`${URL_BASE}#/calendar`);
   await page.getByRole('link', { name: "Today's Plan" }).waitFor();
   await page.screenshot({ path: path.join(shots, 'phone-plan.png') });
-  // Sections off the bottom bar are under More, and More shows which one is open.
-  await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByTestId('nav-more-sheet').getByRole('link', { name: 'Record', exact: true }).click();
+  await openTool(page, 'Record');
   await page.getByRole('heading', { name: /Record/ }).first().waitFor();
-  const more = await page.getByRole('button', { name: 'More', exact: true }).boundingBox();
-  assert.ok(more.x >= 0 && more.x + more.width <= 360, 'More is on screen');
-  assert.match(await page.getByRole('button', { name: 'More', exact: true }).getAttribute('class'), /active/, 'More is marked as the current section');
+  const learn = mainTab(page, 'Learn & Capture');
+  const box = await learn.boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 360);
+  assert.equal(await learn.getAttribute('aria-current'), 'location');
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 

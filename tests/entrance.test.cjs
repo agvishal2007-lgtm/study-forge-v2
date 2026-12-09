@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Signing in is its own page. None of the student dashboard may follow a student onto it, and the
 // dashboard must keep every control that was moved off it.
 const { test, before, after } = require('node:test');
@@ -76,7 +77,7 @@ test('an account is still optional, so the page says how to leave without one', 
   await page.goto(`${URL_BASE}#/login`);
   await page.getByRole('link', { name: 'Back to Study Forge' }).click();
   // Back on the dashboard, with everything the entrance left behind.
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today', exact: true }).waitFor();
+  await tools(page, 'Plan').getByRole('link', { name: 'Today', exact: true }).waitFor();
   await page.getByRole('navigation', { name: 'Account' }).waitFor();
   await page.close();
 });
@@ -247,7 +248,7 @@ test('choosing to start goes to the dashboard, and the welcome page stops taking
   await page.getByRole('button', { name: 'Start using it' }).first().click();
   await agree(page);
   // Straight into their own work, with the dashboard back.
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today', exact: true }).waitFor();
+  await tools(page, 'Plan').getByRole('link', { name: 'Today', exact: true }).waitFor();
   // And it does not come back in front of them next time.
   await page.goto(URL_BASE);
   await page.getByRole('navigation', { name: 'Main' }).waitFor();

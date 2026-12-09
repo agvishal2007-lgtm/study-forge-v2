@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 const assert = require('node:assert/strict');
 const { test, before, after } = require('node:test');
 const { chromium } = require('playwright');
@@ -29,42 +30,31 @@ const noOverflow = () => page.evaluate(() => {
   return document.documentElement.scrollWidth <= innerWidth + 1 && main.scrollWidth <= main.clientWidth + 1;
 });
 
-test('mobile More groups routes, scrolls in a short viewport, closes on selection, and restores Escape focus', async () => {
+test('mobile workspaces work by keyboard and fit larger text in a short viewport', async () => {
   await page.setViewportSize({ width: 320, height: 390 });
   await go('/library');
   await page.getByRole('heading', { name: 'Library', exact: true }).waitFor();
-  const more = page.getByRole('button', { name: 'More', exact: true });
-  await more.click();
-  const sheet = page.getByTestId('nav-more-sheet');
-  const library = sheet.getByRole('link', { name: 'Library', exact: true });
-  assert.equal(await library.getAttribute('aria-current'), 'page');
-  assert.equal(await library.evaluate(link => document.activeElement === link), true);
-  const area = await sheet.boundingBox();
-  assert.ok(area.x >= 0 && area.x + area.width <= 321 && area.y >= 0, JSON.stringify(area));
-  assert.equal(await sheet.evaluate(element => element.scrollHeight > element.clientHeight), true);
-  await sheet.getByRole('group', { name: 'Learn and capture' }).getByRole('link', { name: 'Notes' }).click();
+  const plan = mainTab(page, 'Plan');
+  assert.equal(await plan.getAttribute('aria-current'), 'location');
+  assert.equal(await tools(page, 'Plan').getByRole('link', { name: 'Library', exact: true }).getAttribute('aria-current'), 'page');
+  const learning = mainTab(page, 'Learn & Capture');
+  await learning.focus();
+  await page.keyboard.press('Enter');
+  await tools(page, 'Learn & Capture').getByRole('link', { name: 'Notes', exact: true }).press('Enter');
   await page.getByRole('heading', { name: 'Notes', exact: true }).waitFor();
-  await sheet.waitFor({ state: 'detached' });
-  await more.click();
-  await page.keyboard.press('Escape');
-  assert.equal(await more.evaluate(button => document.activeElement === button), true);
-  await more.click();
-  await sheet.getByRole('link', { name: 'Notes', exact: true }).click();
-  await sheet.waitFor({ state: 'detached' });
   assert.equal(await noOverflow(), true);
   await page.evaluate(() => { document.documentElement.dataset.text = 'larger'; });
   try {
-    const cards = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Review', exact: true });
-    assert.equal(await cards.innerText(), 'Review');
-    const label = await cards.boundingBox();
-    assert.ok(label.x >= 0 && label.x + label.width <= 321, 'the Review label fits at 320px');
-    await more.click();
-    const enlarged = await sheet.boundingBox();
-    assert.ok(enlarged.x >= 0 && enlarged.x + enlarged.width <= 321 && enlarged.y >= 0);
+    const labels = page.getByTestId('workspace-primary').getByRole('link');
+    assert.equal(await labels.count(), 4);
+    for (const label of await labels.all()) {
+      const box = await label.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= 321 && box.height >= 44);
+    }
+    await openTool(page, 'Trash');
+    await page.getByRole('heading', { name: 'Trash', exact: true }).waitFor();
     const search = await page.getByRole('link', { name: 'Search', exact: true }).boundingBox();
     assert.ok(search.x >= 0 && search.x + search.width <= 321);
-    await sheet.getByRole('link', { name: 'Trash', exact: true }).click();
-    await page.getByRole('heading', { name: 'Trash', exact: true }).waitFor();
   } finally {
     await page.evaluate(() => { document.documentElement.dataset.text = 'standard'; });
   }

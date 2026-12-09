@@ -1,3 +1,4 @@
+const { mainTab, tools, openTool } = require('./workspace-navigation.cjs');
 // Sign-in, separate accounts on one computer, and syncing between devices, in real browsers.
 // Each "device" is a separate browser profile. The online service is a local stand-in.
 const { test, before, after } = require('node:test');
@@ -46,19 +47,7 @@ async function openMenu(page) {
   if (!(await page.getByTestId('account-dropdown').count())) await page.getByRole('button', { name: /Account menu for/ }).click();
   await page.getByTestId('account-dropdown').waitFor();
 }
-async function nav(page, name) {
-  if (name === 'Practice' || name === 'Exam Hall') {
-    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Review', exact: true }).click();
-    return page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name, exact: true }).click();
-  }
-  if (name === 'Settings' && (await page.getByRole('button', { name: /Account menu for/ }).count())) {
-    await openMenu(page);
-    await page.getByTestId('account-dropdown').getByRole('link', { name: 'Settings' }).click();
-    return;
-  }
-  // Signed out, Settings is the gear in the account bar, not a main-nav destination.
-  await page.getByRole('navigation', { name: name === 'Settings' ? 'Account' : 'Main' }).getByRole('link', { name, exact: true }).click();
-}
+const nav = openTool;
 const signInButton = (page) => page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Log In / Sign Up', exact: true });
 const googleButton = (page) => page.getByRole('button', { name: 'Continue with Google' });
 const signOutButton = async (page) => {
@@ -182,11 +171,11 @@ test('two panels scroll separately, each with its own scrollbar', async () => {
 test('the account controls stay at the top right on every screen', async () => {
   const page = await device('laptop');
   for (const name of ['Today', 'Courses', 'Library', 'Study', 'Notes', 'Record']) {
-    await page.locator('.nav-links').getByRole('link', { name, exact: true }).click();
+    await openTool(page, name);
     const box = await signInButton(page).boundingBox();
     assert.ok(box.x > 900, `${name}: Sign in is on the right`);
     assert.ok(box.y < 60, `${name}: Sign in is at the top`);
-    await page.getByRole('link', { name: 'Settings' }).waitFor();
+    await page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Settings' }).waitFor();
   }
   await page.screenshot({ path: path.join(shots, 'layout-signed-out.png') });
   await close('laptop');
@@ -744,7 +733,7 @@ test('a pin made on the phone and the look chosen on the laptop reach the other 
   await laptop.getByRole('button', { name: 'Unpin', exact: true }).waitFor({ timeout: 15000 });
 });
 
-test('Trash has one navigation shortcut on desktop and one under More on phones', async () => {
+test('Trash has one navigation shortcut inside Manage on desktop and phones', async () => {
   const laptop = await device('trash-navigation-laptop', { ...ALICE, uid: 'trash-navigation-fixture' });
   await signIn(laptop);
   const checkAccount = async () => {
@@ -753,21 +742,14 @@ test('Trash has one navigation shortcut on desktop and one under More on phones'
     await laptop.getByRole('button', { name: /Account menu for/ }).click();
     await laptop.getByTestId('account-dropdown').waitFor({ state: 'detached' });
   };
-  await laptop.setViewportSize({ width: 1280, height: 800 });
-  assert.equal(await laptop.getByTestId('nav-trash').isVisible(), true);
-  await checkAccount();
-  for (const width of [393, 360]) {
+  for (const width of [1280, 393, 360]) {
     await laptop.setViewportSize({ width, height: 760 });
     await checkAccount();
-    assert.equal(await laptop.getByTestId('nav-trash').isVisible(), false);
-    const more = laptop.getByRole('button', { name: 'More', exact: true });
-    await more.click();
-    const trash = laptop.getByTestId('nav-more-sheet').getByRole('link', { name: 'Trash', exact: true });
+    await mainTab(laptop, 'Manage').click();
+    const trash = tools(laptop, 'Manage').getByRole('link', { name: 'Trash', exact: true });
+    await trash.waitFor();
     assert.ok((await trash.boundingBox()).height >= 44);
-    await laptop.keyboard.press('Escape');
-    assert.equal(await more.evaluate(button => document.activeElement === button), true);
   }
-  await laptop.setViewportSize({ width: 1280, height: 800 });
   await laptop.getByTestId('nav-trash').click();
   await laptop.getByRole('heading', { name: 'Trash', level: 1 }).waitFor();
   await close('trash-navigation-laptop');

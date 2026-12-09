@@ -158,8 +158,8 @@ test('wrong answers get a helpful nudge, and choices need an explicit Submit wit
   await page.goto(`${URL_BASE}#/help/lessons/navigation`);
   await next('Show me where');
   await next('Now you try');
-  await card().getByRole('button', { name: 'Library', exact: true }).click();
-  await card().getByTestId('activity-feedback').filter({ hasText: 'Not quite: that’s Library.' }).waitFor();
+  await card().getByRole('button', { name: 'Review', exact: true }).click();
+  await card().getByTestId('activity-feedback').filter({ hasText: 'Not quite: that’s Review.' }).waitFor();
   assert.equal(await card().getByRole('button', { name: 'Finish the activity to continue' }).isDisabled(), true);
   await page.goto(`${URL_BASE}#/help/lessons/practice-answer`);
   await next('Try it');
