@@ -94,7 +94,18 @@ test('primary tabs return to their homes and keep deep tools easy to reach by ke
   }
 });
 
-test('all four homes use balanced phone gutters and follow button alignment', async () => {
+test('all four homes use balanced phone gutters and follow button alignment', async t => {
+  const layoutContext = await browser.newContext({ serviceWorkers: 'block' });
+  t.after(() => layoutContext.close());
+  await returningStudent(layoutContext);
+  const page = await layoutContext.newPage();
+  page.setDefaultTimeout(12000);
+  const go = route => page.goto(base + '#' + route);
+  await go('/courses');
+  // Today shows an onboarding screen until the student has something saved.
+  await page.getByLabel('Course name').fill('Geometry');
+  await page.getByRole('button', { name: 'Create course' }).click();
+  await page.getByRole('heading', { name: 'Geometry', exact: true }).waitFor();
   try {
     for (const width of [320, 390, 430]) {
       await page.setViewportSize({ width, height: 760 });
@@ -120,7 +131,7 @@ test('all four homes use balanced phone gutters and follow button alignment', as
             }
           }
         }
-        assert.ok(await noOverflow(), 'no page overflow at ' + width + 'px');
+        assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= innerWidth + 1), 'no page overflow at ' + width + 'px');
       }
     }
     await page.setViewportSize({ width: 1280, height: 800 });
