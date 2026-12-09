@@ -97,8 +97,8 @@ export function DailyGreeting() {
   const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
   return (
     <section className="daily-greeting" aria-labelledby={labelId}>
+      <p className="daily-greeting-time"><time dateTime={time}>{clock.format(now)}</time></p>
       <div className="daily-greeting-copy">
-        <p className="daily-greeting-time muted"><time dateTime={time}>{clock.format(now)}</time></p>
         <h2 className="daily-greeting-heading" id={labelId}>{greetingAt(now.getHours())}{name && <>, <bdi>{name}</bdi></>}.</h2>
         <p className="daily-greeting-message muted">{dailyEncouragement(now, visitOffset)}</p>
       </div>

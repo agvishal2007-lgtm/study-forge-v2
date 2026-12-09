@@ -872,7 +872,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'layout-and-start-page',
       title: 'Align headings and buttons, and choose your start page',
-      intro: 'In Settings → Appearance, Heading alignment and Button alignment each offer Left, Center, and Right. There are separate choices for Start page and Today quick actions.',
+      intro: 'In Settings → Appearance, Heading alignment and Button alignment each offer Left, Center, and Right. Today’s clock also follows Heading alignment and Text size.',
       activity: find('Appearance', ['Heading alignment', 'Button alignment', 'Start page', 'Today quick actions'], 'Button alignment',
         'You want centered action buttons but left-aligned headings. Which setting moves the buttons?', 'The headings and the action buttons have independent controls.'),
       feedback: 'Right. You can mix the two. Choosing a start page changes bare launches, not saved links or bookmarks. Hiding Today shortcuts never hides their tools.',

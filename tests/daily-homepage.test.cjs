@@ -159,3 +159,28 @@ test('Today’s study cards use one consistently sized action and Courses shows 
   await add.waitFor();
   assert.equal(await add.getAttribute('aria-expanded'), 'false', 'returning to Courses does not reopen the form');
 });
+
+test('Today’s clock is larger, centered by default, and follows Appearance settings', async t => {
+  const page = await home(t, 320);
+  const clock = page.locator('.daily-greeting-time');
+  const time = clock.locator('time');
+  const panel = page.locator('.daily-greeting');
+  const middle = b => b.x + b.width / 2;
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    assert.equal(await clock.evaluate(el => getComputedStyle(el).textAlign), 'center');
+    assert.ok(Math.abs(middle(await time.boundingBox()) - middle(await panel.boundingBox())) < 2);
+    assert.ok(await clock.evaluate(el => parseFloat(getComputedStyle(el).fontSize)) >= 18);
+  }
+  const fontSize = () => clock.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  const normal = await fontSize();
+  await page.goto(root + '#/settings/appearance');
+  const choose = (name, option) => page.getByRole('radiogroup', { name, exact: true }).locator('label.segment').filter({ hasText: new RegExp('^' + option + '$') }).click();
+  await choose('Heading alignment', 'Left');
+  await choose('Text size', 'Larger');
+  await page.goto(root + '#/');
+  await clock.waitFor();
+  assert.equal(await clock.evaluate(el => getComputedStyle(el).textAlign), 'left');
+  assert.ok(await fontSize() > normal);
+  assert.ok(await page.locator('.today-hero h1').isVisible(), 'the date still appears separately');
+});

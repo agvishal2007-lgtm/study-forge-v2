@@ -11,7 +11,16 @@
 }
 .today-dashboard .daily-greeting, .today-welcome .daily-greeting { margin-block: var(--sf-home-section-gap) 1rem; }
 .daily-greeting-copy { flex: 1 1 14rem; min-inline-size: 0; }
-:is(.today-dashboard, .today-welcome) .daily-greeting .daily-greeting-time { margin: 0; font-size: var(--fs-xs); line-height: 1.35; font-variant-numeric: tabular-nums; }
+:is(.today-dashboard, .today-welcome) .daily-greeting .daily-greeting-time {
+  flex: 0 0 100%;
+  max-inline-size: none;
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: 1.25;
+  font-weight: 650;
+  text-align: var(--sf-heading-align);
+  font-variant-numeric: tabular-nums;
+}
 .daily-greeting .daily-greeting-heading { margin: .16rem 0 .28rem; overflow-wrap: anywhere; font-size: var(--fs-h2); }
 .daily-greeting .daily-greeting-message { margin: 0; }
 .daily-greeting-preference { display: flex; justify-content: var(--sf-action-align); max-inline-size: 100%; }
