@@ -1047,7 +1047,9 @@ test('after signing in with Google, that calendar connects in one tap, and other
   assert.equal(await offer.count(), 0, 'once connected it stops asking');
 
   await nav(page, 'Courses');
-  await page.getByRole('link', { name: /ECO 231/ }).first().waitFor();
+  await page.getByTestId('no-courses').waitFor();
+  assert.equal(await page.getByRole('link', { name: /ECO 231/ }).count(), 0,
+    'a Google Calendar import adds events and deadlines, not course folders');
   await close('calendar');
 
   const other = await device('calendar-later', { uid: 'later-uid', email: 'later@gmail.com', usesGoogle: true });
