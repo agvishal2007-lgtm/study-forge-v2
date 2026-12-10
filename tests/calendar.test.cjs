@@ -1059,6 +1059,53 @@ test('split enrollment blocks preserve the course title, official code, days, ho
   assert.equal(findScheduleCourseDrafts(enrollmentFixture, rows).length, 0);
 });
 
+const splitWeekdaysFixture = [
+  'BIO 211 CELL BIOLOGY', 'Section # 02 01/25/2027 - 01/29/2027',
+  'Days: Monday Thursday', 'Times: 2:00PM to 3:20PM', 'Science Building 124',
+  'ART 200 DRAWING', 'Section # 15 01/25/2027 - 01/29/2027',
+  'Times: 12:30PM to 1:50PM', 'Days: Tuesday Friday', 'Room: Arts 102',
+  'MUS 170 MUSIC THEORY', 'Section # 01 01/25/2027 - 01/29/2027',
+  'Days: Tuesday Friday', 'Times: 9:30AM to 10:50AM', 'To be Announced',
+].join('\n');
+
+test('only weekday lines attached to an actual meeting are removed from unread warnings', async () => {
+  const { readSchedule } = await schedule();
+  const { rows, unread } = readSchedule(splitWeekdaysFixture);
+  assert.deepEqual(rows.map(row => [row.code, row.days]), [
+    ['BIO 211', [1, 4]], ['ART 200', [2, 5]], ['MUS 170', [2, 5]],
+  ]);
+  assert.deepEqual(unread, []);
+  const incomplete = readSchedule(splitWeekdaysFixture + '\nGEO 220 GEOLOGY\nDays: Tuesday Friday');
+  assert.equal(incomplete.rows.length, 3);
+  assert.deepEqual(incomplete.unread, ['Days: Tuesday Friday']);
+});
+
+test('the mobile schedule preview checks imported weekdays without warning they were missed', async () => {
+  const extra = await chromium.launchPersistentContext(path.join(work, 'split-weekdays'), {
+    viewport: {width: 390, height: 844}, serviceWorkers: 'block',
+  });
+  try {
+    await returningStudent(extra);
+    const tab = extra.pages()[0] ?? await extra.newPage();
+    await tab.goto(URL_BASE + '#/schedule/add');
+    await tab.getByLabel('Choose a schedule file').setInputFiles({
+      name: 'synthetic-split-weekdays.pdf', mimeType: 'application/pdf', buffer: scheduleFixturePdf(splitWeekdaysFixture),
+    });
+    const rows = tab.getByTestId('schedule-row');
+    await rows.nth(2).waitFor();
+    assert.equal(await rows.count(), 3);
+    for (const [index, checked] of [['Mon', 'Thu'], ['Tue', 'Fri'], ['Tue', 'Fri']].entries()) {
+      for (const day of ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']) {
+        assert.equal(await rows.nth(index).getByRole('checkbox', {name: day, exact: true}).isChecked(), checked.includes(day));
+      }
+      await rows.nth(index).getByText('Preview 2 meetings', {exact: true}).waitFor();
+    }
+    assert.equal(await tab.getByTestId('schedule-unread').count(), 0);
+    await tab.getByRole('button', {name: 'Save 3 classes'}).click();
+    await tab.getByTestId('schedule-saved').getByText(/Saved 3 classes with 6 meetings/).waitFor();
+  } finally { await extra.close(); }
+});
+
 test('course headings without a complete schedule stay drafts, and rooms do not become courses', async () => {
   const { readSchedule, findScheduleCourseDrafts } = await schedule();
   const partial = 'ENV 340-01 - Coastal Ecology\nSection 01\nStatus Enrolled\nRoom 231\nTime: 2:00 PM to 3:20 PM\nMUS 305\nCourse Title: Music Theory\nSection 02';

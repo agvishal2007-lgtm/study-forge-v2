@@ -279,9 +279,9 @@ function eligibleEnrollmentLines(text: string) {
 export function readSchedule(text: string): { rows: ScheduleRow[]; unread: string[] } {
   const agenda = readAgenda(eligibleEnrollmentLines(text));
   const rows = [...agenda.rows];
-  const unread = [...agenda.unread];
+  const unread: { index: number; line: string }[] = [];
   let current = { code: '', name: '' };
-  for (const original of agenda.remaining.split(/\r?\n/)) {
+  for (const [index, original] of agenda.remaining.split(/\r?\n/).entries()) {
     let line = scheduleLine(original);
     if (!line || /^(?:status|enrolled|credits?|grading|units?|class number|section(?: number)?|instructor|professor|teacher|course title|class title|course name)\b/i.test(line)) continue;
     const dates = line.match(DATE_RANGE);
@@ -291,7 +291,7 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
     if (!time || !times) {
       const code = line.match(CODE);
       if (code) current = { code: `${code[1]} ${code[2]}`, name: tidy(line.replace(code[0], '')) };
-      else if (time || /\b(mon|tue|wed|thu|fri)/i.test(line)) unread.push(original.trim());
+      else if (time || /\b(mon|tue|wed|thu|fri)/i.test(line)) unread.push({ index, line: original.trim() });
       else if (current.code && !current.name && line.length <= 80) current.name = tidy(line);
       continue;
     }
@@ -311,7 +311,7 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
       }
     }
     if (!days) {
-      unread.push(original.trim());
+      unread.push({ index, line: original.trim() });
       continue;
     }
     const code = rest.match(CODE);
@@ -325,7 +325,7 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
       current = { code: '', name: tidy(rest) };
     }
     if (!current.code && !current.name) {
-      unread.push(original.trim());
+      unread.push({ index, line: original.trim() });
       continue;
     }
     const links = meetingLinksIn(after);
@@ -357,7 +357,7 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
       if (!stored.section && extra.section) stored.section = extra.section;
     }
   }
-  return { rows, unread: unread.filter(line => !recovered.used.has(line)) };
+  return { rows, unread: [...agenda.unread, ...unread.filter(({ index }) => !recovered.used.has(index)).map(({ line }) => line)] };
 }
 
 export interface ScheduleCourseDraft {
@@ -430,25 +430,33 @@ function enrollHeading(line: string): { code: string; name: string; section?: st
  * Recover course-centric layouts after PDF/OCR has broken a meeting row across multiple lines.
  * A heading, day value and real time range are required. Never carry days/rooms across courses.
  */
-function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<string> } {
+function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<number> } {
   const output: ScheduleRow[] = [];
-  const used = new Set<string>();
+  const used = new Set<number>();
   let course: { code: string; name: string; section?: string } | null = null;
   let days: number[] = [];
+  let dayLine: number | undefined;
   let place = '';
   let startDate = '', endDate = '';
-  let slot: { startTime: string; endTime: string; days: number[]; location: string; meetingUrl?: string; input: string; startDate: string; endDate: string } | null = null;
+  let slot: { startTime: string; endTime: string; days: number[]; location: string; meetingUrl?: string; input: number; dayLine?: number; startDate: string; endDate: string } | null = null;
   let expectBareRoom = false;
   let field: 'days' | 'time' | 'place' | 'title' | null = null;
   const flush = () => {
     if (course && slot?.days.length) {
-      const { input, ...meeting } = slot;
+      const { input, dayLine, ...meeting } = slot;
       output.push({ ...course, ...meeting });
       used.add(input);
+      if (dayLine !== undefined) used.add(dayLine);
     }
     slot = null;
   };
-  for (const original of text.split(/\r?\n/)) {
+  // A weekday line is consumed only when the matching course has a meeting.
+  // Track its position: different courses often print identical weekday lines.
+  const attachDays = (found: number[], index: number) => {
+    if (slot && !slot.days.length) { slot.days = found; slot.dayLine = index; }
+    else { days = found; dayLine = index; }
+  };
+  for (const [index, original] of text.split(/\r?\n/).entries()) {
     const line = scheduleLine(original);
     if (!line) continue;
     const bareRoom = expectBareRoom && slot && !slot.location && !/^(?:credits?|enrolled|instructor|school|section|status|units?)\b/i.test(line) &&
@@ -459,7 +467,7 @@ function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<st
       const ambiguousHeader = enrollHeading(line);
       // A printed catalog code on its own can also look like a room. Require
       // a room-shaped line, not an abbreviated course header without a title.
-      if (!ambiguousHeader || /^[A-Z][a-z]+/.test(line)) { slot.location = roomText(line); used.add(original.trim()); continue; }
+      if (!ambiguousHeader || /^[A-Z][a-z]+/.test(line)) { slot.location = roomText(line); used.add(index); continue; }
     }
     const entry = enrollHeading(line);
     if (entry && course && /^(?:course|class)\s+code\s*:/i.test(line)
@@ -473,7 +481,7 @@ function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<st
     if (entry) {
       flush();
       course = entry;
-      days = []; place = ''; startDate = ''; endDate = ''; field = null;
+      days = []; dayLine = undefined; place = ''; startDate = ''; endDate = ''; field = null;
       continue;
     }
     const meetingInLine = line.match(TIME_RANGE);
@@ -482,7 +490,7 @@ function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<st
       const inline = enrollHeading(tidy(prefix));
       if (inline) {
         flush();
-        if (course?.code !== inline.code) { days = []; place = ''; startDate = ''; endDate = ''; }
+        if (course?.code !== inline.code) { days = []; dayLine = undefined; place = ''; startDate = ''; endDate = ''; }
         course = inline;
       }
     }
@@ -498,14 +506,12 @@ function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<st
     if (section) {
       flush(); // The next section's dates and weekdays must not change a previous meeting.
       course.section = section;
-      days = []; place = ''; startDate = ''; endDate = '';
+      days = []; dayLine = undefined; place = ''; startDate = ''; endDate = '';
     }
     const printedDays = line.match(/\b(?:meeting )?days?\s*[:;]\s*([^|]+?)(?=\s+(?:times?|room|location|meeting dates)\s*[:;]|$)/i);
     const labeledDays = printedDays ? readDays(tidy(printedDays[1])) : null;
     if (labeledDays && !/^days?\s*[:;]/i.test(line)) {
-      if (slot && !slot.days.length) slot.days = labeledDays;
-      else days = labeledDays;
-      used.add(original.trim());
+      attachDays(labeledDays, index);
     }
     const dates = line.match(DATE_RANGE);
     const range = line.match(TIME_RANGE);
@@ -525,10 +531,10 @@ function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<st
       const explicitDays = splitDays(tidy(prefix)).days ?? readDays(tidy(suffix));
       const inlineRoom = suffix.match(/\b(?:room|location|place|building)\s*[:;]\s*(.+)$/i);
       const links = meetingLinksIn(line);
-      slot = { ...times, input: original.trim(), startDate, endDate, days: explicitDays ?? days, location: inlineRoom ? roomText(inlineRoom[1].replace(/https:\/\/\S+/gi, '')) : place,
+      slot = { ...times, input: index, dayLine: explicitDays ? undefined : dayLine, startDate, endDate, days: explicitDays ?? days, location: inlineRoom ? roomText(inlineRoom[1].replace(/https:\/\/\S+/gi, '')) : place,
         ...(links.length === 1 ? { meetingUrl: links[0] } : {}) };
       expectBareRoom = Boolean(course.section && labeledDays === null && /^(?:times?|meeting times?)\s*[:;]/i.test(line));
-      days = []; place = ''; startDate = ''; endDate = ''; field = null;
+      days = []; dayLine = undefined; place = ''; startDate = ''; endDate = ''; field = null;
       continue;
     }
     const labels = line.match(/^(days?(?:\s*(?:&|and)\s*times?)?|meeting days?|times?|meeting times?|room|location|place|building(?:\/room)?)\s*(?:[:;–—]\s*(.*))?$/i);
@@ -546,8 +552,7 @@ function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<st
       } else {
         const found = readDays(value);
         if (found) {
-          if (slot && !slot.days.length) slot.days = found;
-          else days = found;
+          attachDays(found, index);
           field = null;
         } else field = /days?/i.test(labels[1]) ? 'days' : 'time';
       }
@@ -555,8 +560,7 @@ function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<st
     }
     const found = readDays(line);
     if (found) {
-      if (slot && !slot.days.length) slot.days = found;
-      else days = found;
+      attachDays(found, index);
       field = null;
       continue;
     }

@@ -438,8 +438,8 @@ export function SchedulePage() {
       </section>}
       {unread.length > 0 && (
         <div className="notice" data-testid="schedule-unread">
-          <p>These lines couldn't be read, so they weren't added. Add them by hand if they're classes:</p>
-          <ul>{unread.map((line) => <li key={line}>{line}</li>)}</ul>
+          <p>StudyForge couldn’t match these lines to a meeting. Check the days and times below, and add any missing meetings by hand.</p>
+          <ul>{unread.map((line, index) => <li key={index}>{line}</li>)}</ul>
         </div>
       )}
       {rows.length > 0 && (
