@@ -564,6 +564,34 @@ test('forgot password never reveals who has an account', async () => {
   assert.equal(fake.state.resets.length, 1, 'no email goes to an address with no account');
 });
 
+test('signed-in settings show the email and reset only after a deliberate request', async () => {
+  const email = 'recovery@example.test';
+  fake.state.accounts.set(email, { password: 'demo-unused-password', confirmed: true, confirmations: 0 });
+  const page = await device('account-recovery-settings', null);
+  await signInButton(page).click();
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password', { exact: true }).fill('demo-unused-password');
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: /Account menu for recovery@example.test/ }).waitFor();
+  await page.goto(URL_BASE + '#/settings/account');
+  const section = page.getByRole('region', { name: 'Sign-in details' });
+  await section.getByText(email, { exact: true }).waitFor();
+  assert.equal(await section.locator('input[type="password"]').count(), 0);
+  const before = [...fake.state.resets];
+  await section.getByRole('link', { name: 'Reset password', exact: true }).click();
+  await page.getByRole('heading', { name: 'Reset your password', exact: true }).waitFor();
+  const field = page.getByLabel('Email', { exact: true });
+  assert.equal(await field.inputValue(), email);
+  assert.equal(await field.getAttribute('readonly'), '');
+  assert.equal(page.url().includes(email), false);
+  assert.deepEqual(fake.state.resets, before, 'opening the recovery form sends no email');
+  await page.getByRole('button', { name: 'Send reset link' }).click();
+  await page.getByTestId('reset-sent').waitFor();
+  assert.deepEqual(fake.state.resets, [...before, email]);
+  await page.getByRole('link', { name: 'Back to Account settings', exact: true }).click();
+  await section.waitFor();
+});
+
 test('forgot email shows shortened hints from this browser, which can be removed', async () => {
   const page = await device('emailer', null);
   await signInButton(page).click();

@@ -73,9 +73,9 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-tour=account]', '.topbar'],
     title: 'Your account',
-    body: 'Open Log In / Sign Up here to choose Log In or Sign Up. Sign in with email, Google, Microsoft, or Yahoo. Accounts are optional: notes and progress can sync, while files and recordings need Google Drive sync.',
+    body: 'Open Log In / Sign Up here to choose Log In or Sign Up. Sign in with email, Google, Microsoft, or Yahoo. Accounts are optional: notes and progress can sync, while files and recordings need Google Drive sync. Settings → Account shows your sign-in email and lets you request a password reset link.',
     phone: {
-      body: 'Tap Log In / Sign Up, then pick a tab and use email or a supported provider. You can also go back without an account. Files and recordings need Google Drive sync to follow you.',
+      body: 'Tap Log In / Sign Up, then pick a tab and use email or a supported provider. You can go back without an account. Find your sign-in email and Reset password in Settings → Account. Files and recordings need Google Drive sync to follow you.',
     },
   },
   {

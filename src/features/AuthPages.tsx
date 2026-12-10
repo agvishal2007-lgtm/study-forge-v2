@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { LEVEL_LABEL, getLevel, isDeviceOnly } from '../data/schoolLevel';
 import { getActiveAccount, switchAccount } from '../data/account';
 import type { AccountBackend, AccountUser, LoginProvider } from '../data/accountBackend';
@@ -198,7 +198,11 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
 export function ForgotPasswordPage() {
   const { backend } = useBackend();
-  const [email, setEmail] = useState('');
+  const { state } = useLocation();
+  const accountEmail = state?.fromAccount === true ? getActiveAccount()?.email ?? '' : '';
+  const returnToAccount = looksLikeEmail(accountEmail);
+  const [enteredEmail, setEnteredEmail] = useState('');
+  const email = returnToAccount ? accountEmail : enteredEmail;
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState('');
@@ -228,23 +232,23 @@ export function ForgotPasswordPage() {
         <h1>Check your email</h1>
         <p role="status" data-testid="reset-sent">If there's an account for {email.trim()}, a link to choose a new password is on its way. It can take a few minutes, so check your spam folder too.</p>
         <p className="muted">If you signed up with Google, Microsoft or Yahoo, use that button to sign in instead.</p>
-        <p><Link className="button primary" to="/sign-in">Back to sign in</Link></p>
+        <p><Link className="button primary" to={returnToAccount ? '/settings/account' : '/sign-in'}>{returnToAccount ? 'Back to Account settings' : 'Back to sign in'}</Link></p>
       </div>
     );
   }
   return (
     <div className="page auth-page">
       <h1>Reset your password</h1>
-      <p className="muted">Enter your email, and we'll send a link to choose a new password.</p>
+      <p className="muted">{returnToAccount ? 'Send a link to your sign-in email to choose a new password.' : "Enter your email, and we'll send a link to choose a new password."}</p>
       <form className="card-form" onSubmit={(event) => void send(event)} noValidate>
-        <label>Email<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+        <label>Email<input type="email" autoComplete="email" value={email} readOnly={returnToAccount} onChange={(event) => setEnteredEmail(event.target.value)} /></label>
         {problem && <p className="error" role="alert">{problem}</p>}
         <div className="session-actions"><button className="button primary" type="submit" disabled={!backend || busy}>Send reset link</button></div>
       </form>
-      <ul className="auth-links">
+      {returnToAccount ? <p><Link to="/settings/account">Back to Account settings</Link></p> : <ul className="auth-links">
         <li><Link to="/login">Back to log in</Link></li>
         <li><Link to="/account-recovery">Forgot which email you used?</Link></li>
-      </ul>
+      </ul>}
     </div>
   );
 }

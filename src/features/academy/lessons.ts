@@ -859,7 +859,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       intro: 'Open Log In / Sign Up and choose an available provider or email. Back to Study Forge exits sign-in or setup without accepting the terms.',
       activity: find('Study Forge sign-in', ['Log In', 'Sign Up', 'Continue with Google', 'Forgot your password?'], 'Sign Up',
         'You want a new account with an email address. Which tab do you open?', 'You are making a new account, not returning to an old one.'),
-      feedback: 'Right. If you already have an account, use Log In or the relevant recovery link. Files and recordings only follow you if you enable Google Drive sync.',
+      feedback: 'Right. Use Log In or Forgot your password? if you already have an account. When signed in, Settings → Account shows your sign-in email and lets you request a reset link, not reveal your old password.',
       tip: 'Elementary and Middle school workspaces are device-only and do not offer sign-in.',
     },
     {

@@ -6,6 +6,7 @@ import { getActiveAccount, switchAccount } from '../data/account';
 import { getGuestSummary, openGuestAsBackup, removeAccountFromDevice, removeGuestData, type GuestSummary } from '../data/accountData';
 import { restoreBackup, type RestoreReport } from '../data/backup';
 import { formatDate } from '../data/format';
+import { looksLikeEmail } from '../data/authMessages';
 import { DriveBackup } from '../components/DriveBackup';
 import { deleteOnlineCopy, getSyncState, loadBackend, signOutOfAccount, subscribeSync, syncNow, type SyncPhase } from '../data/sync';
 
@@ -82,6 +83,12 @@ export function AccountSection() {
   return (
     <section aria-labelledby="account-heading" data-tour="sync-files">
       <h2 id="account-heading">Account</h2>
+      {looksLikeEmail(account.email) && <section aria-labelledby="account-sign-in" className="dash-card">
+        <h3 id="account-sign-in">Sign-in details</h3>
+        <p>Sign-in email: <strong style={{ overflowWrap: 'anywhere' }}><bdi>{account.email}</bdi></strong></p>
+        <p className="muted small">Study Forge can’t show your current password. If you sign in with a password, you can get a reset link at this email. If you use Google, Microsoft, or Yahoo, manage your password with that provider.</p>
+        <div className="session-actions"><Link className="button" to="/forgot-password" state={{ fromAccount: true }}>Reset password</Link></div>
+      </section>}
       <p className={trouble ? 'notice' : 'muted'} role="status" data-testid="sync-status" data-phase={sync.phase}>
         {PHASE_TEXT[sync.phase]}{sync.phase === 'synced' && sync.lastSyncedAt ? ` on ${formatDate(sync.lastSyncedAt)}.` : ''}
       </p>
