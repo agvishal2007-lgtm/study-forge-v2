@@ -87,7 +87,8 @@ after(async () => {
 
 test('a new topic teaches first, in simple steps, and shows no question', async () => {
   await nav('Study');
-  await page.getByRole('button', { name: 'Add sample lesson' }).click();
+  await page.goto(new URL('#/study?examples=1', page.url()).href);
+  await page.getByRole('button', { name: 'Add example lesson' }).click();
   await page.getByRole('link', { name: 'The accounting equation', exact: true }).click();
   await page.getByTestId('teaching').waitFor();
   assert.equal(await question().count(), 0);
@@ -281,6 +282,7 @@ test('progress survives closing the browser', async () => {
 });
 
 test('students can write a lesson using chapters, with clear checks before saving', async () => {
+  await page.getByText('Write a lesson manually', { exact: true }).click();
   await page.getByLabel('Lesson title').fill('Chapter 3: Depreciation');
   await page.getByLabel('Called a').selectOption('Chapter');
   await page.getByRole('button', { name: 'Create lesson' }).click();
@@ -472,7 +474,8 @@ test('phone layout works with all seven destinations, including during study', a
     assert.ok((await overflow()) <= 0, `${name} overflows`);
   }
   await nav('Study');
-  await page.getByRole('button', { name: 'Add sample lesson' }).click();
+  await page.goto(new URL('#/study?examples=1', page.url()).href);
+  await page.getByRole('button', { name: 'Add example lesson' }).click();
   await page.getByRole('link', { name: 'The accounting equation', exact: true }).click();
   await page.getByTestId('teaching').waitFor();
   assert.ok((await overflow()) <= 0);
@@ -497,6 +500,7 @@ test('a checkpoint left part-way says where it was left', async () => {
    * one has to be genuinely half-finished and every checkpoint up there ends up mastered.
    */
   await nav('Study');
+  await page.getByText('Write a lesson manually', { exact: true }).click();
   await page.getByLabel('Lesson title').fill('Half-finished lesson');
   await page.getByRole('button', { name: 'Create lesson' }).click();
   await page.getByRole('heading', { name: 'Half-finished lesson' }).waitFor();
@@ -548,6 +552,7 @@ test('a half-typed answer survives the app being put in the background', async (
    * found no textbox, which is a test that reports green while checking nothing.
    */
   await nav('Study');
+  await page.getByText('Write a lesson manually', { exact: true }).click();
   await page.getByLabel('Lesson title').fill('Backgrounded lesson');
   await page.getByRole('button', { name: 'Create lesson' }).click();
   await page.getByRole('heading', { name: 'Backgrounded lesson' }).waitFor();

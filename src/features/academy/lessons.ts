@@ -140,7 +140,7 @@ export const MODULES: Module[] = [
             { text: 'Start a new empty class', correct: false, why: 'Start with the recording you already saved. Its class and source are kept with the study materials.' },
           ],
         },
-        feedback: 'Right. Review the preview and save what you want. Use Open Guided Learn to study first, then practice recall using notes or a flashcard deck.',
+        feedback: 'Right. Review the preview and save what you want. Choose Create lesson from my materials in Study. Guided Learn checks choices and exact written matches against your selected notes or flashcards. It does not look up answers online.',
         tip: 'Study materials use readable text. A slide that is only a picture or a scanned page may need OCR or copied text, and transcript mistakes can carry through.',
       },
       {
@@ -154,7 +154,7 @@ export const MODULES: Module[] = [
       {
         id: 'practice-answer',
         title: 'Answering a practice question',
-        intro: 'Practice shows one question at a time. Nothing is picked for you, and nothing is checked until you press Submit.',
+        intro: 'Practice shows one question at a time. Nothing is checked until you press Submit. High school also offers SAT and PSAT practice on the main Practice page.',
         activity: {
           type: 'choice',
           question: 'Practice: assets are $50,000 and liabilities are $20,000. What is owner’s equity?',
@@ -525,7 +525,7 @@ const MORE: Record<string, Lesson[]> = {
         ['After you answer, apply it and explain it in your own words', 'Mastery needs evidence. Opening or clicking through never counts.'],
         ['As soon as you read it', 'Reading isn’t evidence. You have to answer, apply and explain.'],
         ['After one right answer', 'One answer isn’t enough. It takes several answers, an application and an explanation.']),
-      feedback: 'Right. Try Add sample lesson in Study to see how it works.',
+      feedback: 'Open Study and choose Create lesson from my materials to build a lesson from your notes or flashcards.',
       tip: 'On a course you can say what it is — a class, software, an exam — and Study Forge will suggest calling its lessons chapters, lessons or sections to match. Saying nothing is fine; nothing changes.',
     },
     {

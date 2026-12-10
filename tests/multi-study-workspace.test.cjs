@@ -127,6 +127,7 @@ test('Guided Learn teaches a saved note without creating a flashcard deck', asyn
   assert.equal(await page.getByRole('heading',{name:'Saved answer'}).count(),0);
   await page.getByLabel('Your answer').fill('It collects light from galaxies.');
   await page.getByRole('button',{name:'Compare with saved answer'}).click();
+  await page.getByText(/Your wording differs from the saved answer/).waitFor();
   await page.getByRole('button',{name:'I recalled it'}).click();
   await page.getByRole('heading',{name:'Group complete'}).waitFor();
   await page.goto(base + '#/cards');

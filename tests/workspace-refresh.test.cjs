@@ -150,7 +150,7 @@ test('all four homes use balanced phone gutters and follow button alignment', as
 test('the workspace homes read local counts without opening tools or exposing unavailable school features', async () => {
   await go('/review');
   const review = page.getByTestId('workspace-home-review');
-  await review.getByText('Ready for your first deck').waitFor();
+  await review.getByText('No saved decks yet').waitFor();
   await review.getByRole('link',{ name:'Open Exam Hall',exact:true }).waitFor();
   await go('/settings/school');
   await page.getByTestId('school-level').selectOption('elementary');

@@ -8,7 +8,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const returningStudent = require('./returningStudent.cjs');
 
-const PORT = 4231;
+const PORT = 4878;
 const URL_BASE = `http://localhost:${PORT}/`;
 let server;
 let browser;

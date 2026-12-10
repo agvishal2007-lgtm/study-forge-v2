@@ -161,8 +161,8 @@ function MultiStudyPageBody() {
       catch (failure) { errors.push(`${selectedEntries.find(item => item.key === id)?.title ?? 'Selected source'}: ${failure instanceof Error ? failure.message : 'could not be read.'}`); }
     }
     if (hasPaste) {
-      const link = safeReadingSource(publicLink);
-      if (publicLink.trim() && !link) errors.push('Pasted passage: enter a valid HTTPS source link or leave the link blank.');
+      const link = output === 'learn' ? '' : safeReadingSource(publicLink);
+      if (output !== 'learn' && publicLink.trim() && !link) errors.push('Pasted passage: enter a valid HTTPS source link or leave the link blank.');
       else sources.push({ id:'paste:1', title:'Pasted passage', body:pasted, sourcePath:link });
     }
     return { errors, sources };
@@ -216,7 +216,7 @@ function MultiStudyPageBody() {
     <header className="workspace-page-head"><div>
       <span className="workspace-eyebrow">Learn and capture</span><h1>Create from study materials</h1>
       <p className="muted">Use one source or combine up to {cap}. The originals stay unchanged.</p>
-      {output === 'learn' && <p>Preview what you’ll learn from your sources and start without creating a new deck.</p>}
+      {output === 'learn' && <p>Preview a lesson made only from the material you choose. No web lookup or extra deck is needed.</p>}
     </div></header>
     {error && <p className="error" role="alert">Your Library couldn’t be read. Try opening this page again.</p>}
     <fieldset className="multi-study-card" disabled={busy}>
@@ -248,10 +248,10 @@ function MultiStudyPageBody() {
           Remove {selectedEntries.find(item => item.key === key)?.title ?? 'unavailable source'}
         </button>)}
       </div>}
-      <details className="multi-study-paste"><summary>Add pasted text or a web excerpt</summary>
+      <details className="multi-study-paste"><summary>{output === 'learn' ? 'Paste your notes' : 'Add pasted text or a web excerpt'}</summary>
         <label>Text to study<textarea rows={4} maxLength={60000} value={pasted}
           disabled={!hasPaste && chosen >= cap} onChange={event => { reset(); setPasted(event.target.value); }} /></label>
-        <label>Original website link (optional)<input type="url" maxLength={2048} value={publicLink} onChange={event => { reset(); setPublicLink(event.target.value); }} /></label>
+        {output !== 'learn' && <label>Original website link (optional)<input type="url" maxLength={2048} value={publicLink} onChange={event => { reset(); setPublicLink(event.target.value); }} /></label>}
       </details>
       <p role="status" data-testid="study-source-selection">{chosen === 0 ? 'No sources selected' : `${chosen} ${chosen === 1 ? 'source' : 'sources'} selected`}</p>
       <p className="muted small">Choose up to {cap} sources. Pasted text counts as one source.</p>
@@ -262,7 +262,7 @@ function MultiStudyPageBody() {
     <fieldset className="multi-study-card" disabled={busy}>
       <legend>2. Choose what to make</legend>
       <div className="multi-study-tools">
-        <label>Output<select value={output} onChange={event => { setProblems([]); setOutput(event.target.value as Output); }}>
+        <label>Output<select value={output} onChange={event => { if (publicLink.trim() && (output === 'learn' || event.target.value === 'learn')) reset(); else setProblems([]); setOutput(event.target.value as Output); }}>
           {Object.entries(OPTIONS).filter(([id]) => id !== 'exam' || examAvailable).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select></label>
         <label>Title (optional)<input value={title} maxLength={180} onChange={event => setTitle(event.target.value)} /></label>
@@ -298,7 +298,7 @@ function MultiStudyPageBody() {
       <h2 id="mixed-preview">{OPTIONS[output]} preview</h2>
       <p className="muted small">Review the preview first. It uses excerpts from your material, not an invented explanation.</p>
       <StudyQuoteCheck sources={snapshot} />
-      {studyAnswers && studyAnswers.chapters.length > 0 && output !== 'podcast' && <StudySourceQuestions source={base} podcast={studyAnswers} />}
+      {studyAnswers && studyAnswers.chapters.length > 0 && output !== 'podcast' && output !== 'learn' && <StudySourceQuestions source={base} podcast={studyAnswers} />}
       {snapshot.some(item => item.notice) && <ul>{snapshot.filter(item => item.notice).map(item => <li key={item.id}>{item.title}: {item.notice}</li>)}</ul>}
       {draft && <>
         {draft.missing.length > 0 && <ul className="notice">{draft.missing.map((message, index) => <li key={index}>{message}</li>)}</ul>}

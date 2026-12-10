@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { canCombineNote, combineStudySets, type CombineKind } from '../data/combineStudySets';
+import { matchesCourseScope, scopedPath } from '../data/courseScope';
+import { useSchoolWords } from '../data/schoolLevel';
 import { listDecks } from '../data/flashcards';
 import { listNotes, noteLabel } from '../data/notes';
 import { listPracticeSets } from '../data/practice';
@@ -17,6 +19,9 @@ const kinds = {
 export function CombineStudySetsPage({ kind }: { kind: CombineKind }) {
   const config = kinds[kind];
   const [params] = useSearchParams();
+  const returnScope = params.get('course') ?? '';
+  const words = useSchoolWords();
+  const [scope, setScope] = useState(returnScope);
   const [selected, setSelected] = useState<string[]>(() => { const source = params.get('source'); return source ? [source] : []; });
   const [title, setTitle] = useState('');
   const [search, setSearch] = useState('');
@@ -26,16 +31,17 @@ export function CombineStudySetsPage({ kind }: { kind: CombineKind }) {
   const { data, error } = useLive(async () => {
     const [courses, items] = await Promise.all([listAllCourses(),
       kind === 'cards' ? listDecks() : kind === 'practice' ? listPracticeSets() : listNotes()]);
-    return items.flatMap(item => {
+    const sources = items.flatMap(item => {
       if ('body' in item && !canCombineNote(item)) return [];
-      return [{ id: item.id, title: 'body' in item ? noteLabel(item) : item.name,
-        course: courses.find(course => course.id === item.courseId)?.name ?? 'No course' }];
+      return [{ id: item.id, courseId: item.courseId, title: 'body' in item ? noteLabel(item) : item.name,
+        course: courses.find(course => course.id === item.courseId)?.name ?? 'No ' + words.course }];
     });
-  }, [kind]);
+    return { courses, sources };
+  }, [kind, words.course]);
 
-  const visible = (data ?? []).filter(item => selected.includes(item.id) ||
-    (item.title + ' ' + item.course).toLowerCase().includes(search.trim().toLowerCase()));
-  const chosen = selected.filter(id => data?.some(item => item.id === id));
+  const visible = (data?.sources ?? []).filter(item => selected.includes(item.id) ||
+    (matchesCourseScope(item.courseId, scope) && (item.title + ' ' + item.course).toLowerCase().includes(search.trim().toLowerCase())));
+  const chosen = selected.filter(id => data?.sources.some(item => item.id === id));
   async function save() {
     if (chosen.length < 2 || !title.trim() || busy) return;
     setFailure('');
@@ -54,15 +60,22 @@ export function CombineStudySetsPage({ kind }: { kind: CombineKind }) {
       <header className="workspace-page-head"><div><h1>Combine {config.label}</h1>
         <p>Copy items into one new {config.output}. Your originals stay as they are.</p>
       </div></header>
-      <p className="muted">The copy stays in the same course if all originals share one. Otherwise, it goes under No course.</p>
+      <p className="muted">The copy stays in the same {words.course} if all originals share one. Otherwise, it goes under No {words.course}.</p>
       {kind !== 'notes' && <p className="muted">The combined copy starts with fresh study progress. History stays with the originals.</p>}
       <form className="combine-study-form" onSubmit={event => { event.preventDefault(); void save(); }}>
         <label>New {config.output} name<input required maxLength={180} value={title} onChange={event => setTitle(event.target.value)} /></label>
         <fieldset disabled={busy}>
           <legend>Choose at least two {config.label}</legend>
+          {data && (data.courses.length > 0 || scope) && <label>Show
+            <select aria-label="Show" value={scope} onChange={event => setScope(event.target.value)}>
+              <option value="">All {words.courses}</option>
+              {data.courses.map(course => <option key={course.id} value={course.id}>{course.name}</option>)}
+              <option value="none">No {words.course}</option>
+            </select>
+          </label>}
           <label>Find {config.label}<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
           {error ? <p role="alert">Couldn’t load your saved items.</p> : !data ? <p>Loading your saved items…</p>
-            : visible.length === 0 ? <p>{data.length ? 'No items match.' : 'No saved items yet.'}</p>
+            : visible.length === 0 ? <p>{data.sources.length ? 'No items match.' : 'No saved items yet.'}</p>
             : <ul className="plain-list combine-study-options">{visible.map(item => <li key={item.id}>
               <label><input type="checkbox" aria-label={item.title} aria-describedby={`combine-course-${item.id}`} checked={chosen.includes(item.id)}
                 onChange={event => { const checked = event.target.checked; setSelected(previous => checked ? [...previous, item.id] : previous.filter(id => id !== item.id)); }} />
@@ -76,7 +89,7 @@ export function CombineStudySetsPage({ kind }: { kind: CombineKind }) {
           <button className="button primary" type="submit" disabled={!title.trim() || chosen.length < 2 || busy}>
             {busy ? 'Combining…' : 'Create combined ' + config.output}
           </button>
-          <Link className="button" to={config.back}>Back to {config.navigation}</Link>
+          <Link className="button" to={scopedPath(config.back, returnScope)}>Back to {config.navigation}</Link>
         </div>
       </form>
     </div>

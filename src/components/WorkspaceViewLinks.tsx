@@ -53,7 +53,7 @@ export function ReviewViewLinks({ active, courseId, showCreate = true }: { activ
       { key: 'cards', label: 'Flashcards', to: scopedPath('/cards', courseId) },
       { key: 'practice', label: 'Practice', to: scopedPath('/practice', courseId) },
       ...(examAvailable ? [{ key: 'exams', label: 'Exam Hall', to: scopedPath('/exams', courseId === 'none' ? '' : courseId) }] : []),
-      { key: 'games', label: 'Games', to: '/review/games' },
+      { key: 'games', label: 'Games', to: scopedPath('/review/games', courseId) },
       { key: 'progress', label: 'Progress', to: '/progress' },
     ]} />
     {showCreate && active !== 'progress' && active !== 'home' && active !== 'games' && <div className="row-actions review-source-actions">

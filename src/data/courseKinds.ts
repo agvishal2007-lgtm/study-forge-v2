@@ -26,7 +26,7 @@ export const COURSE_KINDS: CourseKindInfo[] = [
   { value: 'coursework', label: 'A class I am taking', levelWord: 'Chapter', example: 'ACC 211, with a syllabus and a grade' },
   { value: 'software', label: 'Software I am learning', levelWord: 'Lesson', example: 'QuickBooks Online, lesson by lesson' },
   { value: 'skill', label: 'A skill for work', levelWord: 'Module', example: 'Writing better email, interviewing' },
-  { value: 'exam', label: 'An exam I am preparing for', levelWord: 'Section', example: 'SAT, PSAT, a final' },
+  { value: 'exam', label: 'An exam I am preparing for', levelWord: 'Section', example: 'A final exam or a certification test' },
   { value: 'independent', label: 'Something I am learning on my own', levelWord: 'Topic', example: 'Reading about economics for myself' },
   { value: 'certification', label: 'A certification', levelWord: 'Unit', example: 'A qualification with an exam at the end' },
 ];

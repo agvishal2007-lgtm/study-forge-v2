@@ -1,17 +1,20 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createLesson, listCheckpoints, listLessons, listProgress } from '../../data/guided';
 import { countLesson, recommendNext, STATUS_LABEL } from '../../data/mastery';
-import { addSampleLesson } from '../../data/sampleLesson';
+import { isSampleLesson } from '../../data/legacySampleLesson';
 import { listAllCourses } from '../../data/store';
 import { useLive } from '../../data/useLive';
 import { matchesCourseScope, scopedPath } from '../../data/courseScope';
 import { levelWordFor } from '../../data/courseKinds';
 
+const STUDY_FIXTURES = import.meta.env.VITE_STUDY_FIXTURES === '1' || import.meta.env.VITE_ACCOUNT_BACKEND === 'test';
+
 export function StudyPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const scope = params.get('course') ?? '';
+  const example = STUDY_FIXTURES && !scope && params.get('examples') === '1';
   const [title, setTitle] = useState('');
   /*
    * Empty until the student has either picked a course that says what kind it is, or chosen a word
@@ -22,6 +25,8 @@ export function StudyPage() {
   const [label, setLabel] = useState('');
   const [courseId, setCourseId] = useState(scope === 'none' ? '' : scope);
   const [failure, setFailure] = useState('');
+  const addingSample = useRef(false);
+  const [sampleBusy, setSampleBusy] = useState(false);
   const { data, error } = useLive(async () => {
     const [courses, lessons, checkpoints, progress] = await Promise.all([listAllCourses(), listLessons(), listCheckpoints(), listProgress()]);
     return { courses, lessons, checkpoints, progress };
@@ -40,7 +45,8 @@ export function StudyPage() {
   const shownLessons = lessons.filter(lesson => matchesCourseScope(lesson.courseId, scope));
   const visibleIds = new Set(shownLessons.map(lesson => lesson.id));
   const shownCheckpoints = checkpoints.filter(checkpoint => visibleIds.has(checkpoint.lessonId));
-  const next = recommendNext(shownLessons, shownCheckpoints, progress);
+  const sampleIds = new Set(lessons.filter(lesson => isSampleLesson(checkpoints.filter(checkpoint => checkpoint.lessonId === lesson.id))).map(lesson => lesson.id));
+  const next = recommendNext(shownLessons.filter(lesson => STUDY_FIXTURES || !sampleIds.has(lesson.id)), shownCheckpoints, progress);
   const needsReview = shownCheckpoints.filter(checkpoint => progress.get(checkpoint.id)?.status === 'needs-review');
   const scopedCourse = courses.find(course => course.id === scope);
   const groups = [...courses.map((course) => ({ id: course.id as string | null, name: course.name, color: course.color })), { id: null, name: 'No course', color: 'var(--line)' }]
@@ -51,7 +57,7 @@ export function StudyPage() {
     <div className="page">
       <header className="workspace-page-head">
         <div><span className="workspace-eyebrow">Learn and capture</span><h1>Study</h1>
-          <p className="muted" data-tour="study-intro">Learn one piece at a time. Work through the idea, try an example, then explain it in your own words.</p>
+          <p className="muted" data-tour="study-intro">Turn your own notes or flashcards into a guided lesson. Checks use the material you select, not the internet.</p>
         </div>
       </header>
       {(courses.length > 0 || scope) && <label className="workspace-search">Show study lessons
@@ -70,14 +76,14 @@ export function StudyPage() {
         </select>
       </label>}
       {scopedCourse && <p className="muted small"><Link to={`/courses/${encodeURIComponent(scopedCourse.id)}`}>Back to {scopedCourse.name}</Link></p>}
-      {scope && shownLessons.length === 0 && <p className="workspace-empty">No lessons in this selection yet. Write one below or show all lessons.</p>}
+      {scope && shownLessons.length === 0 && <p className="workspace-empty">No saved lessons in this selection yet. Learn from your material or show all lessons.</p>}
       {failure && <p className="error" role="alert">{failure}</p>}
 
       {next && (
         <section className="next-up" aria-labelledby="study-next" data-testid="next-up">
           <h2 id="study-next">Study next</h2>
           <p><Link to={`/study/checkpoints/${next.checkpoint.id}`}>{next.checkpoint.title}</Link></p>
-          <p className="muted">{next.lesson.title}. {next.reason}</p>
+          <p className="muted">{sampleIds.has(next.lesson.id) ? 'Test fixture: ' : ''}{next.lesson.title}. {next.reason}</p>
         </section>
       )}
 
@@ -96,6 +102,7 @@ export function StudyPage() {
       )}
 
       <nav className="workspace-tools" aria-label="Study tools">
+        <Link className="button primary" to={scopedPath("/study/create?output=learn", scope === 'none' ? '' : scope)}>Create lesson from my materials</Link>
         <Link className="button" to={scopedPath("/study/create", courseId)}>Create from study materials</Link>
         <Link className="button" to={scopedPath("/study/import", courseId)}>Import a lesson</Link>
         <Link className="button" to="/study/focus">Focus timer</Link>
@@ -112,7 +119,7 @@ export function StudyPage() {
               return (
                 <div className="lesson-row" key={lesson.id}>
                   <Link to={`/study/lessons/${lesson.id}`}>{lesson.title}</Link>
-                  <div className="muted file-meta">{count.mastered} of {count.total} checkpoints mastered</div>
+                  <div className="muted file-meta">{sampleIds.has(lesson.id) ? 'Not from your materials · ' : ''}{count.mastered} of {count.total} checkpoints mastered</div>
                 </div>
               );
             })}
@@ -120,31 +127,8 @@ export function StudyPage() {
         );
       })}
 
-      {lessons.length === 0 && (
-        <section aria-labelledby="try-sample">
-          <h2 id="try-sample">See how it works</h2>
-          <p>Try a short sample lesson on accounting basics, or write your own below.</p>
-        </section>
-      )}
-      <div className="session-actions" data-tour="sample-lesson">
-        <button
-          className={lessons.length === 0 ? 'button primary' : 'button'}
-          onClick={async () => {
-            setFailure('');
-            try {
-              const lesson = await addSampleLesson();
-              navigate(`/study/lessons/${lesson.id}`);
-            } catch (problem) {
-              setFailure(`The sample lesson wasn't added. ${(problem as Error).message}`);
-            }
-          }}
-        >
-          Add sample lesson
-        </button>
-      </div>
-
-      <section aria-labelledby="new-lesson" data-tour="new-lesson">
-        <h2 id="new-lesson">Write your own lesson</h2>
+      <details className="workspace-inline-help" data-tour="new-lesson">
+        <summary>Write a lesson manually</summary>
         <form
           className="inline-form"
           onSubmit={async (event) => {
@@ -177,7 +161,33 @@ export function StudyPage() {
           </label>
           <button className="button" type="submit">Create lesson</button>
         </form>
-      </section>
+      </details>
+
+      {STUDY_FIXTURES && example && <section aria-labelledby="try-sample">
+        <h2 id="try-sample">Optional Study Forge example</h2>
+        <p>This accounting example comes from Study Forge, not your calendar, classes, or notes. Adding it saves a separate sample course and lesson.</p>
+        <div className="session-actions" data-tour="sample-lesson">
+          {sampleIds.size > 0
+            ? <Link className="button" to={`/study/lessons/${[...sampleIds][0]}`}>Open the example</Link>
+            : <button className="button" disabled={sampleBusy} onClick={async () => {
+              if (!STUDY_FIXTURES || addingSample.current) return;
+              addingSample.current = true;
+              setSampleBusy(true);
+              setFailure('');
+              try {
+                const { addSampleLesson } = await import('../../data/sampleLesson');
+                const lesson = await addSampleLesson();
+                navigate(`/study/lessons/${lesson.id}`);
+              } catch (problem) {
+                setFailure(`The sample lesson wasn't added. ${(problem as Error).message}`);
+              } finally {
+                addingSample.current = false;
+                setSampleBusy(false);
+              }
+            }}>Add example lesson</button>}
+        </div>
+      </section>}
+
     </div>
   );
 }

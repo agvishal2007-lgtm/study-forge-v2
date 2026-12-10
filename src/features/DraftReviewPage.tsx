@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { reviewDraft } from '../data/draftReview';
 
+const STUDY_FIXTURES = import.meta.env.VITE_STUDY_FIXTURES === '1' || import.meta.env.VITE_ACCOUNT_BACKEND === 'test';
 const example = 'In today’s world, public transit plays a crucial role. Studies show that better service changes how people travel. This shows that schedules matter.';
 
 export function DraftReviewPage() {
@@ -19,7 +20,7 @@ export function DraftReviewPage() {
         </label>
         <div className="session-actions">
           <button className="button primary" disabled={!draft.trim()}>Review draft</button>
-          <button className="button quiet" type="button" disabled={Boolean(draft.trim())} onClick={() => { setDraft(example); setReview(reviewDraft(example)); }}>Load a sample</button>
+          {STUDY_FIXTURES && <button className="button quiet" type="button" disabled={Boolean(draft.trim())} onClick={() => { setDraft(example); setReview(reviewDraft(example)); }}>Load a sample</button>}
           {draft && <button className="button quiet" type="button" onClick={() => { setDraft(''); setReview(null); }}>Clear draft</button>}
         </div>
       </form>
@@ -27,7 +28,7 @@ export function DraftReviewPage() {
         <section className="planner-group draft-review" aria-labelledby="draft-suggestions">
           <h2 id="draft-suggestions">Revision suggestions</h2>
           <p role="status">{review.length ? `${review.length} ${review.length === 1 ? 'passage' : 'passages'} to review.` : 'No matches for these checks. Reread your draft against the assignment and check that each main claim has evidence.'}</p>
-          {draft === example && (
+          {STUDY_FIXTURES && draft === example && (
             <details className="bulk-paste">
               <summary>See a sample revision</summary>
               <p>In a class survey, 12 of 20 students said they avoided the bus because service ended before their evening shifts. Longer service hours would address the problem those students reported.</p>

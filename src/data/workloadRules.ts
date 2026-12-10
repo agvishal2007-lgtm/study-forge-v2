@@ -95,7 +95,7 @@ export interface StartInputs {
   nowMs: number;
   cardsDue: number;
   /** The top open deadline in the student's chosen order, and whether it's an exam or quiz. */
-  topWork?: { id: string; title: string; isTest: boolean; group: string } | null;
+  topWork?: { id: string; title: string; isTest: boolean; group: string; practicePath?: string | null } | null;
   nextCheckpoint?: { id: string; title: string } | null;
   hasPracticeQuestions: boolean;
 }
@@ -115,15 +115,18 @@ export function startStudying(input: StartInputs): StartChoice {
     return { to: '/cards/review', label: `Review ${input.cardsDue} ${input.cardsDue === 1 ? 'flashcard' : 'flashcards'}`, reason: 'They are due today, and a short review keeps them from piling up.' };
   }
   if (input.topWork) {
-    if (input.topWork.isTest && input.hasPracticeQuestions) {
-      return { to: '/practice', label: `Practise for ${input.topWork.title}`, reason: 'It is first in your order, and practice questions help most before a test.' };
+    const matchedPractice = input.topWork.practicePath === undefined
+      ? (input.hasPracticeQuestions ? '/practice' : null) : input.topWork.practicePath;
+    if (input.topWork.isTest && matchedPractice) {
+      return { to: matchedPractice, label: `Practise for ${input.topWork.title}`,
+        reason: 'It is first in your order, and you have saved practice questions in the same course.' };
     }
     return { to: `/planner/${input.topWork.id}`, label: `Start ${input.topWork.title}`, reason: 'It is first in your order of what is due this week.' };
   }
   if (input.nextCheckpoint) {
     return { to: `/study/checkpoints/${input.nextCheckpoint.id}`, label: `Study ${input.nextCheckpoint.title}`, reason: 'Nothing is due, so this is the next lesson step.' };
   }
-  return { to: '/study', label: 'Open Study', reason: 'Nothing is due or unfinished. Pick a lesson, deck or practice set.' };
+  return { to: '/study', label: 'Open Study', reason: 'Nothing is due or unfinished. Open your saved study materials or add something to study.' };
 }
 
 export interface WeekLook {

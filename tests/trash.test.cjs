@@ -107,7 +107,8 @@ test('a note, a deck with its cards, a planner item, a practice set and a lesson
   await page.getByRole('dialog').getByRole('button', { name: 'Delete set' }).click();
   await page.getByRole('heading', { name: 'Practice', level: 1 }).waitFor();
   await page.goto(`${URL_BASE}#/study`);
-  await page.getByRole('button', { name: 'Add sample lesson' }).click();
+  await page.goto(new URL('#/study?examples=1', page.url()).href);
+  await page.getByRole('button', { name: 'Add example lesson' }).click();
   const lessonTitle = 'Lesson 1: How accounting keeps score';
   await page.getByRole('button', { name: 'Delete lesson' }).waitFor();
   const steps = await page.getByRole('button', { name: /^Delete (?!lesson)/ }).count();

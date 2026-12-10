@@ -2,7 +2,9 @@ import { getDb, notifyChanged } from './db';
 import { createCourse } from './store';
 import type { Checkpoint, GuidedQuestion, Lesson } from './types';
 
-/** A short, ready-to-study example, so a new student can see how Guided Study works. */
+import { SAMPLE_LESSON_SOURCE } from './legacySampleLesson';
+
+/** Test-only guided lesson fixture. Not shipped with the standard build. */
 const multiple = (prompt: string, options: string[], correctOption: number, explanation: string, idea: string, kind: GuidedQuestion['kind'] = 'multiple'): Omit<GuidedQuestion, 'id'> => ({
   kind, prompt, options, correctOption, accepted: [], modelAnswer: options[correctOption], explanation, idea,
 });
@@ -49,7 +51,7 @@ export const SAMPLE_CHECKPOINTS = [
       { idea: 'using the equation', explanation: 'The equation works in any direction. Fill in the two numbers you know, then solve for the third.', example: 'A $20,000 car with a $15,000 loan: 20,000 = 15,000 + equity, so equity is $5,000.' },
       { idea: 'how transactions change it', explanation: 'Ask what changed and on which side. If two assets swap, the total stays the same. If something new comes with a debt, both sides rise together.', example: 'Using $50 of cash to buy textbooks you\'ll keep swaps one thing you own for another. Buying them on a credit card adds something you own and something you owe.' },
     ],
-    sourceNote: 'Sample lesson written for Study Forge.',
+    sourceNote: SAMPLE_LESSON_SOURCE,
   },
   {
     title: 'Cash basis and accrual basis',
@@ -86,7 +88,7 @@ export const SAMPLE_CHECKPOINTS = [
       { idea: 'the basic difference', explanation: 'Picture two questions. Cash basis asks, "When did the money move?" Accrual asks, "When did the work happen?"', example: 'You tutor someone on Friday and they pay you on Monday. The tutoring happened Friday, which is accrual. The money moved Monday, which is cash basis.' },
       { idea: 'applying it to a month', explanation: 'Find two dates: when the work or usage happened, and when the money moved. Accrual uses the first date, and cash basis uses the second.', example: 'A landscaper mows in July and gets paid in August. Accrual says July, and cash basis says August.' },
     ],
-    sourceNote: 'Sample lesson written for Study Forge.',
+    sourceNote: SAMPLE_LESSON_SOURCE,
   },
 ];
 

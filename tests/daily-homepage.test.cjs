@@ -210,3 +210,65 @@ test('Today’s weekly workload fits a 320px phone at Larger text size', async t
   assert.ok((await seeCalendar.boundingBox()).height >= 44);
   assert.equal(await seeCalendar.evaluate(link => getComputedStyle(link).textDecorationLine), 'none');
 });
+
+test('a course and calendar alone create no sample or practice, and Today suggests only same-course questions', async t => {
+  const context = await browser.newContext({viewport:{width:390,height:844},timezoneId:'America/New_York',serviceWorkers:'block'});
+  t.after(() => context.close());
+  await returningStudent(context);
+  const page = await context.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-08T15:30:00Z'));
+  await page.goto(root + '#/study');
+  await page.getByRole('heading',{name:'Study',exact:true}).waitFor();
+  function records(run) { return page.evaluate(async operation => {
+    const db = await new Promise((resolve,reject)=>{ const r=indexedDB.open('study-forge');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error); });
+    try {
+      if (operation === 'count') {
+        return await Promise.all(['lessons','checkpoints','practiceSets','practiceQuestions'].map(name=>new Promise((resolve,reject)=>{
+          const r=db.transaction(name).objectStore(name).count();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+        })));
+      }
+      const time={createdAt:1,updatedAt:1};
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction(['courses','plannerItems','calendarEvents','practiceSets','practiceQuestions'],'readwrite');
+        tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+        if (operation === 'courses') {
+          for (const [id,name] of [['bio','Biology'],['chem','Chemistry']]) tx.objectStore('courses').put({id,name,position:0,color:'#176b72',code:'',term:'',status:'active',statusAt:1,...time});
+          tx.objectStore('plannerItems').put({id:'biology-exam',title:'Biology exam',dueDate:'2026-12-09',dueTime:'',courseId:'bio',type:'Exam',
+            priority:'Normal',status:'Not Started',estimateHours:null,points:null,earnedPoints:null,categoryId:null,details:'',...time});
+          tx.objectStore('calendarEvents').put({id:'imported-meeting',title:'Biology class',kind:'Class',courseId:'bio',startTime:'11:00',endTime:'12:00',
+            location:'',date:'2026-12-08',whatToDo:'',priority:'Normal',completed:false,seriesId:'',plannerItemId:null,source:'google',sourceCalendar:'School',hidden:false,...time});
+        } else {
+          tx.objectStore('practiceSets').put({id:'set-'+operation,courseId:operation,topicId:null,name:operation==='bio'?'Biology questions':'Chemistry questions',...time});
+          tx.objectStore('practiceQuestions').put({id:'q-'+operation,setId:'set-'+operation,prompt:'Sample question',kind:'definition',options:[],
+            accepted:['Example'],modelAnswer:'Example',correctOption:null,explanation:'',source:'',topic:'',...time});
+        }
+      });
+    } finally { db.close(); }
+  }, run); }
+  await records('courses');
+  await page.goto(root + '#/study?course=bio');
+  await page.getByText(/No saved lessons in this selection yet/).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Add example lesson'}).count(),0);
+  await page.goto(root + '#/study');
+  assert.equal(await page.getByRole('heading',{name:'Optional Study Forge example'}).count(),0);
+  assert.deepEqual(await records('count'), [0,0,0,0]);
+  await page.goto(root + '#/practice');
+  await page.getByText(/No practice sets yet/).waitFor();
+  assert.equal(await page.getByTestId('prep-link').count(),0);
+  await records('chem');
+  await page.goto(root + '#/');
+  await page.getByRole('link',{name:'Start studying: Start Biology exam',exact:true}).waitFor();
+  await records('bio');
+  await page.reload();
+  const action=page.getByRole('link',{name:'Start studying: Practise for Biology exam',exact:true});
+  assert.equal(await action.getAttribute('href'),'#/practice?course=bio');
+  await action.click();
+  await page.getByRole('link',{name:'Biology questions',exact:true}).waitFor();
+  assert.equal(await page.getByRole('link',{name:'Chemistry questions',exact:true}).count(),0);
+  await page.goto(root + '#/help');
+  assert.equal(await page.getByRole('link',{name:'Open an optional Study example'}).count(),0);
+  await page.goto(new URL('#/study?examples=1', page.url()).href);
+  await page.getByRole('button',{name:'Add example lesson',exact:true}).click();
+  await page.getByText('This lesson was not generated from your class materials.',{exact:true}).waitFor();
+  assert.deepEqual(await records('count'), [1,2,2,2]);
+});

@@ -90,6 +90,8 @@ export function wordsFor(level: SchoolLevel, termKind: TermKind, label: CourseLa
 
 /** Elementary and Middle school work on this device only: no account, no sync, no outside sign-ins. */
 export const allowsAccounts = (level: SchoolLevel) => level === 'college' || level === 'high';
+/** Admissions-test practice is an optional high-school tool, not a general course feature. */
+export const showsAdmissionsPrep = (level: SchoolLevel) => level === 'high';
 /** The youngest students get a simpler app: no timed mock exams, cram sessions or live transcripts. */
 export const showsExamTools = (level: SchoolLevel) => level !== 'elementary';
 export const showsLiveTranscript = (level: SchoolLevel) => level !== 'elementary';

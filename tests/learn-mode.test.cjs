@@ -79,3 +79,40 @@ test('mobile Guided Learn reviews a deck, shows feedback, pauses and leaves card
   await page.goto(deckUrl);
   await page.getByRole('link',{name:'Review 3 due',exact:true}).waitFor();
 });
+
+test('saved answer checking preserves case, units and signs, while ignoring surrounding spaces', async () => {
+  const { matchesLearnAnswer } = await import('../src/data/learnMode.ts');
+  assert.equal(matchesLearnAnswer('  Retained   earnings ', 'Retained earnings'), true);
+  assert.equal(matchesLearnAnswer('200 mL', '200 ML'), false);
+  assert.equal(matchesLearnAnswer('+12', '-12'), false);
+  assert.equal(matchesLearnAnswer('4.0', '40'), false);
+  assert.equal(matchesLearnAnswer('   ', ''), false);
+});
+
+test('a written match is checked automatically against a saved answer without a web request', async t => {
+  const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  t.after(() => context.close());
+  await returningStudent(context);
+  const external = [];
+  await context.route('https://**/*', route => { external.push(new URL(route.request().url()).hostname); return route.abort(); });
+  const page = await context.newPage();
+  await page.goto(base + '#/study');
+  await page.getByRole('link',{name:'Create lesson from my materials'}).click();
+  await page.getByText('Paste your notes',{exact:true}).click();
+  await page.getByLabel('Text to study').fill('Q: What is working capital?\nA: Current assets minus current liabilities.');
+  assert.equal(await page.getByLabel('Original website link (optional)').count(),0);
+  await page.getByRole('button',{name:'Preview from selected sources'}).click();
+  await page.getByRole('heading',{name:'Guided Learn preview'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:/Ask about the sources/i}).count(),0);
+  await page.getByRole('button',{name:'Start Guided Learn'}).click();
+  const round = page.getByRole('region',{name:'Guided Learn round'});
+  await round.getByRole('heading',{name:'Study the idea'}).waitFor();
+  await round.getByRole('button',{name:'Continue',exact:true}).click();
+  await round.getByRole('heading',{name:'Recall it without choices'}).waitFor();
+  await round.getByLabel('Your answer').fill('Current assets minus current liabilities.');
+  await round.getByRole('button',{name:'Compare with saved answer'}).click();
+  await round.getByText('Correct. Your answer matches the saved material.',{exact:true}).waitFor();
+  await round.getByRole('button',{name:'Continue',exact:true}).click();
+  await page.getByRole('heading',{name:'Group complete'}).waitFor();
+  assert.deepEqual(external,[]);
+});

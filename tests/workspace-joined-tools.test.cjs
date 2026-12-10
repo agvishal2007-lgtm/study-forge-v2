@@ -135,6 +135,31 @@ test('switching between review tabs preserves a selected course', async () => {
   assert.equal(await page.getByRole('link', { name: 'Chemistry cards', exact: true }).count(), 0);
 });
 
+test('games and combining respect the current course and let you deliberately widen the filter', async () => {
+  await page.goto(base + '#/cards?course=bio');
+  await page.getByRole('navigation', { name: 'Review tools' }).getByRole('link', { name: 'Games', exact: true }).click();
+  await page.getByRole('heading', { name: 'Typed recall' }).waitFor();
+  const picker = page.getByLabel('Flashcard deck');
+  await picker.locator('option').filter({ hasText: 'Biology cards' }).waitFor({ state: 'attached' });
+  assert.equal(await picker.locator('option').filter({ hasText: 'Chemistry cards' }).count(), 0);
+  await page.getByRole('link', { name: 'Matching game' }).click();
+  await picker.locator('option').filter({ hasText: 'Biology cards' }).waitFor({ state: 'attached' });
+  assert.equal(await picker.locator('option').filter({ hasText: 'Chemistry cards' }).count(), 0);
+  await page.getByRole('link', { name: 'Show all decks' }).click();
+  await picker.locator('option').filter({ hasText: 'Chemistry cards' }).waitFor({ state: 'attached' });
+
+  await page.goto(base + '#/practice?course=bio');
+  await page.getByRole('link', { name: 'Combine practice sets' }).click();
+  await page.getByRole('checkbox', { name: 'Biology set', exact: true }).check();
+  assert.equal(await page.getByRole('checkbox', { name: 'Chemistry set', exact: true }).count(), 0);
+  await page.getByLabel('Show', { exact: true }).selectOption('');
+  await page.getByRole('checkbox', { name: 'Chemistry set', exact: true }).waitFor();
+  assert.equal(await page.getByRole('checkbox', { name: 'Biology set', exact: true }).isChecked(), true);
+  await page.getByRole('link', { name: 'Back to Practice' }).click();
+  await page.getByRole('link', { name: 'Biology set', exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Chemistry set', exact: true }).count(), 0);
+});
+
 test('Review creates material for the current study mode and selected course', async () => {
   for (const [route, output] of [['cards', 'Flashcards'], ['practice', 'Practice quiz'], ['exams', 'Timed practice test']]) {
     await page.goto(base + '#/' + route + '?course=bio');

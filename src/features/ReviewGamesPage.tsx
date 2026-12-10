@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { matchesCourseScope, scopedPath } from '../data/courseScope';
 import { listDeckCards, listDecks } from '../data/flashcards';
 import { readSortItems, shuffleReviewItems, type SortItem } from '../data/reviewGames';
 import { useLive } from '../data/useLive';
@@ -67,14 +68,15 @@ function RecallRound({ cards, onExit }: { cards: RecallCard[]; onExit: () => voi
   </section>;
 }
 
-function RecallGame({ initialDeck }: { initialDeck: string }) {
+function RecallGame({ initialDeck, course }: { initialDeck: string; course: string }) {
   const decks = useLive(listDecks);
+  const available = decks.data?.filter(deck => matchesCourseScope(deck.courseId, course));
   const [deckId, setDeckId] = useState(initialDeck);
   const [cards, setCards] = useState<RecallCard[]>();
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
   async function start() {
-    if (!deckId || working) return;
+    if (!available?.some(deck => deck.id === deckId) || working) return;
     setWorking(true);
     setError('');
     try {
@@ -88,15 +90,16 @@ function RecallGame({ initialDeck }: { initialDeck: string }) {
     <p>Type what you remember, reveal the saved answer, then check it yourself. This won’t change your flashcard schedule or grades.</p>
     {cards ? <RecallRound cards={cards} onExit={() => setCards(undefined)} /> : <section aria-label="Choose a recall deck" className="review-game-panel">
       {decks.error && <p role="alert">Decks couldn’t be loaded.</p>}
-      {decks.data?.length === 0 && <p>No decks yet. Make one from your notes or readings first.</p>}
+      {available?.length === 0 && <p>{course ? 'No decks match this filter.' : 'No decks yet. Make one from your notes or readings first.'}</p>}
       <form onSubmit={event => { event.preventDefault(); void start(); }}>
-        <label>Flashcard deck<select value={deckId} onChange={event => setDeckId(event.target.value)} disabled={working}>
+        <label>Flashcard deck<select value={available?.some(deck => deck.id === deckId) ? deckId : ''} onChange={event => setDeckId(event.target.value)} disabled={working}>
           <option value="">Choose a deck</option>
-          {decks.data?.map(deck => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
+          {available?.map(deck => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
         </select></label>
         <div className="session-actions"><button type="submit" className="button primary"
-          disabled={working || !decks.data?.some(deck => deck.id === deckId)}>Start typed recall</button>
-          <Link className="button" to="/study/create?output=recall">Make a deck from study materials</Link></div>
+          disabled={working || !available?.some(deck => deck.id === deckId)}>Start typed recall</button>
+          <Link className="button" to={scopedPath("/study/create?output=recall", course === "none" ? "" : course)}>Make a deck from study materials</Link>
+          {course && <Link className="button" to="/review/games?mode=recall">Show all decks</Link>}</div>
       </form>
       {error && <p role="alert">{error}</p>}
     </section>}
@@ -174,6 +177,7 @@ export default function ReviewGamesPage() {
   const [params] = useSearchParams();
   const mode = params.get('mode') === 'sort' ? 'sort' : 'recall';
   const initialDeck = params.get('deck') ?? '';
+  const course = params.get('course') ?? '';
   return <div className="page review-game">
     <p><Link to="/review">Back to Review</Link></p>
     <header className="workspace-page-head"><div>
@@ -181,10 +185,10 @@ export default function ReviewGamesPage() {
       <h1>{mode === 'sort' ? 'Category sort' : 'Typed recall'}</h1>
     </div></header>
     <nav aria-label="Review game modes" className="session-actions">
-      <Link className="button" aria-current={mode === 'recall' ? 'page' : undefined} to="/review/games?mode=recall">Typed recall</Link>
-      <Link className="button" aria-current={mode === 'sort' ? 'page' : undefined} to="/review/games?mode=sort">Category sort</Link>
-      <Link className="button" to="/review/matching">Matching game</Link>
+      <Link className="button" aria-current={mode === 'recall' ? 'page' : undefined} to={scopedPath("/review/games?mode=recall", course)}>Typed recall</Link>
+      <Link className="button" aria-current={mode === 'sort' ? 'page' : undefined} to={scopedPath("/review/games?mode=sort", course)}>Category sort</Link>
+      <Link className="button" to={scopedPath("/review/matching", course)}>Matching game</Link>
     </nav>
-    {mode === 'sort' ? <SortGame /> : <RecallGame key={initialDeck} initialDeck={initialDeck} />}
+    {mode === 'sort' ? <SortGame /> : <RecallGame key={course + ":" + initialDeck} initialDeck={initialDeck} course={course} />}
   </div>;
 }

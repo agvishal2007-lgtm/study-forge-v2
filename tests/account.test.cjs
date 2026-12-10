@@ -353,7 +353,8 @@ test('study progress follows the student, and evidence from both devices combine
   const laptop = await device('laptop');
   const phone = await device('phone');
   await nav(laptop, 'Study');
-  await laptop.getByRole('button', { name: 'Add sample lesson' }).click();
+  await laptop.goto(new URL('#/study?examples=1', laptop.url()).href);
+  await laptop.getByRole('button', { name: 'Add example lesson' }).click();
   await laptop.getByRole('link', { name: 'The accounting equation', exact: true }).click();
   await laptop.getByRole('button', { name: 'I already know this' }).click();
   await laptop.getByRole('radio', { name: 'A loan the business must repay' }).check();

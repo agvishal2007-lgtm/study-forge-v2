@@ -4,6 +4,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { allowsAccounts, useSchool } from '../../data/schoolLevel';
 import { getDb, subscribe } from '../../data/db';
 import { NO_SIDEBAR, TOUR_STEPS, stepFor } from './steps';
 
@@ -253,7 +254,12 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
   onRestart: () => void;
 }) {
   const phone = useSyncExternalStore(watchNarrow, isNarrow, onDesktop);
-  const definition = stepFor(TOUR_STEPS[step], phone);
+  const schoolLevel = useSchool().level;
+  const rawDefinition = stepFor(TOUR_STEPS[step], phone);
+  const definition = rawDefinition.id === 'account' && !allowsAccounts(schoolLevel)
+    ? { ...rawDefinition, title: 'Your work stays on this device',
+      body: 'This school level does not use accounts. Your work stays in this browser. Use Settings → Account → Backups to save a copy before clearing browser data or changing devices.' }
+    : rawDefinition;
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const card = useRef<HTMLDivElement>(null);

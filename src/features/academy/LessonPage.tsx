@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { finishLesson, getAcademyProgress, saveLessonStage } from '../../data/academyProgress';
 import { ActivityView, MockApp } from './Activities';
-import { ALL_LESSONS, lessonById, MODULES } from './lessons';
+import { lessonById, MODULES } from './lessons';
+import { useSchool } from '../../data/schoolLevel';
+import { academyModulesFor } from './levelLessons';
 
 /**
  * One Academy lesson, in short parts: what it is, where it lives, your turn, then what happened.
@@ -16,6 +18,7 @@ export function LessonPage() {
 function LessonSession({ id }: { id: string }) {
   const navigate = useNavigate();
   const lesson = lessonById(id);
+  const available = academyModulesFor(useSchool().level).flatMap(module => module.lessons);
   type Part = 'intro' | 'demo' | 'try' | 'done';
   const parts: Part[] = lesson ? ['intro', ...(lesson.demo ? ['demo' as const] : []), 'try', 'done'] : [];
   const [stage, setStage] = useState(0);
@@ -60,8 +63,8 @@ function LessonSession({ id }: { id: string }) {
   const module = MODULES.find((item) => item.lessons.some((other) => other.id === lesson.id))!;
   const part = parts[stage];
   const go = (next: number) => { moved.current = true; setStage(next); void saveLessonStage(lesson.id, next).catch(() => { /* Optional resume position; completion is tracked separately. */ }); };
-  const index = ALL_LESSONS.findIndex((other) => other.id === lesson.id);
-  const following = ALL_LESSONS[index + 1];
+  const index = available.findIndex((other) => other.id === lesson.id);
+  const following = index >= 0 ? available[index + 1] : undefined;
   const titles = { intro: 'What it is', demo: 'Where it is', try: 'Your turn', done: 'Done' } as const;
 
   return (

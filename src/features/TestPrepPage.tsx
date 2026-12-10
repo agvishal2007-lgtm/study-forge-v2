@@ -97,8 +97,8 @@ export function TestPrepPage() {
       <h1>SAT and PSAT practice</h1>
 
       <p className="muted" data-testid="prep-honesty">
-        The practice questions here are Study Forge's own, written to the shape of each part of the
-        test. They are not College Board questions and are not copied from anywhere. Practice here
+        <strong>Built-in test prep questions.</strong> These questions are separate from your own practice sets.
+        Study Forge wrote them to follow the format of each part of the test. They are not College Board questions and are not copied from anywhere. Practice here
         shows you which topics to spend time on; it cannot tell you what you would score on the day.
         The official practice tests are still the best thing to sit alongside this —{' '}
         <a href="https://satsuite.collegeboard.org/" target="_blank" rel="noreferrer">the College Board's own site</a>{' '}

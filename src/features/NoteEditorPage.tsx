@@ -243,6 +243,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
   const studySourceQuery = `/cards/import?reading=1&note=${encodeURIComponent(id)}`;
   return (
     <div className={frame}>
+      {!panel && <h1 className="sr-only">Note editor</h1>}
       <header className="viewer-head">
         <div className="note-title-label">
           <label>Title

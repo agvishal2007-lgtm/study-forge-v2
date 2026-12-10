@@ -7,7 +7,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const returningStudent = require('./returningStudent.cjs');
 
-const PORT = 4233;
+const PORT = 4877;
 const URL_BASE = `http://localhost:${PORT}/`;
 let server;
 let browser;
@@ -25,7 +25,8 @@ before(async () => {
   await returningStudent(page);
   page.setDefaultTimeout(15000);
   page.on('pageerror', (error) => pageErrors.push(`${error.message}${error.stack ? `\n${error.stack}` : ''}`));
-  await page.goto(URL_BASE);
+  await page.goto(URL_BASE + '#/settings/school');
+  await page.getByTestId('school-level').selectOption('high');
 });
 
 after(async () => {
@@ -160,4 +161,20 @@ test('the score log takes only scores the test could report, and works out the r
 
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
+});
+
+test('admissions prep is visible in high-school general practice only; course practice and other levels stay focused', async () => {
+  for (const level of ['college', 'elementary', 'middle', 'high']) {
+    await page.goto(URL_BASE + '#/settings/school');
+    await page.getByTestId('school-level').selectOption(level);
+    for (const filter of ['', '?course=example', '?course=none']) {
+      await page.goto(URL_BASE + '#/practice' + filter);
+      await page.getByRole('heading', { name: 'Practice', exact: true }).waitFor();
+      const link = page.getByTestId('prep-link');
+      if (level === 'high' && !filter) await link.waitFor();
+      else assert.equal(await link.count(), 0, level + filter);
+    }
+  }
+  await page.goto(URL_BASE + '#/test-prep');
+  await page.getByRole('heading', { name: 'SAT and PSAT practice', exact: true }).waitFor();
 });

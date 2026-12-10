@@ -21,7 +21,7 @@ export interface SuggestionInputs {
   pausedReview?: { url: string; left: number } | null;
   cardsDue: number;
   /** Open exams and quizzes with a date. */
-  tests: { id: string; title: string; dueDate: string }[];
+  tests: { id: string; title: string; dueDate: string; practicePath?: string | null }[];
   hasPracticeQuestions: boolean;
   savedQuestions: number;
   mistakes: number;
@@ -64,8 +64,9 @@ export function allSuggestions(input: SuggestionInputs): Suggestion[] {
     .filter((test) => test.days >= 0 && test.days <= TEST_WINDOW_DAYS)
     .sort((a, b) => a.days - b.days);
   for (const test of tests) {
-    list.push(input.hasPracticeQuestions
-      ? { id: `test-${test.id}-${test.dueDate}`, to: '/practice', label: `Practise for ${test.title}`, reason: `It is ${whenWords(test.days)}, by your Planner.` }
+    const matchedPractice = test.practicePath === undefined ? (input.hasPracticeQuestions ? '/practice' : null) : test.practicePath;
+    list.push(matchedPractice
+      ? { id: `test-${test.id}-${test.dueDate}`, to: matchedPractice, label: `Practise for ${test.title}`, reason: `It is ${whenWords(test.days)}, by your Planner.` }
       : { id: `test-${test.id}-${test.dueDate}`, to: `/planner/${test.id}`, label: `Prepare for ${test.title}`, reason: `It is ${whenWords(test.days)}, by your Planner.` });
   }
   if (input.cardsDue > 0) {

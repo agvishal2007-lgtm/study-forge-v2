@@ -139,7 +139,7 @@ function AppearancePreview() {
     <h3 className="appearance-sample-title">Live preview</h3>
     <div className="appearance-preview-card">
       <p className="appearance-reading-sample">A good study space feels like yours. See how headings, buttons, colors, and reading text look together.</p>
-      <div className="appearance-sample-actions"><span className="appearance-preview-button">Sample button</span></div>
+      <div className="appearance-sample-actions"><span className="appearance-preview-button">Button preview</span></div>
     </div>
   </aside>;
 }

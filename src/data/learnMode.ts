@@ -7,6 +7,12 @@ export const LEARN_GROUP_SIZE = 6;
 
 const key = (value: string) => value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLowerCase();
 
+/** A safe auto-check: preserve signs, units, punctuation and case; ignore only spacing. */
+export function matchesLearnAnswer(typed: string, saved: string): boolean {
+  const format = (text: string) => text.normalize('NFC').trim().replace(/\s+/gu, ' ');
+  return Boolean(format(typed)) && format(typed) === format(saved);
+}
+
 /** Reassemble an extractive fill-in prompt so the student can read the complete thought first. */
 export const learnedExplanation = (card: LearnCard): string => card.front.includes('_____')
   ? card.front.replace('_____', () => card.back) : card.back;

@@ -1,3 +1,4 @@
+import { scopedPath } from '../data/courseScope';
 import { savedStudySource, savedStudySourceLabel } from '../data/readingCards';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -141,7 +142,7 @@ export function PracticeSetPage() {
         <h1>{set.name}</h1>
         <div className="session-actions">
           <Link className="button" to={`/study/create?quiz=${encodeURIComponent(set.id)}`}>Reuse these questions</Link>
-          <Link className="button" to={`/practice/combine?source=${encodeURIComponent(set.id)}`}>Combine with other sets</Link>
+          <Link className="button" to={scopedPath(`/practice/combine?source=${encodeURIComponent(set.id)}`, set.courseId ?? "")}>Combine with other sets</Link>
           <button className="text-button" onClick={() => {
             setSetName(set.name);
             setSetCourse(set.courseId ?? '');

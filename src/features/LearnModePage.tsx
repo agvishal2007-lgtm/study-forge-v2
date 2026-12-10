@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { listDeckCards, listDecks } from '../data/flashcards';
-import { advanceLearnRound, learnChoices, learnedExplanation, LEARN_GROUP_SIZE, startLearnRound, usableLearnCards, type LearnAction, type LearnCard } from '../data/learnMode';
+import { advanceLearnRound, learnChoices, learnedExplanation, matchesLearnAnswer, LEARN_GROUP_SIZE, startLearnRound, usableLearnCards, type LearnAction, type LearnCard } from '../data/learnMode';
 import { savedStudySource, savedStudySourceLabel, studySource } from '../data/readingCards';
 import { useLive } from '../data/useLive';
 import './LearnModePage.css';
@@ -68,6 +68,7 @@ function LearnRound({ session, onExit }: { session: LearnSession; onExit: () => 
   </section>;
 
   const correct = picked === card.id;
+  const recallMatch = task.step === 'recall' && checked && matchesLearnAnswer(typed, card.back);
   return <section className="learn-panel" aria-label="Guided Learn round">
     <p role="status" className="muted">Group {Math.floor(offset / LEARN_GROUP_SIZE) + 1} of {Math.ceil(cards.length / LEARN_GROUP_SIZE)} · {round.recalled.length} of {group.length} recalled</p>
     <h2 ref={heading} tabIndex={-1}>{task.step === 'teach' ? 'Study the idea' : task.step === 'recognize' ? 'Choose the answer' : 'Recall it without choices'}</h2>
@@ -93,11 +94,12 @@ function LearnRound({ session, onExit }: { session: LearnSession; onExit: () => 
       <h3>{task.step === 'teach' ? 'What to remember' : 'Saved answer'}</h3>
       <p className="learn-prompt">{task.step === 'teach' ? learnedExplanation(card) : card.back}</p>
       <Source url={card.sourceUrl} />
-      {task.step === 'recall' && typed.trim() && <p>Does your answer mean the same thing? Different wording is fine. You check it; StudyForge doesn’t grade it.</p>}
+      {recallMatch && <p role="status">Correct. Your answer matches the saved material.</p>}
+      {task.step === 'recall' && typed.trim() && !recallMatch && <p role="status">Your wording differs from the saved answer. Compare the meaning; Study Forge can’t reliably mark a paraphrase right or wrong.</p>}
       <div className="session-actions">
         {task.step === 'teach' && <button className="button primary" type="button" onClick={() => go('learned')}>Continue</button>}
         {task.step === 'recognize' && <button className="button primary" type="button" onClick={() => go(correct ? 'recognized' : 'retry')}>Continue</button>}
-        {task.step === 'recall' && <>{typed.trim() && <button className="button primary" type="button" onClick={() => go('recalled')}>I recalled it</button>}
+        {task.step === 'recall' && <>{typed.trim() && <button className="button primary" type="button" onClick={() => go('recalled')}>{recallMatch ? 'Continue' : 'I recalled it'}</button>}
           <button className="button" type="button" onClick={() => go('retry')}>Practice it again</button></>}
       </div>
     </div>}
@@ -132,7 +134,7 @@ function LearnModeSetup({ initialDeck, initial }: { initialDeck: string; initial
   }
   return <div className="page learn-mode"><header className="workspace-page-head"><div>
     <span className="workspace-eyebrow">Learn &amp; Capture</span><h1>Guided Learn</h1>
-    <p>Study an idea, recognize the answer when there are clear choices, then recall it yourself. Missed prompts come back later in the round.</p>
+    <p>Learn from your selected notes or flashcards. Study Forge checks choices and exact written matches against that material, never the web. Missed prompts come back later.</p>
     <p className="muted small">Untimed practice. Your flashcards, notes, grades, and review schedule stay unchanged. Round progress stays on this page.</p>
   </div></header>
   {session?.cards.length ? <><p><strong>{session.title}</strong></p><LearnRound session={session} onExit={() => setSession(undefined)} /></> : <>

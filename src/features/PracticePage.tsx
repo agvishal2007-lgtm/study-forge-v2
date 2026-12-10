@@ -1,5 +1,5 @@
 import { ReviewViewLinks } from '../components/WorkspaceViewLinks';
-import { useSchoolWords } from '../data/schoolLevel';
+import { showsAdmissionsPrep, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createPracticeSet, listAllTopics, listPracticeAttempts, listPracticeQuestions, listPracticeSets, loadPracticeSession, savedQuestionIds } from '../data/practice';
@@ -8,7 +8,6 @@ import { listAllCourses } from '../data/store';
 import type { PracticeQuestion, PracticeSet, Topic } from '../data/types';
 import { matchesCourseScope, scopedPath } from '../data/courseScope';
 import { useLive } from '../data/useLive';
-import { useSchool } from '../data/schoolLevel';
 import { listPracticeRetries, unschedulePracticeRetry } from '../data/practiceRetries';
 import { formatDate } from '../data/format';
 
@@ -98,7 +97,7 @@ export function PracticePage() {
         {unfinished && <Link className="button primary" to={unfinished.url} data-testid="resume-practice">Pick up where you left off</Link>}
       </header>
       <ReviewViewLinks active="practice" courseId={courseId} />
-      <p className="session-actions"><Link className="button" to="/practice/combine">Combine practice sets</Link></p>
+      <p className="session-actions"><Link className="button" to={scopedPath("/practice/combine", courseId)}>Combine practice sets</Link></p>
       {(sets.length > 0 || courseId) && (
         <label className="search">Show
           <select aria-label="Show" value={courseId} onChange={(event) => setCourseId(event.target.value)}>
@@ -164,10 +163,10 @@ export function PracticePage() {
       </form>
       <nav className="workspace-tools" aria-label="Practice tools">
         <Link className="button" to={scopedPath("/cards/import?reading=1&output=quiz", courseId === "none" ? "" : courseId)}>Make a practice quiz from a reading</Link>
-        {level !== 'elementary' && <span data-testid="prep-link"><Link className="button" to="/test-prep">SAT and PSAT practice</Link></span>}
+        {showsAdmissionsPrep(level) && !courseId && <span data-testid="prep-link"><Link className="button" to="/test-prep">SAT and PSAT practice</Link></span>}
       </nav>
       {failure && <p className="error" role="alert">{failure}</p>}
-      {sets.length === 0 && <p className="muted planner-empty">No practice sets yet. Name your first one above, then add questions to it.</p>}
+      {sets.length === 0 && <p className="muted planner-empty">No practice sets yet. Write your own questions, or make a set from study materials you select.</p>}
       {sets.length > 0 && shownSets.length === 0 && <p className="muted planner-empty">No practice sets for this course.</p>}
       <ul className="planner-list">
         {shownSets.map((set) => {

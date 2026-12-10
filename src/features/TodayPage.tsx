@@ -1,4 +1,5 @@
 import './TodayRefresh.css';
+import { scopedPath } from '../data/courseScope';
 import { listFocusSessions } from '../data/focusTimer';
 import { formatWhen } from '../data/dateFormat';
 import { useEffect, useState } from 'react';
@@ -17,6 +18,7 @@ import { listCardProgress, listCards, listDecks } from '../data/flashcards';
 import { isDue, isWeak } from '../data/flashcardRules';
 import { listCheckpoints, listLessons, listProgress } from '../data/guided';
 import { howLongAgo, recommendNext, whereYouLeftOff } from '../data/mastery';
+import { withoutLegacySamples } from '../data/legacySampleLesson';
 import { listNotes } from '../data/notes';
 import { listAllTopics, listPracticeAttempts, listPracticeQuestions, listPracticeSets } from '../data/practice';
 import { accuracyOf, latestAnswers, mistakesIn, weakTopics } from '../data/practiceRules';
@@ -119,7 +121,7 @@ export function TodayPage() {
     const [practiceSets, practiceQuestions, practiceAttempts, topics] = await Promise.all([listPracticeSets(), listPracticeQuestions(), listPracticeAttempts(), listAllTopics()]);
     const [calendarEvents, studyDays, examResults, studyTime, focusSessions] = await Promise.all([listCalendarEvents(), listStudyDays(), listExamResults(), listStudyTime(), listFocusSessions()]);
     const [practiceSession, reviewSession, savedIds, timetable, specialDays] = await Promise.all([loadPracticeSession(), loadReviewSession(), savedQuestionIds(), getTimetable(), listSpecialDays()]);
-    return { focusSessions, timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, calendarEvents, studyDays, examResults, studyTime, practiceSets, practiceQuestions, practiceAttempts, topics, courses, materials, storage, unfinished, notes, lastBackup, plannerItems, decks, cards, cardProgress, progress, next: recommendNext(lessons, checkpoints, progress) };
+    return { focusSessions, timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, calendarEvents, studyDays, examResults, studyTime, practiceSets, practiceQuestions, practiceAttempts, topics, courses, materials, storage, unfinished, notes, lastBackup, plannerItems, decks, cards, cardProgress, progress, next: recommendNext(import.meta.env.VITE_STUDY_FIXTURES === '1' || import.meta.env.VITE_ACCOUNT_BACKEND === 'test' ? lessons : withoutLegacySamples(lessons, checkpoints), checkpoints, progress) };
   }, [askedToKeep]);
 
   // Read with the other hooks, above the early exits: a hook after one of those would be read
@@ -214,13 +216,22 @@ export function TodayPage() {
   const week = weekWorkload(rankedOpen, calendarEvents, now.date);
   const missed = missedStudyBlocks(calendarEvents, now);
   const firstWork = overdue.length > 0 ? rankedOpen.find((item) => groupOf(item, now) === 'overdue') : dueSoon[0];
+  const usedSets = new Set(practiceQuestions.map(question => question.setId));
+  const questionIds = new Set(practiceQuestions.map(question => question.id));
+  const practiceCourses = new Set(practiceSets.filter(set => usedSets.has(set.id)).map(set => set.courseId));
+  const savedPracticeFor = (item: PlannerItem) =>
+    item.courseId && practiceCourses.has(item.courseId) ? scopedPath('/practice', item.courseId) : null;
+  const resumablePractice = practiceSession && !practiceSession.endedEarly &&
+    practiceSession.questionIds.slice(practiceSession.position).some(id => questionIds.has(id))
+    ? { url: practiceSession.url, position: practiceSession.position, total: practiceSession.questionIds.length }
+    : null;
   const choice = startStudying({
-    practice: practiceSession ? { url: practiceSession.url, position: practiceSession.position, total: practiceSession.questionIds.length, endedEarly: practiceSession.endedEarly } : null,
+    practice: resumablePractice,
     review: reviewSession ? { url: reviewSession.url, left: reviewSession.cardIds.length, savedAt: reviewSession.savedAt } : null,
     reviewResumeMs: REVIEW_RESUME_MS,
     nowMs: Date.now(),
     cardsDue: dueCards.length,
-    topWork: firstWork ? { id: firstWork.id, title: firstWork.title, isTest: firstWork.type === 'Exam' || firstWork.type === 'Quiz', group: groupOf(firstWork, now) } : null,
+    topWork: firstWork ? { id: firstWork.id, title: firstWork.title, isTest: firstWork.type === 'Exam' || firstWork.type === 'Quiz', group: groupOf(firstWork, now), practicePath: savedPracticeFor(firstWork) } : null,
     nextCheckpoint: next ? { id: next.checkpoint.id, title: next.checkpoint.title } : null,
     hasPracticeQuestions: practiceQuestions.length > 0,
   });
@@ -460,10 +471,10 @@ export function TodayPage() {
           inputs={{
             today: now.date,
             primaryTo: choice.to,
-            pausedPractice: practiceSession && !practiceSession.endedEarly ? { url: practiceSession.url, position: practiceSession.position, total: practiceSession.questionIds.length } : null,
+            pausedPractice: resumablePractice,
             pausedReview: reviewSession && Date.now() - (reviewSession.savedAt ?? 0) < REVIEW_RESUME_MS ? { url: reviewSession.url, left: reviewSession.cardIds.length } : null,
             cardsDue: dueCards.length,
-            tests: plannerItems.filter((item) => !isDone(item) && item.dueDate && (item.type === 'Exam' || item.type === 'Quiz')).map((item) => ({ id: item.id, title: item.title, dueDate: item.dueDate })),
+            tests: plannerItems.filter((item) => !isDone(item) && item.dueDate && (item.type === 'Exam' || item.type === 'Quiz')).map((item) => ({ id: item.id, title: item.title, dueDate: item.dueDate, practicePath: savedPracticeFor(item) })),
             hasPracticeQuestions: practiceQuestions.length > 0,
             savedQuestions: savedIds.filter((id) => practiceQuestions.some((question) => question.id === id)).length,
             mistakes: practiceMistakes.length,

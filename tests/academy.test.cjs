@@ -279,3 +279,21 @@ test('the latest Academy lessons are discoverable and match the workspace contro
   await page.goto(URL_BASE + '#/planner');
   await page.getByText('Upload Syllabus', { exact: true }).waitFor();
 });
+
+test('the Academy fits the current school level without taking away offline or privacy lessons', async () => {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  try {
+    await returningStudent(context);
+    const pupil = await context.newPage();
+    for (const [level, account, exam] of [['elementary', false, false], ['middle', false, true], ['high', true, true], ['college', true, true]]) {
+      await pupil.goto(URL_BASE + '#/settings/school');
+      await pupil.getByTestId('school-level').selectOption(level);
+      await pupil.goto(URL_BASE + '#/help');
+      await pupil.getByTestId('academy').waitFor();
+      assert.equal(await pupil.getByRole('link', { name: 'Reading the sync badge', exact: true }).count(), Number(account));
+      assert.equal(await pupil.getByRole('link', { name: 'Mock exams and Cram Mode', exact: true }).count(), Number(exam));
+      await pupil.getByRole('link', { name: 'Making a backup', exact: true }).waitFor();
+      await pupil.getByRole('link', { name: 'Your privacy', exact: true }).waitFor();
+    }
+  } finally { await context.close(); }
+});

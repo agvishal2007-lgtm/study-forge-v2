@@ -66,7 +66,8 @@ async function doAction() {
     await page.getByLabel('Course name').fill('Real class');
     await page.getByRole('button', { name: 'Create course' }).click();
   } else if (id === 'mastery') {
-    await page.getByRole('button', { name: 'Add sample lesson' }).click();
+    await page.goto(new URL('#/study?examples=1', page.url()).href);
+    await page.getByRole('button', { name: 'Add example lesson' }).click();
   } else if (id === 'notes') {
     await page.getByRole('button', { name: 'New note' }).click();
     await page.locator('textarea.note-body').fill('My first note');
@@ -331,7 +332,8 @@ test('a hands-on step whose part is missing never traps anyone', async () => {
 test('a student with real content gets accurate boxes too, and their work is untouched', async () => {
   await open('with-content', { auto: false });
   await openTool(page, 'Study');
-  await page.getByRole('button', { name: 'Add sample lesson' }).click();
+  await page.goto(new URL('#/study?examples=1', page.url()).href);
+  await page.getByRole('button', { name: 'Add example lesson' }).click();
   await page.getByRole('heading', { name: /Lesson 1/ }).waitFor();
   await openTool(page, 'Today');
   await page.getByRole('link', { name: /Sample: Accounting Basics/ }).waitFor();

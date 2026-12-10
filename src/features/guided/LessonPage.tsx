@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useStillHere } from '../../components/useStillHere';
 import { deleteCheckpoint, deleteLesson, getLesson, listCheckpoints, listLessons, listProgress, restartCheckpoint, saveLesson } from '../../data/guided';
 import { countLesson, evaluateMastery, everMasteredAt, missingContent, howLongAgo, restartCount, reviewWords, STATUS_LABEL, whereYouLeftOff } from '../../data/mastery';
+import { isSampleLesson } from '../../data/legacySampleLesson';
 import { listAllCourses } from '../../data/store';
 import type { Checkpoint, CheckpointProgress } from '../../data/types';
 import { useLive } from '../../data/useLive';
@@ -54,6 +55,7 @@ export function LessonPage() {
       <header className="course-head">
         <div>
           <h1>{lesson.title}</h1>
+          {isSampleLesson(checkpoints) && <p className="muted">This lesson was not generated from your class materials.</p>}
           <p className="muted" data-testid="lesson-count">{count.mastered} of {count.total} checkpoints mastered{count.completed ? '. Lesson completed.' : ''}</p>
         </div>
         <button className="text-button danger-text" onClick={() => setConfirm({ kind: 'lesson' })}>Delete lesson</button>

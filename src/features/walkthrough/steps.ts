@@ -116,7 +116,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/study',
     target: ['[data-tour="study-intro"]'],
     title: 'Study',
-    body: 'Use Open Guided Learn to study ideas first, then recall them from notes or a flashcard deck. Or choose Create from study materials, search in Choose sources, and select up to ten sources and make notes, flashcards, practice questions, or a short podcast. In the podcast player, ask about the sources or download the audio.',
+    body: 'In Study, choose Create lesson from my materials. Guided Learn teaches and checks answers against your selected notes or cards, without a web lookup. Or choose Create from study materials, search in Choose sources, and select up to ten sources and make notes, flashcards, practice questions, or a short podcast. In the podcast player, ask about the sources or download the audio.',
   },
   {
     id: 'flashcards',

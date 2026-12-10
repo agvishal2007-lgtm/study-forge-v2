@@ -3,13 +3,15 @@ import { NAV_ICONS } from '../../components/NavIcons';
 import { getAcademyProgress } from '../../data/academyProgress';
 import { useLive } from '../../data/useLive';
 import { useWalkthrough } from '../walkthrough/Walkthrough';
-import { MODULES } from './lessons';
+import { useSchool } from '../../data/schoolLevel';
+import { academyModulesFor } from './levelLessons';
 
 /** Study Forge Academy: short hands-on lessons, grouped into modules, with progress. */
 export function AcademyHome() {
   const { start } = useWalkthrough();
   const { data: progress } = useLive(getAcademyProgress);
-  const all = MODULES.flatMap((module) => module.lessons);
+  const modules = academyModulesFor(useSchool().level);
+  const all = modules.flatMap((module) => module.lessons);
   const finished = all.filter((lesson) => progress?.[lesson.id]?.done).length;
   return (
     <div className="page academy-home" data-testid="academy">
@@ -20,7 +22,7 @@ export function AcademyHome() {
         <div className="meter" aria-hidden="true"><span style={{ width: `${(finished / all.length) * 100}%` }} /></div>
       </div>
       <div className="academy-modules">
-        {MODULES.map((module) => {
+        {modules.map((module) => {
           const done = module.lessons.filter((lesson) => progress?.[lesson.id]?.done).length;
           const next = module.lessons.find((lesson) => !progress?.[lesson.id]?.done) ?? module.lessons[0];
           const started = module.lessons.some((lesson) => progress?.[lesson.id]);
