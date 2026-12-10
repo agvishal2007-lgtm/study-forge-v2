@@ -3,6 +3,8 @@ import { CollegeSchedule } from './CollegeSchedule';
 import { Link } from 'react-router-dom';
 import { CalendarViewLinks } from '../components/WorkspaceViewLinks';
 import { ScheduleActions } from '../components/ScheduleActions';
+import { ScheduleDateFields } from '../components/ScheduleDateFields';
+import { EMPTY_BOUNDS, validScheduleBounds, type ScheduleBounds } from '../data/scheduleBounds';
 import { SpecialDays } from '../components/SpecialDays';
 import { ScheduleRotation } from './ScheduleRotation';
 import { dayLabel, useSchool, useSchoolWords } from '../data/schoolLevel';
@@ -47,6 +49,7 @@ function SchoolTimetable({ legacy }: { legacy: boolean }) {
    * follows.
    */
   const [local, setLocal] = useState<Timetable | null>(null);
+  const [dateDraft, setDateDraft] = useState<ScheduleBounds | null>(null);
   // Saving fires the app's change signal, so this reloads itself; there is no manual refresh.
   const { data, error } = useLive(async () => {
     // Nothing is assumed about the shape of a day, so there is no starter grid: until the student
@@ -145,6 +148,25 @@ function SchoolTimetable({ legacy }: { legacy: boolean }) {
         classes move one block along each day, fill in the first day and then use <b>shifted one
         block</b> on the next — it is offered, never applied for you.
       </p>}
+      {!legacy && <details className="link-adder">
+        <summary>Set timetable dates</summary>
+        {table.referenceOnly && !table.bounds && <p className="notice">Set the dates before this imported timetable appears on Today.</p>}
+        <p>Use the actual dates of this term or school year. Outside those dates, the timetable stays available here but doesn’t show classes on Today.</p>
+        <form onSubmit={event => {
+          event.preventDefault();
+          const dates = dateDraft ?? table.bounds ?? EMPTY_BOUNDS;
+          if (!validScheduleBounds(dates)) {
+            setSaving('Choose valid timetable dates in order.');
+            return;
+          }
+          keep({ ...table, bounds: dates }, 'Timetable dates updated.');
+          setDateDraft(null);
+        }}>
+          <ScheduleDateFields value={dateDraft ?? table.bounds ?? EMPTY_BOUNDS} onChange={setDateDraft} />
+          <button type="submit" className="button">Save timetable dates</button>
+        </form>
+        {table.bounds && <p className="muted small">Active {table.bounds.first} through {table.bounds.last}.</p>}
+      </details>}
       {rotation && <ScheduleRotation rotation={rotation} />}
       {!rotation && (
         <p className="muted small">

@@ -34,6 +34,7 @@ import { listPlannerItems, setPlannerStatus } from '../data/planner';
 import { comparePlanner, describeDue, groupOf, isDone, localNow } from '../data/plannerRules';
 import { SCHOOL_WEEK, classesOnDay, dayLabel, rotationDayOn, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { classSlots, getTimetable, timetableUsed } from '../data/timetable';
+import { withinScheduleBounds } from '../data/scheduleBounds';
 import { datesThatDontMoveTheCycle, describeSpecial, listSpecialDays, slotsAfterSpecial, specialOn } from '../data/specialDays';
 import { listUnfinished } from '../data/recordings';
 import { getStorageStatus, listCourses, listMaterials, requestKeepFiles } from '../data/store';
@@ -254,7 +255,8 @@ export function TodayPage() {
   // one the school actually used rather than one that has quietly slipped along.
   const special = specialOn(specialDays, now.date);
   const schoolIsClosed = special?.effect === 'no-classes' || noClasses.length > 0;
-  const blockDay = school.level !== 'college' && school.rotation && !schoolIsClosed
+  const timetableIsInDate = !(timetable?.referenceOnly && !timetable.bounds) && withinScheduleBounds(now.date, timetable?.bounds);
+  const blockDay = school.level !== 'college' && school.rotation && !schoolIsClosed && timetableIsInDate
     ? rotationDayOn(school.rotation, now.date, datesThatDontMoveTheCycle(specialDays, classClosures(calendarEvents)))
     : null;
   // Which classes meet today. Shown only once the student has said which days any class meets:
@@ -266,7 +268,7 @@ export function TodayPage() {
   const named = (id: string) => courses.find((course) => course.id === id)?.name ?? '';
   const scheduleDay = school.rotation ? blockDay : SCHOOL_WEEK.includes(weekdayOf(now.date)) ? 0 : null;
   const useDailySchedule = school.level !== 'college' && timetableUsed(timetable);
-  const todaySlots = !schoolIsClosed && useDailySchedule && timetable
+  const todaySlots = !schoolIsClosed && timetableIsInDate && useDailySchedule && timetable
     ? slotsAfterSpecial(classSlots(timetable, scheduleDay, courses.map((course) => course.id)), special)
     : [];
   const simpleWork = [...overdue, ...dueSoon].slice(0, 3);

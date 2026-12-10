@@ -1,3 +1,4 @@
+import type { ScheduleBounds } from './scheduleBounds.ts';
 /*
  * A student's actual daily schedule, as a grid they fill in themselves.
  *
@@ -19,6 +20,10 @@ export interface BlockTime {
 }
 
 export interface Timetable {
+  /** Dates on which this saved timetable should appear on Today. */
+  bounds?: ScheduleBounds;
+  /** An imported period grid with no dates can be reviewed, but not used to predict Today. */
+  referenceOnly?: true;
   /** What the student calls each period, in the order they happen. Any length. */
   periodNames: string[];
   /**

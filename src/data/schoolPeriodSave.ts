@@ -2,6 +2,7 @@ import { getDb, notifyChanged } from './db';
 import { blankTimetable, blankTime, MAX_PERIODS, roomAt, setRoom, type Timetable } from './timetableRules';
 import { SPINE_COLORS, type Course } from './types';
 import type { SchoolPeriodImportRow } from './schoolScheduleImport';
+import { validScheduleBounds, type ScheduleBounds } from './scheduleBounds';
 
 const simple = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const codeKey = (s: string) => simple(s).replace(/[\s-]+/g, '');
@@ -21,11 +22,12 @@ function courseFor(row: SchoolPeriodImportRow, courses: Course[]) {
 
 /** Plan against current records; conflicts never overwrite the student's timetable. */
 export function prepareSchoolPeriodImport(rows: SchoolPeriodImportRow[], stored: Timetable | null,
-  all: Course[], mode: 'courses' | 'timetable', cycleLabels: string[], newId: () => string, now: number) {
+  all: Course[], mode: 'courses' | 'timetable', cycleLabels: string[], newId: () => string, now: number, bounds?: ScheduleBounds) {
   if (!rows.some(row => !row.isBreak && row.title.trim())) throw new Error('Select at least one class to import.');
   const courses = [...all], created: Course[] = [];
   let table: Timetable | null = null;
   if (mode === 'timetable') {
+    if (bounds && !validScheduleBounds(bounds)) throw new Error('Choose valid timetable dates in order.');
     if (stored && stored.days.length !== Math.max(1, cycleLabels.length)) {
       throw new Error('The saved timetable has a different day cycle. Set the cycle in My Schedule first, or save only the class folders.');
     }
@@ -43,6 +45,8 @@ export function prepareSchoolPeriodImport(rows: SchoolPeriodImportRow[], stored:
       periodNames.push(row.period);
     }
     table = blankTimetable(periodNames, Math.max(1, cycleLabels.length));
+    if (bounds ?? stored?.bounds) table.bounds = bounds ?? stored?.bounds;
+    else if (!stored || stored.referenceOnly) table.referenceOnly = true;
     for (let d=0; d<table.days.length; d++) for (let p=0; p<periodNames.length; p++) {
       table.days[d][p] = stored?.days[d]?.[p] ?? '';
       const previous = stored?.times?.[stored.sameTimes === false ? d : 0]?.[p];
@@ -91,7 +95,7 @@ export function prepareSchoolPeriodImport(rows: SchoolPeriodImportRow[], stored:
   return { table, created, included:included.size };
 }
 
-export async function saveSchoolPeriodImport(rows: SchoolPeriodImportRow[], mode: 'courses' | 'timetable', cycleLabels: string[]) {
+export async function saveSchoolPeriodImport(rows: SchoolPeriodImportRow[], mode: 'courses' | 'timetable', cycleLabels: string[], bounds?: ScheduleBounds) {
   const db = await getDb();
   const tx = db.transaction(['studyState','courses'],'readwrite');
   try {
@@ -102,7 +106,7 @@ export async function saveSchoolPeriodImport(rows: SchoolPeriodImportRow[], mode
     if (saved && (!Array.isArray(saved.periodNames) || !Array.isArray(saved.days))) {
       throw new Error('The saved timetable could not be read safely. No changes were made.');
     }
-    const plan = prepareSchoolPeriodImport(rows, saved ?? null, existing, mode, cycleLabels, () => crypto.randomUUID(), Date.now());
+    const plan = prepareSchoolPeriodImport(rows, saved ?? null, existing, mode, cycleLabels, () => crypto.randomUUID(), Date.now(), bounds);
     for (const course of plan.created) await courses.put(course);
     if (plan.table) await settings.put({id:'timetable',value:plan.table,updatedAt:Math.max(Date.now(), (record?.updatedAt ?? 0) + 1)});
     await tx.done;

@@ -82,9 +82,12 @@ function readTimes(found: RegExpMatchArray): { startTime: string; endTime: strin
 }
 
 const CODE = /\b([A-Z]{2,5})[\s-]?(\d{3}[A-Z]?)\b(?:[\s-]*(?:section\s*)?\d{1,3}\b(?=\s*[-–—:|]))?/;
-const DATE_RANGE = /\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*(?:-|–|—|to)\s*(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/;
-const fullYear = (year: string) => (year.length === 2 ? `20${year}` : year);
-const isoDate = (month: string, day: string, year: string) => `${fullYear(year)}-${pad(+month)}-${pad(+day)}`;
+const DATE_RANGE = /\b(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4})\s*(?:-|–|—|to|through)\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4})\b/i;
+const isoDate = (date: string) => {
+  if (!date.includes('/')) return date;
+  const [month, day, year] = date.split('/');
+  return `${year.length === 2 ? '20' + year : year}-${pad(+month)}-${pad(+day)}`;
+};
 
 /**
  * Text read from a picture often mixes up similar shapes inside times, such as 1O:5O or l0.00.
@@ -333,8 +336,8 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
       ...times,
       location: roomText(tidy((links.length === 1 ? after.replace(/https:\/\/\S+/gi, '') : after).split(/\s{2,}|\|/).map(tidy).find(Boolean) ?? '')),
       ...(links.length === 1 ? { meetingUrl: links[0] } : {}),
-      startDate: dates ? isoDate(dates[1], dates[2], dates[3]) : '',
-      endDate: dates ? isoDate(dates[4], dates[5], dates[6]) : '',
+      startDate: dates ? isoDate(dates[1]) : '',
+      endDate: dates ? isoDate(dates[2]) : '',
     });
   }
   const already = (a: ScheduleRow, b: ScheduleRow) =>
@@ -508,7 +511,7 @@ function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<st
     const range = line.match(TIME_RANGE);
     if (range && readTimes(range)) flush();
     if (dates) {
-      const first = isoDate(dates[1], dates[2], dates[3]), last = isoDate(dates[4], dates[5], dates[6]);
+      const first = isoDate(dates[1]), last = isoDate(dates[2]);
       if (isValidDate(first) && isValidDate(last) && last >= first) {
         if (slot) { slot.startDate = first; slot.endDate = last; }
         else { startDate = first; endDate = last; }

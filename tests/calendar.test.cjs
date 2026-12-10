@@ -1154,11 +1154,13 @@ test('middle-school period import saves reviewed classes and My Schedule without
     await extra.addInitScript(() => localStorage.setItem('study-forge-school:guest', JSON.stringify({level:'middle'})));
     const tab = extra.pages()[0] ?? await extra.newPage();
     await tab.route('https://**.google.com/**', route => route.abort());
+    await tab.clock.setFixedTime(new Date('2028-09-05T12:00:00'));
     await tab.goto(URL_BASE+'#/schedule/add');
-    await tab.getByLabel('Or paste your schedule as text').fill('Period | Subject | Room\n1 | Language Arts 7 | 107\n2 | Earth Science 7 | 109\nLunch | Lunch | Cafeteria');
+    await tab.getByLabel('Or paste your schedule as text').fill('School year: September 5, 2028 through June 22, 2029\nPeriod | Subject | Room\n1 | Language Arts 7 | 107\n2 | Earth Science 7 | 109\nLunch | Lunch | Cafeteria');
     await tab.getByRole('button',{name:'Read my schedule'}).click();
     await tab.getByRole('heading',{name:'Review school periods and classes'}).waitFor();
     assert.equal(await tab.getByRole('button',{name:'Sync to another calendar'}).count(),0);
+    assert.equal(await tab.getByLabel('Timetable last date').inputValue(),'2029-06-22');
     await tab.getByRole('button',{name:'Save classes and timetable'}).click();
     await tab.getByRole('status').getByText(/Saved 2 classes/).waitFor();
     await tab.getByRole('status').getByRole('link',{name:'My Schedule'}).click();
@@ -1167,6 +1169,13 @@ test('middle-school period import saves reviewed classes and My Schedule without
     await tab.locator('select option:checked').filter({hasText:'Earth Science 7'}).waitFor({state:'attached'});
     assert.equal(await tab.locator('select option').filter({hasText:'Lunch'}).count(),0);
     assert.equal(await tab.getByLabel('Room for Period 1 on School day').inputValue(),'107');
+    await tab.goto(URL_BASE+'#/');
+    await tab.getByTestId('schedule-today').filter({hasText:'Language Arts 7'}).waitFor();
+    await tab.clock.setFixedTime(new Date('2029-06-25T12:00:00'));
+    await tab.reload();
+    await tab.getByTestId('day-summary').waitFor();
+    assert.equal(await tab.getByTestId('schedule-today').count(), 0, 'the timetable never projects after the school year');
+
   } finally { await extra.close(); }
 });
 
@@ -1287,4 +1296,52 @@ test('an explicitly pending room stays distinct from a missing location', async 
   assert.equal(roomText('T.B.D.'), 'To be determined');
   assert.equal(readSchedule('HIS 116 TR 10:00am-10:50am').rows[0].location, '');
   assert.equal(readSchedule('HIS 116 TR 10:00am-10:50am TBA').rows[0].location, 'To be announced');
+});
+
+test('term date detection reads exact school-year dates but never guesses from season names', async () => {
+  const { printedScheduleBounds, withinScheduleBounds } = await import('../src/data/scheduleBounds.ts');
+  const printed = printedScheduleBounds('School year: September 5, 2028 through June 22, 2029');
+  assert.deepEqual(printed, { first:'2028-09-05', last:'2029-06-22' });
+  assert.equal(withinScheduleBounds('2028-09-04', printed), false);
+  assert.equal(withinScheduleBounds('2029-06-22', printed), true);
+  assert.equal(withinScheduleBounds('2029-06-23', printed), false);
+  assert.equal(printedScheduleBounds('Fall 2028\nPrinted 03/20/2028'), undefined);
+  assert.equal(printedScheduleBounds('Term dates: 2028-01-01 to 2028-05-01\nSchedule dates: 2028-09-01 to 2028-12-01'), undefined);
+});
+
+test('each imported class stops at its own end date in StudyForge and the calendar download', async () => {
+  const extra = await chromium.launchPersistentContext(path.join(work, 'different-session-dates'), {viewport:{width:390,height:844},serviceWorkers:'block',acceptDownloads:true});
+  try {
+    await returningStudent(extra);
+    const tab = extra.pages()[0] ?? await extra.newPage();
+    await tab.goto(URL_BASE + '#/schedule/add');
+    const paste = tab.getByLabel('Or paste your schedule as text');
+    const read = tab.getByRole('button', {name:'Read my schedule'});
+    await paste.fill('AST 240 Observing the Sky\nMoWe 2:00 PM - 3:20 PM');
+    await read.click();
+    await tab.getByRole('button', {name:'Save 1 class'}).click();
+    await tab.getByTestId('schedule-problems').getByText(/Choose a first day and a last day/).waitFor();
+    assert.equal(await tab.getByLabel('Last day of classes').inputValue(), '');
+    const source = enrollmentFixture.replace(/Meeting Dates: 03\/06\/2028 - 03\/10\/2028$/, 'Meeting Dates: 2028-03-06 through 2028-03-07');
+    await paste.fill(source);
+    await read.click();
+    const rows = tab.getByTestId('schedule-row');
+    await rows.nth(1).waitFor();
+    assert.equal(await rows.first().getByLabel('Class last date').inputValue(), '2028-03-10');
+    assert.equal(await rows.nth(1).getByLabel('Class last date').inputValue(), '2028-03-07');
+    await tab.getByRole('button', {name:'Save 2 classes'}).click();
+    await tab.getByTestId('schedule-saved').getByText(/Saved 2 classes with 3 meetings/).waitFor();
+    await tab.getByRole('button',{name:'Sync to another calendar'}).click();
+    await tab.getByRole('button',{name:'Download instead (.ics)'}).click();
+    const [download] = await Promise.all([
+      tab.waitForEvent('download'), tab.getByRole('button',{name:'Download calendar file (.ics)'}).click(),
+    ]);
+    const content = fs.readFileSync(await download.path(), 'utf8');
+    assert.match(content, /DTSTART:20280307T093000/);
+    assert.doesNotMatch(content, /20280309|RRULE/);
+    assert.equal((content.match(/BEGIN:VEVENT/g) ?? []).length, 3);
+    await tab.getByRole('link', {name:'See My Schedule'}).click();
+    await tab.getByRole('link',{name:/Printmaking Workshop/}).waitFor();
+    assert.equal(await tab.getByRole('link',{name:/Printmaking Workshop/}).count(),1);
+  } finally { await extra.close(); }
 });

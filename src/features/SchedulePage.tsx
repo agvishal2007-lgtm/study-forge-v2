@@ -7,7 +7,7 @@ import { ClassMeetingPattern, RotationSetup, WeekdayChoices } from '../component
 import { defaultMeetingPattern, manualMeetingDates, type ManualMeetings } from '../data/manualSchedule';
 import { datesThatDontMoveTheCycle, listSpecialDays, specialOn } from '../data/specialDays';
 import { courseForCode, listCalendarEvents, saveClasses, type NewClass } from '../data/calendar';
-import { addDays, classClosures, matchCourse, weeklyDates } from '../data/calendarRules';
+import { classClosures, matchCourse } from '../data/calendarRules';
 import { readPlainText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import { isValidDate, localNow } from '../data/plannerRules';
 import { ScheduleImageError, readScheduleImage } from '../data/scheduleImage';
@@ -17,6 +17,7 @@ import { createCourse, listCourses } from '../data/store';
 import { cleanMeetingUrl } from '../data/scheduleLinks';
 import { downloadScheduleCalendar } from '../data/scheduleCalendar';
 import { useLive } from '../data/useLive';
+import { printedScheduleBounds, validScheduleBounds, type ScheduleBounds } from '../data/scheduleBounds';
 
 const NEW_COURSE = 'new';
 
@@ -35,6 +36,7 @@ interface Row {
   dateOverride?: string;
   meetingUrl?: string;
   section?: string;
+  bounds?: ScheduleBounds;
 }
 
 export function SchedulePage() {
@@ -60,7 +62,7 @@ export function SchedulePage() {
   const [reviewVersion, setReviewVersion] = useState(0);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [rows, setRows] = useState<Row[]>([]);
-  const [periodReview, setPeriodReview] = useState<{key:string; rows:SchoolPeriodImportRow[]} | null>(null);
+  const [periodReview, setPeriodReview] = useState<{key:string; rows:SchoolPeriodImportRow[]; bounds?: ScheduleBounds} | null>(null);
   const [courseDrafts, setCourseDrafts] = useState<ScheduleCourseDraft[]>([]);
   const [unread, setUnread] = useState<string[]>([]);
   const [agendaYear, setAgendaYear] = useState('');
@@ -68,8 +70,8 @@ export function SchedulePage() {
   const [showCalendarExport, setShowCalendarExport] = useState(false);
   const [calendarDestination, setCalendarDestination] = useState<'google' | 'file' | null>(null);
   const [read, setRead] = useState(false);
-  const [first, setFirst] = useState(today);
-  const [last, setLast] = useState(addDays(today, 105));
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
   const [problems, setProblems] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [report, setReport] = useState('');
@@ -157,7 +159,8 @@ export function SchedulePage() {
     const periods = college ? [] : readSchoolPeriodImport(source);
     const timedPeriods = periods.filter(hasCalendarTimes);
     const untimedPeriods = periods.filter(row => !hasCalendarTimes(row));
-    setPeriodReview(untimedPeriods.some(row => !row.isBreak) ? {key:crypto.randomUUID(),rows:untimedPeriods} : null);
+    const sharedBounds = printedScheduleBounds(source);
+    setPeriodReview(untimedPeriods.some(row => !row.isBreak) ? {key:crypto.randomUUID(),rows:untimedPeriods,bounds:sharedBounds} : null);
     setRows(periods.length ? timedPeriods.map(row => ({
       key:crypto.randomUUID(), code:row.code, title:row.title, days:row.weekdays,
       startTime:row.startTime, endTime:row.endTime, location:row.room,
@@ -176,6 +179,7 @@ export function SchedulePage() {
         endTime: row.endTime,
         location: row.location,
         agendaDate: row.agendaDate,
+        bounds: row.startDate || row.endDate ? { first: row.startDate, last: row.endDate } : undefined,
         meetingUrl: row.meetingUrl,
         section:row.section,
         course: course?.id ?? (row.code ? NEW_COURSE : ''),
@@ -189,11 +193,8 @@ export function SchedulePage() {
     setUnread(periods.length ? [] : found.unread);
     setRead(true);
     setReviewVersion(v => v + 1);
-    const dated = found.rows.find((row) => row.startDate && row.endDate);
-    if (dated) {
-      setFirst(dated.startDate);
-      setLast(dated.endDate);
-    }
+    setFirst(sharedBounds?.first ?? '');
+    setLast(sharedBounds?.last ?? '');
     setProblems([]);
     setReport('');
   };
@@ -213,13 +214,13 @@ export function SchedulePage() {
       const result = confirmedDate(row);
       return { dates: result.date && !result.problem ? [result.date] : [], problem: result.problem };
     }
-    return row.manual
-    ? manualMeetingDates({ ...row.manual, days: row.days }, { first, last }, { rotation, closed, skipCycle })
-    : { dates: isValidDate(first) && isValidDate(last) ? weeklyDates(first, last, row.days) : [], problem: undefined };
+    const pattern = row.manual ?? { pattern: 'weekly' as const, cycleDays: [], datesText: '' };
+    const range = row.bounds ?? { first, last };
+    return manualMeetingDates({ ...pattern, days: row.days }, range, { rotation, closed, skipCycle });
   });
   const usesCycle = rows.some((row) => row.manual?.pattern === 'rotation');
   const usesSchoolDays = rows.some((row) => row.manual?.pattern === 'school-days');
-  const usesRange = rows.some((row) => !row.agendaDate && row.manual?.pattern !== 'dates');
+  const usesRange = rows.some((row) => !row.agendaDate && !row.bounds && row.manual?.pattern !== 'dates');
 
   const addManualRow = () => {
     const pattern = defaultMeetingPattern(school.level, Boolean(school.rotation));
@@ -244,15 +245,15 @@ export function SchedulePage() {
   const save = async () => {
     const found: string[] = [];
     if (rows.length === 0) found.push('Add at least one class.');
-    if (usesRange && (!isValidDate(first) || !isValidDate(last) || last < first)) found.push('Choose a first day and a last day of classes, in that order.');
+    if (usesRange && !validScheduleBounds({ first, last })) found.push('Choose a first day and a last day of classes, in that order.');
     rows.forEach((row, index) => {
       const name = row.title.trim() || `Class ${index + 1}`;
       if (!row.title.trim()) found.push(`${name} needs a name.`);
       if (row.meetingUrl?.trim() && !cleanMeetingUrl(row.meetingUrl)) found.push(`${name} needs an HTTPS meeting link.`);
-      if (row.manual || row.agendaDate) {
-        const problem = previews[index].problem;
-        if (problem) found.push(`${name}: ${problem}`);
-      } else if (!row.days.length) found.push(`${name} needs its days.`);
+      const problem = previews[index].problem;
+      if (problem && !(usesRange && !row.bounds && !row.agendaDate && row.manual?.pattern !== 'dates' && !validScheduleBounds({ first, last }))) {
+        found.push(`${name}: ${problem}`);
+      }
       const untimed = row.manual && younger && !row.startTime && !row.endTime;
       if (row.agendaDate) {
         if (!row.startTime) found.push(`${name} needs a start time.`);
@@ -281,6 +282,8 @@ export function SchedulePage() {
       setSavedWeek(classes.flatMap(entry => entry.dates ?? []).sort()[0] ?? today);
       setReport(`Saved ${classes.length} ${classes.length === 1 ? 'class' : 'classes'} with ${meetings} ${meetings === 1 ? 'meeting' : 'meetings'}.${result.alreadyThere > 0 ? ` ${result.alreadyThere} were already there from Google Calendar.` : ''}`);
       setRows([]);
+      setFirst('');
+      setLast('');
       setText('');
       setExtractedText('');
       setDocumentName('');
@@ -407,7 +410,7 @@ export function SchedulePage() {
       </div>
       {(read || rows.length > 0 || periodReview) && <section className="dash-card schedule-import-review" aria-labelledby="schedule-review-heading" data-testid="schedule-import-review">
         <h2 id="schedule-review-heading" tabIndex={-1} ref={reviewHeading}>Review your schedule</h2>
-        <p>Is this your schedule? Check the class names, days, times, and rooms below. Edit anything that’s off before saving. Nothing is added until you confirm.</p>
+        <p>Is this your schedule? Check the class names, dates, times, and rooms below. Edit anything that’s off before saving. Nothing is added until you confirm.</p>
         {documentName && <p className="muted">Source: {documentName}</p>}
         {picture && <details className="schedule-preview">
           <summary>See the original picture</summary>
@@ -419,7 +422,7 @@ export function SchedulePage() {
           <button type="button" className="button" onClick={() => readIt(extractedText)} disabled={!extractedText.trim() || saving || reading !== null || readingDocument}>Update review from text</button>
         </details>}
       {read && rows.length === 0 && !periodReview && courseDrafts.length === 0 && <p className="notice" data-testid="schedule-none">No classes were found. Try a list with a day or date, start time, and class name. If a picture is hard to read, crop it to the schedule, paste the text, or add classes by hand.</p>}
-      {periodReview && <SchoolPeriodImportReview key={periodReview.key} input={periodReview.rows} rotation={school.rotation} />}
+      {periodReview && <SchoolPeriodImportReview key={periodReview.key} input={periodReview.rows} rotation={school.rotation} initialBounds={periodReview.bounds} />}
       {courseDrafts.length > 0 && <section className="dash-card" aria-label="Courses without meeting times">
         <h2>Found courses without meeting details</h2>
         <p>StudyForge found these course titles but couldn’t pair them with meeting days and times. Nothing here has been saved to a calendar. Add the details below, or try the source’s schedule list view if you have it.</p>
@@ -447,10 +450,10 @@ export function SchedulePage() {
           {rows.some(row => row.agendaDate && !row.agendaDate.year && row.dateOverride === undefined) && <label className="agenda-year">Schedule year
             <input type="text" inputMode="numeric" maxLength={4} value={agendaYear} placeholder="YYYY" onChange={event => setAgendaYear(event.target.value)} />
           </label>}
-          {usesRange && <div className="form-row schedule-dates">
+          {usesRange && <><p className="muted small">Enter the actual dates for the {college ? 'semester or session' : 'term or school year'}. These only apply to classes without their own dates.</p><div className="form-row schedule-dates">
             <label>First day of classes<input type="date" value={first} onChange={(event) => setFirst(event.target.value)} /></label>
             <label>Last day of classes<input type="date" value={last} onChange={(event) => setLast(event.target.value)} /></label>
-          </div>}
+          </div></>}
           {(usesCycle || usesSchoolDays) && <RotationSetup rotation={rotation} usesCycle={usesCycle} onChange={setCustomRotation} />}
           {rows.map((row, index) => (
             <fieldset className="schedule-row" key={row.key} data-testid="schedule-row">
@@ -468,7 +471,12 @@ export function SchedulePage() {
               </div> : row.manual ? <ClassMeetingPattern id={row.key} index={index + 1} value={{ ...row.manual, days: row.days }} rotation={rotation} offerRotation={!college || Boolean(school.rotation)} onChange={({ days, ...manual }) => change(row.key, {
                 days: days ?? row.days, manual: { ...row.manual!, ...manual },
               })} /> : <WeekdayChoices name={`Days for class ${index + 1}`} values={row.days} onChange={(days) => change(row.key, { days })} />}
-              {row.manual && previews[index].dates.length > 0 && <details className="link-adder">
+              {!row.agendaDate && row.manual?.pattern !== 'dates' && (row.bounds ? <div className="form-row">
+                <label>Class first date<input type="date" value={row.bounds.first} onChange={event => change(row.key, { bounds: { ...row.bounds!, first: event.target.value } })} /></label>
+                <label>Class last date<input type="date" value={row.bounds.last} onChange={event => change(row.key, { bounds: { ...row.bounds!, last: event.target.value } })} /></label>
+                <button type="button" className="button" onClick={() => change(row.key, { bounds: undefined })}>Use shared dates</button>
+              </div> : <button type="button" className="button" onClick={() => change(row.key, { bounds: { first, last } })}>Set different dates for this class</button>)}
+              {previews[index].dates.length > 0 && <details className="link-adder">
                 <summary>Preview {previews[index].dates.length} {previews[index].dates.length === 1 ? 'meeting' : 'meetings'}</summary>
                 <ul>{previews[index].dates.map((date) => <li key={date}>{date}</li>)}</ul>
               </details>}

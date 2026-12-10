@@ -1,4 +1,5 @@
 import { getDb, notifyChanged } from './db';
+import { validScheduleBounds } from './scheduleBounds';
 import { blankTimetable, blankTime, type BlockTime, type Timetable } from './timetableRules';
 
 export * from './timetableRules';
@@ -41,7 +42,7 @@ export async function getTimetable(): Promise<Timetable | null> {
   })) : undefined;
   return periodNames.length === 0
     ? null
-    : { periodNames, days, times, sameTimes: saved.sameTimes !== false, ...(rooms ? {rooms} : {}) };
+    : { periodNames, days, times, sameTimes: saved.sameTimes !== false, ...(rooms ? {rooms} : {}), ...(validScheduleBounds(saved.bounds) ? {bounds:saved.bounds} : {}), ...(saved.referenceOnly === true ? {referenceOnly:true as const} : {}) };
 }
 
 export async function saveTimetable(table: Timetable): Promise<void> {

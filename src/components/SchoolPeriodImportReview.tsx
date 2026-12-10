@@ -4,9 +4,12 @@ import { dayLabel, type Rotation } from '../data/schoolLevel';
 import { schoolExplicitCode, schoolSubjectTitle } from '../data/courseImportIdentity';
 import { saveSchoolPeriodImport } from '../data/schoolPeriodSave';
 import type { SchoolPeriodImportRow } from '../data/schoolScheduleImport';
+import { EMPTY_BOUNDS, validScheduleBounds, type ScheduleBounds } from '../data/scheduleBounds';
+import { ScheduleDateFields } from './ScheduleDateFields';
 
-export function SchoolPeriodImportReview({ input, rotation }: { input: SchoolPeriodImportRow[]; rotation?: Rotation | null }) {
+export function SchoolPeriodImportReview({ input, rotation, initialBounds }: { input: SchoolPeriodImportRow[]; rotation?: Rotation | null; initialBounds?: ScheduleBounds }) {
   const [rows, setRows] = useState(input);
+  const [bounds, setBounds] = useState(initialBounds ?? EMPTY_BOUNDS);
   const [excluded, setExcluded] = useState<string[]>([]);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
@@ -27,7 +30,11 @@ export function SchoolPeriodImportReview({ input, rotation }: { input: SchoolPer
         if (!title || (row.code.trim() && !code)) throw new Error(`Check the class name and optional course code for ${row.period}.`);
         return {...row,title,code};
       });
-      const result = await saveSchoolPeriodImport(validated, mode, schoolDay);
+      if (mode === 'timetable' && (bounds.first || bounds.last) && !validScheduleBounds(bounds)) {
+        throw new Error('Choose valid timetable dates in order.');
+      }
+      const result = await saveSchoolPeriodImport(validated, mode, schoolDay,
+        mode === 'timetable' && validScheduleBounds(bounds) ? bounds : undefined);
       setStatus(`Saved ${result.matched} ${result.matched === 1 ? 'class' : 'classes'} (${result.added} new).${mode === 'timetable' ? ' The periods are in My Schedule.' : ' The timetable wasn’t changed.'}`);
     } catch (problem) { setError((problem as Error).message); }
     finally { setWorking(false); }
@@ -50,6 +57,8 @@ export function SchoolPeriodImportReview({ input, rotation }: { input: SchoolPer
       {row.startTime && <p>{row.startTime} to {row.endTime}</p>}
       {row.room && <p>Room in source: {row.room}</p>}
     </fieldset>)}
+    <p className="muted small">Set the dates your timetable applies, if you know them. A new timetable without dates stays available in My Schedule but won’t appear on Today.</p>
+    <ScheduleDateFields value={bounds} onChange={setBounds} />
     <div className="session-actions">
       <button type="button" className="button primary" disabled={working || !hasClasses || needsDays}
         onClick={() => void save('timetable')}>Save classes and timetable</button>
