@@ -112,6 +112,7 @@ export function MatchCardsPage() {
     <div className="page">
       <p><Link to={data?.deck ? `/cards/${id}` : '/cards'}>{data?.deck ? 'Back to deck' : 'Back to Flashcards'}</Link></p>
       <h1>Match cards</h1>
+      <div className="session-actions"><Link className="button" to="/review/matching">Choose another deck</Link></div>
       {error ? <p className="error" role="alert">These cards couldn’t be loaded. {error.message}</p>
         : !data ? <p className="muted">Loading…</p>
         : !data.deck ? <p className="muted">This deck doesn’t exist.</p>

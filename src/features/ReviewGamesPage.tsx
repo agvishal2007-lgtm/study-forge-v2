@@ -183,7 +183,7 @@ export default function ReviewGamesPage() {
     <nav aria-label="Review game modes" className="session-actions">
       <Link className="button" aria-current={mode === 'recall' ? 'page' : undefined} to="/review/games?mode=recall">Typed recall</Link>
       <Link className="button" aria-current={mode === 'sort' ? 'page' : undefined} to="/review/games?mode=sort">Category sort</Link>
-      <Link className="button" to="/study/create?output=matching">Matching game</Link>
+      <Link className="button" to="/review/matching">Matching game</Link>
     </nav>
     {mode === 'sort' ? <SortGame /> : <RecallGame key={initialDeck} initialDeck={initialDeck} />}
   </div>;

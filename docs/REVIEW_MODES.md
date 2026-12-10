@@ -4,10 +4,15 @@ recording transcript should feed applicable modes without recreating the origina
 Keep the user's source links and offer previews before creating anything new.
 
 ## Matching
-Review → Open Matching works with an existing deck without copying it. A mixed-source
-matching preview can save distinct pairs as a new deck. The game is untimed and
+Review → Open Matching lets you pick a flashcard deck without creating a copy or
+opening the general study builder. The game is untimed and
 keyboard/touch playable, with short rounds and a retry for missed pairs. Matching is
 separate from spaced review and grades. Decks need at least two distinct pairs.
+
+## Guided Learn
+Start from a saved deck or preview source-linked prompts from notes, readings, or transcripts.
+Study an idea, recognize its answer where there are distinct choices, then recall it.
+Misses come back later. Self-checking does not change scheduled reviews or grades.
 
 ## Also in Review
 1. Typed recall: a free, untimed answer-first mode with reveal/self-check and missed-only

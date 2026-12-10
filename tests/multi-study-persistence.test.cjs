@@ -46,6 +46,7 @@ test('combined outputs save separate origins and never assign a link to unlinked
   const pasted = 'Aquatic organisms can survive in unusually acidic environments.';
   const prepare = async (output, title) => {
     await page.goto(base + '#/study/create');
+    await page.getByTestId('study-source-picker').locator('summary').click();
     await page.getByRole('heading', { name: 'Create from study materials', exact: true }).waitFor();
     await page.getByRole('checkbox', { name: 'Biology class notes', exact: true }).check();
     await page.getByRole('checkbox', { name: 'Field notes.txt', exact: true }).check();

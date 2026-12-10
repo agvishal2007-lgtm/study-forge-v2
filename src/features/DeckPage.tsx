@@ -165,6 +165,7 @@ export function DeckPage() {
       <div className="session-actions">
         {due > 0 && <Link className="button primary" to={`/cards/review?deck=${deck.id}`}>Review {due} due</Link>}
         {cards.length > 0 && <Link className="button" to={`/cards/review?deck=${deck.id}&mode=practice`}>Practice all</Link>}
+        {cards.length > 0 && <Link className="button" to={`/study/learn?deck=${encodeURIComponent(deck.id)}`}>Learn this deck</Link>}
         {matchableCards(cards).length >= MIN_MATCH_PAIRS && <Link className="button" to={`/cards/${deck.id}/match`}>Match cards</Link>}
         {cards.some((card) => isWeak(progress.get(card.id))) && <Link className="button" to={`/cards/review?deck=${deck.id}&mode=weak`}>Practice weak cards</Link>}
         {cards.length > 0 && <Link className="button" to={`/study/create?deck=${encodeURIComponent(deck.id)}`}>Reuse these cards</Link>}

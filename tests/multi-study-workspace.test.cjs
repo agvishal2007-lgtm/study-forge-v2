@@ -50,6 +50,7 @@ async function fixture(t) {
   await page.getByRole('link',{name:'Ocean reading.txt',exact:true}).waitFor();
   await page.getByRole('link',{name:'Create from study materials',exact:true}).click();
   await page.getByRole('heading',{name:'Create from study materials',exact:true}).waitFor();
+  await page.getByTestId('study-source-picker').locator('summary').click();
   return page;
 }
 test('combines a text reading and note into cards, keeps original sources, and verifies an exact quote', async t => {
@@ -81,46 +82,55 @@ test('combines a text reading and note into cards, keeps original sources, and v
   assert.ok((await page.getByRole('link',{name:/Open source file/i}).count()) >= 1);
   await page.getByRole('link',{ name:'Reuse these cards', exact:true }).click();
   await page.getByRole('heading',{ name:'Create from study materials', exact:true }).waitFor();
+  await page.getByTestId('study-source-picker').locator('summary').click();
   assert.equal(await page.getByRole('checkbox',{ name:'Week 2 mixed review', exact:true }).isChecked(),true);
   await page.getByLabel('Output').selectOption('summary');
   await page.getByRole('button',{ name:'Preview from selected sources', exact:true }).click();
   await page.getByRole('region',{ name:'Summary preview' }).getByText(/distant/).first().waitFor();
 
 });
-test('makes a free matching game from a note and reading, or plays its deck without copying', async t => {
+test('the source drop-down filters sources and previews multiple outputs independently', async t => {
   const page = await fixture(t);
-  await page.goto(base + '#/review');
-  await page.getByRole('link', {name:'Open Matching',exact:true}).click();
-  await page.getByRole('checkbox',{name:'Stars class note'}).check();
-  assert.equal(await page.getByLabel('Output').inputValue(),'matching');
+  const picker = page.getByTestId('study-source-picker');
+  await page.getByLabel('Find a source').fill('stars');
+  await picker.getByRole('checkbox',{name:'Stars class note',exact:true}).check();
+  assert.equal(await picker.getByRole('checkbox',{name:'Ocean reading.txt',exact:true}).count(),0);
+  await page.getByLabel('Find a source').fill('ocean');
+  await picker.getByRole('checkbox',{name:'Ocean reading.txt',exact:true}).check();
+  await picker.locator('summary').click();
+  assert.equal(await page.getByTestId('study-source-selection').innerText(),'2 sources selected');
+  assert.equal(await page.getByRole('option',{name:'Matching game',exact:true}).count(),0);
+  await page.getByText('Add other outputs',{exact:false}).first().click();
+  await page.getByRole('checkbox',{name:'Flashcards',exact:true}).check();
   await page.getByRole('button',{name:'Preview from selected sources'}).click();
-  const preview = page.getByRole('region',{name:'Matching game preview'});
-  await preview.getByText(/Matching needs at least two distinct pairs/).waitFor();
-  assert.equal(await preview.getByRole('button',{name:'Save and play matching'}).count(),0);
-
-  await page.getByRole('checkbox',{name:'Ocean reading.txt'}).check();
-  await page.getByLabel('Title (optional)').fill('Two-source matching');
-  await page.getByRole('button',{name:'Preview from selected sources'}).click();
-  await preview.getByText(/distant/).waitFor();
-  await preview.getByText(/evaporation/).waitFor();
-  await preview.getByRole('button',{name:'Save and play matching'}).click();
-  const board = page.getByTestId('matching-round');
-  await board.getByText('0 of 2 pairs matched.',{exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Study notes preview',exact:true}).waitFor();
+  await page.getByText(/Flashcards preview ·/).click();
+  await page.getByRole('button',{name:'Save flashcards',exact:true}).click();
+  await page.getByRole('link',{name:'Open saved flashcards',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Save study notes',exact:true}).click();
+  await page.getByRole('link',{name:'Open saved study notes',exact:true}).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth),true);
-  const matchUrl = page.url();
-  await page.getByRole('link',{name:'Back to deck'}).click();
-  await page.getByRole('heading',{name:'Two-source matching',exact:true}).waitFor();
-  assert.equal(await page.getByRole('link',{name:/Open source note/i}).count(),1);
-  assert.equal(await page.getByRole('link',{name:/Open source file/i}).count(),1);
-  await page.goto(base + '#/review');
-  await page.getByRole('link',{name:'Open Matching',exact:true}).click();
-  await page.getByRole('checkbox',{name:'Two-source matching',exact:true}).check();
-  await page.getByRole('link',{name:'Play this deck without making a copy',exact:true}).click();
-  await board.waitFor();
-  assert.equal(page.url(), matchUrl);
+});
+
+test('Guided Learn teaches a saved note without creating a flashcard deck', async t => {
+  const page = await fixture(t);
+  await page.goto(base + '#/notes/stars-note');
+  await page.getByRole('link',{name:'Learn this note',exact:true}).click();
+  assert.equal(await page.getByLabel('Output').inputValue(),'learn');
+  await page.getByRole('button',{name:'Preview from selected sources'}).click();
+  await page.getByRole('button',{name:'Start Guided Learn'}).click();
+  await page.getByRole('heading',{name:'Study the idea'}).waitFor();
+  await page.getByText(/distant galaxies/).last().waitFor();
+  await page.getByRole('link',{name:/Open source note/}).waitFor();
+  await page.getByRole('button',{name:'Continue',exact:true}).click();
+  await page.getByRole('heading',{name:'Recall it without choices'}).waitFor();
+  assert.equal(await page.getByRole('heading',{name:'Saved answer'}).count(),0);
+  await page.getByLabel('Your answer').fill('It collects light from galaxies.');
+  await page.getByRole('button',{name:'Compare with saved answer'}).click();
+  await page.getByRole('button',{name:'I recalled it'}).click();
+  await page.getByRole('heading',{name:'Group complete'}).waitFor();
   await page.goto(base + '#/cards');
-  await page.getByRole('link',{name:'Match cards in Two-source matching',exact:true}).waitFor();
-  assert.equal(await page.getByTestId('deck-row').count(),1);
+  await page.getByText(/No decks yet/).waitFor();
 });
 
 test('creates a typed recall deck directly from a saved note', async t => {
@@ -181,6 +191,7 @@ test('empty source picker explains the limit separately and offers a phone-sized
   await returningStudent(context);
   const page = await context.newPage();
   await page.goto(base + '#/study/create');
+  await page.getByTestId('study-source-picker').locator('summary').click();
   await page.getByText(/No sources yet/).waitFor();
   await page.getByTestId('study-source-selection').filter({ hasText: /^No sources selected$/ }).waitFor();
   await page.getByText('Choose up to 10 sources. Pasted text counts as one source.').waitFor();
@@ -207,6 +218,7 @@ test('ten sources work across practice and podcasts and the eleventh stays unsel
     };
   }));
   await page.reload();
+  await page.getByTestId('study-source-picker').locator('summary').click();
   for (let i = 1; i <= 10; i++) await page.getByRole('checkbox', { name: 'Source ' + i, exact: true }).check();
   assert.equal(await page.getByTestId('study-source-selection').innerText(), '10 sources selected');
   assert.equal(await page.getByRole('checkbox', { name: 'Source 11', exact: true }).isDisabled(), true);

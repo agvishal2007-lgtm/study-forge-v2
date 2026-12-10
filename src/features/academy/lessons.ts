@@ -124,12 +124,12 @@ export const MODULES: Module[] = [
         intro: 'A flashcard has a front and a back. After you answer, you say how it went, and Study Forge schedules the next review.',
         activity: { type: 'flashcard' },
         feedback: 'Good moves a card one step along its schedule (1, 5, 10, then 15 days). Again brings it back today, Hard tomorrow, and Easy skips a step.',
-        tip: 'In Review, choose Open Matching. Play an existing deck or make a matching game from study materials. Retry missed pairs without changing your flashcard schedule. More study games includes Typed Recall and Category Sort.',
+        tip: 'In Review, choose Open Matching. Choose a flashcard deck and go straight to the game. Retry missed pairs without changing your flashcard schedule. More study games includes Typed Recall and Category Sort.',
       },
       {
         id: 'make-study-materials',
         title: 'Turn class material into study tools',
-        intro: 'In Review, choose Create from study materials. Start with a saved note, a readable file, or a lecture transcript. Preview your notes, flashcards, matching pairs, or practice set before saving.',
+        intro: 'In Review, choose Create from study materials. Start with a saved note, a readable file, or a lecture transcript. Preview your notes, flashcards, or practice set before saving.',
         demo: { screen: screen('Class handout', ['Download', 'Make study materials', 'Back to Library']), highlight: 'Make study materials', caption: 'Start from the saved material, then choose the kind of practice you want. The original stays where it is.' },
         activity: {
           type: 'choice',
@@ -140,7 +140,7 @@ export const MODULES: Module[] = [
             { text: 'Start a new empty class', correct: false, why: 'Start with the recording you already saved. Its class and source are kept with the study materials.' },
           ],
         },
-        feedback: 'Right. Review the preview and save what you want. You can also turn selected flashcards or missed practice questions back into a review note.',
+        feedback: 'Right. Review the preview and save what you want. Use Open Guided Learn to study first, then practice recall using notes or a flashcard deck.',
         tip: 'Study materials use readable text. A slide that is only a picture or a scanned page may need OCR or copied text, and transcript mistakes can carry through.',
       },
       {
@@ -751,7 +751,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       id: 'combine-study-materials',
       title: 'Make study material from one source or several',
       intro: 'Open Create from study materials in Study or Library. Combine up to ten readable files, notes, transcripts, card decks, practice sets, or pasted excerpts. Pasted text counts as one source. Preview your output before saving.',
-      demo: { screen: screen('Study', ['Create from study materials', 'Focus timer']), highlight: 'Create from study materials', caption: 'Start here on Study, or from a file, note, course, or the Library.' },
+      demo: { screen: screen('Study', ['Create from study materials', 'Focus timer']), highlight: 'Create from study materials', caption: 'Search within Choose sources. Use Add other outputs to preview notes, summaries, flashcards, or quizzes from one selection.' },
       activity: ask('Can you combine an Excel table, class notes, and a WAV recording?',
         ['Yes, when the recording has a saved transcript and the other sources are readable', 'The recording contributes its saved transcript, not untranscribed audio.'],
         ['Yes, Study Forge quietly skips anything it cannot read', 'No. If a picked source is unreadable, Study Forge tells you before making the preview.'],

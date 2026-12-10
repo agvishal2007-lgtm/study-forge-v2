@@ -31,6 +31,8 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
   const shortcuts: Shortcut[] = workspace === 'learn' ? [
     { title: 'Work through a lesson', description: 'Learn a topic in steps and check your understanding.',
       action: 'Open Study', to: '/study', detail: data?.lessons === undefined ? undefined : data.lessons ? plural(data.lessons, 'saved lesson') : 'Ready for your first lesson' },
+    { title: 'Learn your material', description: 'Study an idea first, then practice it with fewer clues. Missed prompts come back later.',
+      action: 'Open Guided Learn', to: '/study/learn' },
     { title: 'Capture your ideas', description: 'Write class notes, find something you saved, or bring notes together.',
       action: 'Go to Notes', to: '/notes' },
     { title: 'Record a lecture', description: 'Pin moments as you go without pausing the recording.',
@@ -40,8 +42,8 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
   ] : workspace === 'review' ? [
     { title: 'Review your cards', description: 'Revisit one deck or combine existing decks to study together.',
       action: 'Open Flashcards', to: '/cards', detail: data?.decks === undefined ? undefined : data.decks ? plural(data.decks, 'saved deck') : 'Ready for your first deck' },
-    { title: 'Play a matching game', description: 'Pair prompts with answers from a saved deck, or make a game from your notes and readings.',
-      action: 'Open Matching', to: '/study/create?output=matching' },
+    { title: 'Play a matching game', description: 'Choose a flashcard deck and pair its prompts with answers.',
+      action: 'Open Matching', to: '/review/matching' },
     { title: 'Recall or sort', description: 'Type an answer before revealing it, or sort your own examples into groups.',
       action: 'More study games', to: '/review/games' },
     { title: 'Practice on your own', description: 'Try questions without your notes and go back to what you missed.',

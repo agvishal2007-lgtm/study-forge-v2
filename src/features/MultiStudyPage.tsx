@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { PodcastQuestionPanel, type PodcastSource } from '../components/PodcastQuestionPanel';
 import { RecapAudioExport } from '../components/RecapAudioExport';
 import { getDeck, listDeckCards, listDecks } from '../data/flashcards';
 import { getPracticeSet, listPracticeQuestions, listPracticeSets } from '../data/practice';
-import { matchableCards, MIN_MATCH_PAIRS } from '../data/matchRules';
 import { kindOf } from '../data/format';
 import { getUnifiedMaterialSource } from '../data/materialStudySource';
 import { findStudyQuote, type QuoteHit } from '../data/multiQuoteLookup';
@@ -20,8 +19,11 @@ import { useLive } from '../data/useLive';
 import { videoStudyText } from '../data/videoNotes';
 import './MultiStudyPage.css';
 
-const OPTIONS = { notes:'Study notes', summary:'Summary', cards:'Flashcards', matching:'Matching game', recall:'Typed recall', quiz:'Practice quiz', exam:'Timed practice test', podcast:'Podcast' } as const;
+const OPTIONS = { notes:'Study notes', summary:'Summary', cards:'Flashcards', learn:'Guided Learn', recall:'Typed recall', quiz:'Practice quiz', exam:'Timed practice test', podcast:'Podcast' } as const;
 type Output = keyof typeof OPTIONS;
+const EXTRA_OUTPUTS = ['notes', 'summary', 'cards', 'quiz'] as const;
+type ExtraOutput = (typeof EXTRA_OUTPUTS)[number];
+const isExtraOutput = (output: Output): output is ExtraOutput => EXTRA_OUTPUTS.some(kind => kind === output);
 type Source = { id: string; title: string; body: string; sourcePath: string; notice?: string;
   resolveTimestamp?: (offset: number) => { href: string; label: string } | null };
 const oneLine = (value: string) => value.replace(/\s+/gu, ' ').trim();
@@ -29,6 +31,7 @@ const appBase = () => new URL(window.location.pathname, window.location.origin).
 
 export function MultiStudyPage() {
   const [params] = useSearchParams();
+  if (params.get('output') === 'matching') return <Navigate to="/review/matching" replace />;
   return <MultiStudyPageBody key={params.toString()} />;
 }
 
@@ -44,6 +47,8 @@ function MultiStudyPageBody() {
   ])].slice(0, MAX_MIXED_SOURCES);
   const requested = params.get('output');
   const [output, setOutput] = useState<Output>(requested && Object.hasOwn(OPTIONS, requested) ? requested as Output : 'notes');
+  const [extras, setExtras] = useState<ExtraOutput[]>([]);
+  const [savedOutputs, setSavedOutputs] = useState<Partial<Record<ExtraOutput, string>>>({});
   const [selected, setSelected] = useState(initial);
   const [title, setTitle] = useState('');
   const [course, setCourse] = useState(startCourse);
@@ -75,23 +80,19 @@ function MultiStudyPageBody() {
   const base = appBase();
   const draft = useMemo(() => {
     if (!snapshot || output === 'podcast') return null;
-    const result = buildMultiStudyDraft(snapshot, output === 'matching' || output === 'recall' ? 'cards' : output);
-    if (output !== 'matching') return result;
-    const pairs = matchableCards(result.rows.flatMap((row, index) => row.output === 'cards'
-      ? [{ id: String(index), ...row.item }] : []));
-    return { ...result, rows: pairs.map(pair => result.rows[Number(pair.id)]),
-      missing: pairs.length === result.rows.length ? result.missing
-        : [...result.missing, 'Repeated prompts or answers were left out so every pair has one clear match.'] };
+    return buildMultiStudyDraft(snapshot, output === 'learn' || output === 'recall' ? 'cards' : output);
   }, [output, snapshot]);
+  const additional = useMemo(() => snapshot && isExtraOutput(output)
+    ? extras.filter(kind => kind !== output).map(kind => ({ kind, draft: buildMultiStudyDraft(snapshot, kind) })) : [], [extras, output, snapshot]);
   const studyAnswers = useMemo(() => snapshot ? buildStudyQuestionSources(snapshot, base) : null, [base, snapshot]);
   const podcast = useMemo(() => snapshot && output === 'podcast' ? buildMixedStudyPodcast(snapshot, base) : null, [output, snapshot, base]);
 
   function reset() {
     setProblems([]);
     setSnapshot(null);
+    setSavedOutputs({});
   }
 
-  const matchingReady = output !== 'matching' || (draft?.rows.length ?? 0) >= MIN_MATCH_PAIRS;
   const hasPaste = !!pasted.trim();
   const chosen = selected.length + Number(hasPaste);
   const cap = MAX_MIXED_SOURCES;
@@ -101,10 +102,10 @@ function MultiStudyPageBody() {
   );
   const visible = matches.slice(0, 40);
   const selectedEntries = (data?.entries ?? []).filter(item => selected.includes(item.key));
-  const existingDeck = (output === 'matching' || output === 'recall') && !hasPaste && selectedEntries.length === 1 &&
+  const existingDeck = (output === 'learn' || output === 'recall') && !hasPaste && selectedEntries.length === 1 &&
     selected.length === 1 && selectedEntries[0].key.startsWith('deck:')
     ? encodeURIComponent(selectedEntries[0].key.slice(5)) : null;
-  const existingGame = existingDeck ? (output === 'matching' ? '/cards/' + existingDeck + '/match' : '/review/games?mode=recall&deck=' + existingDeck) : null;
+  const existingGame = existingDeck ? (output === 'learn' ? '/study/learn?deck=' + existingDeck : '/review/games?mode=recall&deck=' + existingDeck) : null;
   const promptTitle = snapshot?.length === 1 ? `${snapshot[0].title} · ${OPTIONS[output]}` : `Combined ${OPTIONS[output].toLowerCase()}`;
   const finalTitle = (title.trim() || promptTitle).slice(0, 180);
 
@@ -173,8 +174,10 @@ function MultiStudyPageBody() {
     } finally { if (token === active.current) setBusy(false); }
   }
 
-  async function save() {
-    if (busy || !draft?.rows.length || !snapshot || !matchingReady) return;
+  async function save(kind: Output = output) {
+    const selectedDraft = kind === output ? draft : additional.find(extra => extra.kind === kind)?.draft;
+    const multiple = additional.length > 0;
+    if (busy || !selectedDraft?.rows.length || !snapshot || (isExtraOutput(kind) && savedOutputs[kind])) return;
     const token = ++active.current;
     setBusy(true);
     try {
@@ -185,8 +188,17 @@ function MultiStudyPageBody() {
         setSnapshot(null);
         throw new Error('A source changed or is no longer available. Preview the current sources before saving.');
       }
-      const route = await saveMultiStudyDraft(finalTitle, data?.courses.some(item => item.id === course) ? course : null, draft, minutes);
-      if (token === active.current) navigate(output === 'matching' ? route + '/match' : output === 'recall' ? '/review/games?mode=recall&deck=' + encodeURIComponent(route.split('/').at(-1)!) : route);
+      if (kind === 'learn') {
+        const learnCards = selectedDraft.rows.flatMap((row, index) => row.output === 'cards'
+          ? [{ id: String(index), ...row.item, sourceUrl: row.source.sourcePath }] : []);
+        navigate('/study/learn', { state: { learn: { title: finalTitle, cards: learnCards } } });
+        return;
+      }
+      const outputTitle = kind === output ? finalTitle : (title.trim() ? title.trim() + ' · ' + OPTIONS[kind]
+        : snapshot.length === 1 ? snapshot[0].title + ' · ' + OPTIONS[kind] : 'Combined ' + OPTIONS[kind].toLowerCase()).slice(0, 180);
+      const route = await saveMultiStudyDraft(outputTitle, data?.courses.some(item => item.id === course) ? course : null, selectedDraft, minutes);
+      if (token === active.current && multiple && isExtraOutput(kind)) setSavedOutputs(before => ({ ...before, [kind]: route }));
+      else if (token === active.current) navigate(kind === 'recall' ? '/review/games?mode=recall&deck=' + encodeURIComponent(route.split('/').at(-1)!) : route);
     } catch (failure) {
       if (token === active.current) setProblems([failure instanceof Error ? failure.message : 'The result couldn’t be saved.']);
     } finally { if (token === active.current) setBusy(false); }
@@ -196,12 +208,14 @@ function MultiStudyPageBody() {
     <header className="workspace-page-head"><div>
       <span className="workspace-eyebrow">Learn and capture</span><h1>Create from study materials</h1>
       <p className="muted">Use one source or combine up to {cap}. The originals stay unchanged.</p>
-      {output === 'matching' && <p>Play a deck you already have, or turn notes, readings, or transcripts into a new game.</p>}
+      {output === 'learn' && <p>Preview what you’ll learn from your sources and start without creating a new deck.</p>}
     </div></header>
     {error && <p className="error" role="alert">Your Library couldn’t be read. Try opening this page again.</p>}
     <fieldset className="multi-study-card" disabled={busy}>
       <legend>1. Choose study sources</legend>
       <p className="muted small">Mix class notes, PDFs, Word, Excel, slides, and saved recording transcripts. You can also reuse a flashcard deck or practice set. A recording needs a transcript first. Saved web pages can be used by pasting the passage you want, with its link.</p>
+      <details className="multi-study-picker" data-testid="study-source-picker">
+      <summary>Choose sources <span className="muted small">· {selected.length} selected</span></summary>
       <div className="multi-study-tools">
         <label>Find a source<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
         <label>Show materials from<select value={selectionCourse} onChange={event => setSelectionCourse(event.target.value)}>
@@ -219,6 +233,7 @@ function MultiStudyPageBody() {
         ? (search || selectionCourse ? 'No sources match these filters.' : 'No sources yet. Open Library to add a file, or paste an excerpt below.')
         : 'Finding your study sources…'}</p>}
       {matches.length > visible.length && <p className="muted small">Showing {visible.length} results. Narrow the search to find others.</p>}
+      </details>
       {selected.length > 0 && <div className="multi-study-selected"><strong>Selected</strong>
         {selected.map(key => <button className="button quiet" type="button" key={key}
           onClick={() => { reset(); setSelected(before => before.filter(id => id !== key)); }}>
@@ -243,7 +258,7 @@ function MultiStudyPageBody() {
           {Object.entries(OPTIONS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select></label>
         <label>Title (optional)<input value={title} maxLength={180} onChange={event => setTitle(event.target.value)} /></label>
-        {output !== 'podcast' && <label>Save under<select value={course} onChange={event => setCourse(event.target.value)}>
+        {output !== 'podcast' && output !== 'learn' && <label>Save under<select value={course} onChange={event => setCourse(event.target.value)}>
           <option value="">No course</option>
           {data?.courses.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>}
@@ -252,11 +267,21 @@ function MultiStudyPageBody() {
           {[15,30,45,60,90,120].map(value => <option key={value} value={value}>{value} minutes</option>)}
         </select></label>}
       </div>
+      {isExtraOutput(output) && <details className="multi-study-picker">
+        <summary>Add other outputs <span className="muted small">· {extras.filter(kind => kind !== output).length} selected</span></summary>
+        <p className="muted small">Preview multiple results from the same sources. Save only the ones you want.</p>
+        <div className="day-picks">{EXTRA_OUTPUTS.filter(kind => kind !== output).map(kind => <label className="check-row" key={kind}>
+          <input type="checkbox" checked={extras.includes(kind)} onChange={event => {
+            const checked = event.target.checked;
+            setExtras(current => checked ? [...current, kind] : current.filter(item => item !== kind));
+          }} /> {OPTIONS[kind]}
+        </label>)}</div>
+      </details>}
       <div className="session-actions">
         <button className="button primary" type="button" onClick={() => void preview()} disabled={!chosen || chosen > cap || busy}>
           {busy ? 'Reading sources…' : 'Preview from selected sources'}
         </button>
-        {existingGame && !busy && <Link className="button" to={existingGame}>Play this deck without making a copy</Link>}
+        {existingGame && !busy && <Link className="button" to={existingGame}>{output === 'learn' ? 'Learn this deck without making a copy' : 'Play this deck without making a copy'}</Link>}
       </div>
     </fieldset>
     {problems.length > 0 && <div className="error-box" role="alert"><p><strong>Check the selected sources</strong></p><ul>{problems.map((message, index) => <li key={index}>{message}</li>)}</ul></div>}
@@ -268,16 +293,22 @@ function MultiStudyPageBody() {
       {snapshot.some(item => item.notice) && <ul>{snapshot.filter(item => item.notice).map(item => <li key={item.id}>{item.title}: {item.notice}</li>)}</ul>}
       {draft && <>
         {draft.missing.length > 0 && <ul className="notice">{draft.missing.map((message, index) => <li key={index}>{message}</li>)}</ul>}
-        {output === 'matching' && !matchingReady && <p className="notice">Matching needs at least two distinct pairs. Try a longer passage or add another source.</p>}
-        {output === 'matching' && matchingReady && <p className="muted small">Save these pairs as a new flashcard deck and start an untimed game. You can play it again from Flashcards.</p>}
         {draft.rows.length ? <><ol className="multi-study-result-list">{draft.rows.map((row, index) => <li key={index}>
           <strong>{row.source.title}</strong><p>{row.label}</p>
           {row.source.sourcePath.startsWith('/') ? <Link to={row.source.sourcePath}>Open original</Link>
             : safeReadingSource(row.source.sourcePath) && <a href={safeReadingSource(row.source.sourcePath)} target="_blank" rel="noopener noreferrer">Open original web page</a>}
-        </li>)}</ol>{matchingReady && <button className="button primary" type="button" onClick={() => void save()} disabled={busy}>
-          {busy ? 'Saving…' : output === 'exam' ? 'Save and start test' : output === 'matching' ? 'Save and play matching' : output === 'recall' ? 'Save and start typed recall' : `Save ${OPTIONS[output].toLowerCase()}`}
+        </li>)}</ol>{isExtraOutput(output) && savedOutputs[output] ? <Link className="button" to={savedOutputs[output]!}>Open saved {OPTIONS[output].toLowerCase()}</Link>
+          : <button className="button primary" type="button" onClick={() => void save()} disabled={busy}>
+          {busy ? 'Working…' : output === 'learn' ? 'Start Guided Learn' : output === 'exam' ? 'Save and start test' : output === 'recall' ? 'Save and start typed recall' : `Save ${OPTIONS[output].toLowerCase()}`}
         </button>}</> : <p>No usable excerpts matched this output. Try study notes or remove sources with no readable text.</p>}
       </>}
+      {additional.map(({ kind, draft: extra }) => <details className="multi-study-picker" key={kind}>
+        <summary>{OPTIONS[kind]} preview · {extra.rows.length} results</summary>
+        {extra.missing.length > 0 && <ul className="notice">{extra.missing.map((message, i) => <li key={i}>{message}</li>)}</ul>}
+        {extra.rows.length > 0 && <ol className="multi-study-result-list">{extra.rows.map((row, i) => <li key={i}><strong>{row.source.title}</strong><p>{row.label}</p></li>)}</ol>}
+        {savedOutputs[kind] ? <Link className="button" to={savedOutputs[kind]!}>Open saved {OPTIONS[kind].toLowerCase()}</Link>
+          : extra.rows.length > 0 && <button type="button" className="button" disabled={busy} onClick={() => void save(kind)}>Save {OPTIONS[kind].toLowerCase()}</button>}
+      </details>)}
       {podcast && <>
         <p className="muted small">One short episode with one excerpt per usable source. This is not a full read-through.</p>
         {podcast.missing.length > 0 && <ul className="notice">{podcast.missing.map((message, index) => <li key={index}>{message}</li>)}</ul>}

@@ -27,3 +27,6 @@
 }
 
 .multi-study .multi-study-library { min-height: 44px; padding-inline: 1.25rem; text-decoration: none; }
+.multi-study-picker { min-width: 0; margin-block: .65rem; padding-inline: .65rem; border: 1px solid var(--line); border-radius: 10px; }
+.multi-study-picker > summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 650; }
+.multi-study-picker[open] { padding-block-end: .55rem; }

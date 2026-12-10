@@ -1,0 +1,10 @@
+.learn-mode { max-width: 62rem; }
+.learn-panel { min-inline-size: 0; margin-block: 1rem; padding: clamp(.8rem, 3vw, 1.3rem); border: 1px solid var(--line); border-radius: 14px; background: var(--raised); overflow-wrap: anywhere; }
+.learn-mode .session-actions { margin-block-start: .75rem; }
+.learn-mode :is(button,a).button { white-space: normal; max-inline-size: 100%; }
+.learn-mode textarea, .learn-mode select { min-inline-size: 0; max-inline-size: 100%; }
+.learn-prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.learn-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .6rem; margin-block: .75rem; }
+.learn-options > button { inline-size: 100%; text-align: start; justify-content: start; overflow-wrap: anywhere; }
+.learn-options > button[aria-pressed='true'] { outline: 2px solid var(--accent); outline-offset: -4px; }
+.learn-answer { border-block-start: 1px solid var(--line); margin-block: 1rem; padding-block-start: .9rem; }

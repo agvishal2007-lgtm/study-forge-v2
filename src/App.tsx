@@ -65,6 +65,8 @@ const WritingToolsPage = lazy(() => import('./features/WritingToolsPage').then((
 const CombineStudySetsPage = lazy(() => import('./features/CombineStudySetsPage').then(module => ({ default: module.CombineStudySetsPage })));
 const WorkspaceHomePage = lazy(() => import('./features/WorkspaceHomePage').then(module => ({ default: module.WorkspaceHomePage })));
 const ReviewGamesPage = lazy(() => import('./features/ReviewGamesPage'));
+const LearnModePage = lazy(() => import('./features/LearnModePage'));
+const MatchDeckPickerPage = lazy(() => import('./features/MatchDeckPickerPage'));
 const MultiStudyPage = lazy(() => import('./features/MultiStudyPage').then(module => ({ default: module.MultiStudyPage })));
 const StudyImportPage = lazy(() => import('./features/StudyImportPage').then((module) => ({ default: module.StudyImportPage })));
 const FocusTimerPage = lazy(() => import('./features/FocusTimerPage').then((module) => ({ default: module.FocusTimerPage })));
@@ -213,6 +215,7 @@ export function App() {
                 <Route path="/learn" element={<WorkspaceHomePage key="learn" workspace="learn" />} />
                 <Route path="/review" element={<WorkspaceHomePage key="review" workspace="review" />} />
                 <Route path="/review/games" element={<ReviewGamesPage />} />
+                <Route path="/review/matching" element={<MatchDeckPickerPage />} />
                 <Route path="/manage" element={<WorkspaceHomePage key="manage" workspace="manage" />} />
                 <Route path="/courses" element={<CoursesPage />} />
                 <Route path="/courses/new-semester" element={<SemesterPage />} />
@@ -268,6 +271,7 @@ export function App() {
                 <Route path="/study/reference" element={<StudyReferencePage />} />
                 <Route path="/study/focus" element={<FocusTimerPage />} />
                 <Route path="/study/create" element={<MultiStudyPage />} />
+                <Route path="/study/learn" element={<LearnModePage />} />
                 <Route path="/study/import" element={<StudyImportPage key="lesson" mode="lesson" />} />
                 <Route path="/study" element={<StudyPage />} />
                 <Route path="/study/lessons/:id" element={<LessonPage />} />

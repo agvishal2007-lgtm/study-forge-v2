@@ -54,7 +54,7 @@ export function SecondaryWorkspaceNavigation() {
   if (active === 'review') {
     // The three landing pages render their own Review links to preserve the selected course.
     if (['/cards', '/practice', '/exams'].includes(pathname)) return null;
-    const tab = pathname === '/review' ? 'home' : isUnder(pathname, '/review/games') ? 'games' : isUnder(pathname, '/exams') ? 'exams' : (isUnder(pathname, '/practice') || pathname === '/test-prep') ? 'practice' : isUnder(pathname, '/progress') ? 'progress' : 'cards';
+    const tab = pathname === '/review' ? 'home' : (isUnder(pathname, '/review/games') || isUnder(pathname, '/review/matching')) ? 'games' : isUnder(pathname, '/exams') ? 'exams' : (isUnder(pathname, '/practice') || pathname === '/test-prep') ? 'practice' : isUnder(pathname, '/progress') ? 'progress' : 'cards';
     return <div className="workspace-secondary"><ReviewViewLinks active={tab} courseId={query.get('course') ?? ''} showCreate={false} /></div>;
   }
   if (active === 'plan') {
