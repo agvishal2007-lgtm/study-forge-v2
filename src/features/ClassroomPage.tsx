@@ -103,7 +103,7 @@ export function ClassroomPage() {
         </p>
         <p className="row-actions">
           <Link className="button" to="/courses">Go to {words.Courses}</Link>
-          <Link className="button" to="/schedule">Add a class schedule</Link>
+          <Link className="button" to="/schedule/add">Add a class schedule</Link>
         </p>
       </div>
     );

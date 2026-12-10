@@ -217,13 +217,13 @@ test('an empty calendar gives one entry point for each scheduling action', async
   await page.getByRole('heading', { name: 'Study Forge Calendar', exact: true }).waitFor();
   const addSchedule = page.getByRole('link', { name: 'Add class schedule', exact: true });
   assert.equal(await addSchedule.count(), 0);
-  assert.equal(await page.getByRole('navigation', {name: 'Plan tools'}).getByRole('link', {name: 'Schedule', exact: true}).count(), 1);
+  assert.equal(await page.getByRole('navigation', {name: 'Plan tools'}).getByRole('link', {name: 'Schedule', exact: true}).count(), 0);
   assert.equal(await page.getByRole('link', { name: 'Connect Google Calendar' }).count(), 1);
   await page.getByText('Nothing left on your plan today.').waitFor();
 });
 
 test('a pasted schedule is checked, saved, and shows on the calendar', async () => {
-  await page.getByRole('navigation', {name: 'Plan tools'}).getByRole('link', {name: 'Schedule', exact: true}).click();
+  await page.getByRole('navigation', {name: 'Calendar views'}).getByRole('link', {name: 'My Schedule', exact: true}).click();
   await page.getByRole('link', { name: 'Add class schedule' }).click();
   await page.getByLabel('Paste your schedule').fill('BUS 200 - Management\nMoWeFr 2:00PM - 2:50PM   Business 101\nSomething at Monday 99:99-99:99pm');
   await page.getByRole('button', { name: 'Read my schedule' }).click();
@@ -775,8 +775,12 @@ test('phone layout, agenda preview, Google authorization and separate confirmati
       return route.fulfill({ status: seen ? 409 : 200, headers, json: {} });
     });
     await extra.goto(URL_BASE + '#/schedule');
-    const action = extra.getByRole('link', {name:'Add class schedule'});
+    const actions = extra.getByRole('region', {name:'Schedule actions'});
+    const action = actions.getByRole('link', {name:'Add class schedule'});
     await action.waitFor();
+    assert.match(extra.url(), /#\/calendar\/my-schedule$/);
+    assert.equal(await actions.getByRole('link', {name:'Manage meeting links'}).count(), 1);
+    assert.equal(await extra.getByLabel('Or paste your schedule as text').count(), 0);
     assert.ok(await action.evaluate(el => el.getBoundingClientRect().top - el.closest('section').querySelector('p').getBoundingClientRect().bottom >= 12));
     await action.click();
     await extra.getByLabel('Or paste your schedule as text').fill(sampleAgenda);

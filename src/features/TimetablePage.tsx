@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { CollegeSchedule } from './CollegeSchedule';
 import { Link } from 'react-router-dom';
 import { CalendarViewLinks } from '../components/WorkspaceViewLinks';
+import { ScheduleActions } from '../components/ScheduleActions';
 import { SpecialDays } from '../components/SpecialDays';
 import { ScheduleRotation } from './ScheduleRotation';
 import { dayLabel, useSchool, useSchoolWords } from '../data/schoolLevel';
@@ -95,6 +96,7 @@ function SchoolTimetable({ legacy }: { legacy: boolean }) {
       <div className="page">
         <h1>My Schedule</h1>
         <CalendarViewLinks active="schedule" />
+        <ScheduleActions />
         <p className="muted">{elementary ? "Build a daily routine with subjects, specials, and breaks." : "Use this timetable for the order of classes in your school day."}</p>
         {rotation ? <ScheduleRotation rotation={rotation} /> : <p className="muted small">If your school uses rotating days, turn on the switch in <Link to="/settings/school?go=school">Settings → School</Link>, then return here to set up the cycle.</p>}
         <form
@@ -134,9 +136,9 @@ function SchoolTimetable({ legacy }: { legacy: boolean }) {
     <div className="page timetable-screen">
       <h1>{legacy ? "Saved timetable" : "My Schedule"}</h1>
       {legacy ? <Link className="button" to="/calendar/my-schedule">Back to My Schedule</Link> : <CalendarViewLinks active="schedule" />}
-      <div className="row-actions">
+      {legacy ? <div className="row-actions">
         <button className="button" type="button" onClick={() => window.print()}>Print schedule</button>
-      </div>
+      </div> : <ScheduleActions canPrint />}
       <p className="muted">{elementary ? "Build a daily routine with subjects, specials, and breaks." : "Use this timetable for the order of classes in your school day."}</p>
       {!elementary && <p className="muted small" data-testid="timetable-help">
         An empty slot is a real answer: a free period, lunch, or the day a class rotates off. If your

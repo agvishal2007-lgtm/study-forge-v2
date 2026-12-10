@@ -92,7 +92,7 @@ test('four workspaces contain the right tools on desktop and narrow phones', asy
       if (width === 320) await page.evaluate(() => { document.documentElement.dataset.text = 'larger'; });
       await bar.waitFor();
       assert.deepEqual(await bar.getByRole('link').allTextContents(), ['Plan', 'Learn & Capture', 'Review', 'Manage']);
-      const labels = [['Plan', ['Today','Courses','Planner','Calendar','Schedule','Library']], ['Learn & Capture',['Study','Notes','Record','Study materials']], ['Review',['Flashcards','Practice','Exam Hall','Progress']], ['Manage',['Settings','Connections','Backups','Trash','Academy']]];
+      const labels = [['Plan', ['Today','Courses','Planner','Calendar','Library']], ['Learn & Capture',['Study','Notes','Record','Study materials']], ['Review',['Flashcards','Practice','Exam Hall','Progress']], ['Manage',['Settings','Connections','Backups','Trash','Academy']]];
       for (const [area, expected] of labels) {
         const tab = mainTab(page, area);
         await tab.click();
@@ -202,13 +202,22 @@ test('phone navigation and schedule use the wording selected in School settings'
     await page.getByRole('heading', { name: 'My Schedule' }).waitFor();
     assert.equal(await views.getByRole('link', { name: 'My Schedule', exact: true }).getAttribute('aria-current'), 'page');
     assert.equal(await page.getByTestId('timetable-setup').count(), 0);
-    assert.equal(await page.getByRole('link', { name: 'Add class schedule' }).count(), 0);
-    await page.getByRole('navigation', { name: 'Plan tools' }).getByRole('link', { name: 'Schedule', exact: true }).click();
+    assert.equal(await page.getByRole('link', { name: 'Add class schedule' }).count(), 1);
     const imported = page.getByRole('link', { name: 'Add class schedule', exact: true });
     await imported.waitFor();
     assert.equal(await imported.getAttribute('href'), '#/schedule/add');
+    await imported.click();
+    await page.getByRole('heading', { name: 'Add class schedule', exact: true }).waitFor();
+    await page.getByRole('link', { name: 'Back to My Schedule', exact: true }).click();
+    await page.getByRole('link', { name: 'Manage meeting links', exact: true }).click();
+    await page.getByRole('heading', { name: 'Online meeting links', exact: true }).waitFor();
+    await page.getByRole('link', { name: 'Back to My Schedule', exact: true }).click();
+    await page.getByRole('heading', { name: 'My Schedule', exact: true }).waitFor();
     await chooseSchool(page, 'high');
     await page.getByTestId('course-label').selectOption('courses');
+    await page.goto(URL_BASE + '#/calendar/my-schedule');
+    await page.getByRole('link', { name: 'Add class schedule', exact: true }).waitFor();
+    await page.getByTestId('timetable-setup').waitFor();
     await chooseSchool(page, 'middle');
     await page.reload();
     assert.equal(await page.getByTestId('course-label').inputValue(), 'courses');
@@ -565,7 +574,6 @@ test('college My Schedule shows separate meetings, not blocks, and prints the se
     await page.getByText('No class meetings saved for this week', {exact: false}).waitFor();
     assert.equal(await page.getByTestId('setup-blocks').count(), 0);
     assert.equal(await page.getByTestId('schedule-picture').count(), 0);
-    await page.getByRole('navigation', {name: 'Plan tools'}).getByRole('link', {name: 'Schedule', exact: true}).click();
     await page.getByRole('link', {name: 'Add class schedule'}).click();
     await page.getByRole('button', {name: 'Add a class by hand'}).click();
     await page.getByRole('button', {name: 'Add a class by hand'}).click();

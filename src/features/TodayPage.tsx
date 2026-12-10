@@ -406,7 +406,7 @@ export function TodayPage() {
                   ))}
                 </ul>
               )
-              : <p className="muted">{calendarEvents.length > 0 ? 'Nothing left on your plan today.' : <>Nothing here yet. <Link to="/schedule">Open Schedule</Link>.</>}</p>}
+              : <p className="muted">{calendarEvents.length > 0 ? 'Nothing left on your plan today.' : <>Nothing here yet. <Link to="/calendar/my-schedule">Open My Schedule</Link>.</>}</p>}
           </section>
 
           <section className="dash-card" aria-labelledby="due-heading" data-testid="due-soon">

@@ -280,8 +280,8 @@ export const MODULES: Module[] = [
       {
         id: 'calendar',
         title: 'Using the calendar',
-        intro: 'Calendar shows classes, events and deadlines by date. Use My Schedule to view or print class meetings or a school timetable. Use Plan → Schedule → Add class schedule to import or enter meetings.',
-        demo: { screen: screen('Schedule', ['Add class schedule', 'My Schedule']), highlight: 'Add class schedule', caption: 'Add class schedule reads pictures, documents, and pasted lists. The editable review is separate from the paste box. Check the classes before saving. A room listed as “To be announced” stays visible in StudyForge and in the calendar copy. For middle or high school, a labeled period list can add class folders and a timetable without inventing bell times.' },
+        intro: 'Calendar shows classes, events and deadlines by date. Use My Schedule to view or print class meetings or a school timetable. Use Calendar → My Schedule → Add class schedule to import or enter meetings.',
+        demo: { screen: screen('My Schedule', ['Add class schedule', 'Manage meeting links', 'Print schedule']), highlight: 'Add class schedule', caption: 'Add class schedule reads pictures, documents, and pasted lists. The editable review is separate from the paste box. Check the classes before saving. A room listed as “To be announced” stays visible in StudyForge and in the calendar copy. For middle or high school, a labeled period list can add class folders and a timetable without inventing bell times.' },
         activity: { type: 'find', screen: screen('Calendar', ['Google Calendar', 'Add to calendar', 'My Schedule']), target: 'Add to calendar', prompt: 'You have a study group on Thursday at 6 pm. Tap the button to put it on your calendar.', hint: 'A one-off thing you want on your calendar is an event.' },
         feedback: 'Right. Events can belong to a course, and Planner deadlines appear automatically. Connect Google before saving a course link to update matching copies there.',
       },
@@ -821,7 +821,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'open-and-print-my-schedule',
       title: 'Open and print My Schedule',
-      intro: 'Open Calendar → My Schedule to see college meetings by week or your school timetable. Choose Print schedule for a paper copy.',
+      intro: 'Open Calendar → My Schedule to see college meetings by week or your school timetable. Choose Print schedule for a paper copy. This is also where you add classes or manage their online meeting links.',
       activity: find('Calendar', ['My Schedule', 'Add to calendar', 'Print a study plan'], 'My Schedule',
         'You want a hard copy of your existing class timetable. What do you open first?', 'Open the saved timetable, then choose Print schedule.'),
       feedback: 'Right. Print it or save a PDF from your browser’s print dialog. If you edited a school timetable, wait for “Schedule saved” first.',

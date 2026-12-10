@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarViewLinks } from '../components/WorkspaceViewLinks';
+import { ScheduleActions } from '../components/ScheduleActions';
 import { listCalendarEvents } from '../data/calendar';
 import { addDays, classClosures, compareEvents, describeTime, visibleEvents, weekdayOf } from '../data/calendarRules';
 import { PROVIDER_ACTION } from '../data/eventDetails';
@@ -43,20 +44,20 @@ export function CollegeSchedule() {
       <h1>My Schedule</h1>
       <CalendarViewLinks active="schedule" />
       <p className="muted">Your saved course meetings by day, time, and location.</p>
+      <ScheduleActions canPrint={dates.length > 0} />
       <section aria-labelledby="schedule-week-heading">
         <h2 id="schedule-week-heading">Week of {formatDay(start, format)}</h2>
         <div className="row-actions">
           <button type="button" className="button" onClick={() => changeWeek(addDays(start, -7))}>Previous week</button>
           <button type="button" className="button" onClick={() => changeWeek(today)}>This week</button>
           <button type="button" className="button" onClick={() => changeWeek(addDays(start, 7))}>Next week</button>
-          {dates.length > 0 && <button type="button" className="button" onClick={() => window.print()}>Print schedule</button>}
         </div>
         <label>Jump to a week<input type="date" value={isValidDate(selected) ? selected : today} onChange={event => {
           if (isValidDate(event.target.value)) changeWeek(event.target.value);
         }} /></label>
         {error ? <p className="error" role="alert">Couldn’t load your class meetings. {error.message}</p>
           : !data ? <p className="muted" role="status">Loading class meetings…</p>
-          : !dates.length ? <p className="muted">No class meetings saved for this week. To add one, open Schedule under Plan tools.</p>
+          : !dates.length ? <p className="muted">No class meetings saved for this week.</p>
           : Array.from({ length: 7 }, (_, offset) => {
             const date = addDays(start, offset);
             const meetings = dates.filter(event => event.date === date);
