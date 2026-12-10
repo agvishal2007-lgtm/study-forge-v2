@@ -55,7 +55,7 @@ export function looksLikeACode(name: string): boolean {
 export function describeImport(count: number): string {
   if (count <= 0) return '';
   const classes = count === 1 ? '1 class' : `${count} classes`;
-  return `${classes} came from your calendar.`;
+  return `${classes} came from an import.`;
 }
 
 /** The order to review in: the ones that look like codes first, then the rest as they came. */

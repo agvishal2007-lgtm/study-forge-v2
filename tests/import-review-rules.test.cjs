@@ -53,8 +53,8 @@ test('the ones that look like codes are offered first, and nothing is renamed by
 
 test('an import says what it did, in plain words, and says nothing when it did nothing', async () => {
   const { describeImport } = await rules();
-  assert.equal(describeImport(1), '1 class came from your calendar.');
-  assert.equal(describeImport(4), '4 classes came from your calendar.');
+  assert.equal(describeImport(1), '1 class came from an import.');
+  assert.equal(describeImport(4), '4 classes came from an import.');
   assert.equal(describeImport(0), '');
   assert.equal(describeImport(-2), '');
 });

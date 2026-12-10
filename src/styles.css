@@ -2649,3 +2649,6 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
 .meeting-link-editor > .row-actions { margin-block: 1rem; }
 .meeting-link-picker { margin-block: 1rem; max-height: 28rem; overflow-y: auto; min-inline-size: 0; }
 .meeting-link-picker .check-line { margin-block: .5rem; }
+
+.schedule-import-review { margin-block: 1.5rem; }
+.schedule-import-review > h2 { margin-top: 0; scroll-margin-block-start: 5rem; }

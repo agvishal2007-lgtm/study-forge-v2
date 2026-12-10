@@ -28,7 +28,7 @@ export function ImportReviewPage() {
     return { review, courses: reviewOrder(reviewable(review, courses)) };
   });
 
-  if (error) return <div className="page"><h1>Names from your calendar</h1><p className="error" role="alert">This couldn't be loaded. {error.message}</p></div>;
+  if (error) return <div className="page"><h1>Review imported class names</h1><p className="error" role="alert">This couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const { courses } = data;
 
@@ -52,10 +52,10 @@ export function ImportReviewPage() {
   if (courses.length === 0) {
     return (
       <div className="page">
-        <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'Names from your calendar' }]} />
-        <h1>Names from your calendar</h1>
+        <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'Review imported class names' }]} />
+        <h1>Review imported class names</h1>
         <p className="muted" data-testid="review-empty">
-          Nothing is waiting to be looked over. Course names from a calendar can be changed any time
+          Nothing is waiting to be looked over. Imported course names can be changed any time
           on the course itself. <Link to="/courses">Go to Courses</Link>
         </p>
       </div>
@@ -64,13 +64,10 @@ export function ImportReviewPage() {
 
   return (
     <div className="page">
-      <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'Names from your calendar' }]} />
-      <h1>Names from your calendar</h1>
+      <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: 'Review imported class names' }]} />
+      <h1>Review imported class names</h1>
       <p className="muted" data-testid="review-explanation">
-        {describeImport(courses.length)} Their names are whatever your school's calendar called them,
-        which is often a code rather than a name. Change any of them here, or leave them as they are
-        — a code may be exactly what you call it. <b>Renaming is safe:</b> getting the latest from
-        your calendar matches on the course code, so your name is kept rather than written over.
+        {describeImport(courses.length)} Check the names from your import. <b>Renaming is safe:</b> the folder keeps its course code, so matching assignments can still find it.
       </p>
       {problem && <p className="error" role="alert">{problem}</p>}
 
@@ -79,7 +76,7 @@ export function ImportReviewPage() {
           <li key={course.id} className="review-row">
             <label>
               <span className="muted small">
-                From your calendar: <b>{course.name}</b>
+                Imported name: <b>{course.name}</b>
                 {looksLikeACode(course.name) ? ' — this looks like a code' : ''}
               </span>
               <input

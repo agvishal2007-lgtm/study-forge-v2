@@ -1,11 +1,12 @@
+import { assignmentCourseChoiceKey, calendarCourseKeys } from '../data/calendarCourseMatch';
 import { allowsAccounts, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { formatWhen } from '../data/dateFormat';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { getActiveAccount } from '../data/account';
-import { applyGoogleItems, choiceFor, clearGoogleConnection, courseForCode, getGoogleConnection, saveGoogleConnection, type CalendarChoice, type GoogleConnection } from '../data/calendar';
-import { cleanTitle, courseTokenIn, fromCanvas, type Destination, type GoogleItem } from '../data/calendarRules';
+import { applyGoogleItems, choiceFor, clearGoogleConnection, getGoogleConnection, saveGoogleConnection, type CalendarChoice, type GoogleConnection } from '../data/calendar';
+import { cleanTitle, fromCanvas, type Destination, type GoogleItem } from '../data/calendarRules';
 import { askGoogle, CalendarError, forgetGoogle, googleWindow, hasGoogleAccess, listGoogleCalendars, prepareGoogle, readGoogleItems, type GoogleCalendarInfo } from '../data/googleCalendar';
 import { formatTime } from '../data/calendarRules';
 import { getLatestFromGoogle, reportWords, startingCalendars } from '../data/googleConnect';
@@ -21,7 +22,6 @@ const DESTINATIONS: { value: Destination; label: string }[] = [
   { value: 'No classes', label: 'No classes' },
   { value: 'Skip', label: "Don't bring in" },
 ];
-const NEW_COURSE = 'new:';
 
 interface Row {
   seriesKey: string;
@@ -32,6 +32,9 @@ interface Row {
   repeats: boolean;
   destination: Destination;
   course: string;
+  courseKey: string;
+  displayedCode: string;
+  courseManuallyChosen: boolean;
 }
 
 const dayWords = (date: string) => {
@@ -106,7 +109,7 @@ export function GoogleCalendarPage() {
           group.count += 1;
           if (item.date >= today && (group.next < today || item.date < group.next)) group.next = item.date;
         } else {
-          const token = courseTokenIn(item.title);
+          const code = calendarCourseKeys(item);
           groups.set(item.seriesKey, {
             seriesKey: item.seriesKey,
             title: cleanTitle(item.title),
@@ -115,7 +118,10 @@ export function GoogleCalendarPage() {
             next: item.date,
             repeats: item.repeats,
             destination: choice.destination,
-            course: choice.courseId ?? (token ? `${NEW_COURSE}${token}` : ''),
+            course: choice.courseId ?? '',
+            courseKey: assignmentCourseChoiceKey(item),
+            displayedCode: code.length === 1 ? code[0] : '',
+            courseManuallyChosen: !choice.autoMatchCourse,
           });
         }
       }
@@ -134,13 +140,21 @@ export function GoogleCalendarPage() {
     setProblem('');
     try {
       const choices: Record<string, CalendarChoice> = { ...(connection?.choices ?? {}) };
+      const shared = new Map<string, Set<string>>();
       for (const row of rows) {
-        let courseId: string | null = row.course || null;
-        if (row.course.startsWith(NEW_COURSE)) {
-          const code = row.course.slice(NEW_COURSE.length);
-          courseId = row.destination === 'Skip' ? null : (await courseForCode(code, code)).id;
+        const courseId = row.course || null;
+        if (row.courseManuallyChosen && row.courseKey && row.destination !== 'Skip') {
+          const ids = shared.get(row.courseKey) ?? new Set<string>();
+          ids.add(row.course);
+          shared.set(row.courseKey,ids);
         }
-        choices[row.seriesKey] = { destination: row.destination, courseId };
+        choices[row.seriesKey] = { destination: row.destination, courseId,
+          ...(!row.courseManuallyChosen ? {autoMatchCourse:true as const} : {}) };
+      }
+      for (const [key, chosen] of shared) {
+        const ids = [...chosen];
+        if (ids.length === 1 && ids[0]) choices[key] = {destination:'Deadline',courseId:ids[0]};
+        else delete choices[key];
       }
       const chosen = calendars.filter((calendar) => picked.includes(calendar.id)).map(({ id, name }) => ({ id, name }));
       const report = await applyGoogleItems(items, choices, googleWindow(today), today, chosen.map((calendar) => calendar.id));
@@ -228,12 +242,11 @@ export function GoogleCalendarPage() {
       {step === 'review' && (
         <section aria-label="Check what comes in" data-testid="google-review">
           <h2>Check what comes in</h2>
-          <p className="muted">These are first guesses, so change anything that's wrong. Repeating events show once. Your choices are used again for later updates.</p>
+          <p className="muted">These are first guesses, so change anything that's wrong. Repeating events show once. Course codes can match folders from your schedule. If there’s no match, pick an existing class or leave it unassigned. This does not create course folders.</p>
           {rows.length === 0 && <p className="notice">Nothing was found on these calendars for the next 8 months.</p>}
           {rows.length > 0 && (
             <ul className="google-rows">
               {rows.map((row) => {
-                const token = row.course.startsWith(NEW_COURSE) ? row.course.slice(NEW_COURSE.length) : '';
                 return (
                   <li key={row.seriesKey} className="google-row" data-testid="google-row">
                     <div className="google-what">
@@ -246,11 +259,11 @@ export function GoogleCalendarPage() {
                       </select>
                     </label>
                     <label>{words.Course}
-                      <select aria-label={`${words.Course} for ${row.title}`} value={row.course} onChange={(event) => setRows((current) => current.map((entry) => (entry.seriesKey === row.seriesKey ? { ...entry, course: event.target.value } : entry)))}>
+                      <select aria-label={`${words.Course} for ${row.title}`} value={row.course} onChange={(event) => setRows((current) => current.map((entry) => (entry.seriesKey === row.seriesKey ? { ...entry, course: event.target.value, courseManuallyChosen: true } : entry)))}>
                         <option value="">No {words.course}</option>
-                        {token && <option value={row.course}>Add new {words.course}: {token}</option>}
-                        {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+                        {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}{course.code ? ' (' + course.code + ')' : ''}</option>)}
                       </select>
+                      {!row.course && row.displayedCode && <small className="muted">No unique match for {row.displayedCode}</small>}
                     </label>
                   </li>
                 );

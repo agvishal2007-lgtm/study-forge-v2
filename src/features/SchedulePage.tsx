@@ -1,3 +1,5 @@
+import { SchoolPeriodImportReview } from '../components/SchoolPeriodImportReview';
+import { hasCalendarTimes, readSchoolPeriodImport, type SchoolPeriodImportRow } from '../data/schoolScheduleImport';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GoogleScheduleExport } from '../components/GoogleScheduleExport';
@@ -32,6 +34,7 @@ interface Row {
   agendaDate?: AgendaDate;
   dateOverride?: string;
   meetingUrl?: string;
+  section?: string;
 }
 
 export function SchedulePage() {
@@ -53,7 +56,11 @@ export function SchedulePage() {
   const [customRotation, setCustomRotation] = useState<Rotation>();
   const rotation = customRotation ?? school.rotation ?? { length: 3, anchor: '', weekdays: SCHOOL_WEEK };
   const [text, setText] = useState('');
+  const [extractedText, setExtractedText] = useState('');
+  const [reviewVersion, setReviewVersion] = useState(0);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  const [periodReview, setPeriodReview] = useState<{key:string; rows:SchoolPeriodImportRow[]} | null>(null);
   const [courseDrafts, setCourseDrafts] = useState<ScheduleCourseDraft[]>([]);
   const [unread, setUnread] = useState<string[]>([]);
   const [agendaYear, setAgendaYear] = useState('');
@@ -83,6 +90,7 @@ export function SchedulePage() {
     return () => { stillHere.current = false; };
   }, []);
   useEffect(() => () => { if (picture) URL.revokeObjectURL(picture); }, [picture]);
+  useEffect(() => { if (reviewVersion) reviewHeading.current?.focus(); }, [reviewVersion]);
 
   const readPicture = async (file: Blob) => {
     if (importInProgress.current || saving) return;
@@ -91,12 +99,12 @@ export function SchedulePage() {
     setDocumentProblem('');
     setReport('');
     setReading(0);
-    setPicture(URL.createObjectURL(file));
     try {
       const words = cleanReadText(await readScheduleImage(file, (percent) => { if (stillHere.current) setReading(percent); }));
       if (!stillHere.current) return;
       setDocumentName('');
-      setText(words);
+      setPicture(URL.createObjectURL(file));
+      setExtractedText(words);
       readIt(words);
     } catch (error) {
       if (stillHere.current) setPictureProblem(error instanceof ScheduleImageError ? error.message : `The picture couldn't be read. ${(error as Error).message}`);
@@ -121,7 +129,7 @@ export function SchedulePage() {
       }
       setPicture('');
       setDocumentName(file.name);
-      setText(words);
+      setExtractedText(words);
       readIt(words);
     } catch (error) {
       if (stillHere.current) setDocumentProblem(`Couldn’t read ${file.name}. ${(error as Error).message}`);
@@ -144,9 +152,20 @@ export function SchedulePage() {
     return () => window.removeEventListener('paste', onPaste);
   });
 
-  const readIt = (source = text) => {
+  const readIt = (source: string) => {
     const found = readSchedule(source);
-    setRows(found.rows.map((row) => {
+    const periods = college ? [] : readSchoolPeriodImport(source);
+    const timedPeriods = periods.filter(hasCalendarTimes);
+    const untimedPeriods = periods.filter(row => !hasCalendarTimes(row));
+    setPeriodReview(untimedPeriods.some(row => !row.isBreak) ? {key:crypto.randomUUID(),rows:untimedPeriods} : null);
+    setRows(periods.length ? timedPeriods.map(row => ({
+      key:crypto.randomUUID(), code:row.code, title:row.title, days:row.weekdays,
+      startTime:row.startTime, endTime:row.endTime, location:row.room,
+      course:matchCourse(row.code, courses ?? [])?.id
+        ?? courses?.find(item => item.name.toLowerCase().trim() === row.title.toLowerCase().trim())?.id
+        ?? NEW_COURSE,
+      manual:{pattern:'weekly',cycleDays:[],datesText:''},
+    })) : found.rows.map((row) => {
       const course = matchCourse(row.code, courses ?? []) ?? (row.name ? courses?.find(item => item.name.toLowerCase().trim() === row.name.toLowerCase().trim()) : undefined);
       return {
         key: crypto.randomUUID(),
@@ -158,16 +177,18 @@ export function SchedulePage() {
         location: row.location,
         agendaDate: row.agendaDate,
         meetingUrl: row.meetingUrl,
+        section:row.section,
         course: course?.id ?? (row.code ? NEW_COURSE : ''),
       };
     }));
-    setCourseDrafts(findScheduleCourseDrafts(source, found.rows));
+    setCourseDrafts(periods.length ? [] : findScheduleCourseDrafts(source, found.rows));
     setAgendaYear('');
     setCalendarExport([]);
     setShowCalendarExport(false);
     setCalendarDestination(null);
-    setUnread(found.unread);
+    setUnread(periods.length ? [] : found.unread);
     setRead(true);
+    setReviewVersion(v => v + 1);
     const dated = found.rows.find((row) => row.startDate && row.endDate);
     if (dated) {
       setFirst(dated.startDate);
@@ -250,7 +271,7 @@ export function SchedulePage() {
             ? (await courseForCode(row.code, row.title.replace(row.code, '').replace(/^[\s\-–—:]+/, '').trim())).id
             : (await createCourse(row.title.trim(), '')).id;
         }
-        classes.push({ title: row.title.trim(), courseId, days: row.manual?.pattern === 'school-days' ? rotation.weekdays : row.days, startTime: row.startTime, endTime: row.endTime, location: row.location.trim(), meetingUrl: cleanMeetingUrl(row.meetingUrl ?? '') || undefined, dates: previews[index].dates, seriesPattern: row.agendaDate ? `agenda:${previews[index].dates[0]}` : row.manual?.pattern === 'rotation' ? `rotation:${row.manual.cycleDays.join()}` : row.manual?.pattern === 'dates' ? 'specific-dates' : undefined });
+        classes.push({ title: row.title.trim(), section:row.section, courseId, days: row.manual?.pattern === 'school-days' ? rotation.weekdays : row.days, startTime: row.startTime, endTime: row.endTime, location: row.location.trim(), meetingUrl: cleanMeetingUrl(row.meetingUrl ?? '') || undefined, dates: previews[index].dates, seriesPattern: row.agendaDate ? `agenda:${previews[index].dates[0]}` : row.manual?.pattern === 'rotation' ? `rotation:${row.manual.cycleDays.join()}` : row.manual?.pattern === 'dates' ? 'specific-dates' : undefined });
       }
       const result = await saveClasses(classes);
       const meetings = result.added + result.updated;
@@ -261,6 +282,7 @@ export function SchedulePage() {
       setReport(`Saved ${classes.length} ${classes.length === 1 ? 'class' : 'classes'} with ${meetings} ${meetings === 1 ? 'meeting' : 'meetings'}.${result.alreadyThere > 0 ? ` ${result.alreadyThere} were already there from Google Calendar.` : ''}`);
       setRows([]);
       setText('');
+      setExtractedText('');
       setDocumentName('');
       setPicture('');
       setRead(false);
@@ -368,7 +390,6 @@ export function SchedulePage() {
       {pictureProblem && <p className="error" role="alert" data-testid="schedule-picture-problem">{pictureProblem}</p>}
       {readingDocument && <p role="status">Reading your schedule file…</p>}
       {documentProblem && <p className="error" role="alert">{documentProblem}</p>}
-      {documentName && <p className="muted" role="status">Read {documentName}. Compare the results with the original file before saving.</p>}
       <label className="schedule-paste">Or paste your schedule as text
         <textarea
           value={text}
@@ -379,10 +400,26 @@ export function SchedulePage() {
         />
       </label>
       <div className="session-actions">
-        <button className="button primary" onClick={() => readIt()} disabled={!text.trim() || reading !== null || readingDocument || saving}>Read my schedule</button>
+        <button className="button primary" onClick={() => {
+          setDocumentName(''); setPicture(''); setExtractedText(''); readIt(text);
+        }} disabled={!text.trim() || reading !== null || readingDocument || saving}>Read my schedule</button>
         <button className="button" disabled={reading !== null || readingDocument || saving} onClick={addManualRow}>Add a class by hand</button>
       </div>
-      {read && rows.length === 0 && courseDrafts.length === 0 && <p className="notice" data-testid="schedule-none">No classes were found. Try a list with a day or date, start time, and class name. If a picture is hard to read, crop it to the schedule, paste the text, or add classes by hand.</p>}
+      {(read || rows.length > 0 || periodReview) && <section className="dash-card schedule-import-review" aria-labelledby="schedule-review-heading" data-testid="schedule-import-review">
+        <h2 id="schedule-review-heading" tabIndex={-1} ref={reviewHeading}>Review your schedule</h2>
+        <p>Is this your schedule? Check the class names, days, times, and rooms below. Edit anything that’s off before saving. Nothing is added until you confirm.</p>
+        {documentName && <p className="muted">Source: {documentName}</p>}
+        {picture && <details className="schedule-preview">
+          <summary>See the original picture</summary>
+          <img src={picture} alt="The schedule you added" />
+        </details>}
+        {extractedText && <details className="link-adder">
+          <summary>See or correct the extracted text</summary>
+          <label>Extracted text from your file<textarea rows={6} value={extractedText} onChange={event => setExtractedText(event.target.value)} /></label>
+          <button type="button" className="button" onClick={() => readIt(extractedText)} disabled={!extractedText.trim() || saving || reading !== null || readingDocument}>Update review from text</button>
+        </details>}
+      {read && rows.length === 0 && !periodReview && courseDrafts.length === 0 && <p className="notice" data-testid="schedule-none">No classes were found. Try a list with a day or date, start time, and class name. If a picture is hard to read, crop it to the schedule, paste the text, or add classes by hand.</p>}
+      {periodReview && <SchoolPeriodImportReview key={periodReview.key} input={periodReview.rows} rotation={school.rotation} />}
       {courseDrafts.length > 0 && <section className="dash-card" aria-label="Courses without meeting times">
         <h2>Found courses without meeting details</h2>
         <p>StudyForge found these course titles but couldn’t pair them with meeting days and times. Nothing here has been saved to a calendar. Add the details below, or try the source’s schedule list view if you have it.</p>
@@ -406,13 +443,6 @@ export function SchedulePage() {
         <section aria-label="Check your classes" data-testid="schedule-rows">
           <h2>{rows.every((row) => row.manual) && school.level === 'elementary' ? 'Build the school day' : 'Check your classes'}</h2>
           {rows.some((row) => row.manual) && <p className="muted small">{college ? 'Add one row for each meeting pattern. For example, if a lab and lecture meet at different times, enter them separately.' : 'Add a separate row when a class or subject meets at a different time.'}{younger ? ' You can leave both times blank for an untimed class.' : ''}</p>}
-          {picture && (
-            <details className="schedule-preview" open>
-              <summary>Your picture</summary>
-              <img src={picture} alt="The schedule you added" />
-            </details>
-          )}
-          {picture && <p className="muted">Pictures can be misread, so compare each class with your picture.</p>}
           {rows.some(row => row.agendaDate) && <p className="muted">Only the dates listed are added. If a room or end time wasn’t shown, leave it blank or enter it if you know it.</p>}
           {rows.some(row => row.agendaDate && !row.agendaDate.year && row.dateOverride === undefined) && <label className="agenda-year">Schedule year
             <input type="text" inputMode="numeric" maxLength={4} value={agendaYear} placeholder="YYYY" onChange={event => setAgendaYear(event.target.value)} />
@@ -424,7 +454,7 @@ export function SchedulePage() {
           {(usesCycle || usesSchoolDays) && <RotationSetup rotation={rotation} usesCycle={usesCycle} onChange={setCustomRotation} />}
           {rows.map((row, index) => (
             <fieldset className="schedule-row" key={row.key} data-testid="schedule-row">
-              <legend>Class {index + 1}</legend>
+              <legend>Class {index + 1}{row.section ? ` · Section ${row.section}` : ''}</legend>
               <label>{row.manual ? manualName : 'Name'}<input value={row.title} placeholder={row.manual ? manualExample : undefined} onChange={(event) => change(row.key, { title: event.target.value })} /></label>
               {row.manual && younger && <button className="text-button" type="button" onClick={() => {
                 setCustomRotation({ ...rotation, weekdays: SCHOOL_WEEK });
@@ -476,6 +506,7 @@ export function SchedulePage() {
           </div>
         </section>
       )}
+      </section>}
     </div>
   );
 }

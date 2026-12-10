@@ -66,7 +66,7 @@ test('courses from a calendar are explained where they appear, not left as a mys
   const notice = page.getByTestId('import-notice');
   await notice.waitFor();
   // It says how many and why they look like that, without overstating it.
-  await notice.filter({ hasText: '2 classes came from your calendar' }).waitFor();
+  await notice.filter({ hasText: '2 classes came from an import' }).waitFor();
   await notice.filter({ hasText: 'codes rather than names' }).waitFor();
   // A course the student made themselves is not counted.
   assert.ok(!(await notice.innerText()).includes('3 classes'));
@@ -75,10 +75,10 @@ test('courses from a calendar are explained where they appear, not left as a mys
 test('the names can be fixed, and the ones that look like codes come first', async () => {
   await page.goto(`${URL_BASE}#/courses`);
   await page.getByTestId('import-notice').getByRole('link', { name: 'Look over the names' }).click();
-  await page.getByRole('heading', { name: 'Names from your calendar', level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Review imported class names', level: 1 }).waitFor();
   // It explains that renaming survives the next refresh, which is the thing a student won't risk
   // without being told.
-  await page.getByTestId('review-explanation').filter({ hasText: 'matches on the course code' }).waitFor();
+  await page.getByTestId('review-explanation').filter({ hasText: 'the folder keeps its course code' }).waitFor();
   const shown = await page.getByTestId('review-list').locator('input').evaluateAll((all) => all.map((one) => one.value));
   assert.deepEqual(shown, ['BIO-101-02', 'ACCT201'], 'both imported courses should be offered, codes first');
   // Rename one, leave the other exactly as it was.

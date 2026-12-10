@@ -32,6 +32,8 @@ export interface Timetable {
    * times from the rest, which is what a late start or an assembly schedule does.
    */
   times?: BlockTime[][];
+  /** Optional room for an individual period on a particular day. */
+  rooms?: string[][];
   /**
    * Whether every day runs the same times. True is the common case and is what the screen offers
    * first, but it is a statement the student makes rather than something taken for granted.
@@ -79,7 +81,8 @@ export function resizeTimetable(table: Timetable, periods: number, cycleLength: 
   const times = Array.from({ length: Math.max(1, cycleLength) }, (_, day) =>
     Array.from({ length: count }, (_, period) => table.times?.[day]?.[period] ?? blankTime()),
   );
-  return { ...table, periodNames, days, times };
+  const rooms = table.rooms && days.map((day, d) => day.map((_, p) => table.rooms?.[d]?.[p] ?? ''));
+  return { ...table, periodNames, days, times, ...(rooms ? {rooms} : {}) };
 }
 
 /** What a period is called. A name the student left blank reads as its number, never as blank. */
@@ -170,7 +173,14 @@ export function setSlot(table: Timetable, day: number, period: number, courseId:
     index === day ? row.map((slot, place) => (place === period ? courseId : slot)) : row,
   );
   const repeated = courseId !== '' && (days[day]?.filter((slot) => slot === courseId).length ?? 0) > 1;
-  return { table: { ...table, days }, repeated };
+  const updated = table.rooms && table.days[day]?.[period] !== courseId ? setRoom(table, day, period, '') : table;
+  return { table: { ...updated, days }, repeated };
+}
+
+export const roomAt = (table: Timetable, day: number, period: number): string => table.rooms?.[day]?.[period] ?? '';
+
+export function setRoom(table: Timetable, day: number, period: number, room: string): Timetable {
+  return { ...table, rooms: table.days.map((row, d) => row.map((_, p) => d === day && p === period ? room : roomAt(table,d,p))) };
 }
 
 /** Renames a period, keeping everything in it. */
@@ -183,15 +193,19 @@ export const renamePeriod = (table: Timetable, period: number, name: string): Ti
 export function removePeriod(table: Timetable, period: number): Timetable {
   if (table.periodNames.length <= 1) return table;
   return {
+    ...table,
     periodNames: table.periodNames.filter((_, index) => index !== period),
     days: table.days.map((day) => day.filter((_, index) => index !== period)),
+    ...(table.times ? { times: table.times.map(day => day.filter((_, i) => i !== period)) } : {}),
+    ...(table.rooms ? { rooms: table.rooms.map(day => day.filter((_, i) => i !== period)) } : {}),
   };
 }
 
 /** Adds an empty period at the end of every day. */
 export function addPeriod(table: Timetable, name = ''): Timetable {
   if (table.periodNames.length >= MAX_PERIODS) return table;
-  return { periodNames: [...table.periodNames, name], days: table.days.map((day) => [...day, '']) };
+  const expanded = resizeTimetable(table, table.periodNames.length + 1, table.days.length);
+  return renamePeriod(expanded, table.periodNames.length, name);
 }
 
 /**
@@ -201,6 +215,7 @@ export function addPeriod(table: Timetable, name = ''): Timetable {
 export const copyDay = (table: Timetable, from: number, to: number): Timetable => ({
   ...table,
   days: table.days.map((day, index) => (index === to ? [...(table.days[from] ?? day)] : day)),
+  ...(table.rooms ? {rooms: table.days.map((row,d) => row.map((_,p) => roomAt(table,d === to ? from : d,p)))} : {}),
 });
 
 /**
@@ -214,5 +229,6 @@ export function rotateDay(table: Timetable, from: number, to: number, by = 1): T
   const size = source.length;
   const shift = ((by % size) + size) % size;
   const moved = source.map((_, index) => source[(index - shift + size) % size]);
-  return { ...table, days: table.days.map((day, index) => (index === to ? moved : day)) };
+  return { ...table, days: table.days.map((day, index) => (index === to ? moved : day)),
+    ...(table.rooms ? {rooms: table.days.map((row,d) => row.map((_,p) => d === to ? roomAt(table,from,(p-shift+size)%size) : roomAt(table,d,p)))} : {}) };
 }

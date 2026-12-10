@@ -20,7 +20,7 @@ export function ImportReviewNotice() {
   return (
     <div className="site-notice import-notice" role="status" data-testid="import-notice">
       <p>
-        <b>{describeImport(data.waiting)}</b> Their names came from your calendar, which often uses
+        <b>{describeImport(data.waiting)}</b> Their names came from an import, which often uses
         codes rather than names.
       </p>
       <div className="row-actions">

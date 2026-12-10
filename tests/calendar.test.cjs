@@ -95,7 +95,7 @@ test('a pasted schedule is read in the ways schools print it', async () => {
   const portal = readSchedule('ECO 231-03 - Microeconomics\nStatus Enrolled\nMoWeFr 10:00AM - 10:50AM   Bliss Hall 123   Dr. Smith   08/24/2026 - 12/07/2026');
   assert.deepEqual(portal.unread, []);
   assert.equal(portal.rows.length, 1);
-  assert.deepEqual(portal.rows[0], { code: 'ECO 231', name: 'Microeconomics', days: [1, 3, 5], startTime: '10:00', endTime: '10:50', location: 'Bliss Hall 123', startDate: '2026-08-24', endDate: '2026-12-07' });
+  assert.deepEqual(portal.rows[0], { code: 'ECO 231', name: 'Microeconomics', days: [1, 3, 5], startTime: '10:00', endTime: '10:50', location: 'Bliss Hall 123', startDate: '2026-08-24', endDate: '2026-12-07', section: '03' });
 
   const oneLine = readSchedule('BUS 200 TR 2:00-3:20pm Business 101\nACC 211 Accounting MW 11-12:15pm\nPHL 170 F 14:00-15:15');
   assert.deepEqual(oneLine.rows.map((row) => [row.code, row.days, row.startTime, row.endTime]), [
@@ -359,6 +359,15 @@ test('closing or refusing the Google window explains itself and saves nothing', 
 });
 
 test('connecting Google brings in chosen calendars, with Canvas work in the Planner', async () => {
+  // The course comes from the schedule. The incoming calendar can match it, not create it.
+  await page.goto(URL_BASE+'#/schedule/add');
+  await page.getByLabel('Or paste your schedule as text').fill('ECO 231 M 8:00-8:50am');
+  await page.getByRole('button',{name:'Read my schedule'}).click();
+  await page.getByLabel('First day of classes').fill('2026-11-09');
+  await page.getByLabel('Last day of classes').fill('2026-11-09');
+  await page.getByRole('button',{name:'Save 1 class'}).click();
+  await page.getByTestId('schedule-saved').waitFor();
+  await page.goto(URL_BASE+'#/calendar/google');
   await page.getByRole('button', { name: 'Connect Google Calendar' }).click();
   await page.getByTestId('google-calendars').waitFor();
   assert.equal(await page.getByLabel('Me').isChecked(), true);
@@ -373,7 +382,7 @@ test('connecting Google brings in chosen calendars, with Canvas work in the Plan
   assert.equal(await page.getByLabel('Where ECO 231 goes').inputValue(), 'Class');
   assert.equal(await page.getByLabel('Where Quiz 1 goes').inputValue(), 'Deadline');
   assert.equal(await page.getByLabel('Where Thanksgiving Break goes').inputValue(), 'No classes');
-  assert.equal(await page.getByLabel('Course for Quiz 1').inputValue(), 'new:ECO 231');
+  assert.match(await page.getByLabel('Course for Quiz 1').locator('option:checked').innerText(), /ECO 231/);
   await page.getByLabel('Where Dinner with Sam goes').selectOption('Skip');
   await page.screenshot({ path: path.join(shots, 'google-review.png') });
   await page.getByRole('button', { name: 'Bring these in' }).click();
@@ -636,6 +645,7 @@ test('a screenshot of a schedule is read on the device and checked before saving
   await page.goto(`${URL_BASE}#/calendar/schedule`);
   await page.getByLabel('Choose a picture of your schedule').setInputFiles(picture);
   await page.getByTestId('schedule-rows').waitFor({ timeout: 90000 });
+  await page.getByText('See the original picture', { exact:true }).click();
   await page.getByRole('img', { name: 'The schedule you added' }).waitFor();
   assert.equal(await page.getByTestId('schedule-row').count(), 2);
   const first = page.getByTestId('schedule-row').first();
@@ -1083,6 +1093,10 @@ test('an enrolled-courses PDF fills Courses and its schedule without Google Cale
     await tab.getByLabel('Choose a schedule file').setInputFiles({name:'synthetic-enrollment.pdf',mimeType:'application/pdf',buffer:scheduleFixturePdf(enrollmentFixture)});
     const rows = tab.getByTestId('schedule-row');
     await rows.nth(1).waitFor();
+    await tab.getByTestId('schedule-import-review').getByRole('heading',{name:'Review your schedule'}).waitFor();
+    assert.equal(await tab.getByLabel('Or paste your schedule as text').inputValue(),'');
+    assert.equal(await tab.getByTestId('schedule-saved').count(),0);
+    await tab.getByRole('button',{name:'Add a class by hand'}).waitFor();
     assert.equal(await rows.count(),2);
     assert.equal(await rows.first().getByLabel('Name').inputValue(),'AST 240 Observing the Night Sky');
     assert.equal(await rows.first().getByRole('textbox',{name:'Place',exact:true}).inputValue(),'Science Center 124');
@@ -1093,4 +1107,167 @@ test('an enrolled-courses PDF fills Courses and its schedule without Google Cale
     await tab.getByText('Observing the Night Sky',{exact:true}).waitFor();
     await tab.getByText('Printmaking Workshop',{exact:true}).waitFor();
   } finally { await extra.close(); }
+});
+
+test('recognizes different college codes without confusing section and registration metadata', async () => {
+  const { collegeCourseIdentity } = await import('../src/data/courseImportIdentity.ts');
+  const { readSchedule } = await schedule();
+  assert.deepEqual(collegeCourseIdentity('CSE 1600L-02 - Systems Lab'), {code:'CSE 1600L',title:'Systems Lab',section:'02'});
+  assert.deepEqual(collegeCourseIdentity('01:790:101 Political Thought'), {code:'01:790:101',title:'Political Thought',section:''});
+  assert.equal(collegeCourseIdentity('Class number: 48231'),null);
+  assert.equal(collegeCourseIdentity('Room 104'),null);
+  const result = readSchedule('01:790:101 Political Thought TR 2:00pm - 3:15pm\nBIO 3400L Field Biology MW 9:00am-10:00am');
+  assert.deepEqual(result.rows.map(row => [row.code,row.name]),[
+    ['01:790:101','Political Thought'], ['BIO 3400L','Field Biology'],
+  ]);
+  assert.equal(readSchedule('BIO 120 - Ecology\nStatus: Dropped\nMonday 9:00 AM - 10:00 AM').rows.length,0);
+});
+
+test('school period recognition distinguishes course codes, grade-level names, breaks, and bell-only charts', async () => {
+  const { readSchoolPeriodImport, hasCalendarTimes } = await import('../src/data/schoolScheduleImport.ts');
+  const high = readSchoolPeriodImport('Period | Course | Course Code | Days | Room | Start | End\n1 | Honors English 10 | EES81 | Monday/Wednesday | E202 | 8:00 AM | 8:55 AM\n2 | Algebra I | 02052 | Tuesday/Thursday | 107 | 9:05 AM | 10:00 AM\n3 | Lunch | 55555 | Monday | Hall | 11:15 AM | 12:00 PM');
+  assert.deepEqual(high.map(row => [row.title,row.code,row.room,hasCalendarTimes(row)]),[
+    ['Honors English 10','EES81','E202',true],['Algebra I','02052','107',true],['Lunch','','Hall',false],
+  ]);
+  const middle = readSchoolPeriodImport('Period | A Day | B Day\n1 | ELA 7 | Math 7\n2 | Visual Arts 7 | PE 7\nLunch | Lunch | Lunch');
+  assert.deepEqual(middle.filter(row=>!row.isBreak).map(row=>[row.title,row.code,row.rotationDay,row.startTime]),[
+    ['ELA 7','',0,''],['Math 7','',1,''],['Visual Arts 7','',0,''],['PE 7','',1,''],
+  ]);
+  assert.deepEqual(readSchoolPeriodImport('Period | A Day | B Day\n1 | 1 | 5\n2 | Period 2 | Period 6\nLunch | Lunch | Lunch'),[]);
+  assert.deepEqual(readSchoolPeriodImport('Credits 1.00\nGrade 97\nClass Number 39991\nRoom 205'),[]);
+  const elementary = readSchoolPeriodImport('Entry 1: Reading\nEntry 2: Art\nEntry 3: Recess');
+  assert.deepEqual(elementary.filter(row=>!row.isBreak).map(row=>row.title),['Reading','Art']);
+});
+
+test('middle-school period import saves reviewed classes and My Schedule without clock or Google', async () => {
+  const extra = await chromium.launchPersistentContext(path.join(work,'middle-period-import'),{viewport:{width:390,height:844},serviceWorkers:'block'});
+  try {
+    await returningStudent(extra);
+    await extra.addInitScript(() => localStorage.setItem('study-forge-school:guest', JSON.stringify({level:'middle'})));
+    const tab = extra.pages()[0] ?? await extra.newPage();
+    await tab.route('https://**.google.com/**', route => route.abort());
+    await tab.goto(URL_BASE+'#/schedule/add');
+    await tab.getByLabel('Or paste your schedule as text').fill('Period | Subject | Room\n1 | Language Arts 7 | 107\n2 | Earth Science 7 | 109\nLunch | Lunch | Cafeteria');
+    await tab.getByRole('button',{name:'Read my schedule'}).click();
+    await tab.getByRole('heading',{name:'Review school periods and classes'}).waitFor();
+    assert.equal(await tab.getByRole('button',{name:'Sync to another calendar'}).count(),0);
+    await tab.getByRole('button',{name:'Save classes and timetable'}).click();
+    await tab.getByRole('status').getByText(/Saved 2 classes/).waitFor();
+    await tab.getByRole('status').getByRole('link',{name:'My Schedule'}).click();
+    await tab.getByRole('heading',{name:'My Schedule'}).waitFor();
+    await tab.locator('select option:checked').filter({hasText:'Language Arts 7'}).waitFor({state:'attached'});
+    await tab.locator('select option:checked').filter({hasText:'Earth Science 7'}).waitFor({state:'attached'});
+    assert.equal(await tab.locator('select option').filter({hasText:'Lunch'}).count(),0);
+    assert.equal(await tab.getByLabel('Room for Period 1 on School day').inputValue(),'107');
+  } finally { await extra.close(); }
+});
+
+test('rotating timetable preview never silently overwrites an existing course or guesses the day', async () => {
+  const extra = await chromium.launchPersistentContext(path.join(work,'rotation-period-import'),{viewport:{width:390,height:844},serviceWorkers:'block'});
+  try {
+    await returningStudent(extra);
+    await extra.addInitScript(() => localStorage.setItem('study-forge-school:guest', JSON.stringify({level:'high',rotation:{length:2,anchor:'2028-03-06',weekdays:[1,2,3,4,5],style:'letters'}})));
+    const tab = extra.pages()[0] ?? await extra.newPage();
+    const importText = async text => {
+      await tab.goto(URL_BASE+'#/schedule/add');
+      await tab.getByLabel('Or paste your schedule as text').fill(text);
+      await tab.getByRole('button',{name:'Read my schedule'}).click();
+      await tab.getByRole('heading',{name:'Review school periods and classes'}).waitFor();
+      await tab.getByRole('button',{name:'Save classes and timetable'}).click();
+    };
+    await importText('Period | A Day | B Day\n1 | Algebra I | Chemistry');
+    await tab.getByRole('status').getByText(/Saved 2 classes/).waitFor();
+    await importText('Period | A Day | B Day\n1 | Geometry | Chemistry');
+    await tab.getByRole('alert').getByText(/already has a different class/).waitFor();
+    await tab.goto(URL_BASE+'#/courses');
+    await tab.getByText('Algebra I',{exact:true}).waitFor();
+    assert.equal(await tab.getByText('Geometry',{exact:true}).count(),0);
+  } finally { await extra.close(); }
+});
+
+test('calendar assignment matching trusts unique printed codes, not titles, school numbers, or guesses', async () => {
+  const { matchCalendarCourse, calendarCourseKeys, assignmentCourseChoiceKey } = await import('../src/data/calendarCourseMatch.ts');
+  const course = {id:'same-folder',code:'CSE 1600L',name:'Renamed lab'};
+  const item = {title:'Problem set [8126-CSE1600L-03]',calendarName:'Canvas Calendar',calendarId:'synthetic-canvas'};
+  assert.equal(matchCalendarCourse(item,[course]),course);
+  assert.equal(matchCalendarCourse(item,[course,{...course,id:'second'}]),undefined);
+  assert.deepEqual(calendarCourseKeys({title:'Read',calendarName:'01:790:101 Political Thought'}), ['01:790:101']);
+  assert.deepEqual(calendarCourseKeys({title:'Quiz [02052]',calendarName:'Canvas Calendar'}), ['02052']);
+  assert.deepEqual(calendarCourseKeys({title:'Quiz [BIO-101]',calendarName:'Canvas Calendar'}), ['BIO101']);
+  assert.deepEqual(calendarCourseKeys({title:'Room 102',calendarName:'My Calendar'}), []);
+  assert.equal(matchCalendarCourse({title:'Task',calendarName:'Renamed lab'},[course]),undefined);
+  assert.notEqual(assignmentCourseChoiceKey(item),assignmentCourseChoiceKey({...item,calendarId:'other-calendar'}));
+});
+
+test('a renamed schedule-created course keeps its ID and color for Canvas assignments, and unmatched codes do not create folders', async () => {
+  const extra = await chromium.launchPersistentContext(path.join(work,'coded-assignment'),{viewport:{width:1280,height:900},serviceWorkers:'block'});
+  try {
+    await returningStudent(extra);
+    const tab = extra.pages()[0] ?? await extra.newPage();
+    await tab.clock.setFixedTime(new Date('2026-11-04T09:00:00-05:00'));
+    await fakeGoogle(tab);
+    await tab.route('https://www.googleapis.com/calendar/v3/calendars/canvas-feed/events?*', async route => {
+      const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'authorization'};
+      if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers});
+      assert.equal(route.request().method(),'GET');
+      const date = stamp('2026-11-09','23:59');
+      await route.fulfill({headers,json:{items:[
+        {id:'known-code',summary:'Studio critique [1268-ARC130-02]',start:{dateTime:date},end:{dateTime:date}},
+        {id:'unknown-code',summary:'Open assignment [1268-BIO300-04]',start:{dateTime:date},end:{dateTime:date}},
+      ]}});
+    });
+    await tab.goto(URL_BASE+'#/schedule/add');
+    await tab.getByLabel('Or paste your schedule as text').fill('ARC 130 Introduction to Studio MWF 10:00 AM - 10:50 AM Room 21');
+    await tab.getByRole('button',{name:'Read my schedule'}).click();
+    await tab.getByLabel('First day of classes').fill('2026-11-04');
+    await tab.getByLabel('Last day of classes').fill('2026-11-13');
+    await tab.getByRole('button',{name:'Save 1 class'}).click();
+    await tab.getByTestId('schedule-saved').waitFor();
+    await tab.goto(URL_BASE+'#/courses');
+    await tab.getByRole('link',{name:/Introduction to Studio/}).click();
+    await tab.getByRole('button',{name:'Edit course'}).click();
+    await tab.getByLabel('Course name').fill('Design studio, my title');
+    assert.equal(await tab.getByLabel('Course code').inputValue(),'ARC 130');
+    await tab.getByRole('button',{name:'Save course'}).click();
+    const heading = tab.getByRole('heading',{name:'Design studio, my title',exact:true});
+    await heading.waitFor();
+    const color = await heading.evaluate(el=>el.closest('.page').style.getPropertyValue('--spine'));
+    await tab.goto(URL_BASE+'#/calendar/google');
+    await tab.getByRole('button',{name:'Connect Google Calendar'}).click();
+    await tab.getByRole('button',{name:'Next'}).click();
+    await tab.getByTestId('google-review').waitFor();
+    const matched = tab.getByLabel('Course for Studio critique');
+    assert.match(await matched.locator('option:checked').innerText(),/Design studio, my title.*ARC 130/);
+    assert.equal(await tab.getByLabel('Course for Open assignment').inputValue(),'');
+    await tab.getByRole('button',{name:'Bring these in'}).click();
+    await tab.getByTestId('google-message').waitFor();
+    await tab.goto(URL_BASE+'#/planner');
+    const assigned = tab.getByTestId('planner-row').filter({hasText:'Studio critique'});
+    await assigned.getByText(/Design studio, my title/).waitFor();
+    assert.equal(await assigned.evaluate(el=>el.style.getPropertyValue('--spine')),color);
+    await tab.goto(URL_BASE+'#/courses');
+    await tab.getByText('Design studio, my title',{exact:true}).waitFor();
+    assert.equal(await tab.getByText('BIO 300',{exact:true}).count(),0);
+  } finally { await extra.close(); }
+});
+
+test('section-and-dates lines plus unlabeled rooms are recovered without treating portal metadata as courses', async () => {
+  const { readSchedule, findScheduleCourseDrafts } = await schedule();
+  const source = [
+    'Print', 'Student Example', 'Fall Undergraduate',
+    'GEO 149 LANDFORMS AND MAPPING', 'Enrolled 1.00 Graded Science',
+    'Section # 07 09/06/2028 - 12/15/2028 Days: Monday Thursday',
+    'Times: 2:10PM to 3:25PM', 'Field Studies Hall 312',
+    'LIT 265 STORIES AND MEMORY', 'Enrolled 1.00 Graded Arts',
+    'Section # 21 09/06/2028 - 12/15/2028 Days: Tuesday Friday',
+    'Times: 11:00AM to 12:15PM', 'To be Announced',
+    'Status Units Grading Basis Grade Academic Program Requirement Designation',
+    'Class Meeting Dates Days and Times Room', '9/3/28, 7:40 PM View My Classes',
+  ].join('\n');
+  const result = readSchedule(source);
+  assert.deepEqual(result.rows.map(row=>[row.code,row.name,row.section,row.days,row.startTime,row.endTime,row.location,row.startDate,row.endDate]),[
+    ['GEO 149','LANDFORMS AND MAPPING','07',[1,4],'14:10','15:25','Field Studies Hall 312','2028-09-06','2028-12-15'],
+    ['LIT 265','STORIES AND MEMORY','21',[2,5],'11:00','12:15','','2028-09-06','2028-12-15'],
+  ]);
+  assert.equal(findScheduleCourseDrafts(source,result.rows).length,0);
 });

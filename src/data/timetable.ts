@@ -35,9 +35,13 @@ export async function getTimetable(): Promise<Timetable | null> {
       Array.isArray(storedTimes[day]) ? time(storedTimes[day][period]) : blankTime(),
     ),
   );
+  const rooms = Array.isArray(saved.rooms) ? days.map((day,d) => day.map((_,p) => {
+    const room = saved.rooms?.[d]?.[p];
+    return typeof room === 'string' ? room.slice(0,120) : '';
+  })) : undefined;
   return periodNames.length === 0
     ? null
-    : { periodNames, days, times, sameTimes: saved.sameTimes !== false };
+    : { periodNames, days, times, sameTimes: saved.sameTimes !== false, ...(rooms ? {rooms} : {}) };
 }
 
 export async function saveTimetable(table: Timetable): Promise<void> {

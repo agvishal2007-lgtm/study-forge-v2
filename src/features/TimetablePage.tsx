@@ -10,8 +10,8 @@ import { formatClockTime } from '../data/dateFormat';
 import './TimetablePrint.css';
 import {
   MAX_PERIODS, addPeriod, blankTimetable, blockLength, blockTime, daysForCourse, getTimetable,
-  periodName, removePeriod, renamePeriod, resizeTimetable, rotateDay, copyDay, saveTimetable,
-  setBlockTime, setSlot, type Timetable,
+  periodName, removePeriod, renamePeriod, resizeTimetable, roomAt, rotateDay, copyDay, saveTimetable,
+  setBlockTime, setRoom, setSlot, type Timetable,
 } from '../data/timetable';
 import { useLive } from '../data/useLive';
 
@@ -287,6 +287,11 @@ function SchoolTimetable({ legacy }: { legacy: boolean }) {
                           <option key={course.id} value={course.id}>{course.name}</option>
                         ))}
                       </select>
+                      {table.rooms && table.days[day]?.[period] && <label className="muted small">Room
+                        <input aria-label={`Room for ${periodName(table, period)} on ${dayName(day)}`}
+                          value={roomAt(table,day,period)} maxLength={120}
+                          onChange={event => keep(setRoom(table,day,period,event.target.value))} />
+                      </label>}
                       {table.sameTimes === false && (
                         <span className="block-times">
                           <input
@@ -364,7 +369,7 @@ function SchedulePrint({ table, dayName, courseNames, slotTitle }: {
             const course = slots[block];
             return <tr key={block}>
               <th scope="row">{periodName(table, block)}</th><td>{hours}</td>
-              <td>{course ? courseNames.get(course) ?? 'Class no longer available' : '—'}</td>
+              <td>{course ? courseNames.get(course) ?? 'Class no longer available' : '—'}{roomAt(table,day,block) && <small> ({roomAt(table,day,block)})</small>}</td>
             </tr>;
           })}</tbody>
         </table>

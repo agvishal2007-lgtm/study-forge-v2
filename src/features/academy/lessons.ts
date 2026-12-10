@@ -281,7 +281,7 @@ export const MODULES: Module[] = [
         id: 'calendar',
         title: 'Using the calendar',
         intro: 'Calendar shows classes, events and deadlines by date. Use My Schedule to view or print class meetings or a school timetable. Use Plan → Schedule → Add class schedule to import or enter meetings.',
-        demo: { screen: screen('Schedule', ['Add class schedule', 'My Schedule']), highlight: 'Add class schedule', caption: 'Add class schedule reads pictures, documents, and pasted lists. Review the courses, days, times, and rooms before saving. If a course is found but its times could not be matched, add them in the review.' },
+        demo: { screen: screen('Schedule', ['Add class schedule', 'My Schedule']), highlight: 'Add class schedule', caption: 'Add class schedule reads pictures, documents, and pasted lists. The editable review is separate from the paste box; check the classes before saving. For middle or high school, a labeled period list can add class folders and a timetable without inventing bell times.' },
         activity: { type: 'find', screen: screen('Calendar', ['Google Calendar', 'Add to calendar', 'My Schedule']), target: 'Add to calendar', prompt: 'You have a study group on Thursday at 6 pm. Tap the button to put it on your calendar.', hint: 'A one-off thing you want on your calendar is an event.' },
         feedback: 'Right. Events can belong to a course, and Planner deadlines appear automatically. Connect Google before saving a course link to update matching copies there.',
       },
@@ -448,7 +448,7 @@ const TIPS: Record<string, string> = {
   'notes-lists': 'Notes are plain text with simple marks, not a word processor, and nothing in a note can run as code.',
   'record-lecture': 'Ask permission before recording where your class requires it. Audio is saved every 5 seconds, so a crash loses only a few seconds.',
   transcripts: 'In Transcript tools, export Text, Word, or Markdown, or choose PDF to open the print dialog. Captions are available when the full transcript has valid timestamps. Downloads stay on this device unless you share them.',
-  calendar: 'The incoming Google Calendar connection is read-only. After saving, choose Sync to another calendar, select Google Calendar, and confirm to add a one-time copy. You can download a calendar file instead.',
+  calendar: 'The incoming Google Calendar connection is read-only. After saving, choose Sync to another calendar, select Google Calendar, and confirm to add a one-time copy. Incoming assignment codes match existing folders, not new ones.',
   trash: 'Courses, topics and files you delete stay where they were but hidden, so restoring is instant. The Trash page itself says how long things are kept, with one tap to change it.',
   'sync-status': 'Signing in, syncing and Google Drive need the internet; everything else works offline after your first visit.',
 };

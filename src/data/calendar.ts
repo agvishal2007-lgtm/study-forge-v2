@@ -1,7 +1,8 @@
+import { assignmentCourseChoiceKey, matchCalendarCourse } from './calendarCourseMatch';
 import { getDisplayPrefs } from './displayPrefs';
 import { noteImportedCourses } from './importReview';
 import { getDb, notifyChanged } from './db';
-import { cleanTitle, courseTokenIn, fromCanvas, guessDestination, guessPlannerType, matchCourse, stableId, type Destination, type GoogleItem } from './calendarRules';
+import { cleanTitle, fromCanvas, guessDestination, guessPlannerType, matchCourse, stableId, type Destination, type GoogleItem } from './calendarRules';
 import { createCourse, listCourses } from './store';
 import { PROVIDER_ACTION } from './eventDetails';
 
@@ -150,6 +151,7 @@ export interface NewClass {
   location: string;
   dates: string[];
   seriesPattern?: string;
+  section?: string;
   meetingUrl?: string;
 }
 
@@ -188,6 +190,7 @@ export async function saveClasses(classes: NewClass[]): Promise<{ added: number;
         location: item.location,
         ...(link || current?.details ? { details: withMeetingLink(current?.details, item.location, link) } : {}),
         ...(override ? { meetingLinkOverride: true } : {}),
+        ...(item.section || current?.section ? { section:item.section || current?.section } : {}),
         whatToDo: current?.whatToDo ?? '',
         priority: current?.priority ?? 'Normal',
         completed: current?.completed ?? false,
@@ -212,6 +215,8 @@ export async function saveClasses(classes: NewClass[]): Promise<{ added: number;
 export interface CalendarChoice {
   destination: Destination;
   courseId: string | null;
+  /** A connection preview changed the destination, but left course matching automatic. */
+  autoMatchCourse?: true;
 }
 
 export interface GoogleConnection {
@@ -273,7 +278,14 @@ export interface GoogleReport {
 
 /** The first guess for one repeating event, or what the student chose before. */
 export function choiceFor(item: GoogleItem, choices: Record<string, CalendarChoice>, courses: Course[]): CalendarChoice {
-  return choices[item.seriesKey] ?? { destination: guessDestination(item), courseId: matchCourse(courseTokenIn(item.title), courses)?.id ?? null };
+  const saved = choices[item.seriesKey];
+  const destination = saved?.destination ?? guessDestination(item);
+  if (saved && !saved.autoMatchCourse) return saved;
+  const key = assignmentCourseChoiceKey(item);
+  const selected = key && choices[key]?.courseId;
+  const courseId = (selected && courses.some(course => course.id === selected) ? selected : undefined)
+    ?? matchCalendarCourse(item, courses)?.id ?? null;
+  return { destination, courseId, autoMatchCourse: true };
 }
 
 /**

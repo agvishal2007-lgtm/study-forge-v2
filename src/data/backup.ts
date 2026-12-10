@@ -497,6 +497,7 @@ function cleanCalendarEvent(raw: unknown): CalendarEvent | null {
     plannerItemId: isText(raw.plannerItemId) && raw.plannerItemId ? raw.plannerItemId : null,
     source,
     ...(source !== 'google' && raw.meetingLinkOverride === true ? { meetingLinkOverride: true } : {}),
+    ...(source === 'schedule' && typeof raw.section === 'string' && /^[A-Z]?\d{1,3}[A-Z]?$/i.test(raw.section) ? {section:raw.section} : {}),
     ...(source !== 'google' && details ? { details: withMeetingLink(undefined, place, details) } : {}),
     sourceCalendar: isText(raw.sourceCalendar) ? raw.sourceCalendar : '',
     hidden: raw.hidden === true,

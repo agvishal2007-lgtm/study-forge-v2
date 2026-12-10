@@ -472,6 +472,8 @@ export interface CalendarEvent {
   details?: EventDetails;
   /** Explicitly changed for this date rather than inherited from the course, including no link. */
   meetingLinkOverride?: true;
+  /** Section number printed on a schedule; independent of course title and code. */
+  section?: string;
   createdAt: number;
   updatedAt: number;
 }

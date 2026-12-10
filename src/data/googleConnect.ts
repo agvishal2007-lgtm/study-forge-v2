@@ -1,5 +1,4 @@
-import { applyGoogleItems, choiceFor, courseForCode, getGoogleConnection, knownGoogleConnection, saveGoogleConnection, type CalendarChoice, type GoogleReport } from './calendar';
-import { courseTokenIn, guessDestination } from './calendarRules';
+import { applyGoogleItems, choiceFor, getGoogleConnection, knownGoogleConnection, saveGoogleConnection, type CalendarChoice, type GoogleReport } from './calendar';
 import { getDb, notifyChanged } from './db';
 import { askGoogle, googleWindow, listGoogleCalendars, readGoogleItems, type GoogleCalendarInfo } from './googleCalendar';
 import { localNow } from './plannerRules';
@@ -40,14 +39,7 @@ export async function connectWithGuesses(email?: string): Promise<GoogleReport> 
   const choices: Record<string, CalendarChoice> = {};
   for (const item of items) {
     if (item.cancelled || !item.date || choices[item.seriesKey]) continue;
-    const choice = choiceFor(item, {}, courses);
-    const destination = guessDestination(item);
-    // Old one-off work isn't brought in, so it shouldn't add a course either.
-    const current = item.date >= today || item.repeats;
-    const token = courseTokenIn(item.title);
-    const courseId = choice.courseId ?? (token && current && destination !== 'Event' ? (await courseForCode(token, token)).id : null);
-    if (token && courseId && !courses.some((course) => course.id === courseId)) courses.push(...(await listCourses()).filter((course) => course.id === courseId));
-    choices[item.seriesKey] = { destination, courseId };
+    choices[item.seriesKey] = choiceFor(item, {}, courses);
   }
   const report = await applyGoogleItems(items, choices, googleWindow(today), today, calendars.map((calendar) => calendar.id));
   await saveGoogleConnection({ calendars, lastSync: Date.now(), choices });
