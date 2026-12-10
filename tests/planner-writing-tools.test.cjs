@@ -173,7 +173,9 @@ test('Calendar previews a PDF and a CSV before adding class meetings', async () 
     name: 'class-schedule.csv', mimeType: 'text/csv',
     buffer: Buffer.from('Title,Days,Start,End,Place\nMAT 127 Calculus,MWF,1:00 PM,1:50 PM,Science 101'),
   });
-  await page.getByText(/Read class-schedule\.csv/).waitFor();
+  const review = page.getByRole('region', { name: 'Review your schedule' });
+  await review.getByText('Source: class-schedule.csv', { exact: true }).waitFor();
+  assert.equal(await page.getByTestId('schedule-saved').count(), 0, 'CSV upload must wait for review before saving');
   assert.equal(await row.getByLabel('Name').inputValue(), 'MAT 127 Calculus');
   assert.equal(await row.getByLabel('Starts').inputValue(), '13:00');
   assert.equal(await row.getByLabel('Ends').inputValue(), '13:50');
