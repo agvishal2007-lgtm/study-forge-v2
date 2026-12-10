@@ -124,7 +124,7 @@ export const MODULES: Module[] = [
         intro: 'A flashcard has a front and a back. After you answer, you say how it went, and Study Forge schedules the next review.',
         activity: { type: 'flashcard' },
         feedback: 'Good moves a card one step along its schedule (1, 5, 10, then 15 days). Again brings it back today, Hard tomorrow, and Easy skips a step.',
-        tip: 'In Review, choose Open Matching. Play an existing deck or make a matching game from study materials. You can retry missed pairs without changing your flashcard schedule.',
+        tip: 'In Review, choose Open Matching. Play an existing deck or make a matching game from study materials. Retry missed pairs without changing your flashcard schedule. More study games includes Typed Recall and Category Sort.',
       },
       {
         id: 'make-study-materials',
@@ -809,7 +809,8 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       intro: 'In Planner, Import assignment starts from a link or pasted instructions. Upload Syllabus is separate: keep the file with the class and review the deadlines it finds.',
       activity: find('Planner', ['Add item', 'Import assignment', 'Upload Syllabus'], 'Upload Syllabus',
         'You have your course syllabus and want its class deadlines. Which action keeps it with the class?', 'Use the action named for the syllabus, not the single assignment.'),
-      feedback: 'Right. Choose the matching class and check the preview before saving deadlines. A regular file upload only saves the file.',
+      feedback: 'Right. Upload Syllabus saves the original. Review deadlines, grading weights, and instructor contacts separately before adding them. A regular file upload only saves the file.',
+      tip: 'Saved instructor contacts are on the course page. Copy an email or start a draft; StudyForge does not send it.',
     },
     {
       id: 'link-assignment-research-source',
@@ -826,7 +827,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       activity: find('Calendar', ['My Schedule', 'Add to calendar', 'Print a study plan'], 'My Schedule',
         'You want a hard copy of your existing class timetable. What do you open first?', 'Open the saved timetable, then choose Print schedule.'),
       feedback: 'Right. Print it or save a PDF from your browser’s print dialog. If you edited a school timetable, wait for “Schedule saved” first.',
-      tip: 'After importing a schedule, check the selected weekdays in each class before saving.',
+      tip: 'Check the imported weekdays. For college, confirm the semester before saving. Archive all its courses together from Courses when the semester ends.',
     },
     {
       id: 'writing-helper',

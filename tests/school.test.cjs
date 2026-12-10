@@ -92,7 +92,7 @@ test('four workspaces contain the right tools on desktop and narrow phones', asy
       if (width === 320) await page.evaluate(() => { document.documentElement.dataset.text = 'larger'; });
       await bar.waitFor();
       assert.deepEqual(await bar.getByRole('link').allTextContents(), ['Plan', 'Learn & Capture', 'Review', 'Manage']);
-      const labels = [['Plan', ['Today','Courses','Planner','Calendar','Library']], ['Learn & Capture',['Study','Notes','Record','Study materials']], ['Review',['Flashcards','Practice','Exam Hall','Progress']], ['Manage',['Settings','Connections','Backups','Trash','Academy']]];
+      const labels = [['Plan', ['Today','Courses','Planner','Calendar','Library']], ['Learn & Capture',['Study','Notes','Record','Study materials']], ['Review',['Flashcards','Practice','Exam Hall','Games','Progress']], ['Manage',['Settings','Connections','Backups','Trash','Academy']]];
       for (const [area, expected] of labels) {
         const tab = mainTab(page, area);
         await tab.click();
@@ -486,6 +486,7 @@ test('adding an elementary schedule by hand can create a subject folder without 
     await page.goto(URL_BASE + '#/calendar/schedule');
     await page.getByRole('button', { name: 'Add a class by hand' }).click();
     const row = page.getByTestId('schedule-row');
+    assert.equal(await page.getByLabel('Which semester are these courses for?').count(), 0);
     await row.getByLabel('Subject').fill('Art');
     await row.getByRole('button', { name: 'Select Monday through Friday' }).click();
     await row.getByLabel('Starts').fill('09:00');
@@ -592,6 +593,7 @@ test('college My Schedule shows separate meetings, not blocks, and prints the se
     }
     await page.getByLabel('First day of classes').fill('2028-03-06');
     await page.getByLabel('Last day of classes').fill('2028-03-12');
+    await page.getByLabel('Which semester are these courses for?').selectOption('none');
     await page.getByRole('button', {name: 'Save 2 classes'}).click();
     await page.getByText(/Saved 2 classes with 3 meetings/).waitFor();
     await page.getByRole('link', {name: 'See My Schedule'}).click();

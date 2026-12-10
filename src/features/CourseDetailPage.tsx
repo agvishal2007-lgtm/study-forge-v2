@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AddFiles } from '../components/AddFiles';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { GradesSection } from './GradesSection';
+import { CourseContacts } from '../components/CourseContacts';
 import { CourseTemplateTools } from '../components/CourseTemplates';
 import { MaterialList } from '../components/MaterialList';
 import { SaveLinkForm } from '../components/SaveLinkForm';
@@ -82,6 +83,7 @@ export function CourseDetailPage() {
   };
   const destinations = [
     { id: 'course-assignments', title: 'Assignments', detail: planner ? `${assignments.filter(item => !isDone(item)).length} open` : 'Planner' },
+    { id: 'course-contacts', title: 'Contacts', detail: `${course.contacts?.length ?? 0} saved` },
     { id: 'course-files', title: 'Files', detail: `${materials.length} saved` },
     { id: 'course-notes', title: 'Notes', detail: `${notes.length} written` },
     { id: 'course-topics', title: 'Topics', detail: `${topics.length} active` },
@@ -202,6 +204,8 @@ export function CourseDetailPage() {
           : planner && <p className="muted">No assignments listed for this {words.course} yet.</p>}
         <p><Link to={`/planner?course=${course.id}`}>Assignments and exams for this {words.course}</Link></p>
       </section>
+
+      <CourseContacts key={course.id} course={course} />
 
       <section aria-labelledby="course-files">
         <h2 id="course-files">Files</h2>

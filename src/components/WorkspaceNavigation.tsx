@@ -17,7 +17,7 @@ const isUnder = (pathname: string, route: string) => pathname === route || pathn
 function areaFor(pathname: string): Area | undefined {
   if (pathname === '/' || ['/courses', '/classroom', '/library', '/files', '/import-from-files', '/planner', '/calendar', '/schedule'].some(route => isUnder(pathname, route))) return 'plan';
   if (pathname === '/learn' || ['/study', '/notes', '/record'].some(route => isUnder(pathname, route))) return 'learn';
-  if (pathname === '/review' || ['/cards', '/practice', '/exams', '/test-prep', '/progress'].some(route => isUnder(pathname, route))) return 'review';
+  if (isUnder(pathname, '/review') || ['/cards', '/practice', '/exams', '/test-prep', '/progress'].some(route => isUnder(pathname, route))) return 'review';
   if (pathname === '/manage' || ['/settings', '/trash', '/bin', '/help', '/academy', '/privacy', '/terms'].some(route => isUnder(pathname, route))) return 'manage';
   return undefined;
 }
@@ -54,7 +54,7 @@ export function SecondaryWorkspaceNavigation() {
   if (active === 'review') {
     // The three landing pages render their own Review links to preserve the selected course.
     if (['/cards', '/practice', '/exams'].includes(pathname)) return null;
-    const tab = pathname === '/review' ? 'home' : isUnder(pathname, '/exams') ? 'exams' : (isUnder(pathname, '/practice') || pathname === '/test-prep') ? 'practice' : isUnder(pathname, '/progress') ? 'progress' : 'cards';
+    const tab = pathname === '/review' ? 'home' : isUnder(pathname, '/review/games') ? 'games' : isUnder(pathname, '/exams') ? 'exams' : (isUnder(pathname, '/practice') || pathname === '/test-prep') ? 'practice' : isUnder(pathname, '/progress') ? 'progress' : 'cards';
     return <div className="workspace-secondary"><ReviewViewLinks active={tab} courseId={query.get('course') ?? ''} showCreate={false} /></div>;
   }
   if (active === 'plan') {

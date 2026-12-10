@@ -1,0 +1,39 @@
+.form-row > label { flex: 1 1 180px; min-inline-size: 0; }
+/* Native date and time controls otherwise size to their contents on iPhone. Keep the picker. */
+:where(input):is([type='date'],[type='time'],[type='datetime-local'],[type='month'],[type='week']) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+@supports (-webkit-touch-callout: none) {
+  :where(input):is([type='date'],[type='time'],[type='datetime-local'],[type='month'],[type='week']) {
+    padding-inline: 0; /* iOS adds outer padding to the width of date/time fields. */
+    font-size: max(16px, 1em);
+  }
+  :where(input):is([type='date'],[type='time'],[type='datetime-local'],[type='month'],[type='week'])::-webkit-date-and-time-value {
+    text-align: start;
+    min-inline-size: 0;
+    margin: 0;
+    padding-inline: .8rem;
+  }
+}
+
+.schedule-row { background: var(--raised); border-color: var(--line); padding: 1rem clamp(.75rem, 4vw, 1.25rem); margin: 1rem 0 0; inline-size: 100%; grid-template-columns: minmax(0, 1fr); }
+.schedule-row > label, .schedule-row > .form-row, .schedule-dates > label { min-inline-size: 0; }
+.schedule-row label > :is(input:not([type='checkbox'], [type='radio']), select), .schedule-dates label > input {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* Course names in detail headers are headings, not links. */
+.page .course-head > div > h1 { display: block; padding-block-end: 0; box-shadow: none; }
+
+/* Keep the grades column in view when course names wrap at larger text sizes. */
+@media (max-width: 560px) {
+  .year-table { table-layout: fixed; inline-size: 100%; }
+  .year-table thead th:nth-child(n+2) { inline-size: 26%; }
+  .year-table th { overflow-wrap: anywhere; }
+  .year-table .year-input { inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; }
+}

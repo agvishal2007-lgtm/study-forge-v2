@@ -20,7 +20,7 @@ import { useLive } from '../data/useLive';
 import { videoStudyText } from '../data/videoNotes';
 import './MultiStudyPage.css';
 
-const OPTIONS = { notes:'Study notes', summary:'Summary', cards:'Flashcards', matching:'Matching game', quiz:'Practice quiz', exam:'Timed practice test', podcast:'Podcast' } as const;
+const OPTIONS = { notes:'Study notes', summary:'Summary', cards:'Flashcards', matching:'Matching game', recall:'Typed recall', quiz:'Practice quiz', exam:'Timed practice test', podcast:'Podcast' } as const;
 type Output = keyof typeof OPTIONS;
 type Source = { id: string; title: string; body: string; sourcePath: string; notice?: string;
   resolveTimestamp?: (offset: number) => { href: string; label: string } | null };
@@ -75,7 +75,7 @@ function MultiStudyPageBody() {
   const base = appBase();
   const draft = useMemo(() => {
     if (!snapshot || output === 'podcast') return null;
-    const result = buildMultiStudyDraft(snapshot, output === 'matching' ? 'cards' : output);
+    const result = buildMultiStudyDraft(snapshot, output === 'matching' || output === 'recall' ? 'cards' : output);
     if (output !== 'matching') return result;
     const pairs = matchableCards(result.rows.flatMap((row, index) => row.output === 'cards'
       ? [{ id: String(index), ...row.item }] : []));
@@ -101,9 +101,10 @@ function MultiStudyPageBody() {
   );
   const visible = matches.slice(0, 40);
   const selectedEntries = (data?.entries ?? []).filter(item => selected.includes(item.key));
-  const existingMatch = output === 'matching' && !hasPaste && selectedEntries.length === 1 &&
+  const existingDeck = (output === 'matching' || output === 'recall') && !hasPaste && selectedEntries.length === 1 &&
     selected.length === 1 && selectedEntries[0].key.startsWith('deck:')
-    ? '/cards/' + encodeURIComponent(selectedEntries[0].key.slice(5)) + '/match' : null;
+    ? encodeURIComponent(selectedEntries[0].key.slice(5)) : null;
+  const existingGame = existingDeck ? (output === 'matching' ? '/cards/' + existingDeck + '/match' : '/review/games?mode=recall&deck=' + existingDeck) : null;
   const promptTitle = snapshot?.length === 1 ? `${snapshot[0].title} · ${OPTIONS[output]}` : `Combined ${OPTIONS[output].toLowerCase()}`;
   const finalTitle = (title.trim() || promptTitle).slice(0, 180);
 
@@ -185,7 +186,7 @@ function MultiStudyPageBody() {
         throw new Error('A source changed or is no longer available. Preview the current sources before saving.');
       }
       const route = await saveMultiStudyDraft(finalTitle, data?.courses.some(item => item.id === course) ? course : null, draft, minutes);
-      if (token === active.current) navigate(output === 'matching' ? route + '/match' : route);
+      if (token === active.current) navigate(output === 'matching' ? route + '/match' : output === 'recall' ? '/review/games?mode=recall&deck=' + encodeURIComponent(route.split('/').at(-1)!) : route);
     } catch (failure) {
       if (token === active.current) setProblems([failure instanceof Error ? failure.message : 'The result couldn’t be saved.']);
     } finally { if (token === active.current) setBusy(false); }
@@ -255,7 +256,7 @@ function MultiStudyPageBody() {
         <button className="button primary" type="button" onClick={() => void preview()} disabled={!chosen || chosen > cap || busy}>
           {busy ? 'Reading sources…' : 'Preview from selected sources'}
         </button>
-        {existingMatch && !busy && <Link className="button" to={existingMatch}>Play this deck without making a copy</Link>}
+        {existingGame && !busy && <Link className="button" to={existingGame}>Play this deck without making a copy</Link>}
       </div>
     </fieldset>
     {problems.length > 0 && <div className="error-box" role="alert"><p><strong>Check the selected sources</strong></p><ul>{problems.map((message, index) => <li key={index}>{message}</li>)}</ul></div>}
@@ -274,7 +275,7 @@ function MultiStudyPageBody() {
           {row.source.sourcePath.startsWith('/') ? <Link to={row.source.sourcePath}>Open original</Link>
             : safeReadingSource(row.source.sourcePath) && <a href={safeReadingSource(row.source.sourcePath)} target="_blank" rel="noopener noreferrer">Open original web page</a>}
         </li>)}</ol>{matchingReady && <button className="button primary" type="button" onClick={() => void save()} disabled={busy}>
-          {busy ? 'Saving…' : output === 'exam' ? 'Save and start test' : output === 'matching' ? 'Save and play matching' : `Save ${OPTIONS[output].toLowerCase()}`}
+          {busy ? 'Saving…' : output === 'exam' ? 'Save and start test' : output === 'matching' ? 'Save and play matching' : output === 'recall' ? 'Save and start typed recall' : `Save ${OPTIONS[output].toLowerCase()}`}
         </button>}</> : <p>No usable excerpts matched this output. Try study notes or remove sources with no readable text.</p>}
       </>}
       {podcast && <>

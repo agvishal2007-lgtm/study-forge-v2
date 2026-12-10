@@ -1,5 +1,7 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { archiveSemesterCourses } from '../data/terms';
 import { NewCourseForm } from '../components/NewCourseForm';
 import { MyTemplates } from '../components/CourseTemplates';
 import { Shelf } from '../components/Shelf';
@@ -16,6 +18,10 @@ export function CoursesPage() {
   const school = useSchool();
   const { activeStep } = useWalkthrough();
   const [addOpen, setAddOpen] = useState(false);
+  const [reviewArchive, setReviewArchive] = useState<{ name: string; courses: { id: string; name: string }[] }>();
+  const [archiving, setArchiving] = useState(false);
+  const [archiveNotice, setArchiveNotice] = useState('');
+  const [archiveError, setArchiveError] = useState('');
   const addButton = useRef<HTMLButtonElement>(null);
   const addSection = useRef<HTMLElement>(null);
   const focusForm = () => {
@@ -36,6 +42,8 @@ export function CoursesPage() {
   // A student who never sets a term shouldn't see a heading for one.
   const showTerms = groups.length > 1 || Boolean(groups[0]?.term);
   const hasCourses = groups.length > 0;
+  const archivedGroups = school.level === 'college' ? groupCourses(data?.archived ?? [])
+    : [{ term: '', courses: data?.archived ?? [] }];
   const showAdd = !!data && (addOpen || activeStep === 'courses');
   const addCourse = (
     <section key="add-course-form" id="add-course" ref={addSection} hidden={!showAdd} tabIndex={-1} className="add-course-section" aria-label={`New ${words.course} details`} data-tour="add-course">
@@ -53,6 +61,12 @@ export function CoursesPage() {
       {groups.map((group) => (
         <section key={group.term || 'no-term'} className="course-group" aria-label={group.term === ALL_YEAR ? `${words.Courses} that run all year` : group.term || `${words.Courses} with no ${words.term}`}>
           {(showTerms || group.term === ALL_YEAR) && <h2>{groupName(group.term)}</h2>}
+          {school.level === 'college' && group.term && group.term !== ALL_YEAR && <div className="session-actions">
+            <button type="button" className="button" disabled={archiving} onClick={() => {
+              setArchiveError(''); setArchiveNotice('');
+              setReviewArchive({ name: group.term, courses: group.courses });
+            }}>Archive {group.term}</button>
+          </div>}
           <Shelf courses={group.courses} materials={data?.materials ?? []} onReorder={reorderCourse} />
         </section>
       ))}
@@ -80,7 +94,22 @@ export function CoursesPage() {
       </header>
       {error && <p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p>}
       {data && !hasCourses && !showAdd && <p className="muted course-order-hint" data-testid="no-courses">No {words.courses} yet.</p>}
+      {archiveNotice && <p className="notice" role="status">{archiveNotice}</p>}
+      {archiveError && <p className="error" role="alert">{archiveError}</p>}
       {sections}
+      {reviewArchive && <ConfirmDialog title={`Archive ${reviewArchive.name}?`} confirmLabel="Archive semester"
+        onCancel={() => setReviewArchive(undefined)}
+        onConfirm={() => {
+          const target = reviewArchive;
+          setReviewArchive(undefined); setArchiving(true);
+          void archiveSemesterCourses(target.name, target.courses.map(course => course.id)).then(count => {
+            setArchiveNotice(`Archived ${count} ${count === 1 ? 'course' : 'courses'} from ${target.name}. Nothing was deleted.`);
+          }).catch((failure: Error) => setArchiveError(`That semester wasn’t archived. ${failure.message}`))
+            .finally(() => setArchiving(false));
+        }}>
+        <p>These courses will move to Archived courses. Their files, notes, assignments, and calendar events stay as they are.</p>
+        <ul>{reviewArchive.courses.map(course => <li key={course.id}>{course.name}</li>)}</ul>
+      </ConfirmDialog>}
       <ImportReviewNotice />
       <ClassroomOffer />
 
@@ -90,15 +119,18 @@ export function CoursesPage() {
         <section aria-labelledby="archived-courses" data-testid="archived-courses">
           <h2 id="archived-courses">Archived {words.courses}</h2>
           <p className="muted">Finished {words.courses}, kept whole. Their files, notes and results are still here and still searchable.</p>
-          <ul className="plain-list">
-            {data.archived.map((course) => (
-              <li key={course.id}>
-                <Link to={`/courses/${course.id}`}>{course.name}</Link>
-                {course.term && <span className="muted"> {course.term}</span>}
-                <button className="text-button" onClick={() => void setCourseStatus(course.id, 'active')} aria-label={`Put ${course.name} back in use`}>Put back in use</button>
-              </li>
-            ))}
-          </ul>
+          {archivedGroups.map(group => <div key={group.term || 'no-term'}>
+            {school.level === 'college' && group.term && <h3>{groupName(group.term)}</h3>}
+            <ul className="plain-list">
+              {group.courses.map(course => (
+                <li key={course.id}>
+                  <Link to={`/courses/${course.id}`}>{course.name}</Link>
+                  {school.level !== 'college' && course.term && <span className="muted"> {course.term}</span>}
+                  <button className="text-button" onClick={() => void setCourseStatus(course.id, 'active')} aria-label={`Put ${course.name} back in use`}>Put back in use</button>
+                </li>
+              ))}
+            </ul>
+          </div>)}
         </section>
       )}
     </div>

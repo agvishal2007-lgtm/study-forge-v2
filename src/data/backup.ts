@@ -1,3 +1,4 @@
+import { cleanCourseContacts } from './courseContactRules';
 import { lectureSectionSource, savedFileSource, savedLectureSectionSource, savedTranscriptSource, studySource } from './readingCards';
 import { downloadZip } from 'client-zip';
 import { readBlob, SaveCancelled } from './blobs';
@@ -311,6 +312,7 @@ function cleanCourse(raw: unknown): Course | null {
     id: raw.id, name: raw.name, code: isText(raw.code) ? raw.code : '', color,
     term: isText(raw.term) ? raw.term : '',
     ...(defaultMeetingUrl ? { defaultMeetingUrl } : {}),
+    ...(Array.isArray(raw.contacts) ? { contacts: cleanCourseContacts(raw.contacts) } : {}),
     position: typeof raw.position === 'number' && Number.isFinite(raw.position) ? raw.position : 0,
     status, statusAt: isTime(raw.statusAt) ? raw.statusAt : raw.createdAt,
     createdAt: raw.createdAt, updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : raw.createdAt,

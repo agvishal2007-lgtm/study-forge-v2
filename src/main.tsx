@@ -7,6 +7,7 @@ import './styles.css';
 import './features/WorkspaceActionPolish.css';
 import './features/AppearanceLayout.css';
 import './features/PersonalAppearance.css';
+import './features/FormEdgeFixes.css';
 import { App } from './App';
 import { getActiveAccount } from './data/account';
 import { startOffline } from './data/offline';

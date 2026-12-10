@@ -2,6 +2,10 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { readSyllabusText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import { importSyllabusItems } from '../data/planner';
+import { SyllabusGradingReview } from '../components/SyllabusGradingReview';
+import { suggestSyllabusGradeWeights } from '../data/syllabusGrading';
+import { SyllabusContactReview } from '../components/SyllabusContactReview';
+import { suggestSyllabusContacts } from '../data/syllabusContacts';
 import { useSchoolWords } from '../data/schoolLevel';
 import { getCourse, hashFile, materialsForCourse, requestKeepFiles, storeMaterial } from '../data/store';
 import { ClassMeetingLinks } from '../components/ClassMeetingLinks';
@@ -22,6 +26,8 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
   const [showMeetingLinks, setShowMeetingLinks] = useState(false);
   const [year, setYear] = useState('');
   const [text, setText] = useState('');
+  const [contactReview, setContactReview] = useState<ReturnType<typeof suggestSyllabusContacts>>();
+  const [gradingReview, setGradingReview] = useState<(ReturnType<typeof suggestSyllabusGradeWeights> & { draftId: string })>();
   const [review, setReview] = useState(false);
   const [saved, setSaved] = useState<Material>();
   const [busy, setBusy] = useState('');
@@ -46,6 +52,8 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
     setMessage('');
     setText('');
     setSaved(undefined);
+    setContactReview(undefined);
+    setGradingReview(undefined);
     setSourceLinks([]); setShowMeetingLinks(false);
     try {
       if ((await getCourse(courseId))?.status !== 'active') throw new Error(`Choose an active ${words.course} first.`);
@@ -56,13 +64,17 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
       const original = existing ?? await storeMaterial(file, hash, { courseId, topicId: null }, signal, () => {});
       setSaved(original);
       void requestKeepFiles().catch(() => {});
-      setBusy('Looking for dates…');
+      setBusy('Reading the syllabus…');
       setReview(true);
       try {
         const { text: extracted, linkTargets } = await readSyllabusText(file);
         const links = meetingLinksIn([extracted, ...linkTargets].join('\n'));
         setSourceLinks(links);
-        if (extracted.trim()) setText(extracted);
+        if (extracted.trim()) {
+          setText(extracted);
+          setContactReview(suggestSyllabusContacts(extracted));
+          setGradingReview({ ...suggestSyllabusGradeWeights(extracted), draftId: crypto.randomUUID() });
+        }
         else setWarning('No text could be read from this file. You can paste dates to review below.');
       } catch {
         setWarning('The file was saved, but its text couldn’t be read. You can paste dates to review below.');
@@ -98,13 +110,15 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
   return (
     <details className="bulk-paste" data-testid="syllabus-import" open={initiallyOpen || undefined}>
       <summary>Upload Syllabus</summary>
-      <p className="muted small">The original file is saved in the {words.course}’s Files. You can review any dates before adding them to Planner.</p>
+      <p className="muted small">The original file is saved in the {words.course}’s Files. Review suggested deadlines, instructor contacts, and grading weights before adding them to the course.</p>
       <div className="inline-form">
         {available.length ? (
           <label>Save to {words.course}
             <select aria-label={`Save to ${words.course}`} value={courseId ?? ''} disabled={Boolean(busy)} onChange={(event) => {
               setDestination(event.target.value);
               setSaved(undefined);
+              setContactReview(undefined);
+              setGradingReview(undefined);
               setSourceLinks([]); setShowMeetingLinks(false);
               setText('');
               setWarning('');
@@ -130,6 +144,10 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
       {warning && <p className="muted" role="status">{warning}</p>}
       {failure && <p className="error" role="alert">{failure}</p>}
       {message && <p className="success-note" role="status">{message}</p>}
+      {course && contactReview && (contactReview.contacts.length > 0 || contactReview.ambiguous) &&
+        <SyllabusContactReview course={course} {...contactReview} busy={Boolean(busy)} />}
+      {courseId && gradingReview && (gradingReview.rows.length > 0 || gradingReview.conflict) &&
+        <SyllabusGradingReview key={gradingReview.draftId} courseId={courseId} rows={gradingReview.rows} conflict={gradingReview.conflict} busy={Boolean(busy)} />}
       {courseId && <details onToggle={event => setShowMeetingLinks(event.currentTarget.open)}>
         <summary>{meetingLinks.length ? 'Review online meeting links found in the syllabus' : 'Add an online meeting link'}</summary>
         {showMeetingLinks && <ClassMeetingLinks key={courseId} courseId={courseId} suggested={meetingLinks} />}

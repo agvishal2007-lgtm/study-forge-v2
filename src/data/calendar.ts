@@ -3,6 +3,7 @@ import { getDisplayPrefs } from './displayPrefs';
 import { noteImportedCourses } from './importReview';
 import { getDb, notifyChanged } from './db';
 import { cleanTitle, fromCanvas, guessDestination, guessPlannerType, matchCourse, stableId, type Destination, type GoogleItem } from './calendarRules';
+import { matchingSemesterCourses } from './scheduleSemester';
 import { createCourse, listCourses } from './store';
 import { PROVIDER_ACTION } from './eventDetails';
 
@@ -133,10 +134,17 @@ export async function removeCalendarEvents(ids: string[]): Promise<void> {
  * often a code rather than anything a student would choose. Matching on the code means a course the
  * student has already renamed is reused, so their name is never overwritten by a later refresh.
  */
-export async function courseForCode(code: string, name: string): Promise<Course> {
-  const found = matchCourse(code, await listCourses());
-  if (found) return found;
-  const made = await createCourse(name || code, code);
+export async function courseForCode(code: string, name: string, semester?: string): Promise<Course> {
+  const active = await listCourses();
+  if (semester === undefined) {
+    const found = matchCourse(code, active);
+    if (found) return found;
+  } else {
+    const found = matchingSemesterCourses(active.filter(course => course.term.trim() === semester && !course.allYear), code, name);
+    if (found.length > 1) throw new Error('More than one course matches in this semester. Choose its folder in the preview.');
+    if (found.length === 1) return found[0];
+  }
+  const made = await createCourse(name || code, code, semester);
   await noteImportedCourses([made.id]);
   return made;
 }
@@ -166,14 +174,18 @@ export async function saveClasses(classes: NewClass[]): Promise<{ added: number;
     const course = item.courseId ? await courses.get(item.courseId) : undefined;
     const courseLink = course?.status === 'active' ? cleanMeetingUrl(course.defaultMeetingUrl ?? '') : '';
     const explicitLink = cleanMeetingUrl(item.meetingUrl ?? '');
-    const seriesId = stableId('class', item.title, item.seriesPattern ?? item.days.join(), item.startTime);
+    const scope = course?.term.trim() ? [course.id] : [];
+    const seriesId = stableId('class', ...scope, item.title, item.seriesPattern ?? item.days.join(), item.startTime);
     for (const date of item.dates) {
       if (item.courseId && all.some((event) => event.source === 'google' && !event.hidden && event.kind === 'Class' && event.date === date && event.startTime === item.startTime && event.courseId === item.courseId)) {
         report.alreadyThere += 1;
         continue;
       }
-      const id = stableId('class', item.title, date, item.startTime);
-      const current = await events.get(id);
+      const legacyId = stableId('class', item.title, date, item.startTime);
+      const legacy = await events.get(legacyId);
+      // Keep an old meeting for this very course, but never overwrite a meeting in another term.
+      const id = legacy && legacy.courseId === item.courseId ? legacyId : stableId('class', ...scope, item.title, date, item.startTime);
+      const current = id === legacyId ? legacy : await events.get(id);
       const sameCourse = current?.courseId === item.courseId;
       const inheritedLink = courseLink || (sameCourse ? current?.details?.meeting?.url ?? '' : '');
       const override = Boolean(explicitLink && courseLink && explicitLink !== courseLink) || (sameCourse && current?.meetingLinkOverride === true && !explicitLink);

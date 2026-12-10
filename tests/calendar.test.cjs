@@ -11,6 +11,10 @@ const returningStudent = require('./returningStudent.cjs');
 
 const rules = () => import('../src/data/calendarRules.ts');
 const schedule = () => import('../src/data/scheduleRules.ts');
+async function chooseUnfiledSemester(page) {
+  const chooser = page.getByLabel('Which semester are these courses for?');
+  if (await chooser.count()) await chooser.selectOption('none');
+}
 
 test('dates and months work across year ends and leap years', async () => {
   const { weekdayOf, addDays, shiftMonth, monthGrid, weeklyDates } = await rules();
@@ -236,9 +240,11 @@ test('a pasted schedule is checked, saved, and shows on the calendar', async () 
   await page.getByLabel('Last day of classes').fill('2026-11-13');
 
   await page.getByLabel('Ends').fill('13:00');
+  await chooseUnfiledSemester(page);
   await page.getByRole('button', { name: 'Save 1 class' }).click();
   await page.getByTestId('schedule-problems').waitFor();
   await page.getByLabel('Ends').fill('14:50');
+  await chooseUnfiledSemester(page);
   await page.getByRole('button', { name: 'Save 1 class' }).click();
   await page.getByTestId('schedule-saved').getByText('Saved 1 class with 6 meetings').waitFor();
 
@@ -260,6 +266,7 @@ test('pasting the same class again updates it instead of copying it', async () =
   await page.getByRole('button', { name: 'Read my schedule' }).click();
   await page.getByLabel('First day of classes').fill('2026-11-02');
   await page.getByLabel('Last day of classes').fill('2026-11-13');
+  await chooseUnfiledSemester(page);
   await page.getByRole('button', { name: 'Save 1 class' }).click();
   await page.getByTestId('schedule-saved').waitFor();
   await page.goto(`${URL_BASE}#/calendar`);
@@ -365,6 +372,7 @@ test('connecting Google brings in chosen calendars, with Canvas work in the Plan
   await page.getByRole('button',{name:'Read my schedule'}).click();
   await page.getByLabel('First day of classes').fill('2026-11-09');
   await page.getByLabel('Last day of classes').fill('2026-11-09');
+  await chooseUnfiledSemester(page);
   await page.getByRole('button',{name:'Save 1 class'}).click();
   await page.getByTestId('schedule-saved').waitFor();
   await page.goto(URL_BASE+'#/calendar/google');
@@ -479,6 +487,7 @@ test('a class already on the schedule is not added twice from Google', async () 
   await page.getByRole('button', { name: 'Read my schedule' }).click();
   await page.getByLabel('First day of classes').fill('2026-11-02');
   await page.getByLabel('Last day of classes').fill('2026-11-13');
+  await chooseUnfiledSemester(page);
   await page.getByRole('button', { name: 'Save 1 class' }).click();
   await page.getByTestId('schedule-saved').waitFor();
   googleEvents['me@example.com'].push({ id: 'phl', recurringEventId: 'phlseries', summary: 'PHL 170', start: { dateTime: stamp('2026-11-05', '09:00') }, end: { dateTime: stamp('2026-11-05', '09:50') } });
@@ -788,6 +797,7 @@ test('phone layout, agenda preview, Google authorization and separate confirmati
     const rows = extra.getByTestId('schedule-row');
     await rows.nth(5).waitFor();
     const save = extra.getByRole('button', {name:'Save 6 classes'});
+    await chooseUnfiledSemester(extra);
     await save.click();
     await extra.getByTestId('schedule-problems').getByText(/Enter the year/).first().waitFor();
     await extra.getByLabel('Schedule year').fill('2028');
@@ -921,6 +931,7 @@ test('an instructor’s new link updates selected saved meetings and only the ap
     await extra.getByRole('button', {name:'Read my schedule'}).click();
     const preview = extra.getByTestId('schedule-row');
     assert.equal(await preview.first().getByLabel('Online meeting link (optional)').inputValue(), 'https://school.zoom.us/j/123456789');
+    await chooseUnfiledSemester(extra);
     await extra.getByRole('button', {name:'Save 3 classes'}).click();
     await extra.getByRole('link', {name:'See My Schedule'}).click();
     const course = extra.getByRole('link', {name:'Online Physics', exact:true});
@@ -994,6 +1005,7 @@ test('an explicitly fully online course inherits its saved link; one-off and in-
       await extra.getByLabel('Or paste your schedule as text').fill(text);
       await extra.getByRole('button',{name:'Read my schedule'}).click();
       await extra.getByTestId('schedule-row').nth(count-1).waitFor();
+      await chooseUnfiledSemester(extra);
       await extra.getByRole('button',{name:count===1?'Save 1 class':`Save ${count} classes`}).click();
       await extra.getByTestId('schedule-saved').waitFor();
     }
@@ -1082,10 +1094,11 @@ test('only weekday lines attached to an actual meeting are removed from unread w
 
 test('the mobile schedule preview checks imported weekdays without warning they were missed', async () => {
   const extra = await chromium.launchPersistentContext(path.join(work, 'split-weekdays'), {
-    viewport: {width: 390, height: 844}, serviceWorkers: 'block',
+    viewport: {width: 320, height: 800}, serviceWorkers: 'block',
   });
   try {
     await returningStudent(extra);
+    await extra.addInitScript(() => localStorage.setItem('study-forge-text', 'larger'));
     const tab = extra.pages()[0] ?? await extra.newPage();
     await tab.goto(URL_BASE + '#/schedule/add');
     await tab.getByLabel('Choose a schedule file').setInputFiles({
@@ -1094,6 +1107,15 @@ test('the mobile schedule preview checks imported weekdays without warning they 
     const rows = tab.getByTestId('schedule-row');
     await rows.nth(2).waitFor();
     assert.equal(await rows.count(), 3);
+    assert.equal(await rows.first().getByLabel('Starts').inputValue(), '14:00');
+    assert.equal(await rows.first().getByLabel('Ends').inputValue(), '15:20');
+    assert.equal(await rows.first().evaluate(el => {
+      const box = el.getBoundingClientRect(), css = getComputedStyle(el);
+      const right = box.right - parseFloat(css.paddingRight) - parseFloat(css.borderRightWidth);
+      const fields = [...el.querySelectorAll('input:not([type=checkbox],[type=radio]), select')].map(field => field.getBoundingClientRect());
+      return fields.every(field => field.right <= right + 1 && Math.abs(field.right - fields[0].right) <= 1 &&
+        Math.abs(field.left - fields[0].left) <= 1 && field.height >= 44);
+    }), true);
     for (const [index, checked] of [['Mon', 'Thu'], ['Tue', 'Fri'], ['Tue', 'Fri']].entries()) {
       for (const day of ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']) {
         assert.equal(await rows.nth(index).getByRole('checkbox', {name: day, exact: true}).isChecked(), checked.includes(day));
@@ -1101,6 +1123,7 @@ test('the mobile schedule preview checks imported weekdays without warning they 
       await rows.nth(index).getByText('Preview 2 meetings', {exact: true}).waitFor();
     }
     assert.equal(await tab.getByTestId('schedule-unread').count(), 0);
+    await chooseUnfiledSemester(tab);
     await tab.getByRole('button', {name: 'Save 3 classes'}).click();
     await tab.getByTestId('schedule-saved').getByText(/Saved 3 classes with 6 meetings/).waitFor();
   } finally { await extra.close(); }
@@ -1156,6 +1179,7 @@ test('an enrolled-courses PDF fills Courses and its schedule without Google Cale
     assert.equal(await rows.first().getByLabel('Name').inputValue(),'AST 240 Observing the Night Sky');
     assert.equal(await rows.first().getByRole('textbox',{name:'Place',exact:true}).inputValue(),'Science Center 124');
     assert.equal(await rows.nth(1).getByLabel('Starts').inputValue(),'09:30');
+    await chooseUnfiledSemester(tab);
     await tab.getByRole('button',{name:'Save 2 classes'}).click();
     await tab.getByTestId('schedule-saved').getByText(/Saved 2 classes with 4 meetings/).waitFor();
     await tab.goto(URL_BASE+'#/courses');
@@ -1285,6 +1309,7 @@ test('a renamed schedule-created course keeps its ID and color for Canvas assign
     await tab.getByRole('button',{name:'Read my schedule'}).click();
     await tab.getByLabel('First day of classes').fill('2026-11-04');
     await tab.getByLabel('Last day of classes').fill('2026-11-13');
+    await chooseUnfiledSemester(tab);
     await tab.getByRole('button',{name:'Save 1 class'}).click();
     await tab.getByTestId('schedule-saved').waitFor();
     await tab.goto(URL_BASE+'#/courses');
@@ -1366,6 +1391,7 @@ test('each imported class stops at its own end date in StudyForge and the calend
     const read = tab.getByRole('button', {name:'Read my schedule'});
     await paste.fill('AST 240 Observing the Sky\nMoWe 2:00 PM - 3:20 PM');
     await read.click();
+    await chooseUnfiledSemester(tab);
     await tab.getByRole('button', {name:'Save 1 class'}).click();
     await tab.getByTestId('schedule-problems').getByText(/Choose a first day and a last day/).waitFor();
     assert.equal(await tab.getByLabel('Last day of classes').inputValue(), '');
@@ -1376,6 +1402,7 @@ test('each imported class stops at its own end date in StudyForge and the calend
     await rows.nth(1).waitFor();
     assert.equal(await rows.first().getByLabel('Class last date').inputValue(), '2028-03-10');
     assert.equal(await rows.nth(1).getByLabel('Class last date').inputValue(), '2028-03-07');
+    await chooseUnfiledSemester(tab);
     await tab.getByRole('button', {name:'Save 2 classes'}).click();
     await tab.getByTestId('schedule-saved').getByText(/Saved 2 classes with 3 meetings/).waitFor();
     await tab.getByRole('button',{name:'Sync to another calendar'}).click();
@@ -1390,5 +1417,105 @@ test('each imported class stops at its own end date in StudyForge and the calend
     await tab.getByRole('link', {name:'See My Schedule'}).click();
     await tab.getByRole('link',{name:/Printmaking Workshop/}).waitFor();
     assert.equal(await tab.getByRole('link',{name:/Printmaking Workshop/}).count(),1);
+  } finally { await extra.close(); }
+});
+
+test('printed semester headings are suggestions, not dates or fragments of another line', async () => {
+  const { printedSemesterName } = await import('../src/data/scheduleSemester.ts');
+  assert.equal(printedSemesterName('Print\n2027 Spring\nBIO 240 General Biology'), 'Spring 2027');
+  assert.equal(printedSemesterName('Academic Term: Autumn 2028'), 'Fall 2028');
+  assert.equal(printedSemesterName('Spring 2027\n2027 Spring'), 'Spring 2027');
+  assert.equal(printedSemesterName('Fall 2027\nSpring 2027'), '');
+  assert.equal(printedSemesterName('Term dates: 2027-01-11 to 2027-05-15'), '');
+  assert.equal(printedSemesterName('BIO 212 Spring 2027 Seminar'), '');
+});
+
+test('college import confirms the semester and archives only that semester after review', async () => {
+  const extra = await chromium.launchPersistentContext(path.join(work, 'semester-assignment-archive'), {viewport:{width:390,height:844},serviceWorkers:'block'});
+  try {
+    await returningStudent(extra);
+    const tab = extra.pages()[0] ?? await extra.newPage();
+    const firstSchedule = '2027 Spring\nBIO 240 Plant Biology\nMonday 10:00 AM to 11:00 AM\nART 170 Drawing\nTuesday 2:00 PM to 3:00 PM';
+    const paste = async (text, count) => {
+      await tab.goto(URL_BASE + '#/calendar/my-schedule');
+      await tab.getByRole('link', {name:'Add class schedule'}).click();
+      await tab.getByLabel('Or paste your schedule as text').fill(text);
+      await tab.getByRole('button', {name:'Read my schedule'}).click();
+      await tab.getByTestId('schedule-row').nth(count-1).waitFor();
+    };
+    const chooser = tab.getByLabel('Which semester are these courses for?');
+    const setDates = async (first, last) => {
+      await tab.getByLabel('First day of classes').fill(first);
+      await tab.getByLabel('Last day of classes').fill(last);
+    };
+    await paste(firstSchedule, 2);
+    assert.equal(await chooser.inputValue(), '');
+    assert.equal(await tab.getByLabel('First day of classes').inputValue(), '');
+    await setDates('2027-01-25','2027-01-26');
+    await tab.getByRole('button', {name:'Save 2 classes'}).click();
+    await tab.getByTestId('schedule-problems').getByText(/Choose which semester/).waitFor();
+    assert.equal(await tab.getByTestId('schedule-saved').count(), 0);
+    await tab.getByRole('button', {name:'Use printed semester: Spring 2027'}).click();
+    assert.equal(await tab.getByLabel('Semester name').inputValue(), 'Spring 2027');
+    await tab.getByRole('button', {name:'Save 2 classes'}).click();
+    await tab.getByTestId('schedule-saved').getByText(/Saved 2 classes with 2 meetings/).waitFor();
+    await tab.goto(URL_BASE + '#/courses');
+    const spring = tab.getByRole('region', {name:'Spring 2027',exact:true});
+    const firstCourse = spring.getByRole('link', {name:/^Plant Biology/});
+    await firstCourse.waitFor();
+    const springCourseHref = await firstCourse.getAttribute('href');
+
+    await paste('BIO 240 Plant Biology\nMonday 10:00 AM to 11:00 AM', 1);
+    await chooser.selectOption('term:Spring 2027');
+    await setDates('2027-01-25','2027-01-26');
+    await tab.getByRole('button', {name:'Save 1 class'}).click();
+    await tab.getByTestId('schedule-saved').waitFor();
+
+    await paste('Fall 2027\nBIO 240 Plant Biology\nMonday 10:00 AM to 11:00 AM', 1);
+    await tab.getByRole('button', {name:'Use printed semester: Fall 2027'}).click();
+    await setDates('2027-09-06','2027-09-07');
+    await tab.getByRole('button', {name:'Save 1 class'}).click();
+    await tab.getByTestId('schedule-saved').waitFor();
+    await tab.goto(URL_BASE + '#/courses');
+    const fall = tab.getByRole('region', {name:'Fall 2027',exact:true});
+    const fallCourse = fall.getByRole('link', {name:/^Plant Biology/});
+    await fallCourse.waitFor();
+    const fallCourseHref = await fallCourse.getAttribute('href');
+    assert.notEqual(fallCourseHref, springCourseHref, 'same course code in different semesters uses separate folders');
+    assert.equal(await firstCourse.count(), 1);
+
+    const archiveButton = spring.getByRole('button', {name:'Archive Spring 2027'});
+    await archiveButton.click();
+    const dialog = tab.getByRole('dialog',{name:'Archive Spring 2027?'});
+    await dialog.getByText('Drawing',{exact:true}).waitFor();
+    await dialog.getByRole('button',{name:'Cancel'}).click();
+    await firstCourse.waitFor();
+    await archiveButton.click();
+    await dialog.getByRole('button',{name:'Archive semester'}).click();
+    await tab.getByRole('status').getByText(/Archived 2 courses from Spring 2027/).waitFor();
+    await spring.waitFor({state:'hidden'});
+    assert.equal(await fallCourse.getAttribute('href'), fallCourseHref);
+    const archived = tab.getByTestId('archived-courses');
+    assert.equal(await archived.getByRole('link',{name:'Plant Biology',exact:true}).getAttribute('href'), springCourseHref);
+    await archived.getByRole('link',{name:'Drawing',exact:true}).waitFor();
+    const snapshot = await tab.evaluate(async () => await new Promise((resolve, reject) => {
+      const open = indexedDB.open('study-forge');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction(['calendarEvents','studyState'], 'readonly');
+        const calendar = tx.objectStore('calendarEvents').getAll();
+        const state = tx.objectStore('studyState').getAll();
+        tx.oncomplete = () => { db.close(); resolve({
+          events: calendar.result.map(event => event.date).sort(),
+          terms: state.result.filter(row => row.id.startsWith('term-')).map(row => row.value),
+        }); };
+        tx.onerror = () => reject(tx.error);
+      };
+    }));
+    assert.deepEqual(snapshot.events, ['2027-01-25','2027-01-26','2027-09-06']);
+    assert.equal(snapshot.terms.find(term => term.name === 'Spring 2027').status, 'archived');
+    assert.equal(snapshot.terms.find(term => term.name === 'Fall 2027').start, '');
+    assert.equal(snapshot.terms.find(term => term.name === 'Fall 2027').end, '');
   } finally { await extra.close(); }
 });

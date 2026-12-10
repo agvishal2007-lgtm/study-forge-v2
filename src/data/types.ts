@@ -1,3 +1,4 @@
+import type { CourseContact } from './courseContactRules';
 import type { LectureSlide } from './lectureSlides';
 import type { CourseKind } from './courseKinds';
 import type { LinkCategory } from './linkRules';
@@ -29,6 +30,8 @@ export interface Course {
   meetsOn?: number[];
   /** Default online join link for future meetings in this course. */
   defaultMeetingUrl?: string;
+  /** Instructor and other course contact details explicitly saved by the student. */
+  contacts?: CourseContact[];
   /**
    * What kind of thing this is — a class, software, an exam, and so on. Optional, never guessed,
    * and missing is a real answer: a course that has not said behaves exactly as it always did.

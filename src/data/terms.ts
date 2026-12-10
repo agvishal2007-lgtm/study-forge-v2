@@ -1,6 +1,7 @@
 import { getDb, notifyChanged } from './db';
 import { DEFAULT_TERM_KIND, getSchool } from './schoolLevel';
 import type { TermKind } from './schoolLevelRules';
+import { normalizedSemesterName } from './scheduleSemester';
 import { statusFor, type Term, type TermStatus } from './termRules';
 
 export * from './termRules';
@@ -45,6 +46,68 @@ export async function createTerm(name: string, kind?: TermKind): Promise<Term> {
   };
   await saveTerm(term);
   return term;
+}
+
+/** Reuse a named semester (including older names on courses) without importing guessed dates. */
+export async function ensureScheduleSemester(input: string): Promise<Term> {
+  const db = await getDb();
+  const tx = db.transaction(['studyState', 'courses'], 'readwrite');
+  const state = tx.objectStore('studyState');
+  const courses = tx.objectStore('courses');
+  const name = input.trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 80) throw new Error('Enter a semester name of up to 80 characters.');
+  const key = normalizedSemesterName(name);
+  const [stored, courseRows] = await Promise.all([state.getAll(), courses.getAll()]);
+  const prior = stored.filter(row => row.id.startsWith(PREFIX)).map(row => row.value as Term)
+    .filter(term => typeof term?.name === 'string' && normalizedSemesterName(term.name) === key);
+  const existing = prior.find(term => term.name === name) ?? (prior.length === 1 ? prior[0] : undefined);
+  if (existing?.status === 'archived') throw new Error('That semester is archived. Choose another semester or take it back out first.');
+  if (existing) { await tx.done; return existing; }
+  if (prior.length) throw new Error('Choose the exact name of an existing semester.');
+  const oldNames = [...new Set(courseRows.map(course => course.term.trim()).filter(term => term && normalizedSemesterName(term) === key))];
+  const existingName = oldNames.find(term => term === name) ?? (oldNames.length === 1 ? oldNames[0] : undefined);
+  if (!existingName && oldNames.length) throw new Error('Choose the exact name of an existing semester.');
+  const now = Date.now();
+  const term: Term = { id: PREFIX + crypto.randomUUID(), name: existingName ?? name, kind: 'semester', start: '', end: '',
+    status: 'current', createdAt: now, updatedAt: now };
+  await state.put({ id: term.id, value: term, updatedAt: now });
+  await tx.done;
+  notifyChanged();
+  return term;
+}
+
+/** Archive exactly the reviewed active course folders and their semester record in one save. */
+export async function archiveSemesterCourses(name: string, reviewedCourseIds: readonly string[]): Promise<number> {
+  if (!name.trim() || reviewedCourseIds.length === 0) throw new Error('There are no semester courses to archive.');
+  const tx = (await getDb()).transaction(['studyState', 'courses'], 'readwrite');
+  const state = tx.objectStore('studyState');
+  const courses = tx.objectStore('courses');
+  const [stateRows, allCourses] = await Promise.all([state.getAll(), courses.getAll()]);
+  const matching = allCourses.filter(course => course.term.trim() === name && !course.allYear && course.status === 'active');
+  const reviewed = new Set(reviewedCourseIds);
+  if (matching.length !== reviewed.size || matching.some(course => !reviewed.has(course.id))) {
+    throw new Error('The courses in that semester changed. Review the current list before archiving.');
+  }
+  const now = Date.now();
+  let termFound = false;
+  for (const row of stateRows) {
+    if (!row.id.startsWith(PREFIX)) continue;
+    const term = row.value as Term;
+    if (term?.name !== name) continue;
+    const updatedAt = Math.max(now, (row.updatedAt ?? 0) + 1);
+    await state.put({ id: row.id, value: { ...term, status: 'archived', updatedAt } satisfies Term, updatedAt });
+    termFound = true;
+  }
+  if (!termFound) {
+    const id = PREFIX + crypto.randomUUID();
+    await state.put({ id, value: { id, name, kind: 'semester', start: '', end: '', status: 'archived', createdAt: now, updatedAt: now } satisfies Term, updatedAt: now });
+  }
+  for (const course of matching) {
+    await courses.put({ ...course, status: 'archived', statusAt: now, updatedAt: Math.max(now, course.updatedAt + 1) });
+  }
+  await tx.done;
+  notifyChanged();
+  return matching.length;
 }
 
 /** Puts a term away, or takes it back out. Course statuses are never touched by this. */

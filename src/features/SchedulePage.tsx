@@ -17,6 +17,8 @@ import { createCourse, listCourses } from '../data/store';
 import { cleanMeetingUrl } from '../data/scheduleLinks';
 import { downloadScheduleCalendar } from '../data/scheduleCalendar';
 import { useLive } from '../data/useLive';
+import { matchingSemesterCourses, normalizedSemesterName, printedSemesterName } from '../data/scheduleSemester';
+import { ensureScheduleSemester, listTerms } from '../data/terms';
 import { printedScheduleBounds, validScheduleBounds, type ScheduleBounds } from '../data/scheduleBounds';
 
 const NEW_COURSE = 'new';
@@ -51,13 +53,38 @@ export function SchedulePage() {
   const manualExample = { elementary: 'Reading', middle: 'Life Science', high: 'Algebra I', college: 'ACC 211 Financial Accounting' }[school.level];
   const manualPlace = { elementary: 'Room (optional)', middle: 'Classroom or room number (optional)', high: 'Room or building (optional)', college: 'Building, room, or online (optional)' }[school.level];
   const { data, error: scheduleLoadError } = useLive(async () => {
-    const [courses, events, specialDays] = await Promise.all([listCourses(), listCalendarEvents(), listSpecialDays()]);
-    return { courses, events, specialDays };
-  });
+    const [courses, events, specialDays, terms] = await Promise.all([listCourses(), listCalendarEvents(), listSpecialDays(), college ? listTerms() : []]);
+    return { courses, events, specialDays, terms };
+  }, [college]);
   const courses = data?.courses;
   const [customRotation, setCustomRotation] = useState<Rotation>();
   const rotation = customRotation ?? school.rotation ?? { length: 3, anchor: '', weekdays: SCHOOL_WEEK };
   const [text, setText] = useState('');
+  const [semesterChoice, setSemesterChoice] = useState('');
+  const [semesterName, setSemesterName] = useState('');
+  const [suggestedSemester, setSuggestedSemester] = useState('');
+  const semesterOptions = [...new Set([
+    ...(data?.terms ?? []).filter(term => term.status !== 'archived').map(term => term.name),
+    ...(courses ?? []).filter(course => !course.allYear).map(course => course.term.trim())
+      .filter(name => name && !data?.terms.some(term => term.name === name && term.status === 'archived')),
+  ])].sort((a, b) => a.localeCompare(b));
+  const enteredSemester = semesterName.trim().replace(/\s+/g, ' ');
+  const sameNames = semesterOptions.filter(name => normalizedSemesterName(name) === normalizedSemesterName(enteredSemester));
+  const chosenSemester = semesterChoice.startsWith('term:') ? semesterChoice.slice(5)
+    : semesterChoice === 'new' ? (sameNames.find(name => name === enteredSemester) ?? (sameNames.length === 1 ? sameNames[0] : enteredSemester)) : '';
+  const courseOptions = college ? (courses ?? []).filter(course => !course.allYear && course.term.trim() === chosenSemester) : courses ?? [];
+  const courseForRow = (row: Row, options = courseOptions) => {
+    if (!college || row.course !== NEW_COURSE) return row.course;
+    const matches = matchingSemesterCourses(options, row.code, row.title);
+    return matches.length === 1 ? matches[0].id : NEW_COURSE;
+  };
+  const changeSemester = (choice: string, name = '') => {
+    setSemesterChoice(choice);
+    setSemesterName(name);
+    // Explicit folder choices from another term must not follow the batch into its new term.
+    setRows(current => current.map(row => row.course && row.course !== NEW_COURSE
+      ? { ...row, course: row.code || !row.manual ? NEW_COURSE : '' } : row));
+  };
   const [extractedText, setExtractedText] = useState('');
   const [reviewVersion, setReviewVersion] = useState(0);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
@@ -160,6 +187,9 @@ export function SchedulePage() {
     const timedPeriods = periods.filter(hasCalendarTimes);
     const untimedPeriods = periods.filter(row => !hasCalendarTimes(row));
     const sharedBounds = printedScheduleBounds(source);
+    setSuggestedSemester(college ? printedSemesterName(source) : '');
+    setSemesterChoice('');
+    setSemesterName('');
     setPeriodReview(untimedPeriods.some(row => !row.isBreak) ? {key:crypto.randomUUID(),rows:untimedPeriods,bounds:sharedBounds} : null);
     setRows(periods.length ? timedPeriods.map(row => ({
       key:crypto.randomUUID(), code:row.code, title:row.title, days:row.weekdays,
@@ -182,7 +212,7 @@ export function SchedulePage() {
         bounds: row.startDate || row.endDate ? { first: row.startDate, last: row.endDate } : undefined,
         meetingUrl: row.meetingUrl,
         section:row.section,
-        course: course?.id ?? (row.code ? NEW_COURSE : ''),
+        course: college ? (row.code ? NEW_COURSE : '') : course?.id ?? (row.code ? NEW_COURSE : ''),
       };
     }));
     setCourseDrafts(periods.length ? [] : findScheduleCourseDrafts(source, found.rows));
@@ -236,7 +266,7 @@ export function SchedulePage() {
     const matched = matchCourse(draft.code || draft.title, courses ?? []);
     setRows(current => [...current, {
       key: crypto.randomUUID(), code: draft.code, title: draft.title, days: [], startTime: '', endTime: '', location: '',
-      course: matched?.id ?? NEW_COURSE,
+      course: college ? NEW_COURSE : matched?.id ?? NEW_COURSE,
       manual: { pattern: 'weekly', cycleDays: [], datesText: '' },
     }]);
     setCourseDrafts(current => current.filter(entry => entry !== draft));
@@ -245,10 +275,21 @@ export function SchedulePage() {
   const save = async () => {
     const found: string[] = [];
     if (rows.length === 0) found.push('Add at least one class.');
+    if (college && (!semesterChoice || (semesterChoice === 'new' && !chosenSemester))) {
+      found.push('Choose which semester these courses are for, or choose No semester.');
+    } else if (college && chosenSemester.length > 80) {
+      found.push('Enter a semester name of up to 80 characters.');
+    }
     if (usesRange && !validScheduleBounds({ first, last })) found.push('Choose a first day and a last day of classes, in that order.');
     rows.forEach((row, index) => {
       const name = row.title.trim() || `Class ${index + 1}`;
       if (!row.title.trim()) found.push(`${name} needs a name.`);
+      if (college && row.course && row.course !== NEW_COURSE && !courseOptions.some(course => course.id === row.course)) {
+        found.push(`${name} needs a course in the selected semester.`);
+      }
+      if (college && row.course === NEW_COURSE && matchingSemesterCourses(courseOptions, row.code, row.title).length > 1) {
+        found.push(`${name}: choose the folder to use in this semester.`);
+      }
       if (row.meetingUrl?.trim() && !cleanMeetingUrl(row.meetingUrl)) found.push(`${name} needs an HTTPS meeting link.`);
       const problem = previews[index].problem;
       if (problem && !(usesRange && !row.bounds && !row.agendaDate && row.manual?.pattern !== 'dates' && !validScheduleBounds({ first, last }))) {
@@ -264,13 +305,17 @@ export function SchedulePage() {
     if (!data || found.length > 0 || saving || importInProgress.current) return;
     setSaving(true);
     try {
+      const semester = college && chosenSemester && rows.some(row => row.course)
+        ? (await ensureScheduleSemester(chosenSemester)).name : college ? '' : undefined;
       const classes: NewClass[] = [];
       for (const [index, row] of rows.entries()) {
-        let courseId = row.course === NEW_COURSE ? null : row.course || null;
-        if (row.course === NEW_COURSE) {
-          courseId = row.code
-            ? (await courseForCode(row.code, row.title.replace(row.code, '').replace(/^[\s\-–—:]+/, '').trim())).id
-            : (await createCourse(row.title.trim(), '')).id;
+        const selectedCourse = courseForRow(row);
+        let courseId = selectedCourse === NEW_COURSE ? null : selectedCourse || null;
+        if (selectedCourse === NEW_COURSE) {
+          const name = row.code ? row.title.replace(row.code, '').replace(/^[\s\-–—:]+/, '').trim() : row.title.trim();
+          courseId = row.code || college
+            ? (await courseForCode(row.code, name, semester)).id
+            : (await createCourse(name, '')).id;
         }
         classes.push({ title: row.title.trim(), section:row.section, courseId, days: row.manual?.pattern === 'school-days' ? rotation.weekdays : row.days, startTime: row.startTime, endTime: row.endTime, location: row.location.trim(), meetingUrl: cleanMeetingUrl(row.meetingUrl ?? '') || undefined, dates: previews[index].dates, seriesPattern: row.agendaDate ? `agenda:${previews[index].dates[0]}` : row.manual?.pattern === 'rotation' ? `rotation:${row.manual.cycleDays.join()}` : row.manual?.pattern === 'dates' ? 'specific-dates' : undefined });
       }
@@ -282,6 +327,9 @@ export function SchedulePage() {
       setSavedWeek(classes.flatMap(entry => entry.dates ?? []).sort()[0] ?? today);
       setReport(`Saved ${classes.length} ${classes.length === 1 ? 'class' : 'classes'} with ${meetings} ${meetings === 1 ? 'meeting' : 'meetings'}.${result.alreadyThere > 0 ? ` ${result.alreadyThere} were already there from Google Calendar.` : ''}`);
       setRows([]);
+      setSemesterChoice('');
+      setSemesterName('');
+      setSuggestedSemester('');
       setFirst('');
       setLast('');
       setText('');
@@ -445,6 +493,25 @@ export function SchedulePage() {
       {rows.length > 0 && (
         <section aria-label="Check your classes" data-testid="schedule-rows">
           <h2>{rows.every((row) => row.manual) && school.level === 'elementary' ? 'Build the school day' : 'Check your classes'}</h2>
+          {college && <div className="form-row schedule-semester">
+            <label>Which semester are these courses for?
+              <select value={semesterChoice} onChange={event => changeSemester(event.target.value)} disabled={saving}>
+                <option value="">Choose a semester</option>
+                {semesterOptions.map(name => <option key={name} value={'term:' + name}>{name}</option>)}
+                <option value="new">Add another semester</option>
+                <option value="none">No semester (optional)</option>
+              </select>
+            </label>
+            {semesterChoice === 'new' && <label>Semester name<input maxLength={80} value={semesterName} placeholder="Spring 2027"
+              onChange={event => changeSemester('new', event.target.value)} disabled={saving} /></label>}
+            {suggestedSemester && <div>
+              <button type="button" className="button" disabled={saving} onClick={() => {
+                const known = semesterOptions.find(name => normalizedSemesterName(name) === normalizedSemesterName(suggestedSemester));
+                changeSemester(known ? 'term:' + known : 'new', known ? '' : suggestedSemester);
+              }}>Use printed semester: {suggestedSemester}</button>
+            </div>}
+            <p className="muted small">Course folders are grouped by semester. The semester name never fills in meeting dates.</p>
+          </div>}
           {rows.some((row) => row.manual) && <p className="muted small">{college ? 'Add one row for each meeting pattern. For example, if a lab and lecture meet at different times, enter them separately.' : 'Add a separate row when a class or subject meets at a different time.'}{younger ? ' You can leave both times blank for an untimed class.' : ''}</p>}
           {rows.some(row => row.agendaDate) && <p className="muted">Only the dates listed are added. Leave a room or end time blank if it wasn’t shown. Keep “To be announced” when the schedule says the room is pending.</p>}
           {rows.some(row => row.agendaDate && !row.agendaDate.year && row.dateOverride === undefined) && <label className="agenda-year">Schedule year
@@ -485,11 +552,12 @@ export function SchedulePage() {
                 <label>{row.agendaDate ? 'Ends (optional)' : 'Ends'}<input type="time" value={row.endTime} onChange={(event) => change(row.key, { endTime: event.target.value })} /></label>
                 <label>{row.agendaDate ? 'Room or location (optional)' : row.manual ? manualPlace : 'Place'}<input value={row.location} onChange={(event) => change(row.key, { location: event.target.value })} /></label>
                 <label>{words.Course}
-                  <select value={row.course} onChange={(event) => change(row.key, { course: event.target.value })}>
+                  <select value={courseForRow(row)} onChange={(event) => change(row.key, { course: event.target.value })}>
                     <option value="">{row.manual ? `Schedule only (no ${words.course})` : `No ${words.course}`}</option>
                     {row.manual && <option value={NEW_COURSE}>Create a new {words.course}</option>}
-                    {!row.manual && row.code && !matchCourse(row.code, courses ?? []) && <option value={NEW_COURSE}>Add new {words.course}: {row.code}</option>}
-                    {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+                    {!row.manual && row.code && (college ? courseForRow(row) === NEW_COURSE : !matchCourse(row.code, courses ?? [])) && <option value={NEW_COURSE}>Add new {words.course}: {row.code}</option>}
+                    {!row.manual && college && !row.code && <option value={NEW_COURSE}>Create a new {words.course}</option>}
+                    {courseOptions.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
                   </select>
                 </label>
               </div>

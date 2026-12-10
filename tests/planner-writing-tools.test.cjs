@@ -182,6 +182,7 @@ test('Calendar previews a PDF and a CSV before adding class meetings', async () 
   assert.equal(await row.getByLabel('Wed').isChecked(), true);
   await page.getByLabel('First day of classes').fill('2028-03-01');
   await page.getByLabel('Last day of classes').fill('2028-03-03');
+  await page.getByLabel('Which semester are these courses for?').selectOption('none');
   await page.getByRole('button', { name: 'Save 1 class' }).click();
   await page.getByTestId('schedule-saved').getByText(/Saved 1 class with 2 meetings/).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
@@ -466,4 +467,143 @@ test('a saved syllabus PDF can suggest a hidden Zoom link without adding it to a
   await found.selectOption('https://school.zoom.us/j/1122334455');
   assert.equal(await panel.getByLabel('Online meeting link', {exact:true}).inputValue(), 'https://school.zoom.us/j/1122334455');
   assert.equal(await panel.getByRole('button', {name:'Save meeting link'}).isDisabled(), true, 'no meetings were chosen');
+});
+
+test('syllabus contact parsing never pairs unrelated or conflicting emails', async () => {
+  const { suggestSyllabusContacts } = await import('../src/data/syllabusContacts.ts');
+  const { cleanCourseContacts, contactEmailLinks } = await import('../src/data/courseContactRules.ts');
+  const result = suggestSyllabusContacts([
+    'Instructor: Dr. Avery Chen, PhD',
+    'Office Hours: Mondays 2–3 PM',
+    'Office Location: Science 103',
+    'Email: achen+class@example.com',
+    'Teaching Assistant: Jordan Reyes <jordan@example.com>',
+    'Technical Support: help@example.com',
+    'Email: service@example.com',
+    'Professor: Riley Jones',
+    'Professor Email: first@example.com',
+    'Email: second@example.com',
+    'Teacher: Cameron Park',
+    'Contact the library at info@example.com for textbook support.',
+  ].join('\n'));
+  const withoutEvidence = result.contacts.map(({ evidence, ...item }) => item);
+  assert.deepEqual(withoutEvidence, [
+    { role: 'Instructor', name: 'Dr. Avery Chen', email: 'achen+class@example.com', officeHours: 'Mondays 2–3 PM', location: 'Science 103' },
+    { role: 'Teaching assistant', name: 'Jordan Reyes', email: 'jordan@example.com' },
+    { role: 'Instructor', name: 'Riley Jones', email: '' },
+    { role: 'Instructor', name: 'Cameron Park', email: '' },
+  ]);
+  assert.equal(result.ambiguous, true);
+  assert.deepEqual(suggestSyllabusContacts('Professor:\nDr. Avery Chen\n\nEmail: achen@example.com').contacts.map(item => item.email), ['achen@example.com']);
+  assert.deepEqual(suggestSyllabusContacts('Report absences to help@example.com.').contacts, []);
+  assert.equal(contactEmailLinks('https://example.com'), null);
+  assert.equal(contactEmailLinks('one@example.com,bcc@example.com'), null);
+  const address = 'someone+class@example.com';
+  const links = contactEmailLinks(address);
+  assert.equal(links.mail, 'mailto:someone%2Bclass@example.com');
+  assert.equal(new URL(links.gmail).searchParams.get('to'), address);
+  const contact = { id: 'test-1', ...withoutEvidence[0] };
+  assert.deepEqual(cleanCourseContacts([contact, { ...contact, id: 'other', email: 'bad\n@address.com' }]), [contact]);
+});
+
+function makeContactPdf(lines) {
+  const escape = s => s.replace(/[\\()]/g, '\\$&');
+  const stream = 'BT /F 10 Tf 55 750 Td 18 TL\n' + lines.map(line => '(' + escape(line) + ') Tj T*').join('\n') + '\nET';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F 5 0 R >> >> >>',
+    '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + '\nendstream',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
+    return offset;
+  });
+  const xref = pdf.length;
+  pdf += 'xref\n0 6\n0000000000 65535 f \n' + offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('') +
+    'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+  return Buffer.from(pdf);
+}
+
+test('mobile syllabus contact review saves only confirmed fields and leaves deadlines alone', async () => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(url + '#/courses');
+  await revealCourseForm(page);
+  await page.getByLabel('Course name').fill('Synthetic Design Studio');
+  await page.getByRole('button', { name: 'Create course' }).click();
+  await page.getByRole('heading', { name: 'Synthetic Design Studio', exact: true }).waitFor();
+  const courseUrl = page.url();
+  await page.getByRole('link', { name: 'Upload Syllabus', exact: true }).click();
+  const panel = page.getByTestId('syllabus-import');
+  const contacts = panel.getByTestId('syllabus-contact-review');
+  await panel.getByLabel('Syllabus file').setInputFiles({
+    name: 'studio-syllabus.pdf', mimeType: 'application/pdf', buffer: makeContactPdf([
+      'Instructor: Dr. Avery Chen', 'Office Hours: Tuesdays 2 to 3 PM', 'Office: Arts Building 220',
+      'Email: achen@example.com', 'Teaching Assistant: Robin Cruz - robin@example.com',
+      'IT help: help@example.com', 'Term paper - 2028-03-03',
+    ]),
+  });
+  await panel.getByRole('link', { name: 'studio-syllabus.pdf', exact: true }).waitFor();
+  const teacher = contacts.getByRole('group', { name: 'Instructor suggested from the syllabus' });
+  const assistant = contacts.getByRole('group', { name: 'Teaching assistant suggested from the syllabus' });
+  assert.equal(await teacher.getByLabel('Name').inputValue(), 'Dr. Avery Chen');
+  assert.equal(await teacher.getByLabel('Email address').inputValue(), 'achen@example.com');
+  assert.equal(await teacher.getByLabel('Office hours (optional)').inputValue(), 'Tuesdays 2 to 3 PM');
+  assert.equal(await teacher.getByLabel('Office or meeting location (optional)').inputValue(), 'Arts Building 220');
+  assert.equal(await assistant.getByLabel('Email address').inputValue(), 'robin@example.com');
+  assert.equal(await contacts.getByRole('button', { name: 'Save to course contacts' }).count(), 2);
+  const count = () => page.evaluate(async name => {
+    const request = indexedDB.open('study-forge');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const read = db.transaction('courses', 'readonly').objectStore('courses').getAll();
+    return await new Promise((resolve, reject) => {
+      read.onsuccess = () => { resolve(read.result.find(item => item.name === name).contacts?.length ?? 0); db.close(); };
+      read.onerror = () => reject(read.error);
+    });
+  }, 'Synthetic Design Studio');
+  assert.equal(await count(), 0);
+  await teacher.getByRole('button', { name: 'Save to course contacts' }).click();
+  await contacts.getByText(/Dr. Avery Chen is saved/).waitFor();
+  assert.equal(await count(), 1);
+  await panel.getByText('Term paper · 2028-03-03 · Assignment').waitFor();
+  await panel.getByRole('button', { name: 'Add this deadline' }).click();
+  await panel.getByText('Added 1 deadline.').waitFor();
+  await assistant.getByLabel('Email address').fill('robin+studio@example.com');
+  await assistant.getByRole('button', { name: 'Save to course contacts' }).click();
+  await contacts.getByText(/Robin Cruz is saved/).waitFor();
+
+  await page.goto(courseUrl);
+  const saved = page.getByTestId('course-contacts');
+  await saved.getByText('robin+studio@example.com', { exact: true }).waitFor();
+  assert.equal(await count(), 2);
+  const gmail = await saved.getByRole('link', { name: 'Open Gmail draft for Robin Cruz' }).getAttribute('href');
+  assert.equal(new URL(gmail).searchParams.get('to'), 'robin+studio@example.com');
+  assert.equal(await saved.getByRole('link', { name: 'Open email app for Robin Cruz' }).getAttribute('href'), 'mailto:robin%2Bstudio@example.com');
+  await saved.getByRole('button', { name: 'Copy email for Dr. Avery Chen' }).click();
+  await saved.getByText('Email address copied.').waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'achen@example.com');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
+
+  await page.getByRole('link', { name: 'Upload Syllabus', exact: true }).click();
+  await panel.getByLabel('Syllabus file').setInputFiles({
+    name: 'updated-contact.txt', mimeType: 'text/plain',
+    buffer: Buffer.from('Instructor: Dr. Avery Chen\nEmail: changed@example.com'),
+  });
+  await contacts.getByText(/A matching contact is already saved/).waitFor();
+  assert.equal(await contacts.getByRole('button', { name: 'Save to course contacts' }).isDisabled(), true);
+  await page.goto(courseUrl);
+  await saved.getByText('achen@example.com', { exact: true }).waitFor();
+  assert.equal(await saved.getByText('changed@example.com', { exact: true }).count(), 0);
+  await saved.getByRole('button', { name: 'Edit contact for Dr. Avery Chen' }).click();
+  await saved.getByLabel('Email address').fill('confirmed@example.com');
+  await saved.getByRole('button', { name: 'Save contact' }).click();
+  await saved.getByText('confirmed@example.com', { exact: true }).waitFor();
+  await page.reload();
+  await saved.getByText('confirmed@example.com', { exact: true }).waitFor();
 });

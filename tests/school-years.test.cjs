@@ -102,6 +102,25 @@ test('putting a term away keeps everything in it, and changes no class', async (
   assert.doesNotMatch(await page.getByTestId('year-term').first().innerText(), /Put away/);
 });
 
+test('credits and grades stay within the school-years card on a narrow phone', async () => {
+  const name = 'Applied Mathematics and Statistical Reasoning';
+  await addCourse(name, 'Spring 2027');
+  await page.setViewportSize({width: 320, height: 800});
+  try {
+    await page.goto(`${URL_BASE}#/courses/years`);
+    await page.evaluate(() => { document.documentElement.dataset.text = 'larger'; });
+    const grade = page.getByLabel('Final grade for ' + name);
+    await grade.waitFor();
+    assert.ok(await grade.evaluate(field => {
+      const card = field.closest('[data-testid="year-term"]');
+      const rect = card.getBoundingClientRect(), css = getComputedStyle(card);
+      return field.getBoundingClientRect().right <= rect.right - parseFloat(css.paddingRight) - parseFloat(css.borderRightWidth) + 1;
+    }));
+    await grade.fill('A');
+    await grade.blur();
+  } finally { await page.setViewportSize({width: 1280, height: 900}); }
+});
+
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });

@@ -123,6 +123,20 @@ test('makes a free matching game from a note and reading, or plays its deck with
   assert.equal(await page.getByTestId('deck-row').count(),1);
 });
 
+test('creates a typed recall deck directly from a saved note', async t => {
+  const page = await fixture(t);
+  await page.getByRole('checkbox',{name:'Stars class note'}).check();
+  await page.getByLabel('Output').selectOption('recall');
+  await page.getByLabel('Title (optional)').fill('Stars typed recall');
+  await page.getByRole('button',{name:'Preview from selected sources'}).click();
+  await page.getByRole('button',{name:'Save and start typed recall'}).click();
+  await page.getByRole('heading',{name:'Typed recall',exact:true}).waitFor();
+  assert.match(new URL(page.url()).hash,/\/review\/games\?mode=recall&deck=/);
+  assert.equal(await page.getByLabel('Flashcard deck').locator('option:checked').textContent(),'Stars typed recall');
+  await page.getByRole('button',{name:'Start typed recall'}).click();
+  await page.getByRole('region',{name:'Typed recall round'}).waitFor();
+});
+
 test('creates one downloadable podcast from note, MP3 and MP4 sources with a timestamp citation', async t => {
   const page = await fixture(t);
   for (const name of ['Weather notes','Field lecture.mp4','Lab discussion.mp3']) await page.getByRole('checkbox',{name,exact:true}).check();
