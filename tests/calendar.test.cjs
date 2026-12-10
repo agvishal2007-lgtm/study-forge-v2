@@ -1017,3 +1017,80 @@ test('an explicitly fully online course inherits its saved link; one-off and in-
     assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.href)),[oldLink]);
   } finally { await extra.close(); }
 });
+
+const enrollmentFixture = [
+  'Astronomy 240-03 – Observing the Night Sky',
+  'Status: Enrolled', 'Credits: 1.00', 'Grading: Graded',
+  'Course Code: AST 240', 'Days & Times', 'MoWe',
+  'Time: 2:00 PM – 3:20 PM', 'Room:', 'Science Center 124',
+  'Instructor: Example Professor', 'Meeting Dates: 03/06/2028 - 03/10/2028',
+  'Course Code: ART 240', 'Course Title:', 'Printmaking Workshop',
+  'Section 01', 'Meeting time: 9:30 AM – 10:50 AM',
+  'Days: Tuesday and Thursday', 'Room: Studio 8',
+  'Meeting Dates: 03/06/2028 - 03/10/2028',
+].join('\n');
+
+test('split enrollment blocks preserve the course title, official code, days, hours and room', async () => {
+  const { readSchedule, findScheduleCourseDrafts } = await schedule();
+  const { rows, unread } = readSchedule(enrollmentFixture);
+  assert.deepEqual(rows.map(({code,name,days,startTime,endTime,location}) => ({code,name,days,startTime,endTime,location})), [
+    {code:'AST 240',name:'Observing the Night Sky',days:[1,3],startTime:'14:00',endTime:'15:20',location:'Science Center 124'},
+    {code:'ART 240',name:'Printmaking Workshop',days:[2,4],startTime:'09:30',endTime:'10:50',location:'Studio 8'},
+  ]);
+  assert.ok(!unread.some(line => line.includes('Time: 2:00 PM') || line.includes('Meeting time: 9:30 AM')));
+  assert.equal(findScheduleCourseDrafts(enrollmentFixture, rows).length, 0);
+});
+
+test('course headings without a complete schedule stay drafts, and rooms do not become courses', async () => {
+  const { readSchedule, findScheduleCourseDrafts } = await schedule();
+  const partial = 'ENV 340-01 - Coastal Ecology\nSection 01\nStatus Enrolled\nRoom 231\nTime: 2:00 PM to 3:20 PM\nMUS 305\nCourse Title: Music Theory\nSection 02';
+  assert.equal(readSchedule(partial).rows.length, 0);
+  assert.deepEqual(findScheduleCourseDrafts(partial, []), [
+    {code:'ENV 340',title:'ENV 340 Coastal Ecology',section:'01'},
+    {code:'MUS 305',title:'MUS 305 Music Theory',section:'02'},
+  ]);
+});
+
+// Build a tiny, text-based PDF with one source line per PDF text operation, no student data.
+function scheduleFixturePdf(input) {
+  const escape = value => value.replace(/[\\()]/g, '\\$&').replace(/[–—]/g, '-');
+  const stream = 'BT /F 10 Tf 50 750 Td 14 TL\n' + input.split('\n').map(line => '('+escape(line)+') Tj T*').join('\n') + '\nET';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [];
+  objects.forEach((entry,i) => {
+    offsets.push(Buffer.byteLength(pdf));
+    pdf += `${i+1} 0 obj\n${entry}\nendobj\n`;
+  });
+  const at = Buffer.byteLength(pdf);
+  return Buffer.from(pdf+'xref\n0 6\n0000000000 65535 f \n'+offsets.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+
+    'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+at+'\n%%EOF\n');
+}
+
+test('an enrolled-courses PDF fills Courses and its schedule without Google Calendar', async () => {
+  const extra = await chromium.launchPersistentContext(path.join(work, 'enrollment-file'), { viewport:{width:390,height:844}, serviceWorkers:'block' });
+  try {
+    await returningStudent(extra);
+    const tab = extra.pages()[0] ?? await extra.newPage();
+    await tab.route('https://**.google.com/**', route => route.abort());
+    await tab.goto(URL_BASE+'#/schedule/add');
+    await tab.getByLabel('Choose a schedule file').setInputFiles({name:'synthetic-enrollment.pdf',mimeType:'application/pdf',buffer:scheduleFixturePdf(enrollmentFixture)});
+    const rows = tab.getByTestId('schedule-row');
+    await rows.nth(1).waitFor();
+    assert.equal(await rows.count(),2);
+    assert.equal(await rows.first().getByLabel('Name').inputValue(),'AST 240 Observing the Night Sky');
+    assert.equal(await rows.first().getByRole('textbox',{name:'Place',exact:true}).inputValue(),'Science Center 124');
+    assert.equal(await rows.nth(1).getByLabel('Starts').inputValue(),'09:30');
+    await tab.getByRole('button',{name:'Save 2 classes'}).click();
+    await tab.getByTestId('schedule-saved').getByText(/Saved 2 classes with 4 meetings/).waitFor();
+    await tab.goto(URL_BASE+'#/courses');
+    await tab.getByText('Observing the Night Sky',{exact:true}).waitFor();
+    await tab.getByText('Printmaking Workshop',{exact:true}).waitFor();
+  } finally { await extra.close(); }
+});

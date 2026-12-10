@@ -9,7 +9,7 @@ import { addDays, classClosures, matchCourse, weeklyDates } from '../data/calend
 import { readPlainText, TEXT_IMPORT_ACCEPT } from '../data/pasteFiles';
 import { isValidDate, localNow } from '../data/plannerRules';
 import { ScheduleImageError, readScheduleImage } from '../data/scheduleImage';
-import { cleanReadText, readSchedule, resolveAgendaDate, type AgendaDate } from '../data/scheduleRules';
+import { cleanReadText, findScheduleCourseDrafts, readSchedule, resolveAgendaDate, type AgendaDate, type ScheduleCourseDraft } from '../data/scheduleRules';
 import { allowsAccounts, SCHOOL_WEEK, useSchool, useSchoolWords, type Rotation } from '../data/schoolLevel';
 import { createCourse, listCourses } from '../data/store';
 import { cleanMeetingUrl } from '../data/scheduleLinks';
@@ -54,6 +54,7 @@ export function SchedulePage() {
   const rotation = customRotation ?? school.rotation ?? { length: 3, anchor: '', weekdays: SCHOOL_WEEK };
   const [text, setText] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
+  const [courseDrafts, setCourseDrafts] = useState<ScheduleCourseDraft[]>([]);
   const [unread, setUnread] = useState<string[]>([]);
   const [agendaYear, setAgendaYear] = useState('');
   const [calendarExport, setCalendarExport] = useState<NewClass[]>([]);
@@ -146,7 +147,7 @@ export function SchedulePage() {
   const readIt = (source = text) => {
     const found = readSchedule(source);
     setRows(found.rows.map((row) => {
-      const course = matchCourse(row.code, courses ?? []);
+      const course = matchCourse(row.code, courses ?? []) ?? (row.name ? courses?.find(item => item.name.toLowerCase().trim() === row.name.toLowerCase().trim()) : undefined);
       return {
         key: crypto.randomUUID(),
         code: row.code,
@@ -160,6 +161,7 @@ export function SchedulePage() {
         course: course?.id ?? (row.code ? NEW_COURSE : ''),
       };
     }));
+    setCourseDrafts(findScheduleCourseDrafts(source, found.rows));
     setAgendaYear('');
     setCalendarExport([]);
     setShowCalendarExport(false);
@@ -206,6 +208,16 @@ export function SchedulePage() {
     }]);
     setRead(true);
     setReport('');
+  };
+
+  const addDraftMeeting = (draft: ScheduleCourseDraft) => {
+    const matched = matchCourse(draft.code || draft.title, courses ?? []);
+    setRows(current => [...current, {
+      key: crypto.randomUUID(), code: draft.code, title: draft.title, days: [], startTime: '', endTime: '', location: '',
+      course: matched?.id ?? NEW_COURSE,
+      manual: { pattern: 'weekly', cycleDays: [], datesText: '' },
+    }]);
+    setCourseDrafts(current => current.filter(entry => entry !== draft));
   };
 
   const save = async () => {
@@ -370,7 +382,20 @@ export function SchedulePage() {
         <button className="button primary" onClick={() => readIt()} disabled={!text.trim() || reading !== null || readingDocument || saving}>Read my schedule</button>
         <button className="button" disabled={reading !== null || readingDocument || saving} onClick={addManualRow}>Add a class by hand</button>
       </div>
-      {read && rows.length === 0 && <p className="notice" data-testid="schedule-none">No classes were found. Try a list with a day or date, start time, and class name. If a picture is hard to read, crop it to the schedule, paste the text, or add classes by hand.</p>}
+      {read && rows.length === 0 && courseDrafts.length === 0 && <p className="notice" data-testid="schedule-none">No classes were found. Try a list with a day or date, start time, and class name. If a picture is hard to read, crop it to the schedule, paste the text, or add classes by hand.</p>}
+      {courseDrafts.length > 0 && <section className="dash-card" aria-label="Courses without meeting times">
+        <h2>Found courses without meeting details</h2>
+        <p>StudyForge found these course titles but couldn’t pair them with meeting days and times. Nothing here has been saved to a calendar. Add the details below, or try the source’s schedule list view if you have it.</p>
+        <ul className="plain-list">
+          {courseDrafts.map((draft, index) => <li key={draft.title + ':' + draft.section}>
+            <p><strong>{draft.title}</strong>{draft.section ? ` · Section ${draft.section}` : ''}</p>
+            <button type="button" className="button" disabled={saving || reading !== null || readingDocument}
+              aria-label={`Add meeting details for ${draft.title}${draft.section ? ` section ${draft.section}` : ''}`}
+              data-testid={`schedule-course-draft-${index}`}
+              onClick={() => addDraftMeeting(draft)}>Add meeting details</button>
+          </li>)}
+        </ul>
+      </section>}
       {unread.length > 0 && (
         <div className="notice" data-testid="schedule-unread">
           <p>These lines couldn't be read, so they weren't added. Add them by hand if they're classes:</p>
@@ -425,7 +450,7 @@ export function SchedulePage() {
                   <select value={row.course} onChange={(event) => change(row.key, { course: event.target.value })}>
                     <option value="">{row.manual ? `Schedule only (no ${words.course})` : `No ${words.course}`}</option>
                     {row.manual && <option value={NEW_COURSE}>Create a new {words.course}</option>}
-                    {row.code && !matchCourse(row.code, courses ?? []) && <option value={NEW_COURSE}>Add new {words.course}: {row.code}</option>}
+                    {!row.manual && row.code && !matchCourse(row.code, courses ?? []) && <option value={NEW_COURSE}>Add new {words.course}: {row.code}</option>}
                     {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
                   </select>
                 </label>

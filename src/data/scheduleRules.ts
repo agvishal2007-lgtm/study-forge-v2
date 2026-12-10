@@ -246,7 +246,7 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
   let current = { code: '', name: '' };
   for (const original of agenda.remaining.split(/\r?\n/)) {
     let line = scheduleLine(original);
-    if (!line) continue;
+    if (!line || /^(?:status|enrolled|credits?|grading|units?|class number|section(?: number)?|instructor|professor|teacher|course title|class title|course name)\b/i.test(line)) continue;
     const dates = line.match(DATE_RANGE);
     if (dates) line = `${line.slice(0, dates.index)}   ${line.slice((dates.index ?? 0) + dates[0].length)}`.trim();
     const time = line.match(TIME_RANGE);
@@ -284,7 +284,7 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
     } else if (codeAfter) {
       current = { code: `${codeAfter[1]} ${codeAfter[2]}`, name: tidy(rest) };
       after = after.replace(codeAfter[0], '');
-    } else if (tidy(rest)) {
+    } else if (tidy(rest) && !/^(?:days?|days\s*(?:&|and)\s*times?|meeting days?|course|class)$/i.test(tidy(rest))) {
       current = { code: '', name: tidy(rest) };
     }
     if (!current.code && !current.name) {
@@ -303,5 +303,197 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
       endDate: dates ? isoDate(dates[4], dates[5], dates[6]) : '',
     });
   }
-  return { rows, unread };
+  const already = (a: ScheduleRow, b: ScheduleRow) =>
+    !a.agendaDate && a.days.join() === b.days.join() && a.startTime === b.startTime && a.endTime === b.endTime &&
+    (a.code.toLowerCase() === b.code.toLowerCase() || Boolean(a.name && b.name && a.name.toLowerCase() === b.name.toLowerCase()));
+  // Preserve the known same-line formats. Add split-layout meetings only if not already read.
+  const recovered = readEnrollmentBlocks(agenda.remaining);
+  for (const extra of recovered.rows) {
+    const stored = rows.find(row => already(row, extra));
+    if (!stored) rows.push(extra);
+    else {
+      if (!stored.location && extra.location) stored.location = extra.location;
+      if (!stored.meetingUrl && extra.meetingUrl) stored.meetingUrl = extra.meetingUrl;
+    }
+  }
+  return { rows, unread: unread.filter(line => !recovered.used.has(line)) };
+}
+
+export interface ScheduleCourseDraft {
+  code: string;
+  title: string;
+  section: string;
+}
+
+/** A course heading is evidence of enrollment-list content, not evidence of a timed meeting. */
+export function findScheduleCourseDrafts(text: string, meetings: ScheduleRow[]): ScheduleCourseDraft[] {
+  const compact = (value: string) => value.replace(/\s+/g, ' ').trim();
+  const meetingCodes = new Set(meetings.map(row => row.code.toUpperCase()).filter(Boolean));
+  const meetingNames = new Set(meetings.map(row => compact(row.name).toLowerCase()).filter(Boolean));
+  const drafts = new Map<string, ScheduleCourseDraft>();
+  const ignored = /^(?:academic|address|advisor|announced|appointment|available|building|class|classroom|college|course|credits?|date|department|end|enrolled|faculty|grade|instructor|last|line|location|meeting|professor|registration|room|section|semester|start|status|student|teacher|term|time|total|unit|university)$/i;
+  let previous: ScheduleCourseDraft | undefined;
+  for (const input of text.split(/\r?\n/)) {
+    const line = compact(input);
+    if (!line) continue;
+    const sectionLine = line.match(/^section(?:\s+(?:number|no\.?))?\s*[:#-]?\s*(\d{1,3}[A-Z]?)\b/i);
+    if (sectionLine) {
+      if (previous && !previous.section) previous.section = sectionLine[1];
+      continue;
+    }
+    const titleLine = line.match(/^(?:course title|class title|title)\s*[:–—-]\s*(.{1,160})$/i);
+    if (titleLine && previous?.code === previous?.title && previous) {
+      previous.title = previous.code + ' ' + titleLine[1];
+      continue;
+    }
+    const labeled = /^(?:(?:course|class)(?:\s+code)?)\s*[:–—]\s*/i.test(line);
+    const plain = line.replace(/^(?:(?:course|class)(?:\s+code)?)\s*[:–—]\s*/i, '');
+    // Do not treat clock/day fragments, personal metadata, or arbitrary descriptive lines as courses.
+    if (!plain || plain.length > 240 || /https?:\/\/|@|\d{1,2}:\d{2}/i.test(plain) || /^room\b|^building\b/i.test(plain)) continue;
+    const found = plain.match(/^([A-Za-z]{2,24})[\s-]*(\d{3}[A-Z]?)(?=$|[\s-–—:|])/i);
+    if (!found || ignored.test(found[1])) continue;
+    const department = found[1];
+    const compactDept = department.length <= 5 && (department === department.toUpperCase() || labeled);
+    let rest = plain.slice(found[0].length);
+    const section = rest.match(/^\s*(?:-\s*|\s+section\s*[:#]?\s*)(\d{1,3}[A-Z]?)(?=$|[\s–—:|])/i)
+      ?? rest.match(/\s+section(?:\s+number)?\s*[:#]?\s*(\d{1,3}[A-Z]?)\s*$/i);
+    if (section) rest = rest.replace(section[0], '');
+    const name = tidy(rest);
+    if (!compactDept && !labeled && (!name || department.length < 4 || !/^[A-Z]/.test(department))) continue;
+    const lookupCode = `${department.toUpperCase()} ${found[2].toUpperCase()}`;
+    if (meetingCodes.has(lookupCode) || (name && meetingNames.has(name.toLowerCase()))) continue;
+    const code = compactDept ? lookupCode : '';
+    const title = [code || `${department} ${found[2]}`, name].filter(Boolean).join(' ');
+    const key = `${lookupCode}:${section?.[1] ?? ''}`;
+    previous = drafts.get(key) ?? { code, title, section: section?.[1] ?? '' };
+    if (!drafts.has(key)) drafts.set(key, previous);
+    if (drafts.size >= 100) break;
+  }
+  return [...drafts.values()].filter((draft, i, all) => all.findIndex(other => other.title === draft.title && other.section === draft.section) === i);
+}
+
+function enrollHeading(line: string): { code: string; name: string } | null {
+  if (/\d{1,2}:\d{2}|https?:\/\/|@/.test(line)) return null;
+  const explicit = line.match(/^(?:course|class)(?:\s+code)?\s*[:–—]\s*(.+)$/i);
+  const raw = (explicit?.[1] ?? line).replace(/^#+\s*/, '');
+  const found = raw.match(/^([a-z]{2,24})[ \t-]*(\d{3}[a-z]?)(?=$|[\s:|–—-])(.*)$/i);
+  if (!found || /^(?:room|building|location|status|class|course|section|meeting|credits?|date|time|student|instructor|term|unit|page)$/i.test(found[1])) return null;
+  const [_, dept, number, remainder] = found;
+  const shortCode = dept.length <= 5 && (dept === dept.toUpperCase() || !!explicit);
+  if (!shortCode && !explicit && (!/^[A-Z]/.test(dept) || dept.length < 4 || !tidy(remainder))) return null;
+  const sectionRemoved = remainder.replace(/^\s*(?:-\s*|section\s*[:#]?\s*)(?:\d{1,3}[a-z]?)(?=$|[\s:|–—-])/i, '');
+  return { code: `${shortCode ? dept.toUpperCase() : dept} ${number.toUpperCase()}`, name: tidy(sectionRemoved) };
+}
+
+/**
+ * Recover course-centric layouts after PDF/OCR has broken a meeting row across multiple lines.
+ * A heading, day value and real time range are required. Never carry days/rooms across courses.
+ */
+function readEnrollmentBlocks(text: string): { rows: ScheduleRow[]; used: Set<string> } {
+  const output: ScheduleRow[] = [];
+  const used = new Set<string>();
+  let course: { code: string; name: string } | null = null;
+  let days: number[] = [];
+  let place = '';
+  let startDate = '', endDate = '';
+  let slot: { startTime: string; endTime: string; days: number[]; location: string; meetingUrl?: string; input: string; startDate: string; endDate: string } | null = null;
+  let field: 'days' | 'time' | 'place' | 'title' | null = null;
+  const flush = () => {
+    if (course && slot?.days.length) {
+      const { input, ...meeting } = slot;
+      output.push({ ...course, ...meeting });
+      used.add(input);
+    }
+    slot = null;
+  };
+  for (const original of text.split(/\r?\n/)) {
+    const line = scheduleLine(original);
+    if (!line) continue;
+    const entry = enrollHeading(line);
+    if (entry && course && /^(?:course|class)\s+code\s*:/i.test(line)
+        && entry.code.split(' ')[1] === course.code.split(' ')[1]
+        && course.code.split(' ')[0].toLowerCase().startsWith(entry.code.split(' ')[0].toLowerCase())) {
+      // Some exports repeat the official code on its own label after the title/status table.
+      course = { code: entry.code, name: entry.name || course.name };
+      continue;
+    }
+    if (entry) {
+      flush();
+      course = entry;
+      days = []; place = ''; startDate = ''; endDate = ''; field = null;
+      continue;
+    }
+    if (!course) continue;
+    const title = line.match(/^(?:course\s+title|class\s+title|course\s+name|title)\s*[:–—-]\s*(.{1,160})$/i);
+    if (title) { course.name = title[1].trim(); field = null; continue; }
+    if (/^(?:course title|class title|course name|title)\s*:?$/i.test(line)) { field = 'title'; continue; }
+    if (field === 'title') {
+      if (line.length <= 160 && !/[:{}@]|^(?:status|instructor|section|room|days|times|credits?|units?)\b/i.test(line)) { course.name = line; field = null; continue; }
+      field = null;
+    }
+    const dates = line.match(DATE_RANGE);
+    const range = line.match(TIME_RANGE);
+    if (range && readTimes(range)) flush();
+    if (dates) {
+      const first = isoDate(dates[1], dates[2], dates[3]), last = isoDate(dates[4], dates[5], dates[6]);
+      if (isValidDate(first) && isValidDate(last) && last >= first) {
+        if (slot) { slot.startDate = first; slot.endDate = last; }
+        else { startDate = first; endDate = last; }
+      }
+    }
+    if (range) {
+      const times = readTimes(range);
+      if (!times) continue;
+      const prefix = line.slice(0, range.index).replace(/^(?:days?(?:\s*(?:&|and)\s*times?)?|times?|meeting times?)\s*[:;–—]\s*/i, '');
+      const suffix = line.slice((range.index ?? 0) + range[0].length);
+      const explicitDays = splitDays(tidy(prefix)).days ?? readDays(tidy(suffix));
+      const inlineRoom = suffix.match(/\b(?:room|location|place|building)\s*[:;]\s*(.+)$/i);
+      const links = meetingLinksIn(line);
+      slot = { ...times, input: original.trim(), startDate, endDate, days: explicitDays ?? days, location: inlineRoom ? roomText(inlineRoom[1].replace(/https:\/\/\S+/gi, '')) : place,
+        ...(links.length === 1 ? { meetingUrl: links[0] } : {}) };
+      days = []; place = ''; startDate = ''; endDate = ''; field = null;
+      continue;
+    }
+    const labels = line.match(/^(days?(?:\s*(?:&|and)\s*times?)?|meeting days?|times?|meeting times?|room|location|place|building(?:\/room)?)\s*(?:[:;–—]\s*(.*))?$/i);
+    if (labels) {
+      const value = labels[2]?.trim() ?? '';
+      if (/^room|^location|^place|^building/i.test(labels[1])) {
+        if (value) {
+          const location = roomText(value.replace(/https:\/\/\S+/gi, ''));
+          if (slot) slot.location = location;
+          else place = location;
+          const links = meetingLinksIn(value);
+          if (slot && links.length === 1 && !slot.meetingUrl) slot.meetingUrl = links[0];
+          field = null;
+        } else field = 'place';
+      } else {
+        const found = readDays(value);
+        if (found) {
+          if (slot && !slot.days.length) slot.days = found;
+          else days = found;
+          field = null;
+        } else field = /days?/i.test(labels[1]) ? 'days' : 'time';
+      }
+      continue;
+    }
+    const found = readDays(line);
+    if (found) {
+      if (slot && !slot.days.length) slot.days = found;
+      else days = found;
+      field = null;
+      continue;
+    }
+    if (field === 'place' && !dates && !/^(?:instructor|teacher|status|section|class number|units?|grading|credits?|campus|meeting dates)\b/i.test(line) && line.length <= 120) {
+      const location = roomText(line.replace(/https:\/\/\S+/gi, ''));
+      if (slot) slot.location = location;
+      else place = location;
+      field = null;
+    }
+    if (slot && !slot.meetingUrl) {
+      const links = meetingLinksIn(line);
+      if (links.length === 1) slot.meetingUrl = links[0];
+    }
+  }
+  flush();
+  return { rows: output, used };
 }
