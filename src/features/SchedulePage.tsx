@@ -443,7 +443,7 @@ export function SchedulePage() {
         <section aria-label="Check your classes" data-testid="schedule-rows">
           <h2>{rows.every((row) => row.manual) && school.level === 'elementary' ? 'Build the school day' : 'Check your classes'}</h2>
           {rows.some((row) => row.manual) && <p className="muted small">{college ? 'Add one row for each meeting pattern. For example, if a lab and lecture meet at different times, enter them separately.' : 'Add a separate row when a class or subject meets at a different time.'}{younger ? ' You can leave both times blank for an untimed class.' : ''}</p>}
-          {rows.some(row => row.agendaDate) && <p className="muted">Only the dates listed are added. If a room or end time wasn’t shown, leave it blank or enter it if you know it.</p>}
+          {rows.some(row => row.agendaDate) && <p className="muted">Only the dates listed are added. Leave a room or end time blank if it wasn’t shown. Keep “To be announced” when the schedule says the room is pending.</p>}
           {rows.some(row => row.agendaDate && !row.agendaDate.year && row.dateOverride === undefined) && <label className="agenda-year">Schedule year
             <input type="text" inputMode="numeric" maxLength={4} value={agendaYear} placeholder="YYYY" onChange={event => setAgendaYear(event.target.value)} />
           </label>}

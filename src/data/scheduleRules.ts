@@ -173,8 +173,11 @@ function agendaTime(line: string): { startTime: string; endTime: string; title: 
   return { startTime: clock(single[3] ? to24(hour, single[3]) : hour, minute), endTime: '', title: tidy(rest) };
 }
 
-function roomText(value: string): string {
-  return /^(?:(?:to be )?announced|to be determined|t\.?b\.?[ad]\.?|not assigned|n\/?a|[-–—]+)$/i.test(value.trim()) ? '' : value.trim();
+export function roomText(value: string): string {
+  const room = value.trim();
+  if (/^(?:(?:to be )?announced|t\.?b\.?a\.?)$/i.test(room)) return 'To be announced';
+  if (/^(?:to be determined|t\.?b\.?d\.?)$/i.test(room)) return 'To be determined';
+  return /^(?:not assigned|n\/?a|[-–—]+)$/i.test(room) ? '' : room;
 }
 
 /**
@@ -328,7 +331,7 @@ export function readSchedule(text: string): { rows: ScheduleRow[]; unread: strin
       name: current.name,
       days,
       ...times,
-      location: tidy((links.length === 1 ? after.replace(/https:\/\/\S+/gi, '') : after).split(/\s{2,}|\|/).map(tidy).find(Boolean) ?? ''),
+      location: roomText(tidy((links.length === 1 ? after.replace(/https:\/\/\S+/gi, '') : after).split(/\s{2,}|\|/).map(tidy).find(Boolean) ?? '')),
       ...(links.length === 1 ? { meetingUrl: links[0] } : {}),
       startDate: dates ? isoDate(dates[1], dates[2], dates[3]) : '',
       endDate: dates ? isoDate(dates[4], dates[5], dates[6]) : '',

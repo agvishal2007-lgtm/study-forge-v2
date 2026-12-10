@@ -1,5 +1,5 @@
 import { schoolBreak, schoolExplicitCode, schoolSubjectTitle } from './courseImportIdentity.ts';
-import { printedScheduleTimeRange, readDays } from './scheduleRules.ts';
+import { printedScheduleTimeRange, readDays, roomText } from './scheduleRules.ts';
 
 export interface SchoolPeriodImportRow {
   key: string;
@@ -56,7 +56,7 @@ export function readSchoolPeriodImport(source: string): SchoolPeriodImportRow[] 
     const design = days(day);
     const range = printedScheduleTimeRange(time);
     const row: SchoolPeriodImportRow = { key: [slot, design.dayLabel, name, code].join('|'), period:slot, title:hasBreak ? (title || slot) : name,
-      code:hasBreak ? '' : schoolExplicitCode(code), ...design, room:normalize(room).slice(0, 120), isBreak:hasBreak,
+      code:hasBreak ? '' : schoolExplicitCode(code), ...design, room:roomText(normalize(room)).slice(0, 120), isBreak:hasBreak,
       startTime:range?.startTime ?? '', endTime:range?.endTime ?? '' };
     if (found.size < 130 && !found.has(row.key)) found.set(row.key, row);
   };

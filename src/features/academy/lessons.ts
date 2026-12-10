@@ -281,7 +281,7 @@ export const MODULES: Module[] = [
         id: 'calendar',
         title: 'Using the calendar',
         intro: 'Calendar shows classes, events and deadlines by date. Use My Schedule to view or print class meetings or a school timetable. Use Plan → Schedule → Add class schedule to import or enter meetings.',
-        demo: { screen: screen('Schedule', ['Add class schedule', 'My Schedule']), highlight: 'Add class schedule', caption: 'Add class schedule reads pictures, documents, and pasted lists. The editable review is separate from the paste box; check the classes before saving. For middle or high school, a labeled period list can add class folders and a timetable without inventing bell times.' },
+        demo: { screen: screen('Schedule', ['Add class schedule', 'My Schedule']), highlight: 'Add class schedule', caption: 'Add class schedule reads pictures, documents, and pasted lists. The editable review is separate from the paste box. Check the classes before saving. A room listed as “To be announced” stays visible in StudyForge and in the calendar copy. For middle or high school, a labeled period list can add class folders and a timetable without inventing bell times.' },
         activity: { type: 'find', screen: screen('Calendar', ['Google Calendar', 'Add to calendar', 'My Schedule']), target: 'Add to calendar', prompt: 'You have a study group on Thursday at 6 pm. Tap the button to put it on your calendar.', hint: 'A one-off thing you want on your calendar is an event.' },
         feedback: 'Right. Events can belong to a course, and Planner deadlines appear automatically. Connect Google before saving a course link to update matching copies there.',
       },

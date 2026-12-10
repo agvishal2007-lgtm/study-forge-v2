@@ -714,8 +714,8 @@ test('dated agenda reads each meeting, keeps missing details blank, and detects 
   assert.equal(rows.length, 6);
   assert.deepEqual(unread, []);
   assert.deepEqual(rows.map(row => [row.code, row.startTime, row.endTime, row.location]), [
-    ['ART 105', '14:00', '', 'Arts Center 215'], ['BIO 220', '09:35', '', ''], ['MUS 150', '12:20', '', 'Studio 8'],
-    ['ART 105', '14:00', '', 'Arts Center 215'], ['BIO 220', '09:35', '', ''], ['MUS 150', '12:20', '', 'Studio 8'],
+    ['ART 105', '14:00', '', 'Arts Center 215'], ['BIO 220', '09:35', '', 'To be announced'], ['MUS 150', '12:20', '', 'Studio 8'],
+    ['ART 105', '14:00', '', 'Arts Center 215'], ['BIO 220', '09:35', '', 'To be announced'], ['MUS 150', '12:20', '', 'Studio 8'],
   ]);
   assert.match(resolveAgendaDate(rows[0].agendaDate, '').problem, /year/);
   assert.match(resolveAgendaDate(rows[0].agendaDate, '2027').problem, /weekday/);
@@ -747,7 +747,7 @@ test('a dark phone agenda screenshot is read on-device on the same path as paste
   assert.equal(await rows.first().getByLabel('Meeting date').inputValue(), '2028-03-06');
   assert.equal(await rows.first().getByLabel('Starts').inputValue(), '14:00');
   assert.match(await rows.first().getByLabel('Room or location (optional)').inputValue(), /Arts Center 215/i);
-  assert.equal(await rows.nth(1).getByLabel('Room or location (optional)').inputValue(), '');
+  assert.equal(await rows.nth(1).getByLabel('Room or location (optional)').inputValue(), 'To be announced');
 });
 
 test('phone layout, agenda preview, Google authorization and separate confirmation work together', async () => {
@@ -805,6 +805,7 @@ test('phone layout, agenda preview, Google authorization and separate confirmati
     const file = fs.readFileSync(await download.path(), 'utf8');
     assert.equal((file.match(/BEGIN:VEVENT/g) ?? []).length, 6);
     assert.equal((file.match(/DTEND:/g) ?? []).length, 1);
+    assert.equal((file.match(/LOCATION:To be announced/g) ?? []).length, 2);
     await chooser.getByRole('button',{name:'Google Calendar', exact:true}).click();
     assert.equal(await chooser.getByRole('button',{name:/Download calendar file/}).count(), 0);
     const account = extra.getByRole('button',{name:'Choose Google account'});
@@ -839,6 +840,9 @@ test('phone layout, agenda preview, Google authorization and separate confirmati
     await extra.getByRole('button',{name:'Confirm and add to Google Calendar'}).click();
     await extra.getByText(/5 added, 1 already added/).waitFor();
     assert.equal(sent.filter(row => row.transparency === 'transparent' && row.summary.endsWith('(start only)')).length, 5);
+    const pendingRooms = sent.filter(event => event.summary.includes('BIO 220'));
+    assert.equal(pendingRooms.length, 2);
+    assert.ok(pendingRooms.every(event => event.location === 'To be announced'));
     await extra.setViewportSize({width: 1280, height: 900});
     await sync.click();
     await chooser.waitFor({state:'hidden'});
@@ -1267,7 +1271,16 @@ test('section-and-dates lines plus unlabeled rooms are recovered without treatin
   const result = readSchedule(source);
   assert.deepEqual(result.rows.map(row=>[row.code,row.name,row.section,row.days,row.startTime,row.endTime,row.location,row.startDate,row.endDate]),[
     ['GEO 149','LANDFORMS AND MAPPING','07',[1,4],'14:10','15:25','Field Studies Hall 312','2028-09-06','2028-12-15'],
-    ['LIT 265','STORIES AND MEMORY','21',[2,5],'11:00','12:15','','2028-09-06','2028-12-15'],
+    ['LIT 265','STORIES AND MEMORY','21',[2,5],'11:00','12:15','To be announced','2028-09-06','2028-12-15'],
   ]);
   assert.equal(findScheduleCourseDrafts(source,result.rows).length,0);
+});
+
+test('an explicitly pending room stays distinct from a missing location', async () => {
+  const {readSchedule,roomText} = await schedule();
+  assert.equal(roomText(''), '');
+  assert.equal(roomText('TBA'), 'To be announced');
+  assert.equal(roomText('T.B.D.'), 'To be determined');
+  assert.equal(readSchedule('HIS 116 TR 10:00am-10:50am').rows[0].location, '');
+  assert.equal(readSchedule('HIS 116 TR 10:00am-10:50am TBA').rows[0].location, 'To be announced');
 });
