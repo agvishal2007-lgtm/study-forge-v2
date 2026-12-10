@@ -821,7 +821,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'open-and-print-my-schedule',
       title: 'Open and print My Schedule',
-      intro: 'Open Calendar → My Schedule to see college meetings by week or your school timetable. Choose Print schedule for a paper copy. This is also where you add classes, manage online meeting links, or set the active dates for a school timetable.',
+      intro: 'Open Calendar → My Schedule to view or print class meetings. You can also add classes, manage online meeting links, or use Set timetable dates to choose when your school timetable applies.',
       activity: find('Calendar', ['My Schedule', 'Add to calendar', 'Print a study plan'], 'My Schedule',
         'You want a hard copy of your existing class timetable. What do you open first?', 'Open the saved timetable, then choose Print schedule.'),
       feedback: 'Right. Print it or save a PDF from your browser’s print dialog. If you edited a school timetable, wait for “Schedule saved” first.',
