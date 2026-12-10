@@ -236,3 +236,49 @@ test('ten sources work across practice and podcasts and the eleventh stays unsel
   assert.equal(await page.getByTestId('study-source-selection').innerText(), '10 sources selected');
   assert.equal(await page.getByRole('checkbox', { name: 'Source 11', exact: true }).isDisabled(), true);
 });
+
+test('Library hands seven or ten selected files to a same-course builder, but explains eleven', async t => {
+  const page = await fixture(t);
+  await page.evaluate(() => new Promise((resolve,reject) => {
+    const q = indexedDB.open('study-forge');
+    q.onerror = () => reject(q.error);
+    q.onsuccess = () => {
+      const db=q.result, tx=db.transaction(['materials','courses'],'readwrite');
+      tx.onerror=()=>reject(tx.error);tx.oncomplete=()=>{db.close();resolve();};
+      tx.objectStore('courses').put({id:'lab-course',name:'Lab Course',status:'active',code:'',term:'',color:'#001122',position:0,statusAt:3,createdAt:3,updatedAt:3});
+      for(let n=1;n<=11;n++) tx.objectStore('materials').put({id:'bulk-'+n,name:'Bulk source '+n+'.txt',mimeType:'text/plain',kind:'upload',status:'active',size:1,hash:'bulk-'+n,courseId:'lab-course',topicId:null,statusAt:3,createdAt:3,updatedAt:3,url:'',category:'other'});
+    };
+  }));
+  await page.goto(base+'#/library');
+  const action=page.getByRole('link',{name:'Study selected files',exact:true});
+  for(let n=1;n<=7;n++) await page.getByRole('checkbox',{name:'Select Bulk source '+n+'.txt',exact:true}).check();
+  assert.equal(new URLSearchParams((await action.getAttribute('href')).split('?')[1]).getAll('material').length,7);
+  for(let n=8;n<=10;n++) await page.getByRole('checkbox',{name:'Select Bulk source '+n+'.txt',exact:true}).check();
+  assert.equal(new URLSearchParams((await action.getAttribute('href')).split('?')[1]).getAll('material').length,10);
+  const eleventh=page.getByRole('checkbox',{name:'Select Bulk source 11.txt',exact:true});
+  await eleventh.check();
+  await page.getByText('Choose up to 10 files to study together.',{exact:true}).waitFor();
+  assert.equal(await action.count(),0);
+  await eleventh.uncheck();
+  await action.click();
+  const saveUnder=page.getByLabel('Save under');
+  await saveUnder.getByRole('option',{name:'Lab Course',exact:true}).waitFor({state:'attached'});
+  assert.equal(await saveUnder.inputValue(),'lab-course');
+  assert.equal(await page.getByTestId('study-source-selection').innerText(),'10 sources selected');
+  await page.getByRole('button',{name:'Remove Bulk source 7.txt',exact:true}).click();
+  const picker=page.getByTestId('study-source-picker');
+  await picker.locator('summary').click();
+  await picker.getByRole('checkbox',{name:'Stars class note',exact:true}).check();
+  assert.equal(await saveUnder.inputValue(),'');
+});
+
+test('the elementary study builder offers quizzes without suggesting timed exams',async t=>{
+  const page=await fixture(t);
+  await page.goto(base+'#/settings/school');
+  await page.getByTestId('school-level').selectOption('elementary');
+  await page.goto(base+'#/study/create?output=exam');
+  const type=page.getByLabel('Output');
+  assert.equal(await type.inputValue(),'notes');
+  assert.equal(await type.getByRole('option',{name:'Timed practice test'}).count(),0);
+  assert.equal(await type.getByRole('option',{name:'Practice quiz'}).count(),1);
+});

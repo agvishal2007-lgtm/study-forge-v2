@@ -126,6 +126,8 @@ export interface Note {
   materialId: string | null;
   createdAt: number;
   updatedAt: number;
+  /** A new topic note made from excerpts of saved class notes. */
+  noteKind?: 'topic-excerpts';
   /** A note pinned to a moment in a recording: where it is, in milliseconds from the start. */
   atMs?: number | null;
   lectureMark?: LectureMark;

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { NewNoteButton, NoteList } from '../components/NoteList';
+import { NoteTemplatePicker } from '../components/NoteTemplatePicker';
 import { NewVideoLectureNote } from '../components/VideoLectureNotes';
 import { StudyNotesSourcePicker } from '../components/StudyNotesSourcePicker';
 import { listNotes, noteLabel } from '../data/notes';
@@ -23,7 +24,10 @@ export function NotesPage() {
           <h1>Notes</h1>
           <p className="muted">Write, find, and study from your notes across all courses.</p>
         </div>
-        <div data-tour="new-note" className="tour-inline"><NewNoteButton primary /></div>
+        <div className="row-actions">
+          <div data-tour="new-note" className="tour-inline"><NewNoteButton primary /></div>
+          <NoteTemplatePicker />
+        </div>
       </header>
       {error && <p className="error" role="alert">Your notes couldn't be loaded. {error.message}</p>}
       {data && data.notes.length > 0 && (

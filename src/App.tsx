@@ -65,6 +65,7 @@ const WritingToolsPage = lazy(() => import('./features/WritingToolsPage').then((
 const CombineStudySetsPage = lazy(() => import('./features/CombineStudySetsPage').then(module => ({ default: module.CombineStudySetsPage })));
 const WorkspaceHomePage = lazy(() => import('./features/WorkspaceHomePage').then(module => ({ default: module.WorkspaceHomePage })));
 const ReviewGamesPage = lazy(() => import('./features/ReviewGamesPage'));
+const TopicNotesPage = lazy(() => import('./features/TopicNotesPage'));
 const LearnModePage = lazy(() => import('./features/LearnModePage'));
 const MatchDeckPickerPage = lazy(() => import('./features/MatchDeckPickerPage'));
 const MultiStudyPage = lazy(() => import('./features/MultiStudyPage').then(module => ({ default: module.MultiStudyPage })));
@@ -283,6 +284,7 @@ export function App() {
                 <Route path="/notes/draft-review" element={<DraftReviewPage />} />
                 <Route path="/notes/:id/writing-tools" element={<WritingToolsPage />} />
                 <Route path="/notes/combine" element={<CombineStudySetsPage key="notes" kind="notes" />} />
+                <Route path="/notes/topic" element={<TopicNotesPage />} />
                 <Route path="/notes/:id" element={<NoteEditorPage />} />
                 <Route path="/record" element={<RecordPage />} />
                 <Route path="/settings" element={<SettingsPage />} />

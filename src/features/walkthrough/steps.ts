@@ -90,7 +90,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/courses',
     target: ['[data-tour="add-course"]'],
     title: 'Courses',
-    body: 'Tap Add a course to open the form. With courses already saved, the form opens below the cards. To reorder cards in the same group, drag by the handle or tap it for Move earlier and Move later. Start blank or from a template such as Lecture, Lab, Writing, or Math. Inside a course, topics hold its files, notes and recordings together. Edit course can say what kind of thing it is, which sets the word for its parts — Chapters, Modules, Sections. For optional Google Classroom or Google Calendar setup, use Settings → Account → School connections.',
+    body: 'Tap Add a course to open the form. With courses already saved, the form opens below the cards. To reorder cards in the same group, drag by the handle or tap it for Move earlier and Move later. Start blank or from a template such as Lecture, Lab, Writing, or Math. Inside a course, see the next meeting and deadline, and reopen your latest note or audio/video. Topics hold files and notes together. Edit course can say what kind of thing it is, which sets the word for its parts — Chapters, Modules, Sections. For optional Google Classroom or Google Calendar setup, use Settings → Account → School connections.',
     action: {
       isDone: hasAny('courses'),
       instruction: 'Try it: add one of your real classes, then press Create course.',
@@ -102,7 +102,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/library',
     target: ['[data-tour="add-files"]'],
     title: 'Add your files',
-    body: 'Add files from your device or Google Drive. On iPhone or iPad, web apps can’t receive files directly from Share. Use Share → Save to Files first, then Add files here or in your class. Study Reader can find and highlight a passage, then take you back to the original.',
+    body: 'Add files from your device or Google Drive. On iPhone or iPad, web apps can’t receive files directly from Share. Use Share → Save to Files first, then Add files here or in your class. Select up to ten files and choose Study selected files to use them together. Study Reader can highlight a passage and take you back to the original.',
   },
   {
     id: 'planner',
@@ -144,7 +144,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/notes',
     target: ['[data-tour="new-note"]'],
     title: 'Notes',
-    body: 'Notes save as you type. Use Combine notes to keep several saved notes together in a new copy. The buttons above a note add headings, lists that continue when you press Enter, checklists, and equations picked from a menu. Calculator opens a scientific or TI-84-style graphing calculator; it’s a study tool, not an exam calculator.',
+    body: 'Notes save as you type. Use Note templates for Cornell notes, worked examples, and more. Quick lecture uses a title like Lecture 3. In a course, Make topic notes pulls excerpts on one topic from selected class notes. The new note is named for the topic, and the originals stay intact. Use Combine notes to keep several saved notes together in a new copy. The buttons above a note add headings, lists that continue when you press Enter, checklists, and equations picked from a menu. Calculator opens a scientific or TI-84-style graphing calculator; it’s a study tool, not an exam calculator.',
     action: {
       isDone: hasAny('notes'),
       instruction: 'Try it: press New note and type anything. It saves by itself.',
@@ -157,7 +157,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/record',
     target: ['[data-tour="record-source"]', '#content .page h1'],
     title: 'Record lectures',
-    body: 'Choose In person for the room or Virtual for your screen and lecture audio when supported. Mark a moment without stopping the recording. Later, draft full notes or build on yours. In Transcript tools → Export format, download the full text or choose Print / Save as PDF.',
+    body: 'From a course, Record a lecture preselects that course and suggests the next title. Choose In person for the room or Virtual for your screen and lecture audio. Mark a moment without stopping the recording. Later, draft full notes or build on yours. In Transcript tools → Export format, download the full text or choose Print / Save as PDF.',
   },
   {
     id: 'backup',

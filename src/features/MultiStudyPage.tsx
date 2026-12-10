@@ -16,6 +16,7 @@ import { podcastTimestampResolver } from '../data/podcastTimestamps';
 import { safeReadingSource, savedDeckStudySource, savedFileSource, savedNoteSource, savedQuizStudySource } from '../data/readingCards';
 import { listAllCourses, listMaterials } from '../data/store';
 import { useLive } from '../data/useLive';
+import { showsExamTools, useSchool } from '../data/schoolLevel';
 import { videoStudyText } from '../data/videoNotes';
 import './MultiStudyPage.css';
 
@@ -38,6 +39,7 @@ export function MultiStudyPage() {
 function MultiStudyPageBody() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const examAvailable = showsExamTools(useSchool().level);
   const startCourse = params.get('course') ?? '';
   const initial = [...new Set([
     ...params.getAll('note').filter(id => savedNoteSource(`/notes/${id}`)).map(id => `note:${id}`),
@@ -46,12 +48,13 @@ function MultiStudyPageBody() {
     ...params.getAll('material').filter(id => savedFileSource(`/files/${id}`)).map(id => `file:${id}`),
   ])].slice(0, MAX_MIXED_SOURCES);
   const requested = params.get('output');
-  const [output, setOutput] = useState<Output>(requested && Object.hasOwn(OPTIONS, requested) ? requested as Output : 'notes');
+  const [requestedOutput, setOutput] = useState<Output>(requested && Object.hasOwn(OPTIONS, requested) ? requested as Output : 'notes');
+  const output = requestedOutput === 'exam' && !examAvailable ? 'notes' : requestedOutput;
   const [extras, setExtras] = useState<ExtraOutput[]>([]);
   const [savedOutputs, setSavedOutputs] = useState<Partial<Record<ExtraOutput, string>>>({});
   const [selected, setSelected] = useState(initial);
   const [title, setTitle] = useState('');
-  const [course, setCourse] = useState(startCourse);
+  const [courseOverride, setCourse] = useState<string | null>(startCourse || null);
   const [selectionCourse, setSelectionCourse] = useState(startCourse);
   const [query, setQuery] = useState('');
   const [publicLink, setPublicLink] = useState('');
@@ -102,6 +105,11 @@ function MultiStudyPageBody() {
   );
   const visible = matches.slice(0, 40);
   const selectedEntries = (data?.entries ?? []).filter(item => selected.includes(item.key));
+  const commonCourse = selectedEntries[0]?.courseId;
+  const suggestedCourse = !hasPaste && selected.length > 0 && selectedEntries.length === selected.length && commonCourse &&
+    selectedEntries.every(item => item.courseId === commonCourse) && data?.courses.some(item => item.id === commonCourse && item.status === 'active')
+    ? commonCourse : '';
+  const course = courseOverride ?? suggestedCourse;
   const existingDeck = (output === 'learn' || output === 'recall') && !hasPaste && selectedEntries.length === 1 &&
     selected.length === 1 && selectedEntries[0].key.startsWith('deck:')
     ? encodeURIComponent(selectedEntries[0].key.slice(5)) : null;
@@ -255,7 +263,7 @@ function MultiStudyPageBody() {
       <legend>2. Choose what to make</legend>
       <div className="multi-study-tools">
         <label>Output<select value={output} onChange={event => { setProblems([]); setOutput(event.target.value as Output); }}>
-          {Object.entries(OPTIONS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          {Object.entries(OPTIONS).filter(([id]) => id !== 'exam' || examAvailable).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select></label>
         <label>Title (optional)<input value={title} maxLength={180} onChange={event => setTitle(event.target.value)} /></label>
         {output !== 'podcast' && output !== 'learn' && <label>Save under<select value={course} onChange={event => setCourse(event.target.value)}>
@@ -267,6 +275,7 @@ function MultiStudyPageBody() {
           {[15,30,45,60,90,120].map(value => <option key={value} value={value}>{value} minutes</option>)}
         </select></label>}
       </div>
+      {courseOverride === null && suggestedCourse && output !== 'podcast' && output !== 'learn' && <p className="muted small">Your sources belong to the same course, so it’s selected for you. Change it above if you want.</p>}
       {isExtraOutput(output) && <details className="multi-study-picker">
         <summary>Add other outputs <span className="muted small">· {extras.filter(kind => kind !== output).length} selected</span></summary>
         <p className="muted small">Preview multiple results from the same sources. Save only the ones you want.</p>

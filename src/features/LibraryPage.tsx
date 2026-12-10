@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MaterialList } from '../components/MaterialList';
 import { SaveLinkForm } from '../components/SaveLinkForm';
 import { report, runBulk, type BulkAction } from '../data/bulk';
+import { MAX_MIXED_SOURCES } from '../data/mixedStudyPodcast';
 import { listAllCourses, listMaterials, listTopics } from '../data/store';
 import { looseItems, shelfChoices, shelvesOf } from '../data/shelfRules';
 import type { Material } from '../data/types';
@@ -54,6 +55,7 @@ export function LibraryPage() {
   }) ?? []), [data, needle, view]);
   // Only what is on screen can be selected, so a search never acts on things the student can't see.
   const picked = shown.filter((item) => selected.has(item.id));
+  const studyFiles = picked.filter(item => item.kind !== 'link');
   const allShownPicked = shown.length > 0 && picked.length === shown.length;
 
   const toggle = (id: string) => setSelected((current) => {
@@ -123,10 +125,11 @@ export function LibraryPage() {
           <span className="bulk-count" aria-live="polite">{picked.length ? `${picked.length} selected` : 'None selected'}</span>
           {picked.length > 0 && (
             <div className="bulk-actions">
-              {picked.some(item => item.kind !== 'link') && picked.filter(item => item.kind !== 'link').length <= 6 && <Link className="button"
-                to={'/study/create?' + new URLSearchParams(picked.filter(item => item.kind !== 'link').map(item => ['material', item.id])).toString()}>
+              {studyFiles.length > 0 && studyFiles.length <= MAX_MIXED_SOURCES && <Link className="button"
+                to={'/study/create?' + new URLSearchParams(studyFiles.map(item => ['material', item.id])).toString()}>
                 Study selected files
               </Link>}
+              {studyFiles.length > MAX_MIXED_SOURCES && <span className="muted small">Choose up to {MAX_MIXED_SOURCES} files to study together.</span>}
               <button className="button" disabled={busy} onClick={() => void run({ kind: 'pin' }, picked)}>Pin</button>
               <button className="button" disabled={busy} onClick={() => void run({ kind: 'unpin' }, picked)}>Unpin</button>
               <span className="bulk-move">

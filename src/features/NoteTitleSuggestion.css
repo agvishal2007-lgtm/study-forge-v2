@@ -1,0 +1,14 @@
+.note-title-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .75rem;
+  margin-top: .4rem;
+  overflow-wrap: anywhere;
+}
+
+.note-title-suggestion .button {
+  max-width: 100%;
+  min-height: 2.75rem;
+  white-space: normal;
+}

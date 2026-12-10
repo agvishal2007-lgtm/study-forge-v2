@@ -96,7 +96,7 @@ export const MODULES: Module[] = [
       {
         id: 'create-course',
         title: 'Create a course',
-        intro: 'A course holds everything for one class: its topics, files, notes, recordings and assignments.',
+        intro: 'A course holds your files, notes, recordings, and assignments. Up next shows the next scheduled meeting or deadline, along with recent material.',
         demo: { screen: screen('Courses', ['Create course', 'Start a new semester']), highlight: 'Create course', caption: 'Tap Add a course to reveal the form. If you already have courses, it opens below your cards. Enter the class name and press Create course.' },
         activity: { type: 'course' },
         feedback: 'You made a practice course. In your real Courses page it works the same way, and you can start from a template such as Lecture or Lab.',
@@ -146,9 +146,10 @@ export const MODULES: Module[] = [
       {
         id: 'notes-lists',
         title: 'Notes with bullet lists',
-        intro: 'Notes save as you type. Bullets and Numbering start a list, and Enter continues it.',
+        intro: 'Choose a note template or start blank. Quick lecture suggests a title like Lecture 3. Notes save as you type. Bullets and Numbering start a list, and Enter continues it.',
         activity: { type: 'note' },
         feedback: 'Enter added the next bullet for you, and pressing Enter on an empty bullet ends the list. Numbered lists work the same way.',
+        tip: 'In a course, Make topic notes finds excerpts in the class notes you select. Review the excerpts, then save a new note named for the topic. The original notes stay unchanged.',
       },
       {
         id: 'practice-answer',

@@ -12,7 +12,8 @@ import { formatBytes, formatDate, formatDuration } from '../data/format';
 import { discardSession, finishSession, listUnfinished } from '../data/recordings';
 import { LectureSlideCapture } from '../components/LectureSlideTimeline';
 import { LectureOutline } from '../components/LectureOutline';
-import { listCourses, listTopics } from '../data/store';
+import { listAllMaterials, listCourses, listTopics } from '../data/store';
+import { nextCourseRecordingTitle } from '../data/courseRecordingTitle';
 import type { LectureMark, RecordingSession } from '../data/types';
 import { setDisplayPref, useDisplayPrefs } from '../data/displayPrefs';
 import { useLive } from '../data/useLive';
@@ -126,7 +127,7 @@ function Recording() {
 
 /** While recording: the live transcript, notes pinned to moments, and general notes, all at once. */
 function LectureWorkspace({ lectureNote }: { lectureNote: { id: string; courseId: string | null; topicId: string | null } }) {
-  const { recordingId, liveSegments, liveStatus, liveMessage, getElapsed } = useRecorder();
+  const { name, recordingId, liveSegments, liveStatus, liveMessage, getElapsed } = useRecorder();
   const { data: allNotes } = useLive(listNotes);
   const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
   const handledFocus = useRef<typeof focusRequest>(null);
@@ -219,7 +220,7 @@ function LectureWorkspace({ lectureNote }: { lectureNote: { id: string; courseId
         <details className="general-notes" open={moments.length === 0}>
           <summary>General notes for this lecture</summary>
           <p className="muted small">Anything not tied to one moment. It saves as you type and is attached to the recording when you stop.</p>
-          <NoteEditor id={lectureNote.id} start={{ courseId: lectureNote.courseId, topicId: lectureNote.topicId, materialId: null }} panel onDeleted={() => undefined} />
+          <NoteEditor id={lectureNote.id} recordingName={name} start={{ courseId: lectureNote.courseId, topicId: lectureNote.topicId, materialId: null }} panel onDeleted={() => undefined} />
         </details>
       </section>
       <LectureSlideCapture courseId={lectureNote.courseId} onMark={async slide => {
@@ -232,21 +233,40 @@ function LectureWorkspace({ lectureNote }: { lectureNote: { id: string; courseId
 }
 
 export function RecordPage() {
-  const { phase, error, notice, saved, savedNoteId, lectureNote, start, clearResult } = useRecorder();
   const [params] = useSearchParams();
-  const [title, setTitle] = useState(defaultName);
-  const [courseId, setCourseId] = useState(params.get('course') ?? '');
+  const course = params.get('course') ?? '';
+  const topic = params.get('topic') ?? '';
+  return <RecordSetup key={JSON.stringify([course, topic])} initialCourse={course} initialTopic={topic} />;
+}
+
+function RecordSetup({ initialCourse, initialTopic }: { initialCourse: string; initialTopic: string }) {
+  const { phase, error, notice, saved, savedNoteId, lectureNote, start, clearResult } = useRecorder();
+  const [customTitle, setCustomTitle] = useState<string | null>(null);
+  const [dateTitle] = useState(defaultName);
+  const savedId = saved?.id;
+  useEffect(() => {
+    // A finished recording starts a fresh draft; keep edits if recording was cancelled or failed.
+    if (savedId) setCustomTitle(null);
+  }, [savedId]);
+  const [courseId, setCourseId] = useState(initialCourse);
   // Smart Add can arrive here already knowing where the recording belongs.
-  const [topicId, setTopicId] = useState(params.get('topic') ?? '');
+  const [topicId, setTopicId] = useState(initialTopic);
   const [source, setSource] = useState<RecordingSource>('microphone');
   const [withMicrophone, setWithMicrophone] = useState(false);
   // Kept with the other preferences, so it follows the student to their other devices.
   const liveTranscript = useDisplayPrefs().liveTranscript === 'on';
   const setLiveTranscript = (on: boolean) => setDisplayPref('liveTranscript', on ? 'on' : 'off');
   const screenAvailable = canRecordScreen();
-  const { data: courses } = useLive(listCourses);
-  const { data: topics } = useLive(() => (courseId ? listTopics(courseId) : Promise.resolve([])), [courseId]);
+  const { data: courses, loading: coursesLoading } = useLive(listCourses);
+  const { data: savedMedia, loading: mediaLoading } = useLive(listAllMaterials);
+  const selectedCourse = courses?.find((course) => course.id === courseId);
+  const { data: topics, loading: topicsLoading } = useLive(() => (courseId ? listTopics(courseId) : Promise.resolve([])), [courseId]);
   const running = phase === 'recording' || phase === 'paused';
+  const loadingTitle = Boolean(courseId && (coursesLoading || mediaLoading));
+  const suggestedTitle = selectedCourse && savedMedia ? nextCourseRecordingTitle(selectedCourse, savedMedia) : dateTitle;
+  const title = customTitle ?? (loadingTitle ? '' : suggestedTitle);
+  const filedCourseId = selectedCourse?.id ?? null;
+  const filedTopicId = filedCourseId && topics?.some((topic) => topic.courseId === filedCourseId && topic.id === topicId) ? topicId : null;
 
   return (
     <div className="page">
@@ -286,22 +306,25 @@ export function RecordPage() {
             </label>
           </fieldset>
           <div className="inline-form">
-            <label>Recording name<input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-            <label>Course
-              <select value={courseId} onChange={(event) => { setCourseId(event.target.value); setTopicId(''); }}>
+            <label>Recording name<input value={title} placeholder={loadingTitle ? 'Finding the next lecture…' : suggestedTitle} onChange={(event) => setCustomTitle(event.target.value)} /></label>
+            <label><span id="record-course-label">Course</span>
+              <select aria-labelledby="record-course-label" value={courseId} onChange={(event) => { setCourseId(event.target.value); setTopicId(''); }}>
                 <option value="">No course</option>
                 {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
               </select>
             </label>
             {courseId && (
-              <label>Topic
-                <select value={topicId} onChange={(event) => setTopicId(event.target.value)}>
+              <label><span id="record-topic-label">Topic</span>
+                <select aria-labelledby="record-topic-label" value={topicId} onChange={(event) => setTopicId(event.target.value)}>
                   <option value="">No topic</option>
                   {topics?.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
                 </select>
               </label>
             )}
           </div>
+          {courseId && !coursesLoading && !selectedCourse && (
+            <p className="notice" role="status">That course is unavailable. Choose another course, or record without filing it in a course.</p>
+          )}
           {source === 'screen' && (
             <div className="screen-help">
               <label className="check">
@@ -324,8 +347,8 @@ export function RecordPage() {
           <button
             data-tour="record-start"
             className="button primary record-button"
-            disabled={phase !== 'idle'}
-            onClick={() => void start({ source, withMicrophone, liveTranscript, name: title.trim() || defaultName(), courseId: courseId || null, topicId: topicId || null })}
+            disabled={phase !== 'idle' || loadingTitle || Boolean(topicId && topicsLoading)}
+            onClick={() => void start({ source, withMicrophone, liveTranscript, name: title.trim() || suggestedTitle, courseId: filedCourseId, topicId: filedTopicId })}
           >
             {phase === 'starting' ? (source === 'screen' ? 'Waiting for you to choose what to share…' : 'Waiting for microphone…') : phase === 'saving' ? 'Saving recording…' : source === 'screen' ? 'Choose screen and start' : 'Start recording'}
           </button>
@@ -342,7 +365,7 @@ export function RecordPage() {
         <section aria-labelledby="other-recorder">
           <h2 id="other-recorder">Recorded somewhere else?</h2>
           <p className="muted">Add audio or video from your phone's recorder app or anywhere else.</p>
-          <AddFiles courseId={courseId || null} topicId={topicId || null} />
+          <AddFiles courseId={filedCourseId} topicId={filedTopicId} />
         </section>
       )}
     </div>

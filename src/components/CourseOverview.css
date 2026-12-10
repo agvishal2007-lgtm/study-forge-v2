@@ -1,0 +1,4 @@
+.course-overview { margin-block: 1rem; min-inline-size: 0; }
+.course-overview-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem 1rem; padding: 0; margin: .75rem 0 0; list-style: none; }
+.course-overview-items li { min-inline-size: 0; padding: .55rem .65rem; border: 1px solid var(--line); border-radius: 10px; display: grid; gap: .16rem; align-content: start; overflow-wrap: anywhere; }
+.course-overview-items a { font-weight: 650; margin: .15rem 0; }

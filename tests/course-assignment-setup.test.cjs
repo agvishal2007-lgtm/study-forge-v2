@@ -35,15 +35,30 @@ test('course assignment keeps a working Doc link, instructions screenshot, and o
     const courseUrl = page.url();
     const assignments = page.getByRole('region', { name:'Assignments',exact:true });
     await assignments.getByRole('link',{name:'Add assignment',exact:true}).click();
-    await page.getByLabel('Name',{exact:true}).fill('Research summary');
+    await page.getByRole('heading',{name:'Add assignment',exact:true}).waitFor();
+    const title = page.getByLabel('Name',{exact:true});
+    await title.click();
+    await title.pressSequentially('Research summary');
+    assert.equal(await title.inputValue(), 'Research summary');
     await page.getByLabel('Due date',{exact:true}).fill('2028-03-12');
     await page.getByPlaceholder('Pages 40 to 52, odd problems only').fill('Original directions.');
     const url = 'https://docs.google.com/document/u/1/d/Assignment_DOC123/edit?usp=sharing#heading=h.origin';
     const clean = 'https://docs.google.com/document/d/Assignment_DOC123/edit';
     await page.getByLabel('Google work link (optional)').fill(url);
+    assert.equal(await title.inputValue(), 'Research summary');
     await page.getByRole('button',{name:'Save item',exact:true}).click();
+    // Wait for the saved assignment route, then for its attachment area to mount.
+    // CI can have several browser processes still using the runner at this point.
+    try {
+      await page.waitForURL(url => /#\/planner\/(?!new(?:[?]|$))[^?]+$/.test(url.hash), { timeout: 10_000 });
+    } catch (error) {
+      const screen = await page.locator('h1, [role="alert"]').allTextContents();
+      throw new Error(`Assignment didn't open after save: ${page.url()}; ${screen.join('; ')}; page errors: ${errors.join('; ')}`, {cause: error});
+    }
+    await page.getByRole('heading', { name: 'Edit item', exact:true }).waitFor({ timeout: 20_000 });
 
     const directions = page.getByTestId('assignment-directions-files');
+    await directions.waitFor({ timeout: 20_000 });
     await directions.getByTestId('assignment-directions-picker').setInputFiles({name:'Assignment instructions.png',mimeType:'image/png',buffer:png});
     await directions.getByRole('button',{name:'Attach selected files'}).click();
     await directions.getByText('1 file attached.',{exact:false}).waitFor();

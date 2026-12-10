@@ -336,6 +336,7 @@ function cleanNote(raw: unknown): Note | null {
   if (!isOptionalId(raw.courseId) || !isOptionalId(raw.topicId) || !isOptionalId(raw.materialId)) return null;
   if (!isTime(raw.createdAt) || !isTime(raw.updatedAt)) return null;
   return { id: raw.id, title: raw.title, body: raw.body, courseId: raw.courseId, topicId: raw.topicId, materialId: raw.materialId, createdAt: raw.createdAt, updatedAt: raw.updatedAt,
+    ...(raw.noteKind === 'topic-excerpts' ? { noteKind: 'topic-excerpts' } : {}),
     ...(isTime(raw.atMs) ? { atMs: raw.atMs, quote: isText(raw.quote) ? raw.quote : '', segmentId: isText(raw.segmentId) ? raw.segmentId : null,
       ...(isLectureMark(raw.lectureMark) ? { lectureMark: raw.lectureMark } : {}),
       ...(validLectureSlide(raw.lectureSlide) ? { lectureSlide: raw.lectureSlide } : {}),

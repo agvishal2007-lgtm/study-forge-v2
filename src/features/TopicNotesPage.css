@@ -1,0 +1,55 @@
+.topic-notes {
+  overflow-wrap: anywhere;
+}
+
+.topic-notes > .topic-notes-panel {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+  min-inline-size: 0;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+}
+
+.topic-notes-panel fieldset {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.topic-notes-panel p {
+  margin-block: 0;
+}
+
+.topic-notes-list {
+  display: grid;
+  max-block-size: 23rem;
+  overflow-y: auto;
+}
+
+.topic-notes-panel .topic-notes-choice {
+  align-items: start;
+  cursor: pointer;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-block-size: 44px;
+  padding-block: 0.45rem;
+}
+
+.topic-notes-choice input {
+  margin-block: 0.25rem;
+}
+
+.topic-notes > h1 {
+  margin-block-start: 1rem;
+}
+
+.topic-notes-panel select,
+.topic-notes-panel input[type="text"] {
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin-block-start: 0.35rem;
+}

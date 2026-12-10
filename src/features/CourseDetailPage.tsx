@@ -4,6 +4,8 @@ import { AddFiles } from '../components/AddFiles';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { GradesSection } from './GradesSection';
 import { CourseContacts } from '../components/CourseContacts';
+import { CourseOverview } from '../components/CourseOverview';
+import { NoteTemplatePicker } from '../components/NoteTemplatePicker';
 import { CourseTemplateTools } from '../components/CourseTemplates';
 import { MaterialList } from '../components/MaterialList';
 import { SaveLinkForm } from '../components/SaveLinkForm';
@@ -11,6 +13,7 @@ import { NewNoteButton, NoteList } from '../components/NoteList';
 import { listPlannerItems } from '../data/planner';
 import { isDone } from '../data/plannerRules';
 import { listNotes } from '../data/notes';
+import { isBuiltTopicNote } from '../data/topicNotes';
 import { useStillHere } from '../components/useStillHere';
 import { groupTopics } from '../data/courseRules';
 import { COURSE_KINDS, isCourseKind, type CourseKind } from '../data/courseKinds';
@@ -73,6 +76,8 @@ export function CourseDetailPage() {
   const groups = groupTopics(topics);
 
   const ready = course.status === 'active';
+  const courseTopicNotes = notes.filter(isBuiltTopicNote);
+  const classNotes = notes.filter(note => !note.topicId && !isBuiltTopicNote(note));
   const courseQuery = new URLSearchParams({ course: course.id }).toString();
   const jump = (section: string) => {
     const heading = document.getElementById(section);
@@ -115,8 +120,10 @@ export function CourseDetailPage() {
         </button>)}
       </nav>
       {course.status === 'active' && <div className="session-actions">
+        <Link className="button" to={`/record?${courseQuery}`} aria-label={`Record a lecture for this ${words.course}`}>Record a lecture</Link>
         <Link className="button" to={`/study/create?course=${encodeURIComponent(course.id)}`}>Create from study materials</Link>
       </div>}
+      {ready && <CourseOverview courseId={course.id} planner={planner ?? []} notes={notes} materials={materials} />}
       {failure && <p className="error" role="alert">{failure}</p>}
 
       {editingCourse && (
@@ -222,17 +229,20 @@ export function CourseDetailPage() {
 
       <section aria-labelledby="course-notes">
         <h2 id="course-notes">Notes</h2>
-        <NewNoteButton courseId={course.id} />
-        {notes.some((note) => !note.topicId)
-          ? <NoteList notes={notes.filter((note) => !note.topicId)} />
-          : notes.length === 0 && <p className="muted">No notes in this course yet.</p>}
+        <div className="session-actions">
+          <NewNoteButton courseId={course.id} />
+          {ready && <NoteTemplatePicker courseId={course.id} />}
+          {ready && <Link className="button" to={`/notes/topic?${courseQuery}`}>Make topic notes</Link>}
+        </div>
+        {classNotes.length > 0 && <div><h3>Class and other notes</h3><NoteList notes={classNotes} /></div>}
+        {courseTopicNotes.length > 0 && <div><h3>Topic notes</h3><NoteList notes={courseTopicNotes} /></div>}
+        {!notes.length && <p className="muted">No notes in this course yet.</p>}
       </section>
 
       <section aria-labelledby="course-study-tools">
         <h2 id="course-study-tools">Learn and review</h2>
         <p className="muted small">Open a tool with this {words.course} already selected.</p>
         <div className="course-tool-links">
-          {ready && <Link to={`/record?${courseQuery}`}>Record a lecture for this {words.course}</Link>}
           <Link to={`/study?${courseQuery}`}>Study this {words.course}</Link>
           <Link to={`/cards?${courseQuery}`}>Flashcards for this {words.course}</Link>
           <Link to={`/practice?${courseQuery}`}>Practice for this {words.course}</Link>

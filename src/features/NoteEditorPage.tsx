@@ -17,7 +17,10 @@ import { useCalculator } from '../components/calculator/CalculatorWindow';
 import { NoteView } from '../components/NoteView';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useStillHere } from '../components/useStillHere';
-import { deleteNote, getNote, NoteConflict, saveNote } from '../data/notes';
+import { deleteNote, getNote, listNotes, NoteConflict, saveNote } from '../data/notes';
+import { findNoteTemplate, noteTemplateBody, type NoteTemplate } from '../data/noteTemplates';
+import { authoredNoteTitle, classNoteTitle, linkedLectureTitle, numberedLectureTitle } from '../data/noteTitleSuggestions';
+import './NoteTitleSuggestion.css';
 import { getMaterial, listCourses, listTopics } from '../data/store';
 import type { Note } from '../data/types';
 import { useLive } from '../data/useLive';
@@ -53,12 +56,15 @@ export interface NoteStart {
  * The note editor, on its own page or in a panel beside a file. Both use this one component, so
  * saving as you type, the other-tab conflict check and the save on leaving behave identically.
  */
-export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citation }: {
+export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citation, template, recordingName }: {
   id: string;
   start: NoteStart;
   /** Beside a file: no page padding, and no line pointing back at the file already on screen. */
   panel?: boolean;
   citation?: string;
+  template?: NoteTemplate;
+  /** Title of the actual running recording, if this panel belongs to one. */
+  recordingName?: string;
   onDeleted: (where: { courseId: string | null }) => void;
   /** Leaves the note: Cancel when nothing was typed (nothing is saved), Done otherwise (saved first). */
   onClose?: () => void;
@@ -86,6 +92,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
     return () => setInsertTarget(null);
   }, [setInsertTarget]);
   const bodyBox = useRef<HTMLTextAreaElement>(null);
+  const titleBox = useRef<HTMLInputElement>(null);
   const stillHere = useStillHere();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [status, setStatus] = useState<Status>('loading');
@@ -95,7 +102,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
   useEffect(() => {
     if (settled.current || status === 'loading' || !draft) return;
     settled.current = true;
-    if (!opensWriting(getDisplayPrefs().noteStart) && draft.body.trim().length > 0) setPreviewing(true);
+    if (status === 'saved' && !opensWriting(getDisplayPrefs().noteStart) && draft.body.trim().length > 0) setPreviewing(true);
   }, [status, draft]);
   const [other, setOther] = useState<Note | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -138,11 +145,25 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
 
   useEffect(() => {
     let active = true;
-    void getNote(id).then((note) => {
+    void getNote(id).then(async (note) => {
+      let defaultTitle = '';
+      if (!note) {
+        try {
+          const attached = start.materialId ? await getMaterial(start.materialId) : undefined;
+          const linkedTitle = (recordingName ? numberedLectureTitle(recordingName) : undefined) ?? linkedLectureTitle(attached);
+          if (linkedTitle) defaultTitle = linkedTitle;
+          else if (start.topicId && start.courseId) {
+            const topics = await listTopics(start.courseId);
+            defaultTitle = topics.find((topic) => topic.id === start.topicId)?.name ?? '';
+          } else if (start.courseId && template?.id === 'lecture') {
+            defaultTitle = classNoteTitle(start.courseId, await listNotes());
+          }
+        } catch { /* Missing context does not stop the student from writing a note. */ }
+      }
       if (!active) return;
       const loaded: Draft = note
         ? { title: note.title, body: note.body, courseId: note.courseId, topicId: note.topicId, materialId: note.materialId, page: note.page ?? null }
-        : { title: '', body: '', ...start };
+        : { title: defaultTitle, body: noteTemplateBody(template), ...start };
       version.current = note?.updatedAt ?? null;
       latest.current = loaded;
       setDraft(loaded);
@@ -186,6 +207,9 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
     const next = { ...latest.current, ...patch };
     latest.current = next;
     setDraft(next);
+    // A template is only a scaffold, and filing it alone does not create a note.
+    if (version.current === null && !dirty.current && (patch.title === undefined && patch.body === undefined)
+      && status === 'blank') return;
     dirty.current = true;
     setStatus((current) => (current === 'conflict' ? current : 'unsaved'));
     clearTimeout(timer.current);
@@ -210,6 +234,8 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
   };
 
   const hasRecord = version.current !== null;
+  const titleSuggestion = !panel && hasRecord && !draft.title.trim() && !draft.topicId
+    && template?.id !== 'lecture' && !linkedLectureTitle(file) ? authoredNoteTitle(draft.body) : undefined;
   const sourceText = /^Reading source: ([^\n]+)\n## Study excerpts(?:\n|$)/.exec(draft.body)?.[1];
   const readingSource = safeReadingSource(sourceText);
   const internalSource = savedStudySource(sourceText);
@@ -218,13 +244,24 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
   return (
     <div className={frame}>
       <header className="viewer-head">
-        <label className="note-title-label">Title
-          <input className="note-title" value={draft.title} onChange={(event) => change({ title: event.target.value })} placeholder="Untitled note" />
-        </label>
+        <div className="note-title-label">
+          <label>Title
+            <input ref={titleBox} className="note-title" value={draft.title} onChange={(event) => change({ title: event.target.value })} placeholder="Untitled note" />
+          </label>
+          {titleSuggestion && (
+            <div className="note-title-suggestion">
+              <span className="muted"><strong>Suggested title:</strong> {titleSuggestion}</span>
+              <button className="button" type="button" onClick={() => {
+                change({ title: titleSuggestion });
+                titleBox.current?.focus();
+              }}>Use suggested title</button>
+            </div>
+          )}
+        </div>
         <div className="row-actions">
-          <span className="muted" role="status" data-testid="save-status">{STATUS_TEXT[status]}</span>
+          <span className="muted" role="status" data-testid="save-status">{status === 'blank' && template ? 'Not saved yet. Saves as you type.' : STATUS_TEXT[status]}</span>
           {hasRecord && <button className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete note</button>}
-          {onClose && (!hasRecord && !draft.title.trim() && !draft.body.trim()
+          {onClose && (status === 'blank'
             ? <button className="button" type="button" onClick={onClose} data-testid="note-cancel">Cancel</button>
             : <button className="button" type="button" data-testid="note-done" onClick={() => {
               void flush().then(() => { if (!dirty.current) onClose(); });
@@ -364,6 +401,7 @@ export function NoteEditorPage() {
     <NoteEditor
       key={id}
       id={id}
+      template={params.getAll('template').length === 1 ? findNoteTemplate(params.get('template')) : undefined}
       citation={params.getAll('cite').length === 1 ? params.get('cite') ?? undefined : undefined}
       start={{ courseId: params.get('course'), topicId: params.get('topic'), materialId: params.get('file') }}
       onDeleted={({ courseId }) => navigate(courseId ? `/courses/${courseId}` : '/notes', { replace: true })}
