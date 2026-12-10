@@ -87,6 +87,42 @@ test('combines a text reading and note into cards, keeps original sources, and v
   await page.getByRole('region',{ name:'Summary preview' }).getByText(/distant/).first().waitFor();
 
 });
+test('makes a free matching game from a note and reading, or plays its deck without copying', async t => {
+  const page = await fixture(t);
+  await page.goto(base + '#/review');
+  await page.getByRole('link', {name:'Open Matching',exact:true}).click();
+  await page.getByRole('checkbox',{name:'Stars class note'}).check();
+  assert.equal(await page.getByLabel('Output').inputValue(),'matching');
+  await page.getByRole('button',{name:'Preview from selected sources'}).click();
+  const preview = page.getByRole('region',{name:'Matching game preview'});
+  await preview.getByText(/Matching needs at least two distinct pairs/).waitFor();
+  assert.equal(await preview.getByRole('button',{name:'Save and play matching'}).count(),0);
+
+  await page.getByRole('checkbox',{name:'Ocean reading.txt'}).check();
+  await page.getByLabel('Title (optional)').fill('Two-source matching');
+  await page.getByRole('button',{name:'Preview from selected sources'}).click();
+  await preview.getByText(/distant/).waitFor();
+  await preview.getByText(/evaporation/).waitFor();
+  await preview.getByRole('button',{name:'Save and play matching'}).click();
+  const board = page.getByTestId('matching-round');
+  await board.getByText('0 of 2 pairs matched.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth),true);
+  const matchUrl = page.url();
+  await page.getByRole('link',{name:'Back to deck'}).click();
+  await page.getByRole('heading',{name:'Two-source matching',exact:true}).waitFor();
+  assert.equal(await page.getByRole('link',{name:/Open source note/i}).count(),1);
+  assert.equal(await page.getByRole('link',{name:/Open source file/i}).count(),1);
+  await page.goto(base + '#/review');
+  await page.getByRole('link',{name:'Open Matching',exact:true}).click();
+  await page.getByRole('checkbox',{name:'Two-source matching',exact:true}).check();
+  await page.getByRole('link',{name:'Play this deck without making a copy',exact:true}).click();
+  await board.waitFor();
+  assert.equal(page.url(), matchUrl);
+  await page.goto(base + '#/cards');
+  await page.getByRole('link',{name:'Match cards in Two-source matching',exact:true}).waitFor();
+  assert.equal(await page.getByTestId('deck-row').count(),1);
+});
+
 test('creates one downloadable podcast from note, MP3 and MP4 sources with a timestamp citation', async t => {
   const page = await fixture(t);
   for (const name of ['Weather notes','Field lecture.mp4','Lab discussion.mp3']) await page.getByRole('checkbox',{name,exact:true}).check();

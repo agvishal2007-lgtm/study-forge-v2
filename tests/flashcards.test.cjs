@@ -431,8 +431,9 @@ test('phone-sized matching gives feedback, can be played by keyboard, and never 
   await answer('An alternative product').press('Enter');
   await page.getByTestId('match-complete').getByText('You found all 2 matches in 3 tries.').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true);
-  await board.getByRole('button', { name: 'Play another round' }).press('Enter');
+  await board.getByRole('button', { name: 'Retry missed pairs' }).press('Enter');
   await board.getByText('0 of 2 pairs matched.', { exact: true }).waitFor();
+  assert.equal(await board.getByRole('button', { name: 'Retry missed pairs' }).count(), 0);
   await page.getByRole('link', { name: 'Back to deck' }).click();
   await page.getByRole('link', { name: 'Review 2 due' }).waitFor();
   const rows = page.getByTestId('card-row');

@@ -123,7 +123,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/cards',
     target: ['[data-tour="new-deck"]'],
     title: 'Flashcards',
-    body: 'Open Review for Flashcards, Practice, and Exam Hall where available. Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Make decks of cards and test yourself. Use Combine flashcard decks to copy saved decks into one without changing the originals. Exam Hall turns your practice questions into timed mock exams.',
+    body: 'Open Review for Flashcards, Practice, and Exam Hall where available. Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Make decks of cards and test yourself, or choose Open Matching to play an untimed game from a deck or other materials. Use Combine flashcard decks to copy saved decks into one without changing the originals. Exam Hall turns your practice questions into timed mock exams.',
   },
   {
     id: 'practice',

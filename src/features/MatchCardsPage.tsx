@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getDeck, listDeckCards } from '../data/flashcards';
-import { makeMatchRound, matchableCards, MIN_MATCH_PAIRS } from '../data/matchRules';
+import { makeMatchRound, matchableCards, MAX_MATCH_PAIRS, MIN_MATCH_PAIRS } from '../data/matchRules';
 import type { Flashcard } from '../data/types';
 import { useLive } from '../data/useLive';
 
@@ -14,6 +14,7 @@ function MatchRound({ cards }: { cards: Flashcard[] }) {
   const [matched, setMatched] = useState<Set<string>>(() => new Set());
   const [feedback, setFeedback] = useState('');
   const [tries, setTries] = useState(0);
+  const [missed, setMissed] = useState<Set<string>>(() => new Set());
   const firstUnmatched = useRef<HTMLButtonElement>(null);
   const replay = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
@@ -41,17 +42,23 @@ function MatchRound({ cards }: { cards: Flashcard[] }) {
       setMatched(next);
       setFeedback(next.size === round.terms.length ? 'Round complete.' : 'That matches.');
     } else {
+      setMissed(before => new Set(before).add(side === 'front' ? id : picked.id));
       setFeedback('Not a match. Try another pair.');
     }
     setPicked(undefined);
   }
 
-  function playAgain() {
+  function playAgain(mode: 'full' | 'quick' | 'missed' = 'full') {
     moveFocus.current = true;
-    setRound(makeMatchRound(cards));
+    // Include a familiar pair when needed; a one-pair board has no meaningful choices.
+    const retry = missed.size === 1
+      ? [...round.terms.filter(card => missed.has(card.id)), ...round.terms.filter(card => !missed.has(card.id)).slice(0, 1)]
+      : round.terms.filter(card => missed.has(card.id));
+    setRound(makeMatchRound(mode === 'missed' ? retry : cards, Math.random, mode === 'quick' ? 3 : MAX_MATCH_PAIRS));
     setPicked(undefined);
     setMatched(new Set());
     setTries(0);
+    setMissed(new Set());
     setFeedback('New round ready.');
   }
 
@@ -84,7 +91,11 @@ function MatchRound({ cards }: { cards: Flashcard[] }) {
       ) : (
         <div className="notice" data-testid="match-complete">
           <p>You found all {round.terms.length} matches in {tries} {tries === 1 ? 'try' : 'tries'}.</p>
-          <button ref={replay} className="button primary" type="button" onClick={playAgain}>Play another round</button>
+          <div className="session-actions">
+            <button ref={replay} className="button primary" type="button" onClick={() => playAgain()}>Play another round</button>
+            {missed.size > 0 && <button className="button" type="button" onClick={() => playAgain('missed')}>Retry missed pairs</button>}
+            {matchableCards(cards).length > 3 && <button className="button" type="button" onClick={() => playAgain('quick')}>Play 3 pairs</button>}
+          </div>
         </div>
       )}
     </section>

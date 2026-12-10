@@ -4,6 +4,7 @@ import { PodcastQuestionPanel, type PodcastSource } from '../components/PodcastQ
 import { RecapAudioExport } from '../components/RecapAudioExport';
 import { getDeck, listDeckCards, listDecks } from '../data/flashcards';
 import { getPracticeSet, listPracticeQuestions, listPracticeSets } from '../data/practice';
+import { matchableCards, MIN_MATCH_PAIRS } from '../data/matchRules';
 import { kindOf } from '../data/format';
 import { getUnifiedMaterialSource } from '../data/materialStudySource';
 import { findStudyQuote, type QuoteHit } from '../data/multiQuoteLookup';
@@ -19,7 +20,7 @@ import { useLive } from '../data/useLive';
 import { videoStudyText } from '../data/videoNotes';
 import './MultiStudyPage.css';
 
-const OPTIONS = { notes:'Study notes', summary:'Summary', cards:'Flashcards', quiz:'Practice quiz', exam:'Timed practice test', podcast:'Podcast' } as const;
+const OPTIONS = { notes:'Study notes', summary:'Summary', cards:'Flashcards', matching:'Matching game', quiz:'Practice quiz', exam:'Timed practice test', podcast:'Podcast' } as const;
 type Output = keyof typeof OPTIONS;
 type Source = { id: string; title: string; body: string; sourcePath: string; notice?: string;
   resolveTimestamp?: (offset: number) => { href: string; label: string } | null };
@@ -72,7 +73,16 @@ function MultiStudyPageBody() {
     return { entries, courses };
   });
   const base = appBase();
-  const draft = useMemo(() => snapshot && output !== 'podcast' ? buildMultiStudyDraft(snapshot, output) : null, [output, snapshot]);
+  const draft = useMemo(() => {
+    if (!snapshot || output === 'podcast') return null;
+    const result = buildMultiStudyDraft(snapshot, output === 'matching' ? 'cards' : output);
+    if (output !== 'matching') return result;
+    const pairs = matchableCards(result.rows.flatMap((row, index) => row.output === 'cards'
+      ? [{ id: String(index), ...row.item }] : []));
+    return { ...result, rows: pairs.map(pair => result.rows[Number(pair.id)]),
+      missing: pairs.length === result.rows.length ? result.missing
+        : [...result.missing, 'Repeated prompts or answers were left out so every pair has one clear match.'] };
+  }, [output, snapshot]);
   const studyAnswers = useMemo(() => snapshot ? buildStudyQuestionSources(snapshot, base) : null, [base, snapshot]);
   const podcast = useMemo(() => snapshot && output === 'podcast' ? buildMixedStudyPodcast(snapshot, base) : null, [output, snapshot, base]);
 
@@ -81,6 +91,7 @@ function MultiStudyPageBody() {
     setSnapshot(null);
   }
 
+  const matchingReady = output !== 'matching' || (draft?.rows.length ?? 0) >= MIN_MATCH_PAIRS;
   const hasPaste = !!pasted.trim();
   const chosen = selected.length + Number(hasPaste);
   const cap = MAX_MIXED_SOURCES;
@@ -90,6 +101,9 @@ function MultiStudyPageBody() {
   );
   const visible = matches.slice(0, 40);
   const selectedEntries = (data?.entries ?? []).filter(item => selected.includes(item.key));
+  const existingMatch = output === 'matching' && !hasPaste && selectedEntries.length === 1 &&
+    selected.length === 1 && selectedEntries[0].key.startsWith('deck:')
+    ? '/cards/' + encodeURIComponent(selectedEntries[0].key.slice(5)) + '/match' : null;
   const promptTitle = snapshot?.length === 1 ? `${snapshot[0].title} · ${OPTIONS[output]}` : `Combined ${OPTIONS[output].toLowerCase()}`;
   const finalTitle = (title.trim() || promptTitle).slice(0, 180);
 
@@ -159,7 +173,7 @@ function MultiStudyPageBody() {
   }
 
   async function save() {
-    if (busy || !draft?.rows.length || !snapshot) return;
+    if (busy || !draft?.rows.length || !snapshot || !matchingReady) return;
     const token = ++active.current;
     setBusy(true);
     try {
@@ -171,7 +185,7 @@ function MultiStudyPageBody() {
         throw new Error('A source changed or is no longer available. Preview the current sources before saving.');
       }
       const route = await saveMultiStudyDraft(finalTitle, data?.courses.some(item => item.id === course) ? course : null, draft, minutes);
-      if (token === active.current) navigate(route);
+      if (token === active.current) navigate(output === 'matching' ? route + '/match' : route);
     } catch (failure) {
       if (token === active.current) setProblems([failure instanceof Error ? failure.message : 'The result couldn’t be saved.']);
     } finally { if (token === active.current) setBusy(false); }
@@ -181,6 +195,7 @@ function MultiStudyPageBody() {
     <header className="workspace-page-head"><div>
       <span className="workspace-eyebrow">Learn and capture</span><h1>Create from study materials</h1>
       <p className="muted">Use one source or combine up to {cap}. The originals stay unchanged.</p>
+      {output === 'matching' && <p>Play a deck you already have, or turn notes, readings, or transcripts into a new game.</p>}
     </div></header>
     {error && <p className="error" role="alert">Your Library couldn’t be read. Try opening this page again.</p>}
     <fieldset className="multi-study-card" disabled={busy}>
@@ -236,9 +251,12 @@ function MultiStudyPageBody() {
           {[15,30,45,60,90,120].map(value => <option key={value} value={value}>{value} minutes</option>)}
         </select></label>}
       </div>
-      <button className="button primary" type="button" onClick={() => void preview()} disabled={!chosen || chosen > cap || busy}>
-        {busy ? 'Reading sources…' : 'Preview from selected sources'}
-      </button>
+      <div className="session-actions">
+        <button className="button primary" type="button" onClick={() => void preview()} disabled={!chosen || chosen > cap || busy}>
+          {busy ? 'Reading sources…' : 'Preview from selected sources'}
+        </button>
+        {existingMatch && !busy && <Link className="button" to={existingMatch}>Play this deck without making a copy</Link>}
+      </div>
     </fieldset>
     {problems.length > 0 && <div className="error-box" role="alert"><p><strong>Check the selected sources</strong></p><ul>{problems.map((message, index) => <li key={index}>{message}</li>)}</ul></div>}
     {snapshot && <section aria-labelledby="mixed-preview" className="multi-study-card">
@@ -249,13 +267,15 @@ function MultiStudyPageBody() {
       {snapshot.some(item => item.notice) && <ul>{snapshot.filter(item => item.notice).map(item => <li key={item.id}>{item.title}: {item.notice}</li>)}</ul>}
       {draft && <>
         {draft.missing.length > 0 && <ul className="notice">{draft.missing.map((message, index) => <li key={index}>{message}</li>)}</ul>}
+        {output === 'matching' && !matchingReady && <p className="notice">Matching needs at least two distinct pairs. Try a longer passage or add another source.</p>}
+        {output === 'matching' && matchingReady && <p className="muted small">Save these pairs as a new flashcard deck and start an untimed game. You can play it again from Flashcards.</p>}
         {draft.rows.length ? <><ol className="multi-study-result-list">{draft.rows.map((row, index) => <li key={index}>
           <strong>{row.source.title}</strong><p>{row.label}</p>
           {row.source.sourcePath.startsWith('/') ? <Link to={row.source.sourcePath}>Open original</Link>
             : safeReadingSource(row.source.sourcePath) && <a href={safeReadingSource(row.source.sourcePath)} target="_blank" rel="noopener noreferrer">Open original web page</a>}
-        </li>)}</ol><button className="button primary" type="button" onClick={() => void save()} disabled={busy}>
-          {busy ? 'Saving…' : output === 'exam' ? 'Save and start test' : `Save ${OPTIONS[output].toLowerCase()}`}
-        </button></> : <p>No usable excerpts matched this output. Try study notes or remove sources with no readable text.</p>}
+        </li>)}</ol>{matchingReady && <button className="button primary" type="button" onClick={() => void save()} disabled={busy}>
+          {busy ? 'Saving…' : output === 'exam' ? 'Save and start test' : output === 'matching' ? 'Save and play matching' : `Save ${OPTIONS[output].toLowerCase()}`}
+        </button>}</> : <p>No usable excerpts matched this output. Try study notes or remove sources with no readable text.</p>}
       </>}
       {podcast && <>
         <p className="muted small">One short episode with one excerpt per usable source. This is not a full read-through.</p>

@@ -30,8 +30,8 @@ function shuffled<T>(entries: readonly T[], random: () => number): T[] {
   return result;
 }
 
-export function makeMatchRound(cards: readonly MatchCard[], random = Math.random) {
-  const terms = shuffled(matchableCards(cards), random).slice(0, MAX_MATCH_PAIRS);
+export function makeMatchRound(cards: readonly MatchCard[], random = Math.random, maxPairs = MAX_MATCH_PAIRS) {
+  const terms = shuffled(matchableCards(cards), random).slice(0, Math.max(MIN_MATCH_PAIRS, Math.min(MAX_MATCH_PAIRS, maxPairs)));
   const answers = shuffled(terms, random);
   if (answers.length > 1 && answers.every((card, i) => card.id === terms[i].id)) {
     answers.push(answers.shift()!);

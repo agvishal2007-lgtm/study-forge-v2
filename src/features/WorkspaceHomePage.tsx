@@ -40,6 +40,8 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
   ] : workspace === 'review' ? [
     { title: 'Review your cards', description: 'Revisit one deck or combine existing decks to study together.',
       action: 'Open Flashcards', to: '/cards', detail: data?.decks === undefined ? undefined : data.decks ? plural(data.decks, 'saved deck') : 'Ready for your first deck' },
+    { title: 'Play a matching game', description: 'Pair prompts with answers from a saved deck, or make a game from your notes and readings.',
+      action: 'Open Matching', to: '/study/create?output=matching' },
     { title: 'Practice on your own', description: 'Try questions without your notes and go back to what you missed.',
       action: 'Open Practice', to: '/practice', detail: data?.sets === undefined ? undefined : data.sets ? plural(data.sets, 'saved practice set') : 'Ready for your first practice set' },
     ...(showsExamTools(level) ? [{ title: 'Prepare for an exam', description: 'Find practice gaps or try a timed mock exam.',

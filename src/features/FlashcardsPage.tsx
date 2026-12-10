@@ -3,6 +3,7 @@ import { useSchoolWords } from '../data/schoolLevel';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createDeck, listCardProgress, listCards, listDecks } from '../data/flashcards';
+import { matchableCards, MIN_MATCH_PAIRS } from '../data/matchRules';
 import { isDue, isWeak } from '../data/flashcardRules';
 import { localNow } from '../data/plannerRules';
 import { listAllCourses } from '../data/store';
@@ -91,7 +92,10 @@ export function FlashcardsPage() {
                 <span className="planner-due">{plural(cards.length, 'card')}, {due} due{weak > 0 ? `, ${weak} weak` : ''}</span>
                 {course && <span className="muted file-meta">{course.name}</span>}
               </div>
-              {due > 0 && <Link className="button" to={`/cards/review?deck=${deck.id}`} aria-label={`Review ${deck.name}`}>Review</Link>}
+              <div className="planner-actions">
+                {due > 0 && <Link className="button" to={`/cards/review?deck=${deck.id}`} aria-label={`Review ${deck.name}`}>Review</Link>}
+                {matchableCards(cards).length >= MIN_MATCH_PAIRS && <Link className="button" to={`/cards/${deck.id}/match`} aria-label={`Match cards in ${deck.name}`}>Match</Link>}
+              </div>
             </li>
           );
         })}

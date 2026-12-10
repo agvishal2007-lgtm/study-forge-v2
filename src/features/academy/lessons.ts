@@ -124,11 +124,12 @@ export const MODULES: Module[] = [
         intro: 'A flashcard has a front and a back. After you answer, you say how it went, and Study Forge schedules the next review.',
         activity: { type: 'flashcard' },
         feedback: 'Good moves a card one step along its schedule (1, 5, 10, then 15 days). Again brings it back today, Hard tomorrow, and Easy skips a step.',
+        tip: 'In Review, choose Open Matching. Play an existing deck or make a matching game from study materials. You can retry missed pairs without changing your flashcard schedule.',
       },
       {
         id: 'make-study-materials',
         title: 'Turn class material into study tools',
-        intro: 'In Review, choose Create from study materials. Start with a saved note, a readable file, or a lecture transcript. Preview your study notes, flashcards, or practice set before saving.',
+        intro: 'In Review, choose Create from study materials. Start with a saved note, a readable file, or a lecture transcript. Preview your notes, flashcards, matching pairs, or practice set before saving.',
         demo: { screen: screen('Class handout', ['Download', 'Make study materials', 'Back to Library']), highlight: 'Make study materials', caption: 'Start from the saved material, then choose the kind of practice you want. The original stays where it is.' },
         activity: {
           type: 'choice',
