@@ -827,7 +827,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       activity: find('Calendar', ['My Schedule', 'Add to calendar', 'Print a study plan'], 'My Schedule',
         'You want a hard copy of your existing class timetable. What do you open first?', 'Open the saved timetable, then choose Print schedule.'),
       feedback: 'Right. Print it or save a PDF from your browser’s print dialog. If you edited a school timetable, wait for “Schedule saved” first.',
-      tip: 'Check the imported weekdays. For college, confirm the semester before saving. Archive all its courses together from Courses when the semester ends.',
+      tip: 'Check weekdays and the printed semester in the import preview. If no semester was detected, choose it. Archive the whole semester from Courses when it ends.',
     },
     {
       id: 'writing-helper',

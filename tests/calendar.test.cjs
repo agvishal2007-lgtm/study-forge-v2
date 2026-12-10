@@ -1449,14 +1449,15 @@ test('college import confirms the semester and archives only that semester after
       await tab.getByLabel('Last day of classes').fill(last);
     };
     await paste(firstSchedule, 2);
-    assert.equal(await chooser.inputValue(), '');
-    assert.equal(await tab.getByLabel('First day of classes').inputValue(), '');
-    await setDates('2027-01-25','2027-01-26');
-    await tab.getByRole('button', {name:'Save 2 classes'}).click();
-    await tab.getByTestId('schedule-problems').getByText(/Choose which semester/).waitFor();
-    assert.equal(await tab.getByTestId('schedule-saved').count(), 0);
-    await tab.getByRole('button', {name:'Use printed semester: Spring 2027'}).click();
+    assert.equal(await chooser.inputValue(), 'new');
     assert.equal(await tab.getByLabel('Semester name').inputValue(), 'Spring 2027');
+    assert.equal(await tab.getByLabel('First day of classes').inputValue(), '');
+    assert.equal(await tab.getByLabel('Last day of classes').inputValue(), '');
+    assert.equal(await tab.getByTestId('schedule-saved').count(), 0);
+    await tab.getByLabel('Semester name').fill('Spring 2027 Evening');
+    assert.equal(await tab.getByLabel('Semester name').inputValue(), 'Spring 2027 Evening');
+    await tab.getByLabel('Semester name').fill('Spring 2027');
+    await setDates('2027-01-25','2027-01-26');
     await tab.getByRole('button', {name:'Save 2 classes'}).click();
     await tab.getByTestId('schedule-saved').getByText(/Saved 2 classes with 2 meetings/).waitFor();
     await tab.goto(URL_BASE + '#/courses');
@@ -1466,13 +1467,18 @@ test('college import confirms the semester and archives only that semester after
     const springCourseHref = await firstCourse.getAttribute('href');
 
     await paste('BIO 240 Plant Biology\nMonday 10:00 AM to 11:00 AM', 1);
-    await chooser.selectOption('term:Spring 2027');
+    assert.equal(await chooser.inputValue(), '');
+    await setDates('2027-01-25','2027-01-26');
+    await tab.getByRole('button', {name:'Save 1 class'}).click();
+    await tab.getByTestId('schedule-problems').getByText(/Choose which semester/).waitFor();
+    await paste('Spring 2027\nBIO 240 Plant Biology\nMonday 10:00 AM to 11:00 AM', 1);
+    assert.equal(await chooser.inputValue(), 'term:Spring 2027');
     await setDates('2027-01-25','2027-01-26');
     await tab.getByRole('button', {name:'Save 1 class'}).click();
     await tab.getByTestId('schedule-saved').waitFor();
 
     await paste('Fall 2027\nBIO 240 Plant Biology\nMonday 10:00 AM to 11:00 AM', 1);
-    await tab.getByRole('button', {name:'Use printed semester: Fall 2027'}).click();
+    assert.equal(await tab.getByLabel('Semester name').inputValue(), 'Fall 2027');
     await setDates('2027-09-06','2027-09-07');
     await tab.getByRole('button', {name:'Save 1 class'}).click();
     await tab.getByTestId('schedule-saved').waitFor();

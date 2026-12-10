@@ -187,9 +187,15 @@ export function SchedulePage() {
     const timedPeriods = periods.filter(hasCalendarTimes);
     const untimedPeriods = periods.filter(row => !hasCalendarTimes(row));
     const sharedBounds = printedScheduleBounds(source);
-    setSuggestedSemester(college ? printedSemesterName(source) : '');
-    setSemesterChoice('');
-    setSemesterName('');
+    const detectedSemester = college ? printedSemesterName(source) : '';
+    const matchingTerms = detectedSemester
+      ? semesterOptions.filter(name => normalizedSemesterName(name) === normalizedSemesterName(detectedSemester)) : [];
+    const matchedTerm = matchingTerms.find(name => name === detectedSemester)
+      ?? (matchingTerms.length === 1 ? matchingTerms[0] : undefined);
+    setSuggestedSemester(detectedSemester);
+    // Use a clear printed label in the editable review, never infer dates from its name.
+    setSemesterChoice(matchedTerm ? 'term:' + matchedTerm : detectedSemester && !matchingTerms.length ? 'new' : '');
+    setSemesterName(detectedSemester && !matchedTerm && !matchingTerms.length ? detectedSemester : '');
     setPeriodReview(untimedPeriods.some(row => !row.isBreak) ? {key:crypto.randomUUID(),rows:untimedPeriods,bounds:sharedBounds} : null);
     setRows(periods.length ? timedPeriods.map(row => ({
       key:crypto.randomUUID(), code:row.code, title:row.title, days:row.weekdays,
@@ -504,12 +510,7 @@ export function SchedulePage() {
             </label>
             {semesterChoice === 'new' && <label>Semester name<input maxLength={80} value={semesterName} placeholder="Spring 2027"
               onChange={event => changeSemester('new', event.target.value)} disabled={saving} /></label>}
-            {suggestedSemester && <div>
-              <button type="button" className="button" disabled={saving} onClick={() => {
-                const known = semesterOptions.find(name => normalizedSemesterName(name) === normalizedSemesterName(suggestedSemester));
-                changeSemester(known ? 'term:' + known : 'new', known ? '' : suggestedSemester);
-              }}>Use printed semester: {suggestedSemester}</button>
-            </div>}
+            {suggestedSemester && <p className="muted small">Printed on your schedule: <strong>{suggestedSemester}</strong>. Check or change the semester before saving.</p>}
             <p className="muted small">Course folders are grouped by semester. The semester name never fills in meeting dates.</p>
           </div>}
           {rows.some((row) => row.manual) && <p className="muted small">{college ? 'Add one row for each meeting pattern. For example, if a lab and lecture meet at different times, enter them separately.' : 'Add a separate row when a class or subject meets at a different time.'}{younger ? ' You can leave both times blank for an untimed class.' : ''}</p>}
