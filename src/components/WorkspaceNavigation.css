@@ -6,26 +6,33 @@
 .workspace-primary .nav-links { overflow-y: scroll; }
 .workspace-primary .nav-links > a[aria-current='location'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 720; }
 @media (max-width: 720px) {
-  /* Leave a gutter between tabs and above the device's bottom controls. */
+  /* Use the full safe width, while preserving separate tap targets. */
   .shell > .workspace-primary {
-    padding: .5rem max(.625rem, env(safe-area-inset-right))
-      calc(.625rem + env(safe-area-inset-bottom)) max(.625rem, env(safe-area-inset-left));
+    padding: .5rem max(6px, env(safe-area-inset-right))
+      calc(.625rem + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
   }
   .workspace-primary .nav-links {
     display: grid;
+    width: 100%;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: .375rem;
+    gap: 6px;
+    padding-inline: 0;
     overflow: visible;
   }
   .shell .workspace-primary .nav-links > a {
-    justify-content: flex-start;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    justify-content: stretch;
+    justify-items: center;
+    align-items: start;
     min-width: 0;
     min-height: 64px;
     gap: .25rem;
-    padding: .45rem .2rem .35rem;
+    padding: .45rem 2px .35rem;
   }
   .workspace-primary .nav-links > a span {
-    max-width: min(100%, 9ch);
+    min-width: 0;
+    max-width: 100%;
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;

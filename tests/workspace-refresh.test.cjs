@@ -171,22 +171,56 @@ test('the workspace homes read local counts without opening tools or exposing un
   }
 });
 
-test('mobile workspace tabs have gutters and room above the bottom edge', async () => {
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 760 });
-    await go('/');
-    const bar = page.getByRole('navigation', { name: 'Main', exact: true });
-    await bar.waitFor();
-    const links = await bar.getByTestId('workspace-primary').getByRole('link').all();
-    assert.equal(links.length, 4);
-    const boxes = await Promise.all(links.map(link => link.boundingBox()));
-    const bounds = await bar.boundingBox();
-    for (const [index, box] of boxes.entries()) {
-      assert.ok(box.height >= 60 && box.y - bounds.y >= 7, `tab ${index + 1} at ${width}px`);
-      assert.ok(bounds.y + bounds.height - box.y - box.height >= 9, 'room below each tab');
-      if (index) assert.ok(box.x - boxes[index - 1].x - boxes[index - 1].width >= 5, 'gap between tabs');
+test('primary tabs fill the mobile dock with equal widths and keep their labels at Larger text size', async () => {
+  try {
+    for (const larger of [false, true]) {
+      await go('/settings/appearance');
+      await page.getByRole('radiogroup', { name: 'Text size', exact: true }).locator('label.segment').filter({ hasText: larger ? /^Larger$/ : /^Standard$/ }).click();
+      for (const width of [320, 390, 768, 1280]) {
+        await page.setViewportSize({ width, height: 760 });
+        for (const [index, name] of ['Plan', 'Learn & Capture', 'Review', 'Manage'].entries()) {
+          const link = mainTab(page, name);
+          await link.click();
+          await page.waitForURL(url => url.hash === ['#/', '#/learn', '#/review', '#/manage'][index]);
+          await link.and(page.locator('[aria-current="location"]')).waitFor();
+          assert.equal(await link.getAttribute('aria-current'), 'location');
+        }
+        const layout = await page.getByTestId('workspace-primary').evaluate(grid => {
+          const rect = node => node.getBoundingClientRect().toJSON();
+          return {
+            dock: rect(grid.closest('nav')),
+            tabs: [...grid.children].map(tab => {
+              const label = tab.querySelector('span');
+              const range = new Range();
+              range.selectNodeContents(label);
+              return { ...rect(tab), lines: [...range.getClientRects()].map(r => r.toJSON()) };
+            }),
+          };
+        });
+        const { dock, tabs } = layout;
+        assert.equal(tabs.length, 4);
+        assert.equal(await noOverflow(), true);
+        const labelLines = tabs.flatMap(tab => tab.lines.map(line => ({ line, tab })));
+        for (const { line, tab } of labelLines) {
+          assert.ok(line.left >= tab.left - 1 && line.right <= tab.right + 1, 'label stays in its tab');
+        }
+        if (width > 720) {
+          assert.ok(dock.width < width / 2 && tabs.every(tab => Math.abs(tab.left - tabs[0].left) < 1), 'wide screens keep the sidebar');
+          continue;
+        }
+        assert.ok(tabs[0].left - dock.left <= 6.5 && dock.right - tabs[3].right <= 6.5, 'full safe width with balanced gutters');
+        for (const [index, tab] of tabs.entries()) {
+          assert.ok(tab.width >= (width - 30) / 4 - .25 && tab.height >= 64, 'wide tap target');
+          assert.ok(Math.abs(tab.width - tabs[0].width) <= .5 && Math.abs(tab.height - tabs[0].height) <= .5, 'equal-size tabs');
+          assert.ok(tab.top - dock.top >= 7 && dock.bottom - tab.bottom >= 9, 'room above and below each tab');
+          if (index) assert.ok(tab.left - tabs[index - 1].right >= 5.5, 'gap between targets');
+        }
+        assert.ok(tabs[1].lines.length <= 2, 'Learn & Capture fits on at most two lines');
+      }
     }
-    assert.equal(await noOverflow(), true);
+  } finally {
+    await go('/settings/appearance');
+    await page.getByRole('radiogroup', { name: 'Text size', exact: true }).locator('label.segment').filter({ hasText: /^Standard$/ }).click();
   }
 });
 

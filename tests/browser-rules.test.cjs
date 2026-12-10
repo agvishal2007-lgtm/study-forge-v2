@@ -160,7 +160,16 @@ errorTest('every test file in tests/ is one the gate actually runs', () => {
    * The gate names its files one by one on purpose, so that a half-written test cannot creep into
    * a release by being in the folder. This keeps that, and only insists that nothing is forgotten.
    */
-  const gate = JSON.parse(fsErrors.readFileSync(pathErrors.join(__dirname, '..', 'package.json'), 'utf8')).scripts.test;
+  const { scripts } = JSON.parse(fsErrors.readFileSync(pathErrors.join(__dirname, '..', 'package.json'), 'utf8'));
+  // Follow named npm scripts used by the gate; production tests must run on the production build.
+  const visited = new Set();
+  const commands = (name) => {
+    if (visited.has(name)) return '';
+    visited.add(name);
+    const script = scripts[name] ?? '';
+    return [script, ...[...script.matchAll(/\bnpm run ([\w:-]+)/g)].map(([, child]) => commands(child))].join(' ');
+  };
+  const gate = commands('test');
   const files = fsErrors.readdirSync(pathErrors.join(__dirname)).filter((name) => name.endsWith('.test.cjs'));
   assertErrors.ok(files.length > 70, `the tests are still here, found ${files.length}`);
   const forgotten = files.filter((name) => !gate.includes(`tests/${name}`));

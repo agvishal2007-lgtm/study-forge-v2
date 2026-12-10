@@ -230,9 +230,9 @@ test('the dashboard explains what its numbers mean', async () => {
   for (const words of ['Due and overdue', 'Flashcards due', 'Weak cards', 'Lessons to review']) assert.ok(text.includes(words), words);
 });
 
-test('a lesson that needs review is counted, and study next still shows', async () => {
-  await nav('Study');
-  await page.getByRole('button', { name: /sample lesson/i }).click();
+test('Study next shows the test lesson without counting it as due before any answers', async () => {
+  await page.goto(URL_BASE + '#/study?examples=1');
+  await page.getByRole('button', { name: 'Add example lesson', exact: true }).click();
   // Adding it saves, then opens it. Leaving before that lands would take us off Today again.
   await page.waitForURL(/study\/lessons\//);
   await nav('Today');

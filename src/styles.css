@@ -153,7 +153,7 @@ main::-webkit-scrollbar-thumb:hover, .nav-links::-webkit-scrollbar-thumb:hover {
 .button.primary:hover { background: var(--accent-hover); }
 .button.danger { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
 .button.danger:hover:not(:disabled) { background: var(--danger-hover); }
-.text-button { font: inherit; color: var(--accent-text); background: none; border: 0; padding: .35rem .25rem; min-height: 32px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.text-button { font: inherit; color: var(--accent-text); cursor: pointer; }
 .danger-text { color: var(--danger); }
 input, select { font: inherit; color: var(--paper); background: var(--ground); border: 1px solid var(--muted); border-radius: 4px; padding: .5rem .65rem; min-height: 44px; width: 100%; }
 input::placeholder { color: var(--muted); }
@@ -1710,7 +1710,7 @@ main :where(*) { scroll-margin-top: 14px; }
 .book-panel { border: 1px solid var(--line); border-radius: 12px; padding: .4rem .75rem; }
 .book-panel summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
 .book-outline { list-style: none; padding: 0; margin: .25rem 0; max-height: 16rem; overflow-y: auto; }
-.book-outline .text-button { text-align: left; min-height: 32px; }
+.book-outline .text-button { text-align: start; justify-content: flex-start; }
 .book-outline .current { font-weight: 700; }
 .bookmark-row { display: flex; justify-content: space-between; gap: .5rem; align-items: center; padding: .15rem 0; }
 .related-work { margin-top: 1.5rem; }
@@ -2264,26 +2264,43 @@ body.tour-active .topbar { padding-top: 14px; padding-bottom: 12px; padding-righ
 .topbar [data-tour="smart-add"]:hover { background: var(--accent); color: var(--on-accent); }
 .topbar [data-tour="smart-add"] svg { stroke-width: 2.1; }
 
-/*
- * The quiet third tier: Skip for now, Cancel, Not now.
- *
- * These are the right shape for what they do — an escape next to a solid main action should not
- * compete with it — but they were drawn as underlined links, so next to a round filled button they
- * read as navigation rather than as the other half of the choice. Without the underline, with a
- * little weight and somewhere to land on hover, they stay plainly secondary and plainly pressable.
- *
- * One exception, kept deliberately: a text button sitting inside a sentence keeps its underline,
- * because there it really is a word in prose and the underline is what makes it findable.
- */
+/* Standalone secondary actions look like controls, not underlined links.
+ * The two controls embedded in prose opt in separately so they don't inflate the line. */
 .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  padding: .45rem .75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--raised);
+  text-align: center;
   text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-weight: 600;
-  padding: .45rem .7rem;
-  border-radius: 999px;
 }
-.text-button:hover, .text-button:focus-visible { text-decoration: underline; background: var(--raised); }
-p > .text-button, li > .text-button { text-decoration: underline; padding-inline: .15rem; }
-p > .text-button:hover, li > .text-button:hover { background: none; }
+.text-button:not(:disabled):hover {
+  border-color: var(--accent);
+  background: var(--raised-hover);
+  text-decoration: none;
+}
+.text-button:disabled { opacity: .55; cursor: not-allowed; }
+.text-button.inline-action {
+  display: inline;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: .1em .15em;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.text-button.inline-action:not(:disabled):hover { text-decoration: underline; }
 
 /*
  * Radios and tickboxes are a fixed size, everywhere.

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { TRASH_KIND_LABEL, trashRows, type Kind, type Row } from '../data/trashRows';
@@ -8,7 +8,7 @@ import { retentionWords, timeLeftWords } from '../data/trashRules';
 const when = (time: number) => (time > 0 ? new Date(time).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '');
 import { useLive } from '../data/useLive';
 
-/** Everything moved to Trash, from every part of Study Forge. Nothing here is gone until the student says so. */
+/** Everything moved to Trash, from every part of Study Forge, subject to the retention setting. */
 export function TrashPage() {
   const { data: rows, error } = useLive(trashRows);
   const [kind, setKind] = useState<'all' | Kind>('all');
@@ -17,8 +17,12 @@ export function TrashPage() {
   const [message, setMessage] = useState('');
   const policy = useRetention();
 
-  const shown = useMemo(() => (rows ?? []).filter((row) => (kind === 'all' || row.kind === kind) && (!query.trim() || `${row.name} ${row.from}`.toLowerCase().includes(query.trim().toLowerCase()))), [rows, kind, query]);
   const kinds = useMemo(() => [...new Set((rows ?? []).map((row) => row.kind))], [rows]);
+  const visibleKind = kind !== 'all' && !kinds.includes(kind) ? 'all' : kind;
+  useEffect(() => {
+    if (rows && kind !== visibleKind) setKind(visibleKind);
+  }, [rows, kind, visibleKind]);
+  const shown = useMemo(() => (rows ?? []).filter((row) => (visibleKind === 'all' || row.kind === visibleKind) && (!query.trim() || `${row.name} ${row.from}`.toLowerCase().includes(query.trim().toLowerCase()))), [rows, visibleKind, query]);
 
   const attempt = async (work: () => Promise<string | void>, done: string) => {
     setMessage('');
@@ -36,7 +40,7 @@ export function TrashPage() {
   return (
     <div className="page trash-page">
       <h1>Trash</h1>
-      <p className="muted">Things you delete from anywhere in Study Forge wait here. Restore puts them back where they were. Nothing is gone until you delete it permanently.</p>
+      <p className="muted">Things you delete from anywhere in Study Forge wait here until you delete them permanently or your retention period ends. You can restore items while they’re here.</p>
       {/* The rule in force, where a student looking at their Trash will actually see it, with one tap to change it. */}
       <p className="muted small trash-policy" data-testid="trash-policy">
         {retentionWords(policy)} <Link to="/settings/account?go=trash-keep">Change this</Link>
@@ -48,7 +52,7 @@ export function TrashPage() {
           <>
             <div className="trash-tools">
               <label>Show
-                <select value={kind} onChange={(event) => setKind(event.target.value as typeof kind)} data-testid="trash-filter">
+                <select value={visibleKind} onChange={(event) => setKind(event.target.value as typeof kind)} data-testid="trash-filter">
                   <option value="all">Everything ({rows.length})</option>
                   {kinds.map((option) => <option key={option} value={option}>{TRASH_KIND_LABEL[option]} ({rows.filter((row) => row.kind === option).length})</option>)}
                 </select>

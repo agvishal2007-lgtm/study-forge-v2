@@ -149,7 +149,7 @@ export function PdfViewer({ blob, onFail, initialPage = null, materialId, onNote
   };
   return (
     <>
-      {resumed && <p className="notice" role="status" data-testid="resumed">Picked up where you left off, on page {resumed}. <button className="text-button" onClick={() => { setPage(1); setResumed(null); }}>Start from page 1</button></p>}
+      {resumed && <p className="notice" role="status" data-testid="resumed">Picked up where you left off, on page {resumed}. <button className="text-button inline-action" onClick={() => { setPage(1); setResumed(null); }}>Start from page 1</button></p>}
       <div className="tools" role="group" aria-label="PDF controls">
         <div className="file-viewer-pager">
           <button className="button" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Previous page">‹ <span>Previous</span></button>

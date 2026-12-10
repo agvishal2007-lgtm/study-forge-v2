@@ -129,9 +129,13 @@ test('a note, a deck with its cards, a planner item, a practice set and a lesson
   assert.equal(await page.getByTestId('trash-row').count(), 1);
   await page.getByLabel('Search Trash').fill('');
 
+  // Restore the last deck while filtering by deck: other items must become visible again.
+  await page.getByTestId('trash-filter').selectOption('deck');
   // Restore puts each back where it was, with everything that belonged to it.
   await page.getByRole('button', { name: 'Restore Elements' }).click();
   await page.getByTestId('trash-message').filter({ hasText: 'Restored “Elements”.' }).waitFor();
+  await row('Moles and molarity').waitFor({ timeout: 3500 });
+  assert.equal(await page.getByTestId('trash-filter').inputValue(), 'all');
   await page.getByRole('button', { name: 'Restore Moles and molarity' }).click();
   await page.getByRole('button', { name: 'Restore Lab report' }).click();
   await row('Stoichiometry').getByText('Practice set · from Practice').waitFor();

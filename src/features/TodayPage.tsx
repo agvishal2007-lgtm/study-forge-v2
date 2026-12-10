@@ -341,7 +341,7 @@ export function TodayPage() {
           {materials.length > 0 && storage.persisted === false && (
             <p className="notice">
               Your browser may clear saved files if this device runs low on space.{' '}
-              <button className="text-button" onClick={async () => { await requestKeepFiles(); setAskedToKeep(true); }}>Ask to keep them</button>
+              <button className="text-button inline-action" onClick={async () => { await requestKeepFiles(); setAskedToKeep(true); }}>Ask to keep them</button>
               {askedToKeep && <span> The browser didn't agree yet. It may need you to use the site more or install it.</span>}
             </p>
           )}
