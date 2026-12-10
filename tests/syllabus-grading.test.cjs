@@ -43,7 +43,7 @@ test('mobile syllabus grading preview saves reviewed weights without changing ex
   await grades.getByLabel('Weight %').fill('25');
   await grades.getByRole('button',{name:'Add category'}).click();
   await grades.getByRole('row',{name:/Homework/}).waitFor();
-  await page.getByRole('link',{name:'Assignments and exams for this course'}).click();
+  await page.getByRole('link',{name:'All assignments and exams'}).click();
   const panel=page.getByTestId('syllabus-import');
   await panel.getByText('Upload Syllabus',{exact:true}).click();
   await panel.getByLabel('Syllabus file').setInputFiles({

@@ -92,14 +92,18 @@ function DeadlineRows({ items, courses }: { items: PlannerItem[]; courses: Cours
 
 function ViewModeButton({ simple }: { simple: boolean }) {
   return (
-    <button className="button quiet today-view-switch" type="button" onClick={() => setDisplayPref('workspaceView', simple ? 'full' : 'simple')}>
-      {simple ? 'Switch to Full view' : 'Try Simple Mode'}
-    </button>
+    <>
+      <span className="today-view-status" role="status">{simple ? 'Simple Mode is on' : ''}</span>
+      <button className="button quiet today-view-switch" type="button" onClick={() => setDisplayPref('workspaceView', simple ? 'full' : 'simple')}>
+        {simple ? 'Switch to Full view' : 'Try Simple Mode'}
+      </button>
+    </>
   );
 }
 
 export function TodayPage() {
-  const { start } = useWalkthrough();
+  const { start, activeStep } = useWalkthrough();
+  const [showFirstCourse, setShowFirstCourse] = useState(false);
   const [askedToKeep, setAskedToKeep] = useState(false);
   const [clock, setClock] = useState(() => new Date());
   useEffect(() => {
@@ -124,6 +128,8 @@ export function TodayPage() {
   const words = useSchoolWords();
   const { workspaceView, todayShortcuts } = useDisplayPrefs();
   const simple = workspaceView === 'simple';
+  const compactWelcome = simple && !activeStep;
+  const firstCourseNoun = school.level === 'elementary' ? 'subject' : words.course;
 
   if (error) return <div className="page"><h1>Today</h1><p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
@@ -145,12 +151,18 @@ export function TodayPage() {
       <div className="page welcome today-welcome">
         <div className="today-welcome-intro">
           <p className="today-kicker">Get set up</p>
-          <h1>Start with one {school.level === 'elementary' ? 'subject' : words.course}</h1>
-          <p>Keep your files, notes, and recordings together in one place. You can add the rest later.</p>
+          <h1>{compactWelcome ? 'Choose one thing to start' : `Start with one ${firstCourseNoun}`}</h1>
+          <p>{compactWelcome ? 'Your setup form stays out of the way until you need it.' : 'Keep your files, notes, and recordings together in one place. You can add the rest later.'}</p>
           <DailyGreeting />
           <div className="today-view-controls"><ViewModeButton simple={simple} /></div>
         </div>
-        <NewCourseForm simple />
+        {compactWelcome && <div className="session-actions today-first-actions">
+          <button type="button" className="button primary" aria-controls="today-first-course" aria-expanded={showFirstCourse}
+            onClick={() => setShowFirstCourse(open => !open)}>
+            {showFirstCourse ? 'Close form' : 'Add your first ' + firstCourseNoun}
+          </button>
+        </div>}
+        <div id="today-first-course" hidden={compactWelcome && !showFirstCourse}><NewCourseForm simple /></div>
         <div className="first-run-other">
           <p className="muted small">You don’t need a {words.course} to get started.</p>
           <div className="row-actions">
@@ -298,7 +310,7 @@ export function TodayPage() {
           </p>
         )}
         <DailyGreeting />
-        <p className="dash-lead" data-testid="day-summary">{simple && school.level === 'elementary' ? 'One thing to start with.' : summaryText}</p>
+        <p className="dash-lead" data-testid="day-summary">{simple && !activeStep ? 'Pick up with one next step. Find your schedule and work below.' : summaryText}</p>
         <StartStudying choice={choice} />
         <div className="today-view-controls"><ViewModeButton simple={simple} /></div>
       </header>
@@ -333,7 +345,7 @@ export function TodayPage() {
           key: 'class-' + course.id, title: course.name, courseId: course.id, startTime: '', endTime: '',
         }))} />
 
-      {todayShortcuts !== 'hidden' && <nav className="dash-actions today-shortcuts" aria-label="Quick actions">
+      {todayShortcuts !== 'hidden' && <nav className="dash-actions today-shortcuts" data-full-dashboard aria-label="Quick actions">
         <span className="today-shortcuts-label" aria-hidden="true">Quick actions</span>
         {todayShortcuts === 'planning' ? <>
           <Link className="button" to="/planner/new">Add a deadline</Link>

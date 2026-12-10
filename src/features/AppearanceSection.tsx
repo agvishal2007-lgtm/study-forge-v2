@@ -225,7 +225,7 @@ export function AppearanceSection() {
         name="workspaceView"
         label="Workspace view"
         options={[{ value: 'full', label: 'Full view' }, { value: 'simple', label: 'Simple Mode' }]}
-        hint="Simple Mode shows one next step on Today and puts less-used tools under More. You can switch back at any time. Your work and tools stay available."
+        hint="Simple Mode keeps a next step and essential links on Today. It hides dashboard details and quick shortcuts, and groups tools under More on desktop. Switch back anytime."
       />
       <Choices
         name="text"

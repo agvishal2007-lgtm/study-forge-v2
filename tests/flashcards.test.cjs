@@ -153,7 +153,7 @@ test('a deck can be filed under a course', async () => {
   await page.getByRole('button', { name: 'Save deck' }).waitFor({ state: 'detached' });
   await nav('Courses');
   await page.getByRole('link', { name: /Accounting/ }).click();
-  await page.getByRole('link', { name: 'Flashcards for this course' }).click();
+  await page.getByRole('region', { name: 'Learn and review', exact: true }).getByRole('link', { name: 'Flashcards', exact: true }).click();
   await page.getByTestId('deck-row').getByText('3 cards, 3 due').waitFor();
   assert.match(await page.getByTestId('deck-row').innerText(), /Accounting/);
   await page.getByLabel('Show').selectOption({ label: 'No course' });

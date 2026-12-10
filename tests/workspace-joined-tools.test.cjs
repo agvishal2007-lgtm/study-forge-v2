@@ -86,7 +86,13 @@ test('course quick links and Add work with the course you are looking at on a ph
 
 test('the same course scope carries from its workspace to flashcards, practice, and guided study', async () => {
   await page.goto(base + '#/courses/bio');
-  await page.getByRole('link', { name: /Flashcards for this/ }).click();
+  const shortcuts = page.getByRole('region', { name: 'Learn and review', exact: true });
+  await shortcuts.waitFor();
+  assert.deepEqual(await shortcuts.getByRole('link').allTextContents(), ['Guided study', 'Flashcards', 'Practice', 'Calendar', 'Offline study packs']);
+  assert.ok(await shortcuts.getByRole('link').evaluateAll(links => links.every(link =>
+    getComputedStyle(link).textDecorationLine === 'none' && link.getBoundingClientRect().height >= 44)));
+  assert.equal(await shortcuts.getByRole('link', { name: 'Calendar', exact: true }).getAttribute('href'), '#/calendar?course=bio');
+  await page.getByRole('region', { name: 'Learn and review', exact: true }).getByRole('link', { name: 'Flashcards', exact: true }).click();
   await page.getByRole('link', { name: 'Biology cards', exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Chemistry cards', exact: true }).count(), 0);
   const review = page.getByTestId('review-all');
@@ -100,7 +106,7 @@ test('the same course scope carries from its workspace to flashcards, practice, 
   await page.getByText('Unfiled card prompt', { exact: true }).waitFor();
 
   await page.goto(base + '#/courses/bio');
-  await page.getByRole('link', { name: /Practice for this/ }).click();
+  await page.getByRole('region', { name: 'Learn and review', exact: true }).getByRole('link', { name: 'Practice', exact: true }).click();
   await page.getByRole('link', { name: 'Biology set', exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Chemistry set', exact: true }).count(), 0);
   assert.equal(await page.getByTestId('practice-mistakes').locator('b').textContent(), '1');
@@ -108,7 +114,7 @@ test('the same course scope carries from its workspace to flashcards, practice, 
   await page.getByRole('heading', { name: 'Biology question' }).waitFor();
 
   await page.goto(base + '#/courses/bio');
-  await page.getByRole('link', { name: /Study this/ }).click();
+  await page.getByRole('link', { name: 'Guided study', exact: true }).click();
   await page.getByRole('link', { name: 'Biology lesson', exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Chemistry lesson', exact: true }).count(), 0);
   await page.getByLabel('Show study lessons').selectOption('');

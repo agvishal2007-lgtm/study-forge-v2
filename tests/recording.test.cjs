@@ -122,7 +122,7 @@ test('record across screens, pause, stop, and replay in the right course', async
   await page.getByLabel('New topic').fill('Cells');
   await page.getByRole('button', { name: 'Add topic' }).click();
   await page.getByRole('heading', { name: 'Cells' }).waitFor();
-  await page.getByRole('link', { name: 'Record a lecture for this course' }).click();
+  await page.getByRole('link', { name: 'Record a lecture', exact: true }).click();
 
   await page.getByLabel('Recording name').fill('Cell biology lecture');
   assert.equal(await page.getByLabel('Course').inputValue() !== '', true);

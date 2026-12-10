@@ -56,7 +56,7 @@ test('a recorded class preserves two explicit PDF marks and follows a backward s
     await page.getByRole('heading', { name: 'Cell Science', exact: true }).waitFor();
     await page.getByTestId('file-input').first().setInputFiles({ name: 'Cell slides.pdf', mimeType: 'application/pdf', buffer: slidesPdf() });
     await page.getByRole('link', { name: 'Cell slides.pdf', exact: true }).waitFor();
-    await page.getByRole('link', { name: 'Record a lecture for this course' }).click();
+    await page.getByRole('link', { name: 'Record a lecture', exact: true }).click();
     await page.getByLabel('Recording name').fill('Biology lecture with slides');
     await page.getByRole('button', { name: 'Start recording', exact: true }).click();
     const capture = page.getByTestId('lecture-slide-capture');

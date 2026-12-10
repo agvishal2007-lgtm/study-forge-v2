@@ -36,7 +36,7 @@ test('syllabus preview skips duplicates and invalid dates before saving course w
   await revealCourseForm(page);
   await page.getByLabel('Course name').fill('History workshop');
   await page.getByRole('button', { name: 'Create course' }).click();
-  await page.getByRole('link', { name: 'Assignments and exams for this course' }).click();
+  await page.getByRole('link', { name: 'All assignments and exams' }).click();
   const panel = page.getByTestId('syllabus-import');
   await panel.getByText('Upload Syllabus', { exact: true }).click();
   assert.equal(await panel.getByLabel('Save to course').locator('option:checked').innerText(), 'History workshop');

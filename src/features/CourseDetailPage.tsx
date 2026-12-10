@@ -120,7 +120,7 @@ export function CourseDetailPage() {
         </button>)}
       </nav>
       {course.status === 'active' && <div className="session-actions">
-        <Link className="button" to={`/record?${courseQuery}`} aria-label={`Record a lecture for this ${words.course}`}>Record a lecture</Link>
+        <Link className="button" to={`/record?${courseQuery}`}>Record a lecture</Link>
         <Link className="button" to={`/study/create?course=${encodeURIComponent(course.id)}`}>Create from study materials</Link>
       </div>}
       {ready && <CourseOverview courseId={course.id} planner={planner ?? []} notes={notes} materials={materials} />}
@@ -208,8 +208,8 @@ export function CourseDetailPage() {
         {plannerError && <p role="alert">This {words.course}’s assignments could not be loaded.</p>}
         {assignments.length
           ? <ul className="plain-list">{assignments.slice(0, 8).map(item => <li key={item.id}><Link to={`/planner/${encodeURIComponent(item.id)}`}>{item.title}</Link></li>)}</ul>
-          : planner && <p className="muted">No assignments listed for this {words.course} yet.</p>}
-        <p><Link to={`/planner?course=${course.id}`}>Assignments and exams for this {words.course}</Link></p>
+          : planner && <p className="muted">No assignments yet.</p>}
+        <p><Link to={`/planner?course=${course.id}`}>All assignments and exams</Link></p>
       </section>
 
       <CourseContacts key={course.id} course={course} />
@@ -219,12 +219,12 @@ export function CourseDetailPage() {
         <AddFiles courseId={course.id} />
         {course.status === 'active' && <p><Link className="button" to={`/planner?course=${course.id}&syllabus=1`}>Upload Syllabus</Link></p>}
         <details className="link-adder">
-          <summary>Save a link for this {words.course}</summary>
+          <summary>Save a link</summary>
           <SaveLinkForm courseId={course.id} />
         </details>
         {loose.length > 0
           ? <MaterialList materials={loose} />
-          : topics.length === 0 && <p className="muted">No files in this course yet.</p>}
+          : topics.length === 0 && <p className="muted">No files yet.</p>}
       </section>
 
       <section aria-labelledby="course-notes">
@@ -236,18 +236,17 @@ export function CourseDetailPage() {
         </div>
         {classNotes.length > 0 && <div><h3>Class and other notes</h3><NoteList notes={classNotes} /></div>}
         {courseTopicNotes.length > 0 && <div><h3>Topic notes</h3><NoteList notes={courseTopicNotes} /></div>}
-        {!notes.length && <p className="muted">No notes in this course yet.</p>}
+        {!notes.length && <p className="muted">No notes yet.</p>}
       </section>
 
       <section aria-labelledby="course-study-tools">
         <h2 id="course-study-tools">Learn and review</h2>
-        <p className="muted small">Open a tool with this {words.course} already selected.</p>
-        <div className="course-tool-links">
-          <Link to={`/study?${courseQuery}`}>Study this {words.course}</Link>
-          <Link to={`/cards?${courseQuery}`}>Flashcards for this {words.course}</Link>
-          <Link to={`/practice?${courseQuery}`}>Practice for this {words.course}</Link>
-          <Link to={`/calendar?${courseQuery}`}>Calendar for this {words.course}</Link>
-          <Link to={`/settings/install?${courseQuery}&go=offline-packs`}>Offline study packs</Link>
+        <div className="session-actions">
+          <Link className="button" to={`/study?${courseQuery}`}>Guided study</Link>
+          <Link className="button" to={`/cards?${courseQuery}`}>Flashcards</Link>
+          <Link className="button" to={`/practice?${courseQuery}`}>Practice</Link>
+          <Link className="button" to={`/calendar?${courseQuery}`}>Calendar</Link>
+          <Link className="button" to={`/settings/install?${courseQuery}&go=offline-packs`}>Offline study packs</Link>
         </div>
       </section>
 

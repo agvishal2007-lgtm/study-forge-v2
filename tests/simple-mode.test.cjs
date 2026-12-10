@@ -72,9 +72,16 @@ test('desktop Simple Mode keeps the same next action, keyboard workspace access,
   const fullStats = page.getByRole('group', { name: 'Activity and workload totals' });
   const firstAction = await start.getAttribute('href');
   await fullStats.waitFor();
+  const detailed = page.getByRole('region', { name: 'Daily homepage' });
+  const quickActions = page.getByRole('navigation', { name: 'Quick actions' });
+  await detailed.waitFor();
+  await quickActions.waitFor();
 
   await page.getByRole('button', { name: 'Try Simple Mode' }).click();
   await fullStats.waitFor({ state: 'hidden' });
+  await detailed.waitFor({ state: 'hidden' });
+  await quickActions.waitFor({ state: 'hidden' });
+  await page.getByText('Simple Mode is on', { exact: true }).waitFor();
   const compact = page.getByRole('region', { name: 'Workload and sources' });
   await compact.getByText('1h 30m estimated for the next 7 days; 1 without an estimate.').waitFor();
   assert.equal(await compact.getByRole('link', { name: 'Open linked source' }).getAttribute('href'), '#/files/reading');
@@ -160,4 +167,27 @@ test('Today puts the optional view switch below the primary action with room to 
     assert.ok(secondary.y - (primary.y + primary.height) >= 12, `separate action rows at ${width}px`);
     assert.ok(secondary.x >= 0 && secondary.x + secondary.width <= width + 1);
   }
+});
+
+test('an empty phone dashboard visibly changes without losing a course draft', async (t) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  t.after(() => context.close());
+  await returningStudent(context);
+  const page = await context.newPage();
+  await page.goto(base + '#/');
+  const form = page.getByLabel('Course name');
+  await form.fill('Unsaved example');
+  await page.getByRole('button', { name: 'Try Simple Mode', exact: true }).click();
+  await page.getByRole('heading', { name: 'Choose one thing to start' }).waitFor();
+  await page.getByText('Simple Mode is on', { exact: true }).waitFor();
+  await form.waitFor({ state: 'hidden' });
+  const showForm = page.getByRole('button', { name: 'Add your first course', exact: true });
+  await showForm.click();
+  assert.equal(await form.inputValue(), 'Unsaved example');
+  await page.getByRole('button', { name: 'Close form', exact: true }).click();
+  await form.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Switch to Full view', exact: true }).click();
+  await form.waitFor();
+  assert.equal(await form.inputValue(), 'Unsaved example');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
 });

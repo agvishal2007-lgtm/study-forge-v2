@@ -182,3 +182,11 @@
   text-align: center;
   white-space: normal;
 }
+
+.today-view-controls { flex-wrap: wrap; gap: .55rem 1rem; }
+.today-view-status:not(:empty) {
+  border: 1px solid var(--line-strong); border-radius: .55rem; padding: .38rem .62rem;
+  color: var(--accent-text); background: var(--accent-soft); font-size: .875rem; font-weight: 650;
+}
+.today-view-status:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; }
+.today-first-actions { margin-block-end: .8rem; }

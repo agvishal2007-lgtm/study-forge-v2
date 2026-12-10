@@ -285,7 +285,7 @@ test('the planner can be filtered by course, and a course links to its items', a
   await page.getByRole('link', { name: 'Midterm', exact: true }).waitFor({ state: 'hidden' });
   await nav('Courses');
   await page.getByRole('link', { name: /Accounting/ }).click();
-  await page.getByRole('link', { name: 'Assignments and exams for this course' }).click();
+  await page.getByRole('link', { name: 'All assignments and exams' }).click();
   await page.getByRole('link', { name: 'Midterm', exact: true }).waitFor();
   await page.getByRole('link', { name: 'Final paper', exact: true }).waitFor({ state: 'hidden' });
 });

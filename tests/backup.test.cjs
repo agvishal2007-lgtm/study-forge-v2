@@ -135,7 +135,7 @@ test('set up a realistic study library, including a recording', async () => {
   await page.locator('.save-panel li[data-phase=saved]').nth(4).waitFor({ timeout: 60000 });
   await clearPanel();
 
-  await page.getByRole('link', { name: 'Record a lecture for this course' }).click();
+  await page.getByRole('link', { name: 'Record a lecture', exact: true }).click();
   await page.getByLabel('Recording name').fill('Lecture one');
   await page.getByRole('button', { name: 'Start recording' }).click();
   await page.getByRole('button', { name: 'Stop and save' }).waitFor();
