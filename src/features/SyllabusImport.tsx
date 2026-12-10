@@ -110,7 +110,7 @@ export function SyllabusImport({ courses, items, initialCourse, initiallyOpen = 
   return (
     <details className="bulk-paste" data-testid="syllabus-import" open={initiallyOpen || undefined}>
       <summary>Upload Syllabus</summary>
-      <p className="muted small">The original file is saved in the {words.course}’s Files. Review suggested deadlines, instructor contacts, and grading weights before adding them to the course.</p>
+      <p className="muted small">StudyForge fills in the deadlines, instructor contacts, and grading weights it finds for you to review. The original goes in the {words.course}’s Files; the details aren’t added until you confirm.</p>
       <div className="inline-form">
         {available.length ? (
           <label>Save to {words.course}

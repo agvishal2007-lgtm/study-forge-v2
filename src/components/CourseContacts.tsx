@@ -28,6 +28,7 @@ export function CourseContacts({ course }: { course: Course }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const draft = editing?.draft ?? blank;
 
   async function save() {
     if (busy || !editing) return;
@@ -75,15 +76,15 @@ export function CourseContacts({ course }: { course: Course }) {
           </>}
         </div>
       </li>;
-    })}</ul> : <p className="muted">No instructor contacts saved yet.{editable && <> Add one by hand, or <Link to={`/planner?course=${encodeURIComponent(course.id)}&syllabus=1`}>upload a syllabus to look for contacts</Link>.</>}</p>}
-    {editable && !editing && <button className="button" type="button" onClick={() => { setError(''); setStatus(''); setEditing({ draft: blank }); }}>Add a contact</button>}
-    {editable && editing && <form className="stack-form" onSubmit={event => { event.preventDefault(); void save(); }}>
+    })}</ul> : <p className="muted">{editable ? <><Link to={`/planner?course=${encodeURIComponent(course.id)}&syllabus=1`}>Upload a syllabus</Link> to fill in the contact details it lists for review, or type them below. No syllabus is required.</> : 'No instructor contacts saved yet.'}</p>}
+    {editable && contacts.length > 0 && !editing && <button className="button" type="button" onClick={() => { setError(''); setStatus(''); setEditing({ draft: blank }); }}>Add a contact</button>}
+    {editable && (editing || contacts.length === 0) && <form className="stack-form" onSubmit={event => { event.preventDefault(); void save(); }}>
       <fieldset disabled={busy} className="stack-form">
-        <legend>{editing.original ? 'Edit contact' : 'Add a contact'}</legend>
-        <ContactFields value={editing.draft} onChange={draft => setEditing({ ...editing, draft })} />
+        <legend>{editing?.original ? 'Edit contact' : 'Add a contact'}</legend>
+        <ContactFields value={draft} onChange={value => setEditing({ draft: value, original: editing?.original })} />
         <div className="session-actions">
-          <button className="button primary" type="submit">Save contact</button>
-          <button className="button" type="button" onClick={() => { setEditing(undefined); setError(''); }}>Cancel</button>
+          <button className="button primary" type="submit" disabled={!draft.name.trim() && !draft.email.trim()}>Save contact</button>
+          {editing && <button className="button" type="button" onClick={() => { setEditing(undefined); setError(''); }}>{contacts.length ? 'Cancel' : 'Clear fields'}</button>}
         </div>
       </fieldset>
     </form>}

@@ -160,7 +160,13 @@ test('a course starts by saying it needs the syllabus', async () => {
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Accounting', level: 1 }).waitFor();
   await page.getByTestId('grades').waitFor();
-  assert.match(await page.getByTestId('grades').innerText(), /never guesses/);
+  const grades = page.getByTestId('grades');
+  const help = grades.getByTestId('grade-setup-help');
+  assert.equal(await help.count(), 1);
+  assert.match(await help.innerText(), /automatically fills in the grading categories and weights.*Review them before saving/);
+  assert.equal(await grades.getByText(/Copy your grading categories/).count(), 0);
+  assert.match(await help.getByRole('link',{name:'Upload your syllabus'}).getAttribute('href'), /planner\?course=[^&]+&syllabus=1$/);
+  assert.match(await grades.innerText(), /never guesses/);
 });
 
 test('categories can be added, and uneven weights are flagged', async () => {

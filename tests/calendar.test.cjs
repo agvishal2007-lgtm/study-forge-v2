@@ -1465,6 +1465,15 @@ test('college import confirms the semester and archives only that semester after
     const firstCourse = spring.getByRole('link', {name:/^Plant Biology/});
     await firstCourse.waitFor();
     const springCourseHref = await firstCourse.getAttribute('href');
+    await firstCourse.click();
+    const contact = tab.getByTestId('course-contacts');
+    for (const label of ['Name', 'Email address', 'Office hours (optional)']) {
+      assert.equal(await contact.getByLabel(label,{exact:true}).inputValue(), '');
+    }
+    const grade = tab.getByTestId('grades');
+    assert.equal(await grade.getByLabel('Category',{exact:true}).inputValue(), '');
+    assert.equal(await grade.getByLabel('Weight %',{exact:true}).inputValue(), '');
+    await grade.getByText(/automatically fills in/).waitFor();
 
     await paste('BIO 240 Plant Biology\nMonday 10:00 AM to 11:00 AM', 1);
     assert.equal(await chooser.inputValue(), '');

@@ -241,7 +241,7 @@ export function CourseDetailPage() {
         </div>
       </section>
 
-      <GradesSection courseId={course.id} />
+      <GradesSection courseId={course.id} canUploadSyllabus={course.status === 'active'} />
 
       <section aria-labelledby="course-topics">
         <h2 id="course-topics">Topics</h2>

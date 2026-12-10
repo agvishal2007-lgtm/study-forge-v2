@@ -536,6 +536,11 @@ test('mobile syllabus contact review saves only confirmed fields and leaves dead
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Synthetic Design Studio', exact: true }).waitFor();
   const courseUrl = page.url();
+  const emptyContact = page.getByTestId('course-contacts');
+  for (const label of ['Name', 'Email address', 'Office hours (optional)']) {
+    assert.equal(await emptyContact.getByLabel(label, { exact: true }).inputValue(), '');
+  }
+  assert.equal(await emptyContact.getByRole('button', { name: 'Save contact' }).isDisabled(), true);
   await page.getByRole('link', { name: 'Upload Syllabus', exact: true }).click();
   const panel = page.getByTestId('syllabus-import');
   const contacts = panel.getByTestId('syllabus-contact-review');
@@ -606,4 +611,34 @@ test('mobile syllabus contact review saves only confirmed fields and leaves dead
   await saved.getByText('confirmed@example.com', { exact: true }).waitFor();
   await page.reload();
   await saved.getByText('confirmed@example.com', { exact: true }).waitFor();
+});
+
+test('K–12 course contacts show blank editable fields and save with no syllabus', async () => {
+  await page.goto(url + '#/courses');
+  await revealCourseForm(page);
+  await page.getByLabel('Course name').fill('Synthetic Teacher Contact Class');
+  await page.getByRole('button', {name:'Create course'}).click();
+  await page.getByRole('heading', {name:'Synthetic Teacher Contact Class',exact:true}).waitFor();
+  const courseUrl=page.url();
+  for (const level of ['elementary','middle','high']) {
+    await page.goto(url + '#/settings/school');
+    await page.getByTestId('school-level').selectOption(level);
+    await page.goto(courseUrl);
+    const contacts = page.getByTestId('course-contacts');
+    for (const label of ['Name','Email address','Office hours (optional)']) {
+      const field = contacts.getByLabel(label,{exact:true});
+      await field.waitFor();
+      assert.equal(await field.inputValue(),'');
+    }
+    await contacts.getByText(/No syllabus is required/).waitFor();
+  }
+  const contacts = page.getByTestId('course-contacts');
+  await contacts.getByLabel('Name',{exact:true}).fill('Morgan Example');
+  await contacts.getByLabel('Email address',{exact:true}).fill('morgan@example.com');
+  await contacts.getByLabel('Office hours (optional)',{exact:true}).fill('After school on Wednesdays');
+  await contacts.getByRole('button',{name:'Save contact',exact:true}).click();
+  await contacts.getByText('Contact saved.',{exact:true}).waitFor();
+  await page.reload();
+  await contacts.getByText('morgan@example.com',{exact:true}).waitFor();
+  await contacts.getByText('Office hours: After school on Wednesdays',{exact:true}).waitFor();
 });

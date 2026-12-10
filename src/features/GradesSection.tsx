@@ -11,7 +11,7 @@ import { LEVEL_GRADE_HELP, gradeWords, showsGpa, useSchool, useSchoolWords } fro
  * Where a course stands, worked out only from the student's own syllabus weights and the marks they
  * were given. Ungraded work is never counted as a zero, and a projection is always labelled as one.
  */
-export function GradesSection({ courseId }: { courseId: string }) {
+export function GradesSection({ courseId, canUploadSyllabus }: { courseId: string; canUploadSyllabus: boolean }) {
   const school = useSchool();
   const words = useSchoolWords();
   const [name, setName] = useState('');
@@ -43,16 +43,12 @@ export function GradesSection({ courseId }: { courseId: string }) {
   return (
     <section aria-labelledby="grades-heading" data-testid="grades">
       <h2 id="grades-heading">{school.level === 'elementary' ? 'How this class is going' : 'Grades'}</h2>
-      <p className="muted small">{LEVEL_GRADE_HELP[school.level]}</p>
+      <p className="muted small" data-testid="grade-setup-help">{canUploadSyllabus
+        ? <><Link to={`/planner?course=${encodeURIComponent(courseId)}&syllabus=1`}>Upload your syllabus</Link> and StudyForge automatically fills in the grading categories and weights it can read. Review them before saving, or add them by hand below. It never guesses weights.</>
+        : LEVEL_GRADE_HELP[school.level]}</p>
       {failure && <p className="error" role="alert">{failure}</p>}
 
-      {data.categories.length === 0
-        ? <p className="muted">{school.level === 'elementary'
-            ? `Nothing to work out yet. If your teacher gives percentages, add what each part is worth below. Otherwise keep track of the work you finish in Planner.`
-            : school.level === 'college'
-              ? 'Copy your grading categories from the syllabus — "Exams, 40%" — and Study Forge can work out where you stand. It never guesses them.'
-              : `Add what each part of your grade is worth, the way your ${words.teacher} gives it. Study Forge never guesses.`}</p>
-        : (
+      {data.categories.length > 0 && (
           <>
             <p className="grade-now" data-testid="grade-now">
               {grade.percent === null

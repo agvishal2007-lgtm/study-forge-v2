@@ -806,10 +806,10 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'import-assignment-syllabus',
       title: 'Import an assignment or upload a syllabus',
-      intro: 'In Planner, Import assignment starts from a link or pasted instructions. Upload Syllabus is separate: keep the file with the class and review the deadlines it finds.',
+      intro: 'Use Import assignment for one assignment. Upload Syllabus saves the original with the course and automatically prefills the details it finds.',
       activity: find('Planner', ['Add item', 'Import assignment', 'Upload Syllabus'], 'Upload Syllabus',
         'You have your course syllabus and want its class deadlines. Which action keeps it with the class?', 'Use the action named for the syllabus, not the single assignment.'),
-      feedback: 'Right. Upload Syllabus saves the original. Review deadlines, grading weights, and instructor contacts separately before adding them. A regular file upload only saves the file.',
+      feedback: 'Right. Check the prefilled deadlines, grading weights, and instructor details before saving. You can add missing details by hand.',
       tip: 'Saved instructor contacts are on the course page. Copy an email or start a draft; StudyForge does not send it.',
     },
     {
@@ -827,7 +827,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       activity: find('Calendar', ['My Schedule', 'Add to calendar', 'Print a study plan'], 'My Schedule',
         'You want a hard copy of your existing class timetable. What do you open first?', 'Open the saved timetable, then choose Print schedule.'),
       feedback: 'Right. Print it or save a PDF from your browser’s print dialog. If you edited a school timetable, wait for “Schedule saved” first.',
-      tip: 'Check weekdays and the printed semester in the import preview. If no semester was detected, choose it. Archive the whole semester from Courses when it ends.',
+      tip: 'Check the imported weekdays and semester. New course pages already have contact and grade fields. Archive a whole college semester from Courses.',
     },
     {
       id: 'writing-helper',

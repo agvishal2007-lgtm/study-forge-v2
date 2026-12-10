@@ -178,6 +178,7 @@ test('an unreadable selected file blocks the preview instead of silently droppin
   await page.getByTestId('file-input').setInputFiles({ name:'unknown-format.bin',mimeType:'application/octet-stream',buffer:Buffer.from('file') });
   await page.getByRole('link',{ name:'unknown-format.bin',exact:true }).waitFor();
   await page.getByRole('link',{ name:'Create from study materials',exact:true }).click();
+  await page.getByTestId('study-source-picker').locator('summary').click();
   await page.getByRole('checkbox',{ name:'unknown-format.bin',exact:true }).check();
   await page.getByRole('checkbox',{ name:'Stars class note',exact:true }).check();
   await page.getByRole('button',{ name:'Preview from selected sources' }).click();
