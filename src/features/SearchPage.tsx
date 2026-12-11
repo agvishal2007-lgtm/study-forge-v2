@@ -194,7 +194,7 @@ export function SearchPage() {
         </div>
       )}
       {!error && shownGroups.map(({ group, hits }) => (
-        <Results key={`${deferredQuery}:${scope}:${group}`} group={group} hits={hits} terms={terms} limit={scope === 'All' && shownGroups.length > 1 ? GROUP_PREVIEW : RESULT_STEP} />
+        <Results key={JSON.stringify([terms, scope, group])} group={group} hits={hits} terms={terms} limit={scope === 'All' && shownGroups.length > 1 ? GROUP_PREVIEW : RESULT_STEP} />
       ))}
       {!error && suggestions.length > 0 && (
         <section className="search-suggestions" aria-labelledby="search-suggestions-heading">
