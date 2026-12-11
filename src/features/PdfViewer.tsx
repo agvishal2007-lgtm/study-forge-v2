@@ -187,7 +187,7 @@ export function PdfViewer({ blob, onFail, initialPage = null, materialId, onNote
                   {outline.map((entry, index) => (
                     <li key={index} style={{ paddingLeft: `${entry.depth}rem` }}>
                       {entry.page
-                        ? <button className={`text-button${section === entry ? ' current' : ''}`} onClick={() => setPage(entry.page!)} aria-current={section === entry ? 'true' : undefined}>{entry.title} <span className="muted small">p. {entry.page}</span></button>
+                        ? <button className={`text-button${section === entry ? ' current' : ''}`} onClick={() => setPage(entry.page!)} aria-current={section === entry ? 'true' : undefined}><span>{entry.title} <span className="muted small">p. {entry.page}</span></span></button>
                         : <span className="muted">{entry.title}</span>}
                     </li>
                   ))}
