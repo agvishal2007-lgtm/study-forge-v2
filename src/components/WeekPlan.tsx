@@ -116,11 +116,11 @@ export function MissedStudy({ blocks, today }: { blocks: CalendarEvent[]; today:
   );
 }
 
-function Bar({ done, total, unit, label, testId }: { done: number; total: number; unit: string; label: string; testId: string }) {
+function Bar({ done, total, unit, label, testId, empty = `No ${unit} yet` }: { done: number; total: number; unit: string; label: string; testId: string; empty?: string }) {
   const percent = barPercent(done, total);
   return (
     <div className="progress-line" data-testid={testId}>
-      <div className="progress-words"><span>{label}</span><b>{total > 0 ? barLabel(done, total, unit) : `No ${unit} yet`}</b></div>
+      <div className="progress-words"><span>{label}</span><b>{total > 0 ? barLabel(done, total, unit) : empty}</b></div>
       <div className="meter" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total} aria-label={`${label}: ${barLabel(done, total, unit)}`}>
         <span style={{ width: `${percent}%` }} />
       </div>
@@ -136,7 +136,7 @@ export function WeekLookBack({ look, cardsToday }: { look: WeekLook; cardsToday:
         <h2 id="look-heading">Your last 7 days</h2>
         <Link to="/progress">See progress</Link>
       </div>
-      <Bar label="Deadlines from the last 7 days" done={look.dueDone} total={look.dueTotal} unit="done" testId="bar-deadlines" />
+      <Bar label="Deadlines from the last 7 days" done={look.dueDone} total={look.dueTotal} unit="done" testId="bar-deadlines" empty="No deadlines in the last 7 days" />
       <Bar label="Flashcards today" done={cardsToday.reviewed} total={cardsToday.reviewed + cardsToday.due} unit="cards reviewed" testId="bar-cards" />
       <Bar label="Days with study" done={look.daysStudied} total={7} unit="days" testId="bar-days" />
       <ul className="plain-list week-facts" data-testid="week-facts">

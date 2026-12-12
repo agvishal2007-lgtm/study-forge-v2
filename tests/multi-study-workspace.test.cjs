@@ -185,6 +185,16 @@ test('an unreadable selected file blocks the preview instead of silently droppin
   await page.getByRole('button',{ name:'Preview from selected sources' }).click();
   await page.getByRole('alert').getByText(/cannot read study text/).waitFor();
   assert.equal(await page.getByRole('heading',{ name:'Study notes preview' }).count(),0);
+  await page.getByRole('button',{name:'Remove unreadable sources and paste text'}).click();
+  const paste = page.getByLabel('Text to study');
+  await page.waitForFunction(() => document.activeElement === document.querySelector('.multi-study-paste textarea'));
+  assert.equal(await page.getByTestId('study-source-selection').innerText(),'1 source selected');
+  assert.equal(await page.getByRole('checkbox',{name:'Stars class note',exact:true}).isChecked(),true);
+  await paste.fill('Photosynthesis uses light energy to make sugars.');
+  await page.getByRole('button',{ name:'Preview from selected sources' }).click();
+  await page.getByRole('region',{name:'Study notes preview'}).waitFor();
+  await page.goto(base+'#/library');
+  await page.getByRole('link',{name:'unknown-format.bin',exact:true}).waitFor();
 });
 
 test('empty source picker explains the limit separately and offers a phone-sized Library button', async t => {

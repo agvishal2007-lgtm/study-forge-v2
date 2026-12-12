@@ -13,6 +13,7 @@ import { latestAnswers, questionProblems, splitLines } from '../data/practiceRul
 import { listAllCourses, listTopics } from '../data/store';
 import { PRACTICE_KIND_LABEL, PRACTICE_KINDS, type PracticeKind, type PracticeQuestion } from '../data/types';
 import { useLive } from '../data/useLive';
+import { useSchoolWords } from '../data/schoolLevel';
 
 const RESULT_LABEL = { correct: 'Last answer: correct', partial: 'Last answer: partly right', wrong: 'Last answer: wrong' };
 
@@ -106,6 +107,7 @@ function QuestionForm({ setId, question, onDone }: { setId: string; question?: P
 }
 
 export function PracticeSetPage() {
+  const words = useSchoolWords();
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const stillHere = useStillHere();
@@ -172,9 +174,9 @@ export function PracticeSetPage() {
         }}>
           <label>Set name<input value={setName} onChange={(event) => setSetName(event.target.value)} /></label>
           <div className="form-row">
-            <label>Course
-              <select value={setCourse} onChange={(event) => { setSetCourse(event.target.value); setSetTopic(''); }}>
-                <option value="">No course</option>
+            <label>{words.Course}
+              <select aria-label={words.Course} value={setCourse} onChange={(event) => { setSetCourse(event.target.value); setSetTopic(''); }}>
+                <option value="">No {words.course}</option>
                 {courses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
               </select>
             </label>

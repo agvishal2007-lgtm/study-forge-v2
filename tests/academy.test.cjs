@@ -143,6 +143,32 @@ test('a lesson goes in short parts, the activity is required, and nothing real i
   await page.getByTestId('academy-overall').filter({ hasText: /^1 of \d+/ }).waitFor();
 });
 
+test('Continue resumes an unfinished lesson started out of order', async () => {
+  // Use a fresh profile: Academy completion from other tests must not affect this check.
+  const guest = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  try {
+    await returningStudent(guest);
+    const guestPage = await guest.newPage();
+    await guestPage.goto(`${URL_BASE}#/help`);
+    const module = guestPage.getByTestId('academy-module').first();
+    const secondLesson = module.locator('.academy-lesson-list a').nth(1);
+    const lessonUrl = await secondLesson.getAttribute('href');
+    await secondLesson.click();
+    const lesson = guestPage.locator('.lesson-card');
+    const show = lesson.getByRole('button', { name: 'Show me where', exact: true });
+    await show.click();
+    await lesson.getByRole('button', { name: 'Now you try', exact: true }).click();
+    await guestPage.getByTestId('academy-lesson').getByRole('link', { name: 'Academy', exact: true }).click();
+    const resume = module.getByRole('link', { name: 'Continue', exact: true });
+    await resume.waitFor();
+    assert.equal(await resume.getAttribute('href'), lessonUrl);
+    await resume.click();
+    await lesson.getByRole('heading', { name: 'Your turn', exact: true }).waitFor();
+  } finally {
+    await guest.close();
+  }
+});
+
 test('the Academy teaches saving a shared iPhone attachment to Files before importing', async () => {
   await page.goto(`${URL_BASE}#/help/lessons/share-from-iphone`);
   await card().getByText(/can’t receive a file directly/).waitFor();

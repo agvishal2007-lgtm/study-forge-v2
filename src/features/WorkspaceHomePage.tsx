@@ -10,9 +10,9 @@ type Shortcut = { title: string; description: string; action: string; to: string
 
 const title = { learn: 'Learn & Capture', review: 'Review', manage: 'Manage' };
 const intro = {
-  learn: 'Pick up a lesson, capture what you’re learning, or turn your materials into something you can study.',
-  review: 'Recall what you know, practice what needs work, and pick up where you left off.',
-  manage: 'Make Study Forge work the way you like and keep your work safe.',
+  learn: 'Take notes or record first. When you have material, turn it into something you can study.',
+  review: 'Pick a deck or practice set you’ve already saved, or try a study game.',
+  manage: 'Change your settings, get help, or make a copy of your work.',
 };
 const plural = (amount: number, single: string, multiple = single + 's') => amount + ' ' + (amount === 1 ? single : multiple);
 const backupDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -29,42 +29,42 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
     return { lastBackup: await getLastBackupAt() };
   }, [workspace]);
   const shortcuts: Shortcut[] = workspace === 'learn' ? [
-    { title: 'Work through a lesson', description: 'Learn a topic in steps and check your understanding.',
-      action: 'Open Study', to: '/study', detail: data?.lessons === undefined ? undefined : data.lessons ? plural(data.lessons, 'saved lesson') : 'Ready for your first lesson' },
-    { title: 'Learn your material', description: 'Study an idea first, then practice it with fewer clues. Missed prompts come back later.',
-      action: 'Open Guided Learn', to: '/study/learn' },
-    { title: 'Capture your ideas', description: 'Write class notes, find something you saved, or bring notes together.',
+    { title: 'Take class notes', description: 'Start a note, pick a template, or reopen notes you’ve saved.',
       action: 'Go to Notes', to: '/notes' },
-    { title: 'Record a lecture', description: 'Pin moments as you go without pausing the recording.',
+    { title: 'Record a lecture', description: 'Mark important moments and type notes without stopping the recording.',
       action: 'Open recorder', to: '/record' },
-    { title: 'Turn sources into study material', description: 'Use readings, notes, or transcripts to make something new to study.',
+    { title: 'Make study materials', description: 'Choose readings, notes, or transcripts to make flashcards, practice questions, notes, or a podcast.',
       action: 'Create from study materials', to: '/study/create' },
+    { title: 'Saved lessons', description: 'Open lessons you’ve saved or pick up a lesson you’ve already started.',
+      action: 'Open Study', to: '/study', detail: data?.lessons === undefined ? undefined : data.lessons ? plural(data.lessons, 'saved lesson') : 'No saved lessons yet' },
+    { title: 'Learn from notes or cards', description: 'Study from your existing materials, then recall what you learned. No new deck needed.',
+      action: 'Open Guided Learn', to: '/study/learn' },
   ] : workspace === 'review' ? [
     { title: 'Review your cards', description: 'Revisit one deck or combine existing decks to study together.',
       action: 'Open Flashcards', to: '/cards', detail: data?.decks === undefined ? undefined : data.decks ? plural(data.decks, 'saved deck') : 'No saved decks yet' },
     { title: 'Play a matching game', description: 'Choose a flashcard deck and pair its prompts with answers.',
       action: 'Open Matching', to: '/review/matching' },
-    { title: 'Recall or sort', description: 'Type an answer before revealing it, or sort your own examples into groups.',
+    { title: 'Try another study game', description: 'Type an answer before revealing it, or sort your own examples into groups.',
       action: 'More study games', to: '/review/games' },
-    { title: 'Practice on your own', description: 'Try questions without your notes and go back to what you missed.',
+    { title: 'Answer practice questions', description: 'Try questions without your notes and go back to what you missed.',
       action: 'Open Practice', to: '/practice', detail: data?.sets === undefined ? undefined : data.sets ? plural(data.sets, 'saved practice set') : 'No saved practice sets yet' },
     ...(showsExamTools(level) ? [{ title: 'Prepare for an exam', description: 'Find practice gaps or try a timed mock exam.',
       action: 'Open Exam Hall', to: '/exams' }] : []),
-    { title: 'See how studying is going', description: 'Look back at your study time and practice history.',
+    { title: 'See your progress', description: 'Look back at your study time and practice history.',
       action: 'View progress', to: '/progress' },
   ] : [
-    { title: 'Make it yours', description: 'Change your appearance, school setup, or other preferences.',
+    { title: 'Change settings', description: 'Change your appearance, school setup, or other preferences.',
       action: 'Open Settings', to: '/settings' },
-    ...(allowsAccounts(level) ? [{ title: 'Link school services', description: 'Manage optional Google Classroom and Calendar connections.',
+    ...(allowsAccounts(level) ? [{ title: 'Connect school services', description: 'Manage optional Google Classroom and Calendar connections.',
       action: 'Manage connections', to: '/settings/account?go=school-connections' }] : []),
-    { title: 'Keep a backup', description: 'Save a copy of your work, or restore an existing backup.',
+    { title: 'Back up or restore', description: 'Save a copy of your work, or restore an existing backup.',
       action: 'Open backups', to: '/settings/account?go=backup',
       detail: data?.lastBackup === undefined ? undefined : data.lastBackup === null || !Number.isFinite(data.lastBackup) ? 'No backup date saved on this device' : 'Last backup: ' + backupDate.format(data.lastBackup) },
-    { title: 'Recover removed work', description: 'Find and restore recently deleted items.',
+    { title: 'Find something you deleted', description: 'Find and restore recently deleted items.',
       action: 'Open Trash', to: '/trash' },
     { title: 'Set up offline study', description: 'Install Study Forge or prepare a study pack for this device.',
       action: 'Open install and offline', to: '/settings/install' },
-    { title: 'Get the hang of things', description: 'Practice with Academy lessons without changing your own work.',
+    { title: 'Learn how StudyForge works', description: 'Practice with Academy lessons without changing your own work.',
       action: 'Open Academy', to: '/help' },
   ];
 

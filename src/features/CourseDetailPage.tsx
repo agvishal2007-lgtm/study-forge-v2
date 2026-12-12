@@ -242,7 +242,7 @@ export function CourseDetailPage() {
       <section aria-labelledby="course-study-tools">
         <h2 id="course-study-tools">Learn and review</h2>
         <div className="session-actions">
-          <Link className="button" to={`/study?${courseQuery}`}>Guided study</Link>
+          <Link className="button" to={`/study?${courseQuery}`}>Study and saved lessons</Link>
           <Link className="button" to={`/cards?${courseQuery}`}>Flashcards</Link>
           <Link className="button" to={`/practice?${courseQuery}`}>Practice</Link>
           <Link className="button" to={`/calendar?${courseQuery}`}>Calendar</Link>

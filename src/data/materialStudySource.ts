@@ -111,7 +111,8 @@ async function loadMaterialSource(materialId: string, useTranscript: boolean, se
       notice: 'This uses the saved transcript. Check uncertain words or names against the recording before saving.' };
   }
   if (!canReadStudyFile(material)) throw new Error(olderOfficeAdvice(material.name) ||
-    'Study Forge can keep this original, but cannot read study text directly from it. Open a readable copy or paste the relevant text into a note.');
+    (unified ? 'Study Forge cannot read study text from this file. Choose a readable copy or paste the relevant text here.' :
+      'Study Forge can keep this original, but cannot read study text directly from it. Open a readable copy or paste the relevant text into a note.'));
   const blob = await readBlob(material.id);
   if (!blob) throw new Error('Open this file in Library and restore a copy to this device before making study materials.');
   let extracted: Awaited<ReturnType<typeof extractStudyFile>>;

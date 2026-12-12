@@ -19,6 +19,7 @@ export interface TourStep {
   target?: string[];
   title: string;
   body: string;
+  details?: { label: string; sections: readonly string[] };
   /** Something the student must really do before moving on. */
   action?: TourAction;
   /**
@@ -83,7 +84,11 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-testid=start-studying]', '#content .page h1'],
     title: 'Today',
-    body: 'Today is your homepage for classes, calendar plans, due dates, and the work you choose to do today. Start studying suggests a next step. The greeting name stays on this device. Find the clock and greeting right below today’s date. The clock follows Heading alignment and Text size in Appearance. Use See calendar in Next 7 days for the full calendar. Try Simple Mode to keep one suggested action and move the detailed dashboard and quick shortcuts out of the way. On a new account, the course form opens only when asked. Use Switch to Full view to restore the dashboard.',
+    body: "See what’s scheduled and what’s due. Start studying suggests one next step. Use Try Simple Mode to hide extra dashboard sections.",
+    details: { label: "More about Today", sections: [
+      "The work you choose for today never changes its deadline. Use See calendar in Next 7 days for the full calendar.",
+      "The greeting name stays on this device. Its clock follows Heading alignment and Text size in Appearance. Switch to Full view whenever you want the extra dashboard sections back.",
+    ] },
   },
   {
     id: 'courses',
@@ -109,14 +114,19 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/planner',
     target: ['[data-tour="add-planner"]'],
     title: 'Planner',
-    body: 'Add assignments and exams, or select Import assignment to preview a link or pasted instructions. Upload Syllabus automatically fills in the deadlines, grading weights, and instructor names and emails it finds for you to review. The original stays in the course. Open Instructor contacts on the course page to see saved addresses or type contact details without a syllabus. Review a draft checks your paste against a saved rubric. Writing Helper flags grammar, punctuation, flow, and repeated wording. Open a saved assignment → Research sources to link a source and its citation.',
+    body: "Use Planner to track work and deadlines. Add an item yourself or choose Import assignment to review a link or pasted instructions.",
+    details: { label: "Syllabi, rubrics, and sources", sections: [
+      "Upload Syllabus in a course to fill in any deadlines, grading weights, instructor names, and emails it finds. Check the results before adding them. The original file stays in the course. Instructor contacts also accepts manual entries.",
+      "Review a draft checks pasted work against a saved rubric. Writing Helper flags grammar, punctuation, flow, and repeated wording.",
+      "Open an assignment’s Research sources to link to a source and save its citation.",
+    ] },
   },
   {
     id: 'study',
     route: '/study',
     target: ['[data-tour="study-intro"]'],
     title: 'Study',
-    body: 'In Study, choose Create lesson from my materials. Guided Learn teaches and checks answers against your selected notes or cards, without a web lookup. Or choose Create from study materials, search in Choose sources, and select up to ten sources and make notes, flashcards, practice questions, or a short podcast. In the podcast player, ask about the sources or download the audio.',
+    body: 'In Study, choose Create lesson from my materials. In Guided Learn, read each idea, check it with choices when available, then recall it. It uses your selected notes or cards, not the web. Or choose Create from study materials, search in Choose sources, and select up to ten sources and make notes, flashcards, practice questions, or a short podcast. In the podcast player, ask about the sources or download the audio.',
   },
   {
     id: 'flashcards',
@@ -135,9 +145,15 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'calendar',
     route: '/calendar',
-    target: ['[data-tour="calendar-add"]'],
+    target: ['[data-testid="calendar-my-schedule"]', '[data-tour="calendar-add"]'],
     title: 'Your calendar',
-    body: 'See your classes, events, and deadlines. Open My Schedule to view and print your schedule: college shows course meetings by weekday; school timetables can use periods, blocks, or a daily routine. Timetable edits save automatically. Use Calendar → My Schedule → Add class schedule to read a picture from your phone, choose a file, paste a schedule, or enter meetings. The editable Review your schedule panel is separate from the paste box. Review names, weekdays, dates, times, and rooms. For college, the printed semester fills in when clear. Confirm or change it in the preview. You can archive the whole group from Courses when it ends. Classes stop at their actual last date. Check printed dates for each class or enter its semester, shorter session, or school-year dates. School timetable dates can also be set in My Schedule. A room listed as “To be announced” stays visible, including in a calendar copy. Course folders and meetings are saved in StudyForge. Each new course already has Instructor contacts and Grades fields, ready to fill in later. Google Calendar is optional. Incoming assignments with a matching code use the existing course folder and color, even after a rename. For a school period list, review the classes and save class folders or fill My Schedule without guessing bell times. To send meetings to Google Calendar, choose Sync to another calendar after saving, select Google Calendar, then confirm the account. This adds those meetings once; it is not a subscription. Missing end times can be sent as start-only markers. Use Manage meeting links in My Schedule to choose individual online dates, or set a course link only when every meeting is online. To update already-exported Google copies with the course link, connect Google before saving. For an A/B or other rotating school schedule, turn it on in Settings → School, then set the cycle and assign classes in Calendar → My Schedule.',
+    body: "See deadlines and events in Calendar. In My Schedule, choose Add class schedule to upload a picture or file, paste your schedule, or enter meetings by hand. Review what StudyForge found before saving.",
+    details: { label: "Schedule imports and Google Calendar", sections: [
+      "Use My Schedule to view, edit, and print your schedule. College meetings use weekdays; school timetables can use periods, blocks, or a daily routine. Turn on A/B rotation in Settings → School, then set the cycle in My Schedule.",
+      "The import preview is separate from the paste box. Check course names, weekdays, times, rooms, and the dates classes start and end. Confirm the term if it was detected; no dates or bell times should be guessed. A room marked “To be announced” stays visible. You can archive a completed term from Courses.",
+      "Saving creates or updates courses and meetings in StudyForge. Instructor contacts and Grades are ready in each course. Incoming calendar assignments use an existing course and its color when the course code matches.",
+      "Google Calendar is optional. Choose Sync to another calendar → Google Calendar to send a one-time copy, not a subscription. Missing end times can be exported as start-only markers. Use Manage meeting links for individual online dates, or set a course-wide link only when every meeting is online. Connect Google before saving changes to meeting links you already exported.",
+    ] },
   },
   {
     id: 'notes',

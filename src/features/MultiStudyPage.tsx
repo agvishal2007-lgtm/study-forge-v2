@@ -62,6 +62,9 @@ function MultiStudyPageBody() {
   const [minutes, setMinutes] = useState(30);
   const [snapshot, setSnapshot] = useState<Source[] | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
+  const [failedSources, setFailedSources] = useState<string[]>([]);
+  const pasteDetails = useRef<HTMLDetailsElement>(null);
+  const pasteInput = useRef<HTMLTextAreaElement>(null);
   const [busy, setBusy] = useState(false);
   const active = useRef(0);
   useEffect(() => () => { active.current++; }, []);
@@ -92,6 +95,7 @@ function MultiStudyPageBody() {
 
   function reset() {
     setProblems([]);
+    setFailedSources([]);
     setSnapshot(null);
     setSavedOutputs({});
   }
@@ -154,18 +158,22 @@ function MultiStudyPageBody() {
 
   async function loadSources() {
     const errors: string[] = [];
+    const failed: string[] = [];
     const sources: Source[] = [];
     // One at a time, to avoid spinning up several document readers on a phone.
     for (const id of selected) {
       try { sources.push(await readChoice(id)); }
-      catch (failure) { errors.push(`${selectedEntries.find(item => item.key === id)?.title ?? 'Selected source'}: ${failure instanceof Error ? failure.message : 'could not be read.'}`); }
+      catch (failure) {
+        failed.push(id);
+        errors.push(`${selectedEntries.find(item => item.key === id)?.title ?? 'Selected source'}: ${failure instanceof Error ? failure.message : 'could not be read.'}`);
+      }
     }
     if (hasPaste) {
       const link = output === 'learn' ? '' : safeReadingSource(publicLink);
       if (output !== 'learn' && publicLink.trim() && !link) errors.push('Pasted passage: enter a valid HTTPS source link or leave the link blank.');
       else sources.push({ id:'paste:1', title:'Pasted passage', body:pasted, sourcePath:link });
     }
-    return { errors, sources };
+    return { errors, failed, sources };
   }
 
   async function preview() {
@@ -176,7 +184,7 @@ function MultiStudyPageBody() {
     try {
       const result = await loadSources();
       if (token !== active.current) return;
-      if (result.errors.length) setProblems(result.errors);
+      if (result.errors.length) { setProblems(result.errors); setFailedSources(result.failed); }
       // Never silently omit a selected file. The user can remove it and deliberately try again.
       else setSnapshot(result.sources);
     } finally { if (token === active.current) setBusy(false); }
@@ -248,8 +256,8 @@ function MultiStudyPageBody() {
           Remove {selectedEntries.find(item => item.key === key)?.title ?? 'unavailable source'}
         </button>)}
       </div>}
-      <details className="multi-study-paste"><summary>{output === 'learn' ? 'Paste your notes' : 'Add pasted text or a web excerpt'}</summary>
-        <label>Text to study<textarea rows={4} maxLength={60000} value={pasted}
+      <details ref={pasteDetails} className="multi-study-paste"><summary>{output === 'learn' ? 'Paste your notes' : 'Add pasted text or a web excerpt'}</summary>
+        <label>Text to study<textarea ref={pasteInput} rows={4} maxLength={60000} value={pasted}
           disabled={!hasPaste && chosen >= cap} onChange={event => { reset(); setPasted(event.target.value); }} /></label>
         {output !== 'learn' && <label>Original website link (optional)<input type="url" maxLength={2048} value={publicLink} onChange={event => { reset(); setPublicLink(event.target.value); }} /></label>}
       </details>
@@ -262,15 +270,15 @@ function MultiStudyPageBody() {
     <fieldset className="multi-study-card" disabled={busy}>
       <legend>2. Choose what to make</legend>
       <div className="multi-study-tools">
-        <label>Output<select value={output} onChange={event => { if (publicLink.trim() && (output === 'learn' || event.target.value === 'learn')) reset(); else setProblems([]); setOutput(event.target.value as Output); }}>
+        <label>Output<select aria-label="Output" value={output} onChange={event => { if (publicLink.trim() && (output === 'learn' || event.target.value === 'learn')) reset(); else { setProblems([]); setFailedSources([]); } setOutput(event.target.value as Output); }}>
           {Object.entries(OPTIONS).filter(([id]) => id !== 'exam' || examAvailable).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select></label>
         <label>Title (optional)<input value={title} maxLength={180} onChange={event => setTitle(event.target.value)} /></label>
-        {output !== 'podcast' && output !== 'learn' && <label>Save under<select value={course} onChange={event => setCourse(event.target.value)}>
+        {output !== 'podcast' && output !== 'learn' && <label>Save under<select aria-label="Save under" value={course} onChange={event => setCourse(event.target.value)}>
           <option value="">No course</option>
           {data?.courses.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>}
-        {output === 'exam' && <label>Time limit<select value={minutes} onChange={event => setMinutes(Number(event.target.value))}>
+        {output === 'exam' && <label>Time limit<select aria-label="Time limit" value={minutes} onChange={event => setMinutes(Number(event.target.value))}>
           <option value={0}>No time limit</option>
           {[15,30,45,60,90,120].map(value => <option key={value} value={value}>{value} minutes</option>)}
         </select></label>}
@@ -293,7 +301,20 @@ function MultiStudyPageBody() {
         {existingGame && !busy && <Link className="button" to={existingGame}>{output === 'learn' ? 'Learn this deck without making a copy' : 'Play this deck without making a copy'}</Link>}
       </div>
     </fieldset>
-    {problems.length > 0 && <div className="error-box" role="alert"><p><strong>Check the selected sources</strong></p><ul>{problems.map((message, index) => <li key={index}>{message}</li>)}</ul></div>}
+    {problems.length > 0 && <div className="error-box">
+      <div role="alert"><p><strong>{failedSources.length ? 'Some sources couldn’t be read' : 'Check these details'}</strong></p>
+        <ul>{problems.map((message, index) => <li key={index}>{message}</li>)}</ul>
+      </div>
+      {failedSources.length > 0 && <div className="session-actions">
+        <button className="button" type="button" onClick={() => {
+          setSelected(before => before.filter(key => !failedSources.includes(key)));
+          reset();
+          if (pasteDetails.current) pasteDetails.current.open = true;
+          window.requestAnimationFrame(() => pasteInput.current?.focus());
+        }}>Remove unreadable sources and paste text</button>
+        <p className="muted small">This only changes this selection. Your original files and notes stay saved.</p>
+      </div>}
+    </div>}
     {snapshot && <section aria-labelledby="mixed-preview" className="multi-study-card">
       <h2 id="mixed-preview">{OPTIONS[output]} preview</h2>
       <p className="muted small">Review the preview first. It uses excerpts from your material, not an invented explanation.</p>

@@ -327,7 +327,7 @@ export function PlannerItemPage() {
           <datalist id="planner-sections">{sectionNames.map((name) => <option key={name} value={name} />)}</datalist>
           <fieldset className="goal-fields">
             <legend>A goal you can measure (optional)</legend>
-            <p className="muted small">For something like time on the walking pad. Reaching the goal is done; going past it is a bonus, never a shortfall.</p>
+            <p className="muted small">Set a target you can measure, like reading 20 pages or studying for 30 minutes. Reaching the target counts as done. Going past it is fine.</p>
             <div className="field-row">
               <label>Goal<input inputMode="decimal" value={goalTarget} placeholder="15" onChange={(event) => touch(setGoalTarget)(event.target.value)} /></label>
               <label>In what<input value={goalUnit} placeholder="minutes" onChange={(event) => touch(setGoalUnit)(event.target.value)} /></label>

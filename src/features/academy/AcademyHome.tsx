@@ -24,7 +24,10 @@ export function AcademyHome() {
       <div className="academy-modules">
         {modules.map((module) => {
           const done = module.lessons.filter((lesson) => progress?.[lesson.id]?.done).length;
-          const next = module.lessons.find((lesson) => !progress?.[lesson.id]?.done) ?? module.lessons[0];
+          // Resume an unfinished lesson the student opened out of order before suggesting a new one.
+          const next = module.lessons.find(({ id }) => progress?.[id] && !progress[id].done)
+            ?? module.lessons.find(({ id }) => !progress?.[id]?.done)
+            ?? module.lessons[0];
           const started = module.lessons.some((lesson) => progress?.[lesson.id]);
           return (
             <section key={module.id} className="academy-module" aria-labelledby={`module-${module.id}`} data-testid="academy-module">

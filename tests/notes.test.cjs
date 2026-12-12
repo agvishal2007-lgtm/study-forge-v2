@@ -319,7 +319,7 @@ test('save and reopen several moments from one video link on a phone without con
     assert.match(markdown, /\[0:42\]\(https:\/\/www\.youtube\.com\/watch\?v=abcABC123_4&t=42s\)/);
     assert.doesNotMatch(markdown, /omit-this/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
-    await page.getByRole('link', { name: 'Make study materials', exact: true }).click();
+    await page.getByRole('link', { name: 'Use note outline', exact: true }).click();
     await page.getByText('Preview cards from this note', { exact: true }).click();
     const plain = await page.getByLabel('List of cards to import').inputValue();
     assert.match(plain, /blocks sunlight/);

@@ -1,6 +1,6 @@
 import './PlannerPage.css';
 import { useSchoolWords } from '../data/schoolLevel';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PlannerList } from '../components/PlannerList';
 import { listPlannerItems } from '../data/planner';
@@ -22,7 +22,6 @@ export function PlannerPage() {
   const courseId = params.get('course') ?? '';
   const requestedShow = params.get('show');
   const requestedKind = params.get('kind');
-  const show = requestedShow === 'todo' || requestedShow === 'done' || requestedShow === 'hidden' ? requestedShow : 'all';
   const kind = requestedKind === 'course' || requestedKind === 'personal' ? requestedKind : 'all';
   // The URL remembers the view only. Changing it does not touch any Planner records.
   const changeFilters = (values: Record<'course' | 'show' | 'kind', string> | Partial<Record<'course' | 'show' | 'kind', string>>) => {
@@ -42,10 +41,20 @@ export function PlannerPage() {
     const [items, courses, categories] = await Promise.all([listPlannerItems(), listAllCourses(), listAllGradeCategories()]);
     return { items, courses, categories };
   });
+  const hiddenCount = data?.items.filter((item) => item.hiddenFromList).length;
+  const show = requestedShow === 'todo' || requestedShow === 'done' || (requestedShow === 'hidden' && hiddenCount !== 0) ? requestedShow : 'all';
+  // If the last hidden item is restored, return to the normal list without clearing other filters.
+  useEffect(() => {
+    if (requestedShow !== 'hidden' || hiddenCount !== 0) return;
+    setParams(current => {
+      const updated = new URLSearchParams(current);
+      if (updated.get('show') === 'hidden') updated.delete('show');
+      return updated;
+    }, { replace: true });
+  }, [requestedShow, hiddenCount, setParams]);
   if (error) return <div className="page"><h1>Planner</h1><p className="error" role="alert">Your planner couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const doneCount = data.items.filter(isDone).length;
-  const hiddenCount = data.items.filter((item) => item.hiddenFromList).length;
   const shown = data.items.filter((item) => {
     // Anything taken off the list is out of every view but the one for finding it again.
     if (Boolean(item.hiddenFromList) !== (show === 'hidden')) return false;
@@ -85,7 +94,7 @@ export function PlannerPage() {
             <option value="all">Everything</option>
             <option value="todo">Still to do</option>
             <option value="done">Done{doneCount > 0 ? '' : ' (nothing yet)'}</option>
-            {hiddenCount > 0 && <option value="hidden">Taken off my list ({hiddenCount})</option>}
+            {!!hiddenCount && <option value="hidden">Taken off my list ({hiddenCount})</option>}
           </select>
         </label>
       )}
@@ -144,7 +153,7 @@ export function PlannerPage() {
       {data.items.length === 0 && <p className="muted planner-empty">Add an assignment, exam, or other deadline to get started. Once you have items, you can change how they’re ordered. Start from a <Link to="/courses">{words.course}</Link> if you would rather.</p>}
       {data.items.length > 0 && shown.length === 0 && (
         <p className="muted planner-empty" data-testid="planner-none">
-          {show === 'done' ? "Nothing is ticked off yet." : show === 'todo' ? "Nothing left to do here." : show === 'hidden' ? "Nothing has been taken off your list." : `Nothing here for this ${words.course}.`}
+          {show === 'done' ? "Nothing is ticked off yet." : show === 'todo' ? "Nothing left to do here." : show === 'hidden' ? "No hidden items match these filters." : `Nothing here for this ${words.course}.`}
         </p>
       )}
       {show === 'all' && completed === 'hidden' && doneCount > 0 && (

@@ -100,6 +100,24 @@ test('desktop Simple Mode keeps the same next action, keyboard workspace access,
   assert.equal(await start.getAttribute('href'), firstAction);
 });
 
+test('Appearance explains what Simple Mode changes and opens the result on desktop and phone', async (t) => {
+  for (const mobile of [false, true]) {
+    const { page } = await student(t, mobile);
+    await page.goto(base + '#/settings/appearance');
+    const group = page.getByRole('radiogroup', { name: 'Workspace view' });
+    await group.getByRole('radio', { name: 'Full view', exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'See Simple Mode on Today' }).count(), 0);
+    await group.locator('label.segment').filter({ hasText: /^Simple Mode$/ }).click();
+    await page.getByText(/All four tabs and their tools stay available/).waitFor();
+    await page.getByRole('link', { name: 'See Simple Mode on Today' }).click();
+    await page.getByText('Simple Mode is on', { exact: true }).waitFor();
+    const links = page.getByRole('navigation', { name: 'Main', exact: true }).getByTestId('workspace-primary').getByRole('link');
+    assert.equal(await links.count(), 4);
+    await page.reload();
+    await page.getByText('Simple Mode is on', { exact: true }).waitFor();
+  }
+});
+
 test('phone Simple Mode uses each school level’s wording without closing off Full view or any phone tools', async (t) => {
   const { page } = await student(t, true);
   await page.goto(base + '#/settings/appearance');

@@ -165,7 +165,7 @@ const EXPECTED = [
   ['study', '#/study', '[data-tour=study-intro]'],
   ['flashcards', '#/cards', '[data-tour=new-deck]'],
   ['practice', '#/practice', '[data-tour=new-practice]'],
-  ['calendar', '#/calendar', '[data-tour=calendar-add]'],
+  ['calendar', '#/calendar', '[data-testid=calendar-my-schedule]'],
   ['notes', '#/notes', '[data-tour=new-note]'],
   ['record-type', '#/record', '[data-tour=record-source]'],
   ['backup', '#/settings', '[data-tour=backup-actions]'],
@@ -179,6 +179,15 @@ test('every step opens the real screen and puts a box around the real section', 
     assert.equal(await card().getAttribute('data-step'), id);
     assert.match(await count(), new RegExp(`${Math.round(((index + 1) / TOTAL) * 100)}% complete`));
     assert.equal(new URL(page.url()).hash || '#/', hash, `${id} is on the right screen`);
+    if (id === 'calendar') {
+      assert.ok((await page.locator('#tour-body').innerText()).split(/\s+/).length < 55, 'the primary step fits a first-time scan');
+      const more = card().getByRole('button', { name: 'Schedule imports and Google Calendar' });
+      assert.equal(await more.getAttribute('aria-expanded'), 'false');
+      await more.press('Enter');
+      await card().getByText(/one-time copy, not a subscription/).waitFor();
+      await more.press('Enter');
+      assert.equal(await more.getAttribute('aria-expanded'), 'false');
+    }
     if (id === 'library') {
       assert.match(await page.locator('#tour-body').textContent(), /web apps can’t receive files directly from Share/);
       assert.match(await page.locator('#tour-body').textContent(), /Share → Save to Files first/);
@@ -710,7 +719,7 @@ test('the walkthrough keeps its saved step order and introduces the new workspac
   };
   assert.ok(block('account').includes('Log In / Sign Up'));
   assert.match(block('library'), /Save to Files.*Study Reader/);
-  assert.match(block('planner'), /Import assignment.*Upload Syllabus.*Review a draft.*Writing Helper/);
+  assert.match(block('planner'), /Import assignment.*Upload Syllabus.*Review a draft.*Writing Helper/s);
   assert.match(block('study'), /Create from study materials.*up to ten/);
   assert.match(block('finish'), /align headings and buttons separately/);
 });

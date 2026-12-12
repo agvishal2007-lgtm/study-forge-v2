@@ -415,6 +415,21 @@ test('it works on a phone with every destination in reach', async () => {
   await page.screenshot({ path: path.join(shots, 'phone-today-planner.png') });
 });
 
+test('putting back the last hidden item clears only the obsolete hidden filter', async () => {
+  await open('restore-filter', { width: 390, height: 760 });
+  await addItem({ name: 'Item to recover' });
+  await addItem({ name: 'Other personal work' });
+  await page.getByTestId('kind-filter').selectOption('personal');
+  await page.getByTestId('planner-row').filter({ hasText: 'Item to recover' }).getByRole('button', { name: 'Take off my list' }).click();
+  await page.getByTestId('show-filter').selectOption('hidden');
+  await page.getByRole('button', { name: 'Put back on my list' }).click();
+  await page.getByRole('link', { name: 'Other personal work', exact: true }).waitFor({ timeout: 3500 });
+  await page.getByRole('link', { name: 'Item to recover', exact: true }).waitFor();
+  assert.equal(await page.getByTestId('show-filter').inputValue(), 'all');
+  assert.equal(await page.getByTestId('kind-filter').inputValue(), 'personal');
+  assert.doesNotMatch(page.url(), /show=hidden/);
+});
+
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });

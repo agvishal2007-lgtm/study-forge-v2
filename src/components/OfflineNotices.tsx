@@ -10,7 +10,7 @@ export function OfflineNotices() {
     <>
       {!online && (
         <p className="site-notice" role="status" data-testid="offline-notice">
-          You're offline. Your work on this device still saves, and online saving catches up when you reconnect.
+          You're offline. Changes still save on this device.
         </p>
       )}
       {updateWaiting && !later && (

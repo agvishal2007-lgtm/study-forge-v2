@@ -314,6 +314,8 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
   const trackedElement = useRef<Element | null>(null);
   // On a step that's only for looking, a tap on the highlighted part explains why nothing happened.
   const [lookOnly, setLookOnly] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  useEffect(() => { setDetailsOpen(false); }, [step]);
   useEffect(() => { setLookOnly(false); }, [step]);
 
   useEffect(() => {
@@ -424,7 +426,7 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [box, step, notFound, actionDone, trying, phone]);
+  }, [box, step, notFound, actionDone, trying, phone, detailsOpen]);
 
   // On a screen too small for both, a tall part's ring shows only the part that the explanation
   // leaves uncovered (its heading and first controls), instead of a ring hidden under the card.
@@ -556,6 +558,12 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
         <div className="tour-scroll">
         <h2 id="tour-title" aria-live="polite">{definition.title}</h2>
         <p id="tour-body">{definition.body}</p>
+        {definition.details && !handsOn && (
+          <div className="tour-extra">
+            <button className="text-button" type="button" aria-controls="tour-extra" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(!detailsOpen)}>{definition.details.label}</button>
+            <div id="tour-extra" hidden={!detailsOpen}>{definition.details.sections.map((section, index) => <p key={index}>{section}</p>)}</div>
+          </div>
+        )}
         {trying && !notFound && <p className="tour-try" data-testid="tour-try">{definition.action?.instruction}</p>}
         {definition.action && actionDone === true && <p className="tour-done" data-testid="tour-done" role="status">{definition.action.doneMessage}</p>}
         {lookOnly && !handsOn && <p className="tour-look" data-testid="tour-look" role="status">This step is just for looking. Press Next to keep going; you can use it once the tour is over.</p>}

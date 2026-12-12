@@ -16,6 +16,7 @@ import { localNow } from '../data/plannerRules';
 import { listAllCourses, listTopics } from '../data/store';
 import type { Flashcard } from '../data/types';
 import { useLive } from '../data/useLive';
+import { useSchoolWords } from '../data/schoolLevel';
 
 function problemWith(front: string, back: string): string {
   if (!front.trim() || !back.trim()) return 'A card needs both a front and a back.';
@@ -55,6 +56,7 @@ function CardEditor({ card, onDone }: { card: Flashcard; onDone: () => void }) {
 }
 
 export function DeckPage() {
+  const words = useSchoolWords();
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const stillHere = useStillHere();
@@ -142,9 +144,9 @@ export function DeckPage() {
         <form className="card-form" onSubmit={(event) => void saveDeck(event)}>
           <label>Deck name<input value={deckName} onChange={(event) => setDeckName(event.target.value)} /></label>
           <div className="form-row">
-            <label>Course
-              <select value={deckCourse} onChange={(event) => { setDeckCourse(event.target.value); setDeckTopic(''); }}>
-                <option value="">No course</option>
+            <label>{words.Course}
+              <select aria-label={words.Course} value={deckCourse} onChange={(event) => { setDeckCourse(event.target.value); setDeckTopic(''); }}>
+                <option value="">No {words.course}</option>
                 {courses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
               </select>
             </label>

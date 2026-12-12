@@ -657,11 +657,11 @@ export async function openBackup(file: File): Promise<OpenedBackup> {
   try {
     entries = await readZipEntries(file);
   } catch (error) {
-    if (error instanceof NotAZip) throw new BackupError("This isn't a Study Forge backup. Choose the .zip file you created in Settings.");
+    if (error instanceof NotAZip) throw new BackupError("This isn't a Study Forge backup. Nothing was changed. Choose the ZIP you downloaded with Create backup.");
     throw error;
   }
   const entry = entries.get(MANIFEST_PATH);
-  if (!entry) throw new BackupError("This isn't a Study Forge backup. Choose the .zip file you created in Settings.");
+  if (!entry) throw new BackupError("This isn't a Study Forge backup. Nothing was changed. Choose the ZIP you downloaded with Create backup.");
   if (entry.method !== 0) throw new BackupError('Another program changed this backup, so it can\'t be restored. Use the original .zip file.');
 
   let raw: unknown;
@@ -670,7 +670,7 @@ export async function openBackup(file: File): Promise<OpenedBackup> {
   } catch {
     throw new BackupError('This backup is damaged, so it can\'t be restored.');
   }
-  if (!isObject(raw) || raw.format !== FORMAT) throw new BackupError("This isn't a Study Forge backup. Choose the .zip file you created in Settings.");
+  if (!isObject(raw) || raw.format !== FORMAT) throw new BackupError("This isn't a Study Forge backup. Nothing was changed. Choose the ZIP you downloaded with Create backup.");
   if (typeof raw.version !== 'number' || raw.version > VERSION) throw new BackupError('This backup was made by a newer version of Study Forge. Reload the site, then try again.');
   if (!isTime(raw.createdAt)) throw new BackupError('This backup is damaged, so it can\'t be restored.');
 

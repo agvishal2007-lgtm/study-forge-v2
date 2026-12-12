@@ -88,7 +88,7 @@ test('the same course scope carries from its workspace to flashcards, practice, 
   await page.goto(base + '#/courses/bio');
   const shortcuts = page.getByRole('region', { name: 'Learn and review', exact: true });
   await shortcuts.waitFor();
-  assert.deepEqual(await shortcuts.getByRole('link').allTextContents(), ['Guided study', 'Flashcards', 'Practice', 'Calendar', 'Offline study packs']);
+  assert.deepEqual(await shortcuts.getByRole('link').allTextContents(), ['Study and saved lessons', 'Flashcards', 'Practice', 'Calendar', 'Offline study packs']);
   assert.ok(await shortcuts.getByRole('link').evaluateAll(links => links.every(link =>
     getComputedStyle(link).textDecorationLine === 'none' && link.getBoundingClientRect().height >= 44)));
   assert.equal(await shortcuts.getByRole('link', { name: 'Calendar', exact: true }).getAttribute('href'), '#/calendar?course=bio');
@@ -114,7 +114,7 @@ test('the same course scope carries from its workspace to flashcards, practice, 
   await page.getByRole('heading', { name: 'Biology question' }).waitFor();
 
   await page.goto(base + '#/courses/bio');
-  await page.getByRole('link', { name: 'Guided study', exact: true }).click();
+  await page.getByRole('link', { name: 'Study and saved lessons', exact: true }).click();
   await page.getByRole('link', { name: 'Biology lesson', exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Chemistry lesson', exact: true }).count(), 0);
   await page.getByLabel('Show study lessons').selectOption('');

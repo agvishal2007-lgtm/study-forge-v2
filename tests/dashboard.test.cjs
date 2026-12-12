@@ -98,6 +98,8 @@ test('with only a course, the dashboard is honest that nothing is due', async ()
   await page.getByText('Nothing due in the next 7 days.').waitFor();
   await page.getByText('Nothing overdue.').waitFor();
   await page.getByText('No cards yet').waitFor();
+  await page.getByTestId('bar-deadlines').getByText('No deadlines in the last 7 days', { exact: true }).waitFor();
+  await page.getByTestId('bar-cards').getByText('No cards reviewed yet', { exact: true }).waitFor();
 });
 
 test('the tiles and lists match what was saved', async () => {

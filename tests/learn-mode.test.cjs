@@ -64,7 +64,11 @@ test('mobile Guided Learn reviews a deck, shows feedback, pauses and leaves card
   const round=page.getByRole('region',{name:'Guided Learn round'});
   await round.getByRole('heading',{name:'Study the idea'}).waitFor();
   await round.getByText('Evaporation',{exact:true}).waitFor();
-  for(let i=0;i<3;i++) await round.getByRole('button',{name:'Continue',exact:true}).press('Enter');
+  for(let i=1;i<=3;i++) {
+    await round.getByText(`Idea ${i} of 3`,{exact:true}).waitFor();
+    await round.getByText('Group 1 of 1 · 0 of 3 recalled',{exact:true}).waitFor();
+    await round.getByRole('button',{name:'Continue',exact:true}).press('Enter');
+  }
   await round.getByRole('heading',{name:'Choose the answer'}).waitFor();
   await round.getByRole('button',{name:'Salinity',exact:true}).press('Space');
   await round.getByRole('button',{name:'Check choice'}).press('Enter');

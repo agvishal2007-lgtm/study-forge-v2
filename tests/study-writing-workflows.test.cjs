@@ -105,7 +105,7 @@ test('writing tools stay with their note, and read aloud uses the note text', as
 
 test('note headings make flashcards and cloze answers stay hidden until revealed', async () => {
   await page.getByRole('link', { name: 'Back to draft' }).click();
-  await page.getByRole('link', { name: 'Make study materials', exact: true }).click();
+  await page.getByRole('link', { name: 'Use note outline', exact: true }).click();
   await openSummary('Preview cards from this note');
   await page.getByText(/Price changes → Demand can shift/).waitFor();
   await page.getByText(/Inflation is a _____.*rise in prices/).waitFor();
@@ -348,11 +348,24 @@ test('a saved class note makes source-linked cards, a quiz, study guide and time
   const body = 'Early farmers used irrigation to carry water to their communities.';
   await page.locator('textarea.note-body').fill(body);
   await page.getByTestId('save-status').getByText('Saved', { exact: true }).waitFor();
-  const href = await page.getByRole('link', { name: 'Make study materials', exact: true }).getAttribute('href');
+  const make = page.getByRole('link', { name: 'Make study materials', exact: true });
+  assert.match(await make.getAttribute('href'), /^#\/study\/create\?note=[A-Za-z0-9_-]+$/);
+  const touchTarget = await make.boundingBox();
+  assert.ok(touchTarget.height >= 44, 'main study action is a full-sized button');
+  assert.equal(await make.evaluate(el => getComputedStyle(el).textDecorationLine), 'none');
+  await make.click();
+  await page.getByRole('heading', { name: 'Create from study materials', exact: true }).waitFor();
+  assert.equal(await page.getByTestId('study-source-selection').innerText(), '1 source selected');
+  const outputs = page.getByRole('combobox', { name: 'Output', exact: true });
+  for (const value of ['notes', 'cards', 'quiz', 'podcast']) {
+    assert.equal(await outputs.locator(`option[value="${value}"]`).count(), 1);
+  }
+  await page.goBack();
+  const href = await page.getByRole('link', { name: 'Use note outline', exact: true }).getAttribute('href');
   assert.match(href, /note=[A-Za-z0-9_-]+$/);
   const noteId = href.split('note=')[1];
   const noteHref = '#/notes/' + noteId;
-  await page.getByRole('link', { name: 'Make study materials', exact: true }).click();
+  await page.getByRole('link', { name: 'Use note outline', exact: true }).click();
   await openSummary('Preview cards from this note');
   assert.equal(await page.getByLabel('File under').inputValue(), courseId);
   assert.equal(await page.getByLabel('List of cards to import').getAttribute('readonly'), '');
@@ -361,12 +374,12 @@ test('a saved class note makes source-linked cards, a quiz, study guide and time
   assert.equal(await page.getByRole('link', { name: 'Open source note' }).getAttribute('href'), noteHref);
   await page.getByRole('link', { name: 'Open source note' }).click();
 
-  await page.getByRole('link', { name: 'Make study materials' }).click();
+  await page.getByRole('link', { name: 'Use note outline' }).click();
   await page.getByLabel('What do you want to make?').selectOption('quiz');
   await openSummary('Preview quiz questions from this note');
   assert.equal(await page.getByLabel('File under').inputValue(), courseId);
   await page.getByRole('link', { name: 'Back', exact: true }).click();
-  await page.getByRole('link', { name: 'Make study materials' }).click();
+  await page.getByRole('link', { name: 'Use note outline' }).click();
   await page.getByLabel('What do you want to make?').selectOption('quiz');
   await openSummary('Preview quiz questions from this note');
   await page.getByRole('button', { name: 'Save practice quiz' }).click();
@@ -374,7 +387,7 @@ test('a saved class note makes source-linked cards, a quiz, study guide and time
   assert.equal(await page.getByRole('link', { name: 'Open source note' }).getAttribute('href'), noteHref);
   await page.getByRole('link', { name: 'Open source note' }).click();
 
-  await page.getByRole('link', { name: 'Make study materials' }).click();
+  await page.getByRole('link', { name: 'Use note outline' }).click();
   await page.getByLabel('What do you want to make?').selectOption('notes');
   await openSummary('Preview study notes from this note');
   await page.getByRole('button', { name: 'Save study note' }).click();
@@ -382,7 +395,7 @@ test('a saved class note makes source-linked cards, a quiz, study guide and time
   await page.getByRole('link', { name: 'Open source note' }).click();
   await page.waitForFunction(expected => document.querySelector('textarea.note-body')?.value === expected, body);
 
-  await page.getByRole('link', { name: 'Make study materials' }).click();
+  await page.getByRole('link', { name: 'Use note outline' }).click();
   await page.getByLabel('What do you want to make?').selectOption('exam');
   await openSummary('Preview the practice test');
   await page.getByLabel('Time limit').selectOption('15');

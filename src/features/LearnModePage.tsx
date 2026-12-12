@@ -29,7 +29,8 @@ function LearnRound({ session, onExit }: { session: LearnSession; onExit: () => 
   const heading = useRef<HTMLHeadingElement>(null);
   const result = useRef<HTMLDivElement>(null);
   const task = round.queue[0];
-  const card = group.find(item => item.id === task?.id);
+  const ideaIndex = group.findIndex(item => item.id === task?.id);
+  const card = group[ideaIndex];
   const options = useMemo(() => card && task?.step !== 'recall' ? learnChoices(card, cards) : [], [card, task?.step, cards]);
   const showAnswer = task?.step === 'teach' || checked;
   useEffect(() => {
@@ -71,6 +72,7 @@ function LearnRound({ session, onExit }: { session: LearnSession; onExit: () => 
   const recallMatch = task.step === 'recall' && checked && matchesLearnAnswer(typed, card.back);
   return <section className="learn-panel" aria-label="Guided Learn round">
     <p role="status" className="muted">Group {Math.floor(offset / LEARN_GROUP_SIZE) + 1} of {Math.ceil(cards.length / LEARN_GROUP_SIZE)} · {round.recalled.length} of {group.length} recalled</p>
+    <p className="muted small">{repeatMissed ? 'Retry' : 'Idea'} {ideaIndex + 1} of {group.length}</p>
     <h2 ref={heading} tabIndex={-1}>{task.step === 'teach' ? 'Study the idea' : task.step === 'recognize' ? 'Choose the answer' : 'Recall it without choices'}</h2>
     <p className="learn-prompt"><strong>{card.front}</strong></p>
     {task.step === 'teach' && <p className="muted small">Read the idea first. Try explaining it in your own words before moving on.</p>}
@@ -140,6 +142,7 @@ function LearnModeSetup({ initialDeck, initial }: { initialDeck: string; initial
   {session?.cards.length ? <><p><strong>{session.title}</strong></p><LearnRound session={session} onExit={() => setSession(undefined)} /></> : <>
     <section className="learn-panel" aria-label="Choose a Learn source">
       <h2>Choose what to learn</h2>
+      <p>Read each idea, check your understanding with choices when available, then recall the answer without choices.</p>
       <form onSubmit={event => { event.preventDefault(); void start(); }}>
         <label>Flashcard deck<select value={deck} onChange={event => setDeck(event.target.value)} disabled={busy}>
           <option value="">Choose a deck</option>

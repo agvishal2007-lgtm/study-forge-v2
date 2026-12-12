@@ -632,3 +632,39 @@ test('elementary builds a routine one entry at a time and middle school offers p
     } finally { await other.context.close(); }
   } finally { await context.close(); }
 });
+
+
+test('flashcard and practice editors use the current school wording and keep saved links', async () => {
+  const { context, page } = await fresh({ width: 390, height: 844 });
+  try {
+    await chooseSchool(page, 'high');
+    await openTool(page, 'Classes');
+    await revealCourseForm(page);
+    await page.getByLabel('Class name').fill('Biology');
+    await page.getByRole('button', { name: 'Create class', exact: true }).click();
+    await page.getByRole('heading', { name: 'Biology', exact: true, level: 1 }).waitFor();
+    for (const [tool, field, create, title, edit, save] of [
+      ['Flashcards', 'New deck', 'Create deck', 'Biology cards', 'Edit deck', 'Save deck'],
+      ['Practice', 'New practice set', 'Create set', 'Biology practice', 'Edit set', 'Save set'],
+    ]) {
+      await chooseSchool(page, 'high');
+      await openTool(page, tool);
+      await page.getByLabel(field, { exact: true }).fill(title);
+      await page.getByRole('button', { name: create, exact: true }).click();
+      await page.getByRole('heading', { name: title, exact: true, level: 1 }).waitFor();
+      const detail = page.url();
+      await page.getByRole('button', { name: edit, exact: true }).click();
+      const high = page.getByRole('combobox', { name: 'Class', exact: true });
+      assert.equal(await high.getByRole('option', { name: 'No class', exact: true }).count(), 1);
+      await high.selectOption({ label: 'Biology' });
+      await page.getByRole('button', { name: save, exact: true }).click();
+      await page.getByRole('button', { name: save, exact: true }).waitFor({ state: 'detached' });
+      await chooseSchool(page, 'college');
+      await page.goto(detail);
+      await page.getByRole('button', { name: edit, exact: true }).click();
+      const college = page.getByRole('combobox', { name: 'Course', exact: true });
+      assert.equal(await college.getByRole('option', { name: 'No course', exact: true }).count(), 1);
+      assert.equal(await college.locator('option:checked').innerText(), 'Biology');
+    }
+  } finally { await context.close(); }
+});

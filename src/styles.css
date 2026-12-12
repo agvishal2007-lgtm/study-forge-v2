@@ -1542,8 +1542,14 @@ code.note-math { font-family: ui-monospace, monospace; }
 /* Walkthrough: the card keeps its buttons in view on short screens, and the body scrolls instead. */
 .tour-card { display: flex; flex-direction: column; }
 .tour-scroll { min-height: 0; overflow-y: auto; }
+.tour-extra { margin-block: .65rem .15rem; }
+.tour-extra #tour-extra p { margin-block-start: .75rem; }
 .tour-actions { flex: none; }
 .tour-actions .text-button { min-height: 44px; }
+@media (max-width: 374px) {
+  .tour-actions { gap: .35rem; }
+  .tour-actions .button, .tour-actions .text-button { padding-inline: .55rem; }
+}
 .tour-box { box-sizing: border-box; }
 @media (max-height: 480px) {
   .tour-card { padding: .7rem 1rem; }

@@ -1,15 +1,17 @@
+import { Link } from 'react-router-dom';
 import { setThemeChoice, setThemePlace, useTheme, type ThemeChoice } from '../data/theme';
 import { PLACES } from '../data/sunRules';
 import { formatWhen, getClockStyle, getDateOrder, sampleDate, sampleTime, setDateFormat, subscribeDateFormat, dateFormatVersion, type ClockStyle, type DateOrder } from '../data/dateFormat';
-import { useSyncExternalStore, type CSSProperties } from 'react';
+import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { resetDisplayColors, setDisplayColors, setDisplayPref, useDisplayPrefs, type Accent, type Alignment, type CanvasTone, type DisplayPrefs } from '../data/displayPrefs';
 
 /** One row of choices. Radios underneath, so keyboards and screen readers get them for free. */
-function Choices<K extends keyof DisplayPrefs>({ name, label, options, hint }: {
+function Choices<K extends keyof DisplayPrefs>({ name, label, options, hint, action }: {
   name: K;
   label: string;
   options: { value: DisplayPrefs[K]; label: string }[];
   hint: string;
+  action?: ReactNode;
 }) {
   const prefs = useDisplayPrefs();
   const id = `pref-${name}`;
@@ -25,6 +27,7 @@ function Choices<K extends keyof DisplayPrefs>({ name, label, options, hint }: {
         ))}
       </div>
       <p className="muted">{hint}</p>
+      {action && <div className="session-actions">{action}</div>}
     </div>
   );
 }
@@ -145,6 +148,7 @@ function AppearancePreview() {
 }
 
 export function AppearanceSection() {
+  const workspaceView = useDisplayPrefs().workspaceView;
   const theme = useTheme();
   const choice = theme.choice;
   const known = PLACES.some((place) => place.name === theme.place.name);
@@ -225,7 +229,8 @@ export function AppearanceSection() {
         name="workspaceView"
         label="Workspace view"
         options={[{ value: 'full', label: 'Full view' }, { value: 'simple', label: 'Simple Mode' }]}
-        hint="Simple Mode keeps a next step and essential links on Today. It hides dashboard details and quick shortcuts, and groups tools under More on desktop. Switch back anytime."
+        hint="Simple Mode simplifies Today so you can see what to do next. All four tabs and their tools stay available. Switch back anytime."
+        action={workspaceView === 'simple' && <Link className="button quiet" to="/">See Simple Mode on Today</Link>}
       />
       <Choices
         name="text"

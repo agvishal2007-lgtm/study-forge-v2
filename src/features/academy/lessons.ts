@@ -140,7 +140,7 @@ export const MODULES: Module[] = [
             { text: 'Start a new empty class', correct: false, why: 'Start with the recording you already saved. Its class and source are kept with the study materials.' },
           ],
         },
-        feedback: 'Right. Review the preview and save what you want. Choose Create lesson from my materials in Study. Guided Learn checks choices and exact written matches against your selected notes or flashcards. It does not look up answers online.',
+        feedback: 'Right. Review the preview and save what you want. Choose Create lesson from my materials in Study. Guided Learn shows where you are in each group. Read the ideas, check them with choices when available, then recall them without choices. Answers come from your selected notes or cards, not the web.',
         tip: 'Study materials use readable text. A slide that is only a picture or a scanned page may need OCR or copied text, and transcript mistakes can carry through.',
       },
       {
@@ -322,15 +322,15 @@ export const MODULES: Module[] = [
       {
         id: 'measurable-goal',
         title: 'A goal you can measure',
-        intro: 'Some tasks are not just done or not done. A task can carry a goal, like 15 minutes on the walking pad, and you record what you actually did.',
-        demo: { screen: screen('Planner', ['Use the walking pad', '15 minutes goal, 30 done']), highlight: 'Use the walking pad', caption: 'The goal sits under the task in plain words.' },
+        intro: 'Some tasks are not just done or not done. A task can carry a goal, like reading 15 pages, and you record what you actually did.',
+        demo: { screen: screen('Planner', ['Read the chapter', '15 pages goal, 30 done']), highlight: 'Read the chapter', caption: 'The goal sits under the task in plain words.' },
         activity: {
           type: 'choice',
-          question: 'Your goal is 15 minutes and you did 30. How does Study Forge put it?',
+          question: 'Your goal is 15 pages and you read 30. How does Study Forge put it?',
           options: [
-            { text: '15 minutes goal, 30 done', correct: true, why: 'Reaching the goal is done, and going past it is a bonus. It is never counted against you.' },
+            { text: '15 pages goal, 30 done', correct: true, why: 'Reaching the goal is done, and going past it is a bonus. It is never counted against you.' },
             { text: '200% of your goal', correct: false, why: 'There are no percentages on your checklist. Plain words only.' },
-            { text: 'You went 15 minutes over your goal', correct: false, why: 'Nothing nags you about the difference. The goal is a baseline, not a limit.' },
+            { text: 'You went 15 pages over your goal', correct: false, why: 'Nothing nags you about the difference. The goal is a baseline, not a limit.' },
           ],
         },
         feedback: 'Goals are optional. Leave them empty and a task is an ordinary tick box.',
