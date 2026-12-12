@@ -172,7 +172,7 @@ export function AppearanceSection() {
           </label>
         ))}
       </div>
-      <p className="muted" data-testid="theme-hint">{CHOICE_HINT[choice]} The sun or moon button at the top switches between light and dark at any time.</p>
+      <p className="muted" data-testid="theme-hint">{CHOICE_HINT[choice]} The sun or moon button at the top switches between light and dark at any time. On a smaller phone it’s under ⋯ More.</p>
       {choice === 'sun' && (
         <div className="pref-row" data-testid="sun-settings">
           <label htmlFor="theme-city">City for sunrise and sunset</label>

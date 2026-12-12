@@ -8,7 +8,6 @@ import { useLive } from '../data/useLive';
 import { lastPlace, rememberPlace } from '../data/addPlace';
 import { ADD_CHOICES, ADD_GROUPS, destination, suggestPlace, type AddKind, type Place } from '../data/smartAddRules';
 import { QuickTodo } from './QuickTodo';
-import { setTodoPanelOpen } from './TodoPanel';
 import { AddFiles } from './AddFiles';
 import { SaveLinkForm } from './SaveLinkForm';
 import { NewNoteButton } from './NoteList';
@@ -154,8 +153,7 @@ function SmartAddDialog({ onClose }: { onClose: () => void }) {
       <div className="dialog-actions">
         {chosen
           ? <button className="button" onClick={() => setChosen(null)}>Add something else</button>
-          // On a phone the top bar has no room for the to-do button, so the list opens from here.
-          : <button className="button smart-add-open-todo" data-testid="open-todo-list" onClick={() => { setTodoPanelOpen(true); onClose(); }}>Open my to-do list</button>}
+          : <span />}
         <button className="button" onClick={onClose}>Done</button>
       </div>
     </dialog>

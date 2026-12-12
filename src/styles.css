@@ -2044,10 +2044,7 @@ body.tour-active .topbar { padding-top: 14px; padding-bottom: 12px; padding-righ
 @media (max-width: 440px) {
   .topbar .phone-only { display: block; }
 }
-/* Phone bars give up the to-do button to Simple Mode; the + menu has Open my to-do list. */
-@media (max-width: 440px) {
-  .topbar .topbar-roomy { display: none; }
-}
+/* Phone bars: which tools fit is set in the ⋯ More rules at the end of this file. */
 /*
  * The narrowest phones still in use (320px). Rather than shrink the tap targets below the 40px the
  * audits settled on, the sign-in button gives up the room: at 320px the + button was 8px off the
@@ -2694,14 +2691,24 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
   .simple-mode-button > span { display: inline; font: 550 var(--fs-sm)/1 var(--body); }
 }
 /*
- * At 340px and below a signed-in bar has no room for the Simple Mode button beside the sync
- * badge. The sync state is also the second line of the account menu, so the badge gives way.
+ * ⋯ More on a phone. The to-do list, focus sounds and light/dark sit together in .topbar-extras.
+ * Where the bar has room for them (a signed-in phone 390px or wider, and every wider screen) they
+ * stay on the bar and ⋯ More is not shown. Where it doesn't (smaller phones, and phones signed
+ * out, where Log in takes the space), they move into ⋯ More, so nothing falls off the bar and the
+ * +, Search, Simple Mode, help and account controls never move.
  */
-@media (max-width: 340px) {
-  .topbar .sync-badge-wrap { display: none; }
-  /* Signed out, the gear gives way instead; Settings is also under Manage in the bottom bar. */
-  .topbar .topbar-settings { display: none; }
+.topbar-extras { display: flex; align-items: center; gap: inherit; }
+.topbar-more-wrap { display: none; position: relative; }
+.topbar-more-menu { max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain; }
+.topbar-more-menu .more-item { display: flex; align-items: center; gap: .6rem; }
+.topbar-more-menu .more-item svg { flex: none; }
+.topbar-more-menu .more-sounds { border-top: 1px solid var(--line); margin-top: .2rem; padding-top: .2rem; display: grid; gap: .1rem; }
+@media (max-width: 440px) {
+  .topbar { gap: .1rem; padding-left: .35rem; padding-right: .35rem; }
+  .topbar:not(.is-signed-in) .topbar-extras { display: none; }
+  .topbar:not(.is-signed-in) .topbar-more-wrap { display: flex; }
 }
-/* The + menu's way to the to-do list is for phones, where the bar has no to-do button. */
-.smart-add-open-todo { display: none; }
-@media (max-width: 440px) { .smart-add-open-todo { display: inline-flex; } }
+@media (max-width: 389px) {
+  .topbar .topbar-extras { display: none; }
+  .topbar .topbar-more-wrap { display: flex; }
+}

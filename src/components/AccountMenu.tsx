@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { SmartAdd } from './SmartAdd';
 import { SOUNDS, anyPlaying, isPlaying, masterVolume, playSound, savedMix, setMasterVolume, soundInfo, stopAll, stopSound, subscribeFocus } from '../data/focusSounds';
@@ -112,66 +112,161 @@ function SoundButton() {
       </button>
       {open && (
         <div className="sound-menu" role="menu" aria-label="Focus sounds" data-testid="sound-menu">
-          {/*
-            * The mix the student last had, in one go. Choosing which sound is the point of this
-            * menu, but someone who has already settled on a mix shouldn't have to rebuild it every
-            * time — so it sits at the top when there is one and nothing is playing.
-            */}
-          {!on && savedMix().layers.length > 0 && (
-            <button
-              type="button"
-              role="menuitem"
-              data-testid="sound-last-mix"
-              onClick={() => savedMix().layers.forEach((layer) => playSound(layer.id, layer.volume))}
-            >
-              <b>Play my last mix</b>
-              <span className="muted small">
-                {savedMix().layers.map((layer) => soundInfo(layer.id)?.name ?? layer.id).join(', ')}
-              </span>
-            </button>
+          <SoundChoices onLeave={() => setOpen(false)} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The sound choices themselves: the last mix, each sound, volume, stop, and the way to Settings.
+ * The top bar's sound button shows them, and so does ⋯ More on a phone, so both work the same way.
+ */
+function SoundChoices({ onLeave }: { onLeave: () => void }) {
+  const [, redraw] = useState(0);
+  useEffect(() => subscribeFocus(() => redraw((count) => count + 1)), []);
+  const on = anyPlaying();
+  return (
+    <>
+      {/*
+        * The mix the student last had, in one go. Choosing which sound is the point of this
+        * menu, but someone who has already settled on a mix shouldn't have to rebuild it every
+        * time — so it sits at the top when there is one and nothing is playing.
+        */}
+      {!on && savedMix().layers.length > 0 && (
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="sound-last-mix"
+          onClick={() => savedMix().layers.forEach((layer) => playSound(layer.id, layer.volume))}
+        >
+          <b>Play my last mix</b>
+          <span className="muted small">
+            {savedMix().layers.map((layer) => soundInfo(layer.id)?.name ?? layer.id).join(', ')}
+          </span>
+        </button>
+      )}
+      {SOUNDS.map((sound) => {
+        const playing = isPlaying(sound.id);
+        return (
+          <button
+            key={sound.id}
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={playing}
+            data-testid={`sound-pick-${sound.id}`}
+            // Started straight from the press, because a phone only allows sound then.
+            onClick={() => (playing ? stopSound(sound.id) : playSound(sound.id, 0.5))}
+          >
+            <b>{sound.name}</b>
+            <span className="muted small">{playing ? 'Playing — tap to stop' : sound.what}</span>
+          </button>
+        );
+      })}
+      {/*
+        * Volume belongs next to the choice. Going to Settings to turn something down while
+        * trying to work is the kind of trip that stops people using it at all.
+        */}
+      <label className="sound-menu-volume">
+        Volume
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(masterVolume() * 100)}
+          aria-label="Volume for focus sounds"
+          data-testid="sound-volume"
+          onChange={(event) => setMasterVolume(Number(event.target.value) / 100)}
+        />
+        <span className="muted small" data-testid="sound-volume-shown">{Math.round(masterVolume() * 100)}%</span>
+      </label>
+      {on && (
+        <button type="button" role="menuitem" className="sound-menu-stop" data-testid="sound-stop-all" onClick={() => stopAll()}>
+          Stop all sounds
+        </button>
+      )}
+      <Link className="sound-menu-more" role="menuitem" to="/settings/sounds?go=focus-sounds" onClick={onLeave}>
+        Mixing, volume and a fading timer
+      </Link>
+    </>
+  );
+}
+
+/**
+ * ⋯ More, for phones whose bar cannot hold every tool. It holds the to-do list, light/dark and
+ * focus sounds — the same three that stay on the bar wherever there is room — so each is still two
+ * taps away. CSS decides when it shows; nothing here measures the screen.
+ */
+function MoreButton() {
+  const [open, setOpen] = useState(false);
+  const [sounds, setSounds] = useState(false);
+  const [todoOpen, setTodoOpen] = useState(todoPanelOpen());
+  const [, redraw] = useState(0);
+  const dark = useIsDark();
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => subscribeTodoPanel(() => setTodoOpen(todoPanelOpen())), []);
+  useEffect(() => subscribeFocus(() => redraw((count) => count + 1)), []);
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => { if (!open) setSounds(false); }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => { if (!wrap.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+  const playing = anyPlaying();
+  const icon = (paths: ReactNode) => (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths}</svg>
+  );
+
+  return (
+    <div
+      className="topbar-more-wrap"
+      ref={wrap}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open) { event.stopPropagation(); setOpen(false); button.current?.focus(); }
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className="icon-button more-button"
+        data-testid="topbar-more"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="More tools"
+        title="More tools: to-do list, focus sounds, light and dark"
+        onClick={() => setOpen((now) => !now)}
+      >
+        {icon(<><circle cx="5" cy="12" r="1.3" fill="currentColor" /><circle cx="12" cy="12" r="1.3" fill="currentColor" /><circle cx="19" cy="12" r="1.3" fill="currentColor" /></>)}
+      </button>
+      {open && (
+        <div className="sound-menu topbar-more-menu" role="menu" aria-label="More tools" data-testid="topbar-more-menu">
+          <button type="button" role="menuitem" className="more-item" data-testid="more-todo"
+            onClick={() => { setTodoPanelOpen(!todoOpen); setOpen(false); }}>
+            {icon(<><path d="m3 6.5 1.8 1.8L8 5" /><path d="m3 13.5 1.8 1.8L8 12" /><path d="M11 7h10M11 14h10M11 20h7" /></>)}
+            <b>{todoOpen ? 'Close your to-do list' : 'Open your to-do list'}</b>
+          </button>
+          <button type="button" role="menuitem" className="more-item" data-testid="more-theme"
+            onClick={() => { toggleLook(); setOpen(false); }}>
+            {dark
+              ? icon(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>)
+              : icon(<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />)}
+            <b>{dark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</b>
+          </button>
+          <button type="button" role="menuitem" className="more-item" data-testid="more-sounds"
+            aria-expanded={sounds} onClick={() => setSounds((now) => !now)}>
+            {icon(<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />)}
+            <b>{playing ? 'Focus sounds, playing' : 'Focus sounds'}</b>
+          </button>
+          {sounds && (
+            <div className="more-sounds" role="group" aria-label="Focus sounds" data-testid="sound-menu">
+              <SoundChoices onLeave={() => setOpen(false)} />
+            </div>
           )}
-          {SOUNDS.map((sound) => {
-            const playing = isPlaying(sound.id);
-            return (
-              <button
-                key={sound.id}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={playing}
-                data-testid={`sound-pick-${sound.id}`}
-                // Started straight from the press, because a phone only allows sound then.
-                onClick={() => (playing ? stopSound(sound.id) : playSound(sound.id, 0.5))}
-              >
-                <b>{sound.name}</b>
-                <span className="muted small">{playing ? 'Playing — tap to stop' : sound.what}</span>
-              </button>
-            );
-          })}
-          {/*
-            * Volume belongs next to the choice. Going to Settings to turn something down while
-            * trying to work is the kind of trip that stops people using it at all.
-            */}
-          <label className="sound-menu-volume">
-            Volume
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(masterVolume() * 100)}
-              aria-label="Volume for focus sounds"
-              data-testid="sound-volume"
-              onChange={(event) => setMasterVolume(Number(event.target.value) / 100)}
-            />
-            <span className="muted small" data-testid="sound-volume-shown">{Math.round(masterVolume() * 100)}%</span>
-          </label>
-          {on && (
-            <button type="button" role="menuitem" className="sound-menu-stop" data-testid="sound-stop-all" onClick={() => stopAll()}>
-              Stop all sounds
-            </button>
-          )}
-          <Link className="sound-menu-more" role="menuitem" to="/settings/sounds?go=focus-sounds" onClick={() => setOpen(false)}>
-            Mixing, volume and a fading timer
-          </Link>
         </div>
       )}
     </div>
@@ -223,7 +318,7 @@ function SignedOut() {
   useEffect(() => { if (canSignIn) void loadBackend().catch(() => undefined); }, [canSignIn]);
   return (
     <>
-      <Link className="icon-button topbar-settings" to="/settings" aria-label="Settings" title="Settings"><GearIcon /></Link>
+      <Link className="icon-button" to="/settings" aria-label="Settings" title="Settings"><GearIcon /></Link>
       {/*
         * On a phone this button shows "Log in" rather than "Log In / Sign Up". The full wording is
         * 109px of a 360px bar, which is what left the + button off the edge once the help button
@@ -355,21 +450,22 @@ function WorkspaceSearchLink() {
 /** The top-right corner on every screen. */
 export function AccountMenu() {
   return (
-    <nav className="topbar" aria-label="Account">
+    <nav className={getActiveAccount() ? 'topbar is-signed-in' : 'topbar'} aria-label="Account">
       <SmartAdd />
       <WorkspaceSearchLink />
       {/*
         * Eight controls plus the account button do not fit a phone: at 393px the + button sat at
         * x = -19 and at 320px both + and Search were off the screen entirely — the "I can't even
-        * press it" problem, measured. Sound, light/dark and Simple Mode stay here because they are
-        * what this bar is for. On a phone (440px and under) the to-do button gives its place to
-        * Simple Mode, and the + menu's "Open my to-do list" opens the same list.
+        * press it" problem, measured. So the to-do list, sounds and light/dark sit together, and
+        * where they don't fit (a phone under 390px, or any phone signed out) they move into ⋯ More.
+        * +, Search, Simple Mode, help and the account controls stay on the bar at every size.
         */}
-      <span className="topbar-roomy">
+      <span className="topbar-extras">
         <TodoButton />
+        <SoundButton />
+        <ThemeButton />
       </span>
-      <SoundButton />
-      <ThemeButton />
+      <MoreButton />
       <SimpleModeButton />
       {/*
         * The help button stays here at every size. It was moved into the account menu to make room

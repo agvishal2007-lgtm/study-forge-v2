@@ -185,11 +185,14 @@ test('the look is the same on every page, including signing in, and works on a p
   assert.deepEqual(dark.filter(([, isDark]) => !isDark), [], 'every page is dark');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${URL_BASE}#/notes`);
-  await toggle().waitFor();
-  const box = await toggle().boundingBox();
+  // A phone signed out keeps light and dark under ⋯ More, two taps away.
+  const more = page.getByTestId('topbar-more');
+  await more.waitFor();
+  const box = await more.boundingBox();
   assert.ok(box.width >= 40 && box.height >= 40 && box.x >= 0 && box.x + box.width <= 390, 'the button is on screen and large enough to tap');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false, 'no sideways scroll');
-  await toggle().click();
+  await more.click();
+  await page.getByTestId('more-theme').click();
   assert.equal(await theme(), 'light');
   await page.setViewportSize({ width: 1280, height: 900 });
 });

@@ -148,8 +148,10 @@ test('the sound picker fits a phone, where the button is not at the edge', async
   await page.setViewportSize({ width: 390, height: 760 });
   try {
     await page.goto(`${URL_BASE}#/`);
-    await page.getByTestId('sound-toggle').click();
-    const menu = page.getByTestId('sound-menu');
+    // A phone signed out has its sounds in ⋯ More, where they open in the same full-width sheet.
+    await page.getByTestId('topbar-more').click();
+    await page.getByTestId('more-sounds').click();
+    const menu = page.getByTestId('topbar-more-menu');
     await menu.waitFor();
     // The button sits near the middle of a phone's bar, so a menu hanging off its right edge would
     // run off the left of the screen.

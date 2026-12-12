@@ -323,11 +323,41 @@ test('the top bar Simple Mode button flips the one setting and fits a 320px phon
   }
 });
 
-test('on a phone the to-do list opens from the + menu, since Simple Mode has its place on the bar', async (t) => {
+test('⋯ More holds the to-do list, sounds and light/dark only where the bar has no room', async (t) => {
   const { page } = await student(t, true);
-  await page.setViewportSize({ width: 320, height: 800 });
-  assert.equal(await page.getByTestId('todo-toggle').isVisible(), false);
-  await page.locator('nav.topbar').getByRole('button', { name: 'Add', exact: true }).click();
-  await page.getByTestId('open-todo-list').click();
+  // A phone, signed out: Log in takes the room, so the three tools are in ⋯ More.
+  for (const width of [320, 390, 440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const more = page.getByTestId('topbar-more');
+    await more.waitFor();
+    for (const id of ['todo-toggle', 'sound-toggle', 'theme-toggle']) assert.equal(await page.getByTestId(id).isVisible(), false, `${id} is in ⋯ More at ${width}px`);
+    for (const name of ['Add', 'Search', 'Simple Mode', 'Log In / Sign Up']) await page.locator('nav.topbar').getByRole(name === 'Search' || name === 'Log In / Sign Up' ? 'link' : 'button', { name, exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
+  }
+  const more = page.getByTestId('topbar-more');
+  await more.click();
+  const menu = page.getByTestId('topbar-more-menu');
+  await menu.waitFor();
+  const box = await menu.boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 441, 'the menu stays on screen');
+  // To-do list.
+  await page.getByTestId('more-todo').click();
   await page.getByTestId('todo-panel').waitFor();
+  await menu.waitFor({ state: 'hidden' });
+  // Light and dark.
+  const darkBefore = await page.evaluate(() => document.documentElement.dataset.theme ?? document.documentElement.className);
+  await more.click();
+  await page.getByTestId('more-theme').click();
+  assert.notEqual(await page.evaluate(() => document.documentElement.dataset.theme ?? document.documentElement.className), darkBefore);
+  // Focus sounds open inside the menu, with every sound and the volume.
+  await more.click();
+  await page.getByTestId('more-sounds').click();
+  await page.getByTestId('sound-pick-brown').waitFor();
+  await page.getByTestId('sound-volume').waitFor();
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'hidden' });
+  // On a computer the three tools are on the bar and there is no ⋯ More.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const id of ['todo-toggle', 'sound-toggle', 'theme-toggle']) await page.getByTestId(id).waitFor();
+  assert.equal(await more.isVisible(), false);
 });
