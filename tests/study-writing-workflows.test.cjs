@@ -342,8 +342,7 @@ test('a saved class note makes source-linked cards, a quiz, study guide and time
   await page.getByRole('button', { name: 'Create course', exact: true }).click();
   await page.getByRole('heading', { name: 'Science lab', exact: true }).waitFor();
   const courseId = page.url().split('/').at(-1);
-  const realId = require('node:crypto').randomUUID();
-  await page.goto(url + '#/notes/' + realId + '?course=' + courseId);
+  await page.getByRole('region', { name: 'Notes', exact: true }).getByRole('button', { name: 'New note', exact: true }).click();
   await page.getByLabel('Title', { exact: true }).fill('Class notes on water');
   const body = 'Early farmers used irrigation to carry water to their communities.';
   await page.locator('textarea.note-body').fill(body);
