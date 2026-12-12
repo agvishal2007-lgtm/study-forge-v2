@@ -145,7 +145,6 @@ export function TodayPage() {
           <h1>{compactWelcome ? 'Choose one thing to start' : `Start with one ${firstCourseNoun}`}</h1>
           <p>{compactWelcome ? 'Your setup form stays out of the way until you need it.' : 'Keep your files, notes, and recordings together in one place. You can add the rest later.'}</p>
           <DailyGreeting />
-          {simple && <p className="today-view-status">Simple Mode is on</p>}
         </div>
         {compactWelcome && <div className="session-actions today-first-actions">
           <button type="button" className="button primary" aria-controls="today-first-course" aria-expanded={showFirstCourse}
@@ -312,7 +311,6 @@ export function TodayPage() {
         <DailyGreeting />
         <p className="dash-lead" data-testid="day-summary">{simple && !activeStep ? 'Pick up with one next step. Find your schedule and work below.' : summaryText}</p>
         <StartStudying choice={choice} />
-        {simple && <p className="today-view-status">Simple Mode is on</p>}
       </header>
 
       {(unfinished.length > 0 || backupDue || (materials.length > 0 && storage.persisted === false)) && (

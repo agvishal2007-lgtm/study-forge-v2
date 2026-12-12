@@ -163,10 +163,4 @@
   white-space: normal;
 }
 
-.today-view-status {
-  inline-size: fit-content; margin-block: .75rem 0;
-  margin-inline: var(--sf-heading-start) var(--sf-heading-end);
-  border: 1px solid var(--line-strong); border-radius: .55rem; padding: .38rem .62rem;
-  color: var(--accent-text); background: var(--accent-soft); font-size: .875rem; font-weight: 650;
-}
 .today-first-actions { margin-block-end: .8rem; }

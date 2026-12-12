@@ -88,7 +88,7 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
     <div className="page workspace-home" data-testid={'workspace-home-' + workspace}>
       <header className="workspace-home-header workspace-page-head">
         <div>
-          <span className="workspace-eyebrow">{simple ? 'Simple Mode is on' : 'Workspace home'}</span>
+          <span className="workspace-eyebrow">Workspace home</span>
           <h1>{title[workspace]}</h1>
           <p className="muted">{intro[workspace]}</p>
         </div>

@@ -95,12 +95,14 @@ test('desktop Simple Mode keeps the same next action, keyboard workspace access,
   await fullStats.waitFor({ state: 'hidden' });
   await detailed.waitFor({ state: 'hidden' });
   await quickActions.waitFor({ state: 'hidden' });
-  await page.getByText('Simple Mode is on', { exact: true }).waitFor();
+  await page.waitForFunction(() => Boolean(document.querySelector('.shell')?.dataset.simpleMode));
   const compact = page.getByRole('region', { name: 'Workload and sources' });
   await compact.getByText('1h 30m estimated for the next 7 days; 1 without an estimate.').waitFor();
   assert.equal(await compact.getByRole('link', { name: 'Open linked source' }).getAttribute('href'), '#/files/reading');
   assert.equal(await start.getAttribute('href'), firstAction);
   await page.getByTestId('backup-reminder').waitFor();
+  // The top bar button shows the mode; the page itself never repeats it.
+  assert.equal(await page.getByText('Simple Mode is on').count(), 0);
   await page.reload();
   await compact.waitFor();
 
@@ -128,11 +130,11 @@ test('Appearance explains what Simple Mode changes and opens the result on deskt
     await toggle.waitFor();
     assert.equal(await toggle.isChecked(), true);
     await page.goto(base + '#/');
-    await page.getByText('Simple Mode is on', { exact: true }).waitFor();
+    await page.waitForFunction(() => Boolean(document.querySelector('.shell')?.dataset.simpleMode));
     const links = page.getByRole('navigation', { name: 'Main', exact: true }).getByTestId('workspace-primary').getByRole('link');
     assert.equal(await links.count(), 4);
     await page.reload();
-    await page.getByText('Simple Mode is on', { exact: true }).waitFor();
+    await page.waitForFunction(() => Boolean(document.querySelector('.shell')?.dataset.simpleMode));
   }
 });
 
@@ -224,7 +226,7 @@ test('an empty phone dashboard visibly changes without losing a course draft', a
   await form.fill('Unsaved example');
   await setSimple(page, true);
   await page.getByRole('heading', { name: 'Choose one thing to start' }).waitFor();
-  await page.getByText('Simple Mode is on', { exact: true }).waitFor();
+  await page.waitForFunction(() => Boolean(document.querySelector('.shell')?.dataset.simpleMode));
   await form.waitFor({ state: 'hidden' });
   const showForm = page.getByRole('button', { name: 'Add your first course', exact: true });
   await showForm.click();
@@ -248,7 +250,8 @@ test('Simple Mode gives Learn & Capture, Review and Manage three starting tools 
     ]) {
       await mainTab(page, tab).click();
       const home = page.getByTestId('workspace-home-' + key);
-      await home.getByText('Simple Mode is on', { exact: true }).waitFor();
+      await home.waitFor();
+      await page.waitForFunction(() => Boolean(document.querySelector('.shell')?.dataset.simpleMode));
       assert.equal(await home.locator(':scope > .workspace-home-grid > li').count(), 3);
       await home.getByRole('link', { name: primary, exact: true }).waitFor();
       const more = home.locator('summary', { hasText: disclosure });
@@ -259,7 +262,8 @@ test('Simple Mode gives Learn & Capture, Review and Manage three starting tools 
       await more.press('Space');
       await other.waitFor({ state: 'hidden' });
       await page.reload();
-      await home.getByText('Simple Mode is on', { exact: true }).waitFor();
+      await home.waitFor();
+      await page.waitForFunction(() => Boolean(document.querySelector('.shell')?.dataset.simpleMode));
       await other.waitFor({ state: 'hidden' });
       assert.ok(await home.evaluate(node => document.documentElement.scrollWidth <= innerWidth + 1));
     }
@@ -310,7 +314,7 @@ test('the top bar Simple Mode button flips the one setting and fits a 320px phon
     await button.click();
     await page.waitForFunction(() => Boolean(document.querySelector('.shell')?.dataset.simpleMode));
     assert.equal(await button.getAttribute('aria-pressed'), 'true');
-    await page.getByText('Simple Mode is on', { exact: true }).waitFor();
+    await page.waitForFunction(() => Boolean(document.querySelector('.shell')?.dataset.simpleMode));
     await page.goto(base + '#/settings/appearance');
     const toggle = page.getByRole('switch', { name: 'Simple Mode', exact: true });
     await toggle.waitFor();
