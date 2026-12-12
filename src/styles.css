@@ -2708,6 +2708,9 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
 @media (max-width: 600px) {
   .topbar .topbar-extras { display: none; }
   .topbar .topbar-more-wrap { display: flex; }
+  /* ⋯ sits beside the account picture, so the account group uses the bar's own spacing and
+     every button on a phone bar is the same distance apart. */
+  .topbar .account-menu { gap: inherit; }
 }
 /*
  * The note editor on a phone. Title, Course, Topic, Write/Preview and eight formatting buttons in

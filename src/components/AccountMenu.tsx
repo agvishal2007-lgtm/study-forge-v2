@@ -312,13 +312,14 @@ function Avatar({ photoURL, email }: { photoURL?: string; email: string }) {
   return <span className="avatar avatar-letter" aria-hidden="true">{(email[0] ?? '?').toUpperCase()}</span>;
 }
 
-function SignedOut() {
+function SignedOut({ more }: { more: ReactNode }) {
   // Getting this ready early means the sign-in window can open as soon as it's tapped.
   const canSignIn = allowsAccounts(useSchool().level);
   useEffect(() => { if (canSignIn) void loadBackend().catch(() => undefined); }, [canSignIn]);
   return (
     <>
       <Link className="icon-button" to="/settings" aria-label="Settings" title="Settings"><GearIcon /></Link>
+      {more}
       {/*
         * On a phone this button shows "Log in" rather than "Log In / Sign Up". The full wording is
         * 109px of a 360px bar, which is what left the + button off the edge once the help button
@@ -336,7 +337,7 @@ function SignedOut() {
   );
 }
 
-function SignedIn() {
+function SignedIn({ more }: { more: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
@@ -391,6 +392,7 @@ function SignedIn() {
   return (
     <div className="account-menu" ref={menu} data-tour="account">
       <SyncBadge />
+      {more}
       <button
         className="avatar-button"
         aria-haspopup="true"
@@ -465,7 +467,6 @@ export function AccountMenu() {
         <SoundButton />
         <ThemeButton />
       </span>
-      <MoreButton />
       <SimpleModeButton />
       {/*
         * The help button stays here at every size. It was moved into the account menu to make room
@@ -476,7 +477,9 @@ export function AccountMenu() {
         * shrinking a tap target below 40px.
         */}
       <WalkthroughButton />
-      {getActiveAccount() ? <SignedIn /> : <SignedOut />}
+      {/* ⋯ More sits last among the tools, right before the account picture or Log in, where a
+        * "more" button is usually found. */}
+      {getActiveAccount() ? <SignedIn more={<MoreButton />} /> : <SignedOut more={<MoreButton />} />}
     </nav>
   );
 }
