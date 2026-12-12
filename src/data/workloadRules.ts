@@ -118,7 +118,7 @@ export function startStudying(input: StartInputs): StartChoice {
     const matchedPractice = input.topWork.practicePath === undefined
       ? (input.hasPracticeQuestions ? '/practice' : null) : input.topWork.practicePath;
     if (input.topWork.isTest && matchedPractice) {
-      return { to: matchedPractice, label: `Practise for ${input.topWork.title}`,
+      return { to: matchedPractice, label: `Practice for ${input.topWork.title}`,
         reason: 'It is first in your order, and you have saved practice questions in the same course.' };
     }
     return { to: `/planner/${input.topWork.id}`, label: `Start ${input.topWork.title}`, reason: 'It is first in your order of what is due this week.' };

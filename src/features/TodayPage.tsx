@@ -234,7 +234,7 @@ export function TodayPage() {
   });
   // The summary and main action should not tell the student to start two different things.
   const summaryMatchesAction = firstWork
-    ? choice.to === `/planner/${firstWork.id}` || choice.label === `Practise for ${firstWork.title}`
+    ? choice.to === `/planner/${firstWork.id}` || choice.label === `Practice for ${firstWork.title}`
     : dueCards.length > 0 ? choice.label.startsWith('Review ') : choice.label.startsWith('Study ');
   const summaryText = summaryMatchesAction
     ? summary

@@ -66,7 +66,7 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
       action: 'Open Trash', to: '/trash' },
     { title: 'Set up offline study', description: 'Install Study Forge or prepare a study pack for this device.',
       action: 'Open install and offline', to: '/settings/install' },
-    { title: 'Learn how StudyForge works', description: 'Practice with Academy lessons without changing your own work.',
+    { title: 'Learn how Study Forge works', description: 'Practice with Academy lessons without changing your own work.',
       action: 'Open Academy', to: '/help' },
   ];
 

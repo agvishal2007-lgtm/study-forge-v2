@@ -66,7 +66,7 @@ export function allSuggestions(input: SuggestionInputs): Suggestion[] {
   for (const test of tests) {
     const matchedPractice = test.practicePath === undefined ? (input.hasPracticeQuestions ? '/practice' : null) : test.practicePath;
     list.push(matchedPractice
-      ? { id: `test-${test.id}-${test.dueDate}`, to: matchedPractice, label: `Practise for ${test.title}`, reason: `It is ${whenWords(test.days)}, by your Planner.` }
+      ? { id: `test-${test.id}-${test.dueDate}`, to: matchedPractice, label: `Practice for ${test.title}`, reason: `It is ${whenWords(test.days)}, by your Planner.` }
       : { id: `test-${test.id}-${test.dueDate}`, to: `/planner/${test.id}`, label: `Prepare for ${test.title}`, reason: `It is ${whenWords(test.days)}, by your Planner.` });
   }
   if (input.cardsDue > 0) {
@@ -79,7 +79,7 @@ export function allSuggestions(input: SuggestionInputs): Suggestion[] {
     list.push({
       id: `topic-${input.weakTopic.label}-${input.weakTopic.answered}-${input.weakTopic.percent}`,
       to: `/practice/session?mode=topic&topic=${encodeURIComponent(input.weakTopic.label)}`,
-      label: `Practise ${input.weakTopic.label}`,
+      label: `Practice ${input.weakTopic.label}`,
       reason: `Your latest answers to its ${plural(input.weakTopic.answered, 'question')} scored ${input.weakTopic.percent}%.`,
     });
   }

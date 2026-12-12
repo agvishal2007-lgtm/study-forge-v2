@@ -285,20 +285,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
         </div>
       </header>
 
-      {hasRecord && !panel && <div className="session-actions">
-        <Link to={`/notes/${id}/writing-tools`} onClick={openTool}>Writing tools</Link>
-        <Link className="button primary" to={`/study/create?note=${encodeURIComponent(id)}`} onClick={openTool}>Make study materials</Link>
-        <Link className="button" to={`/study/create?output=learn&note=${encodeURIComponent(id)}`} onClick={openTool}>Learn this note</Link>
-        <Link className="button" to={studySourceQuery} onClick={openTool}>Use note outline</Link>
-        <Link className="button" to={`/notes/combine?source=${encodeURIComponent(id)}`} onClick={openTool}>Combine with other notes</Link>
-        <ReadAloud text={plainNote(videoStudyText(draft.body))} />
-      </div>}
       {hasRecord && !panel && citation && <CitedSourcePassage token={citation} text={plainNote(videoStudyText(draft.body))} />}
-      {hasRecord && !panel && <StudyRecap title={draft.title || 'your note'} text={plainNote(videoStudyText(draft.body))} sourcePath={`/notes/${encodeURIComponent(id)}`} />}
-
-      {status === 'saved' && !panel && draft.body.trim() && <PassageReader key={version.current}
-        read={async () => plainNote(videoStudyText(draft.body))}
-        sourcePath={`/notes/${encodeURIComponent(id)}`} />}
 
       {!panel && <VideoLectureTimeline title={draft.title} body={draft.body} onAppend={line =>
         change({ body: `${(latest.current?.body ?? draft.body).trimEnd()}\n${line}` })} />}
@@ -381,6 +368,23 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
           }
         }} autoFocus={!hasRecord} className="note-body" value={draft.body} onChange={(event) => change({ body: event.target.value })} />
       </label>
+
+      {hasRecord && !panel && <section className="note-study-tools" aria-labelledby="note-study-tools-heading" data-testid="note-study-tools">
+        <h2 id="note-study-tools-heading">Study this note</h2>
+        <div className="session-actions">
+          <Link to={`/notes/${id}/writing-tools`} onClick={openTool}>Writing tools</Link>
+          <Link className="button primary" to={`/study/create?note=${encodeURIComponent(id)}`} onClick={openTool}>Make study materials</Link>
+          <Link className="button" to={`/study/create?output=learn&note=${encodeURIComponent(id)}`} onClick={openTool}>Learn this note</Link>
+          <Link className="button" to={studySourceQuery} onClick={openTool}>Use note outline</Link>
+          <Link className="button" to={`/notes/combine?source=${encodeURIComponent(id)}`} onClick={openTool}>Combine with other notes</Link>
+          <ReadAloud text={plainNote(videoStudyText(draft.body))} />
+        </div>
+        <StudyRecap title={draft.title || 'your note'} text={plainNote(videoStudyText(draft.body))} sourcePath={`/notes/${encodeURIComponent(id)}`} />
+
+        {status === 'saved' && draft.body.trim() && <PassageReader key={version.current}
+          read={async () => plainNote(videoStudyText(draft.body))}
+          sourcePath={`/notes/${encodeURIComponent(id)}`} />}
+      </section>}
 
       {confirmDelete && (
         <ConfirmDialog

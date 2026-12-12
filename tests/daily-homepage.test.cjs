@@ -258,10 +258,10 @@ test('a course and calendar alone create no sample or practice, and Today sugges
   assert.equal(await page.getByTestId('prep-link').count(),0);
   await records('chem');
   await page.goto(root + '#/');
-  await page.getByRole('link',{name:'Start studying: Start Biology exam',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Start studying: Biology exam',exact:true}).waitFor();
   await records('bio');
   await page.reload();
-  const action=page.getByRole('link',{name:'Start studying: Practise for Biology exam',exact:true});
+  const action=page.getByRole('link',{name:'Start studying: Practice for Biology exam',exact:true});
   assert.equal(await action.getAttribute('href'),'#/practice?course=bio');
   await action.click();
   await page.getByRole('link',{name:'Biology questions',exact:true}).waitFor();

@@ -282,7 +282,7 @@ export const MODULES: Module[] = [
         id: 'calendar',
         title: 'Using the calendar',
         intro: 'Calendar shows classes, events and deadlines by date. Use My Schedule to view or print class meetings or a school timetable. Use Calendar → My Schedule → Add class schedule to import or enter meetings.',
-        demo: { screen: screen('My Schedule', ['Add class schedule', 'Manage meeting links', 'Print schedule']), highlight: 'Add class schedule', caption: 'Add class schedule reads pictures, documents, and pasted lists. The editable review is separate from the paste box. Check each class’s first and last dates before saving; a shorter session can end before the rest of the term. If the dates aren’t printed, enter them rather than guessing. A room listed as “To be announced” stays visible in StudyForge and in the calendar copy. For middle or high school, a labeled period list can add class folders and a timetable without inventing bell times.' },
+        demo: { screen: screen('My Schedule', ['Add class schedule', 'Manage meeting links', 'Print schedule']), highlight: 'Add class schedule', caption: 'Add class schedule reads pictures, documents, and pasted lists. The editable review is separate from the paste box. Check each class’s first and last dates before saving; a shorter session can end before the rest of the term. If the dates aren’t printed, enter them rather than guessing. A room listed as “To be announced” stays visible in Study Forge and in the calendar copy. For middle or high school, a labeled period list can add class folders and a timetable without inventing bell times.' },
         activity: { type: 'find', screen: screen('Calendar', ['Google Calendar', 'Add to calendar', 'My Schedule']), target: 'Add to calendar', prompt: 'You have a study group on Thursday at 6 pm. Tap the button to put it on your calendar.', hint: 'A one-off thing you want on your calendar is an event.' },
         feedback: 'Right. Events can belong to a course, and Planner deadlines appear automatically. Connect Google before saving a course link to update matching copies there.',
       },
@@ -445,7 +445,7 @@ const find = (page: string, buttons: string[], target: string, prompt: string, h
 const TIPS: Record<string, string> = {
   today: 'Due today is the actual deadline. Work today only changes your plan. Events stay listed until marked done, even after their scheduled time.',
   'create-course': 'In Simple Mode, open More options to archive an active class or move it to Trash. Archiving keeps your work; items in Trash can be restored while they’re still there.',
-  flashcards: 'Write your own cards or preview cards from a source. A line like “Estuary: A coastal area…” can use Estuary as the question and keep the exact definition.',
+  flashcards: 'Write your own cards or preview cards from a source. A line like “Estuary: A coastal area…”, or a list of “Term: definition” lines, uses each term as the question and keeps your exact definition.',
   'notes-lists': 'Notes are plain text with simple marks, not a word processor, and nothing in a note can run as code.',
   'record-lecture': 'Ask permission before recording where your class requires it. Audio is saved every 5 seconds, so a crash loses only a few seconds.',
   transcripts: 'In Transcript tools, export Text, Word, Markdown, or PDF. Captions require timestamps. If you already have the text, paste it in Transcript setup; it won’t have clickable timestamps.',
@@ -810,7 +810,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       activity: find('Planner', ['Add item', 'Import assignment', 'Upload Syllabus'], 'Upload Syllabus',
         'You have your course syllabus and want its class deadlines. Which action keeps it with the class?', 'Use the action named for the syllabus, not the single assignment.'),
       feedback: 'Right. Check the prefilled deadlines, grading weights, and instructor details before saving. You can add missing details by hand.',
-      tip: 'Saved instructor contacts are on the course page. Copy an email or start a draft; StudyForge does not send it.',
+      tip: 'Saved instructor contacts are on the course page. Copy an email or start a draft; Study Forge does not send it.',
     },
     {
       id: 'link-assignment-research-source',

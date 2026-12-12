@@ -87,7 +87,7 @@ export function CheckpointReviewPage() {
     <div className="page">
       <h1>Review {checkpoint.title}</h1>
       <p className="muted" data-testid="review-lead">
-        Practising again. Nothing here changes what you mastered{lesson ? ` in ${lesson.title}` : ''}.
+        Practicing again. Nothing here changes what you mastered{lesson ? ` in ${lesson.title}` : ''}.
       </p>
       {given === null ? (
         <Question

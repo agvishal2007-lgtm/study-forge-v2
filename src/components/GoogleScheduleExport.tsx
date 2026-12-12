@@ -41,7 +41,7 @@ export function GoogleScheduleExport({ classes }: { classes: NewClass[] }) {
     cancellation.current = controller;
     try {
       const { added, existing, unconfirmed } = await addScheduleToGoogle(grant, classes, zone, controller.signal, includeStartMarkers);
-      setStatus(`Google Calendar: ${added} added, ${existing} already added from StudyForge.${unconfirmed ? ` ${unconfirmed} couldn’t be confirmed. Check your calendar before trying again.` : ''}`);
+      setStatus(`Google Calendar: ${added} added, ${existing} already added from Study Forge.${unconfirmed ? ` ${unconfirmed} couldn’t be confirmed. Check your calendar before trying again.` : ''}`);
     } catch {
       setStatus('Couldn’t add the meetings. Check your time zone or use the calendar file.');
     } finally { setBusy(false); setGrant(undefined); cancellation.current = null; }

@@ -135,7 +135,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: ['[data-tour="new-deck"]'],
     title: 'Flashcards',
     body: 'Open Review for Flashcards, Practice, and Exam Hall where available. Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Make decks of cards and test yourself, or choose Open Matching and pick a flashcard deck for an untimed game. More study games includes Typed Recall and Category Sort. Use Combine flashcard decks to copy saved decks into one without changing the originals. Exam Hall turns your practice questions into timed mock exams.',
-    details: { label: 'Make stronger cards from notes', sections: ['Write clear definitions such as “Estuary: A coastal area where fresh and salt water mix.” StudyForge can put the term on the front and your definition on the back. Preview the cards before saving.'] },
+    details: { label: 'Make stronger cards from notes', sections: ['Write clear definitions such as “Estuary: A coastal area where fresh and salt water mix.” A list of “Term: definition” lines works too. Study Forge can put each term on the front and your definition on the back. Preview the cards before saving.'] },
   },
   {
     id: 'practice',
@@ -149,12 +149,12 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/calendar',
     target: ['[data-testid="calendar-my-schedule"]', '[data-tour="calendar-add"]'],
     title: 'Your calendar',
-    body: "See deadlines and events in Calendar. In My Schedule, choose Add class schedule to upload a picture or file, paste your schedule, or enter meetings by hand. Review what StudyForge found before saving.",
+    body: "See deadlines and events in Calendar. In My Schedule, choose Add class schedule to upload a picture or file, paste your schedule, or enter meetings by hand. Review what Study Forge found before saving.",
     details: { label: "Schedule imports and Google Calendar", sections: [
       "If a replacement file can’t be read, the previous review stays available. Try another file, paste the schedule, or add a class by hand.",
       "Use My Schedule to view, edit, and print your schedule. College meetings use weekdays; school timetables can use periods, blocks, or a daily routine. Turn on A/B rotation in Settings → School, then set the cycle in My Schedule.",
       "The import preview is separate from the paste box. Check course names, weekdays, times, rooms, and the dates classes start and end. Confirm the term if it was detected; no dates or bell times should be guessed. A room marked “To be announced” stays visible. You can archive a completed term from Courses.",
-      "Saving creates or updates courses and meetings in StudyForge. Instructor contacts and Grades are ready in each course. Incoming calendar assignments use an existing course and its color when the course code matches.",
+      "Saving creates or updates courses and meetings in Study Forge. Instructor contacts and Grades are ready in each course. Incoming calendar assignments use an existing course and its color when the course code matches.",
       "Google Calendar is optional. Choose Sync to another calendar → Google Calendar to send a one-time copy, not a subscription. Missing end times can be exported as start-only markers. Use Manage meeting links for individual online dates, or set a course-wide link only when every meeting is online. Connect Google before saving changes to meeting links you already exported.",
     ] },
   },

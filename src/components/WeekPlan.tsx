@@ -21,7 +21,7 @@ export function StartStudying({ choice }: { choice: StartChoice }) {
   return (
     <section className="dash-card start-studying" aria-labelledby="start-heading" data-testid="start-studying">
       <h2 id="start-heading" className="sr-only">Start studying</h2>
-      <Link className="button primary start-button" to={choice.to}>Start studying: {choice.label}</Link>
+      <Link className="button primary start-button" to={choice.to}>Start studying: {choice.label.replace(/^Start /, '')}</Link>
       <p className="muted" data-testid="start-reason">{choice.reason}</p>
     </section>
   );

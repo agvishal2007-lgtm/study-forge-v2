@@ -44,7 +44,7 @@ export function GradesSection({ courseId, canUploadSyllabus }: { courseId: strin
     <section aria-labelledby="grades-heading" data-testid="grades">
       <h2 id="grades-heading">{school.level === 'elementary' ? 'How this class is going' : 'Grades'}</h2>
       <p className="muted small" data-testid="grade-setup-help">{canUploadSyllabus
-        ? <><Link to={`/planner?course=${encodeURIComponent(courseId)}&syllabus=1`}>Upload your syllabus</Link> and StudyForge automatically fills in the grading categories and weights it can read. Review them before saving, or add them by hand below. It never guesses weights.</>
+        ? <><Link to={`/planner?course=${encodeURIComponent(courseId)}&syllabus=1`}>Upload your syllabus</Link> and Study Forge automatically fills in the grading categories and weights it can read. Review them before saving, or add them by hand below. It never guesses weights.</>
         : LEVEL_GRADE_HELP[school.level]}</p>
       {failure && <p className="error" role="alert">{failure}</p>}
 
@@ -55,7 +55,12 @@ export function GradesSection({ courseId, canUploadSyllabus }: { courseId: strin
                 ? 'Nothing is graded yet, so there is no grade to show.'
                 : <>So far: <b>{showsGpa(school.level) || school.level === 'elementary' ? gradeWords(school.level, grade.percent) : `${grade.percent}%`}</b> <span className="muted">based on the {grade.weightCounted}% of the {words.course} that has been graded</span></>}
             </p>
-            {grade.weightTotal !== 100 && (
+            {grade.weightTotal === 0 && (
+              <p className="muted small" data-testid="weights-missing">
+                No weights yet. Add how much each category counts from {school.level === 'college' ? 'your syllabus' : `what your ${words.teacher} gave you`} to see a grade.
+              </p>
+            )}
+            {grade.weightTotal !== 100 && grade.weightTotal !== 0 && (
               <p className="notice" data-testid="weights-warning">
                 Your categories add up to {grade.weightTotal}%, not 100%. Study Forge still works out a grade from the
                 part that has been graded, but check the weights against {school.level === 'college' ? 'your syllabus' : `what your ${words.teacher} gave you`}.

@@ -82,3 +82,25 @@ test('explicit glossary entries test the concept and retain its exact definition
   assert.match(draft.rows[2].item.front, /_____/);
   assert.equal(draft.rows[0].source.sourcePath, '/notes/n1');
 });
+
+test('a glossary list keeps definitions that do not start with an article', async () => {
+  const { buildMultiStudyDraft } = await data;
+  const glossary = { ...note, body: [
+    'Encoding: Turning information into a form the brain can store.',
+    'Retrieval – getting stored information back out of memory.',
+    '- Working memory: Holding a few items in mind for a short time.',
+    '',
+    'Chunking: grouping items together helps people remember longer lists.',
+    'The serial position effect means we remember the first and last items best.',
+  ].join('\n') };
+  const draft = buildMultiStudyDraft([glossary], 'cards');
+  assert.deepEqual(draft.rows.slice(0, 3).map(row => row.item), [
+    {front:'Encoding', back:'Turning information into a form the brain can store.'},
+    {front:'Retrieval', back:'getting stored information back out of memory.'},
+    {front:'Working memory', back:'Holding a few items in mind for a short time.'},
+  ]);
+  // A lone "Term: lowercase sentence" outside a list stays a fill-in-the-blank card.
+  assert.equal(draft.rows.length, 5);
+  assert.match(draft.rows[3].item.front, /_____/);
+  assert.match(draft.rows[4].item.front, /_____/);
+});

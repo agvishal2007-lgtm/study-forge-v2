@@ -211,7 +211,7 @@ export function PracticeSessionPage() {
     return (
       <div className="page review-page">
         <h1>How many questions?</h1>
-        <p className="muted">There are {pool.length} to practise. You can stop at any point and pick up where you left off.</p>
+        <p className="muted">There are {pool.length} to practice. You can stop at any point and pick up where you left off.</p>
         <div className="session-actions" data-testid="practice-length">
           {LENGTHS.filter((length) => length < pool.length).map((length) => (
             <button key={length} className="button" onClick={() => void choose(length)}>{length} questions</button>
@@ -285,7 +285,7 @@ export function PracticeSessionPage() {
         <p className="muted">This counts answers, not mastery. Getting a question right once doesn't mean it's learned.</p>
         <div className="session-actions">
           {missedIds.length > 0 && <Link className="button primary" to={scopedPath(`/practice/session?mode=session-retry&from=${encodeURIComponent(session.id)}${setId ? `&set=${encodeURIComponent(setId)}` : ''}`, courseId)}>Practice what you missed</Link>}
-          {savedHere > 0 && <Link className="button" onClick={() => void clearPracticeSession()} to={scopedPath("/practice/session?mode=saved", courseId)}>Practise saved questions</Link>}
+          {savedHere > 0 && <Link className="button" onClick={() => void clearPracticeSession()} to={scopedPath("/practice/session?mode=saved", courseId)}>Practice saved questions</Link>}
           <Link className="button" onClick={() => void clearPracticeSession()} to={back}>Done</Link>
         </div>
       </div>

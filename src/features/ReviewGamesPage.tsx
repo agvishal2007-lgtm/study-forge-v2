@@ -155,7 +155,7 @@ function SortGame() {
   const [error, setError] = useState('');
   const [items, setItems] = useState<SortItem[]>();
   return <>
-    <p>Use your class materials to create your own categories. StudyForge only uses the categories you provide; it doesn’t guess.</p>
+    <p>Use your class materials to create your own categories. Study Forge only uses the categories you provide; it doesn’t guess.</p>
     {items ? <SortRound items={items} onExit={() => setItems(undefined)} /> : <section className="review-game-panel" aria-label="Set up category sort">
       <form onSubmit={event => {
         event.preventDefault();

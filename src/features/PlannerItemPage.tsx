@@ -314,7 +314,7 @@ export function PlannerItemPage() {
               <label>Grading category
                 <select value={categoryId} onChange={(event) => touch(setCategoryId)(event.target.value)}>
                   <option value="">Not in a category</option>
-                  {categories.map((category) => <option key={category.id} value={category.id}>{category.name} ({category.weight}%)</option>)}
+                  {categories.map((category) => <option key={category.id} value={category.id}>{category.weight ? `${category.name} (${category.weight}%)` : category.name}</option>)}
                 </select>
               </label>
             )}

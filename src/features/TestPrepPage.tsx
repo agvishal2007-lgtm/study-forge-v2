@@ -140,7 +140,7 @@ export function TestPrepPage() {
       </section>
 
       <section aria-labelledby="prep-practise">
-        <h2 id="prep-practise">Practise</h2>
+        <h2 id="prep-practise">Practice</h2>
         {focus && (
           <p data-testid="prep-focus">
             {focus.tried === 0
@@ -148,7 +148,7 @@ export function TestPrepPage() {
               : <>Weakest so far: <b>{focus.label}</b>, {focus.accuracy}% right.</>}
             {' '}
             <button className="button" type="button" data-testid="prep-start-focus" onClick={() => setRunning({ section: 'both', domain: focus.domain })}>
-              Practise {focus.label}
+              Practice {focus.label}
             </button>
           </p>
         )}
@@ -176,7 +176,7 @@ export function TestPrepPage() {
                         data-testid={`practise-${domain.id}`}
                         onClick={() => setRunning({ section, domain: domain.id })}
                       >
-                        Practise
+                        Practice
                       </button>
                     </li>
                   );

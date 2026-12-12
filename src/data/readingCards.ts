@@ -70,6 +70,12 @@ export const studySource = (value: unknown): string => savedStudySource(value) |
 
 const stop = new Set(['according', 'another', 'because', 'between', 'different', 'following', 'including', 'sometimes', 'therefore', 'through', 'without', 'whatever']);
 
+/** "Term: definition" (or a spaced dash) with a term of one to four words. */
+function glossaryEntry(line: string): [string, string, string] | null {
+  const match = /^(?:[-*•]\s+)?(\p{L}[\p{L}\p{M}’'-]*(?:[ \t]+\p{L}[\p{L}\p{M}’'-]*){0,3})(?::|[ \t]+[-–—])[ \t]+(.{9,396})$/u.exec(line);
+  return match ? [match[0], match[1], match[2]] : null;
+}
+
 /** A reading draft never asks a model for a fact. Answers are copied from the selection. */
 export function parseReadingCards(raw: string): PasteResult<PastedCard> {
   const text = raw.slice(0, READING_MAX).trim();
@@ -77,10 +83,17 @@ export function parseReadingCards(raw: string): PasteResult<PastedCard> {
   const items: PastedCard[] = [];
   const skipped: string[] = [];
   const seen = new Set<string>();
-  for (const line of text.split(/\r?\n/).map((one) => one.trim()).filter(Boolean)) {
+  const lines = text.split(/\r?\n/).map((one) => one.trim());
+  // A glossary is two or more "Term: definition" lines in a row. Inside one, any
+  // definition counts; on its own, a line needs an article ("Term: A ...").
+  const shaped = lines.map(glossaryEntry);
+  for (const [index, line] of lines.entries()) {
+    if (!line) continue;
     // A short term followed by a definition should test the term, not hide
     // an incidental word in the definition. Keep the original answer verbatim.
-    const definition = /^(?:[-*•]\s+)?(\p{L}[\p{L}\p{M}’'-]*(?:[ \t]+\p{L}[\p{L}\p{M}’'-]*){0,3}):[ \t]+((?:a|an|the)\s+.{9,396})$/iu.exec(line);
+    const entry = shaped[index];
+    const inGlossary = !!entry && (!!shaped[index - 1] || !!shaped[index + 1]);
+    const definition = entry && (inGlossary || /^(?:a|an|the)\s/iu.test(entry[2])) ? entry : null;
     if (definition) {
       const [, term, answer] = definition;
       if (/^(?:note|tip|summary|example|warning|assignment|agenda|reminder|room|place|time|due)$/iu.test(term)) { skipped.push(line); continue; }

@@ -25,7 +25,7 @@ function SendLinkToGoogle({ meetings, link }: { meetings: CalendarEvent[]; link:
   useEffect(() => {
     let active = true;
     void prepareGoogle().then(() => { if (active) setReady(true); })
-      .catch(() => { if (active) setStatus('Couldn’t open Google permissions. Your StudyForge links are saved.'); });
+      .catch(() => { if (active) setStatus('Couldn’t open Google permissions. Your Study Forge links are saved.'); });
     return () => { active = false; controller.current?.abort(); };
   }, []);
 
@@ -37,13 +37,13 @@ function SendLinkToGoogle({ meetings, link }: { meetings: CalendarEvent[]; link:
     try {
       const result = await updateGoogleScheduleLinks(grant, meetings, link, request.signal);
       setStatus(googleResultMessage(result));
-    } catch { setStatus('Couldn’t update Google Calendar. Your StudyForge links are still saved.'); }
+    } catch { setStatus('Couldn’t update Google Calendar. Your Study Forge links are still saved.'); }
     finally { setGrant(undefined); setBusy(false); controller.current = null; }
   }
 
   return <div className="studio">
     <h3>Also update Google Calendar</h3>
-    <p>Only updates copies previously sent from StudyForge to the main calendar of the account you choose. No new events or invitations.</p>
+    <p>Only updates copies previously sent from Study Forge to the main calendar of the account you choose. No new events or invitations.</p>
     {grant ? <>
       <p>Google account: <strong>{grant.email}</strong></p>
       <div className="row-actions">
@@ -97,7 +97,7 @@ export function ClassMeetingLinks({ courseId = '', eventId = '', suggested = [] 
   const wantGoogle = () => {
     setWantsGoogle(true);
     setGoogleStatus('');
-    void prepareGoogle().then(() => setGoogleReady(true)).catch(() => setGoogleStatus('Google isn’t available right now. You can still save in StudyForge.'));
+    void prepareGoogle().then(() => setGoogleReady(true)).catch(() => setGoogleStatus('Google isn’t available right now. You can still save in Study Forge.'));
   };
   const chooseGoogle = () => {
     setGoogleStatus(''); setGoogleBusy(true);
@@ -128,8 +128,8 @@ export function ClassMeetingLinks({ courseId = '', eventId = '', suggested = [] 
       if (remove) setUrl('');
       const count = `${savedEvents.length} ${savedEvents.length === 1 ? 'meeting' : 'meetings'}`;
       setMessage(course
-        ? `${remove ? 'Removed the course default from' : 'Saved the course default for'} ${count} in StudyForge.${!remove ? ' Future meetings added to this course will use this link.' : ''}${outcome.overrides ? ` Kept ${outcome.overrides} individually edited.` : ''}`
-        : `${remove ? 'Removed the link from' : 'Saved the link on'} ${count} in StudyForge.`);
+        ? `${remove ? 'Removed the course default from' : 'Saved the course default for'} ${count} in Study Forge.${!remove ? ' Future meetings added to this course will use this link.' : ''}${outcome.overrides ? ` Kept ${outcome.overrides} individually edited.` : ''}`
+        : `${remove ? 'Removed the link from' : 'Saved the link on'} ${count} in Study Forge.`);
       if (grant && savedEvents.length) {
         setGoogleStatus('Updating matching copies in Google Calendar…');
         try {
@@ -137,7 +137,7 @@ export function ClassMeetingLinks({ courseId = '', eventId = '', suggested = [] 
           setGoogleStatus(googleResultMessage(result));
           setGoogleFinished(result.unconfirmed === 0);
         } catch {
-          setGoogleStatus('Couldn’t update Google Calendar. Your StudyForge links are still saved.');
+          setGoogleStatus('Couldn’t update Google Calendar. Your Study Forge links are still saved.');
         } finally { setPreGrant(undefined); setWantsGoogle(false); }
       } else if (grant) {
         setGoogleStatus('No meetings needed a Google Calendar update.');
@@ -172,7 +172,7 @@ export function ClassMeetingLinks({ courseId = '', eventId = '', suggested = [] 
         </select>
       </label>}
       {courseScope && !recurringCourse && <p>Only active courses can use a default link. For an individual meeting, turn off the course-wide option.</p>}
-      {recurringCourse && <p>This updates upcoming StudyForge meetings for <strong>{recurringCourse.name}</strong> and sets the link for future meetings. Individually edited links stay as they are.</p>}
+      {recurringCourse && <p>This updates upcoming Study Forge meetings for <strong>{recurringCourse.name}</strong> and sets the link for future meetings. Individually edited links stay as they are.</p>}
     </div> : <>
     <label className="check-line"><input type="checkbox" disabled={saving} checked={onlyFuture} onChange={event => {
       clearResult(); setSelected(eventId ? [eventId] : []); setOnlyFuture(event.target.checked);
@@ -199,7 +199,7 @@ export function ClassMeetingLinks({ courseId = '', eventId = '', suggested = [] 
       {!wantsGoogle ? <button type="button" className="button" disabled={saving} onClick={wantGoogle}>Connect Google Calendar for this save</button>
         : preGrant ? <>
           <p>Saving will also update <strong>{preGrant.email}</strong>.</p>
-          <button type="button" className="button" disabled={saving} onClick={() => { setPreGrant(undefined); setWantsGoogle(false); }}>Save to StudyForge only instead</button>
+          <button type="button" className="button" disabled={saving} onClick={() => { setPreGrant(undefined); setWantsGoogle(false); }}>Save to Study Forge only instead</button>
         </> : <div className="row-actions">
           <button type="button" className="button" disabled={!googleReady || saving || googleBusy} onClick={chooseGoogle}>Choose Google account for this save</button>
           <button type="button" className="button" disabled={saving || googleBusy} onClick={() => { setWantsGoogle(false); setGoogleStatus(''); }}>Continue without Google</button>

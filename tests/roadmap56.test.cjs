@@ -128,10 +128,10 @@ test('suggestion rules: explain why, never repeat Start studying, honour hiding,
     dismissed: new Set(),
   };
   const all = allSuggestions(base);
-  assert.deepEqual(all.map((s) => s.label).slice(0, 3), ['Outline for Essay', 'Practise for Bio exam', 'Review 4 flashcards'], 'time-sensitive first');
+  assert.deepEqual(all.map((s) => s.label).slice(0, 3), ['Outline for Essay', 'Practice for Bio exam', 'Review 4 flashcards'], 'time-sensitive first');
   assert.ok(!all.some((s) => /Far exam|Past quiz|Data for Lab/.test(s.label)), 'only tests within a week, and step targets that have arrived');
   assert.match(all[0].reason, /due date is unchanged/);
-  assert.equal(all.find((s) => s.label === 'Practise for Bio exam').reason, 'It is in 2 days, by your Planner.');
+  assert.equal(all.find((s) => s.label === 'Practice for Bio exam').reason, 'It is in 2 days, by your Planner.');
   assert.ok(all.every((s) => s.reason && !/master|weak|struggl|know|understand/i.test(s.reason + s.label)), 'reasons report records, not judgements');
   const picked = pickSuggestions(base);
   assert.equal(picked.shown.length, MAX_SUGGESTIONS);

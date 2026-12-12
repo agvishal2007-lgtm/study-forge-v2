@@ -140,7 +140,7 @@ test('Start studying picks the most useful thing and says why', async () => {
   const start = page.getByTestId('start-studying');
   await start.waitFor();
   // Something is overdue, so that comes first, ahead of the due flashcards.
-  assert.match(await start.getByRole('link').innerText(), /Start studying: Start Late essay/);
+  assert.match(await start.getByRole('link').innerText(), /^Start studying: Late essay$/);
   assert.match(await page.getByTestId('start-reason').innerText(), /overdue, and first in your order/);
   await start.getByRole('link').click();
   await page.waitForFunction(() => location.hash.startsWith('#/planner/'));

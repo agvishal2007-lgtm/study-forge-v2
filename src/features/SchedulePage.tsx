@@ -367,7 +367,7 @@ export function SchedulePage() {
       {scheduleLoadError && <p className="error" role="alert">Couldn’t load your classes or calendar. {scheduleLoadError.message}</p>}
       {report && (
         <div className="notice" role="status" data-testid="schedule-saved">
-          <p>{report} Your meetings are now in the StudyForge Calendar.</p>
+          <p>{report} Your meetings are now in the Study Forge Calendar.</p>
           <div className="session-actions">
             {college && <Link className="button primary" to={`/calendar/my-schedule?day=${savedWeek}`}>See My Schedule</Link>}
             <button className="button" onClick={() => navigate('/calendar?view=plan')}>See Plan Calendar</button>
@@ -487,7 +487,7 @@ export function SchedulePage() {
       {periodReview && <SchoolPeriodImportReview key={periodReview.key} input={periodReview.rows} rotation={school.rotation} initialBounds={periodReview.bounds} />}
       {courseDrafts.length > 0 && <section className="dash-card" aria-label="Courses without meeting times">
         <h2>Found courses without meeting details</h2>
-        <p>StudyForge found these course titles but couldn’t pair them with meeting days and times. Nothing here has been saved to a calendar. Add the details below, or try the source’s schedule list view if you have it.</p>
+        <p>Study Forge found these course titles but couldn’t pair them with meeting days and times. Nothing here has been saved to a calendar. Add the details below, or try the source’s schedule list view if you have it.</p>
         <ul className="plain-list">
           {courseDrafts.map((draft, index) => <li key={draft.title + ':' + draft.section}>
             <p><strong>{draft.title}</strong>{draft.section ? ` · Section ${draft.section}` : ''}</p>
@@ -500,7 +500,7 @@ export function SchedulePage() {
       </section>}
       {unread.length > 0 && (
         <div className="notice" data-testid="schedule-unread">
-          <p>StudyForge couldn’t match these lines to a meeting. Check the days and times below, and add any missing meetings by hand.</p>
+          <p>Study Forge couldn’t match these lines to a meeting. Check the days and times below, and add any missing meetings by hand.</p>
           <ul>{unread.map((line, index) => <li key={index}>{line}</li>)}</ul>
         </div>
       )}
@@ -586,7 +586,7 @@ export function SchedulePage() {
           )}
           <div className="session-actions">
             {rows.some((row) => row.manual) && <button className="button" type="button" onClick={addManualRow} disabled={saving || reading !== null || readingDocument}>{school.level === 'elementary' ? 'Add another subject block' : 'Add another class block'}</button>}
-            {rows.some(row => row.agendaDate) && <p className="muted small">Saving adds these meetings to your StudyForge Calendar. It won’t change Google Calendar.</p>}
+            {rows.some(row => row.agendaDate) && <p className="muted small">Saving adds these meetings to your Study Forge Calendar. It won’t change Google Calendar.</p>}
             <button className="button primary" onClick={() => { void save(); }} disabled={!data || saving || reading !== null || readingDocument}>Save {rows.length} {rows.length === 1 ? 'class' : 'classes'}</button>
           </div>
         </section>
