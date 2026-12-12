@@ -10,7 +10,6 @@ import { showsTemplates, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { listCourses, listMaterials, reorderCourse, setCourseStatus } from '../data/store';
 import { useLive } from '../data/useLive';
 import { ClassroomOffer } from '../components/ClassroomOffer';
-import { ImportReviewNotice } from '../components/ImportReviewNotice';
 import { useWalkthrough } from './walkthrough/Walkthrough';
 import './CoursesPage.css';
 
@@ -110,7 +109,6 @@ export function CoursesPage() {
         <p>These courses will move to Archived courses. Their files, notes, assignments, and calendar events stay as they are.</p>
         <ul>{reviewArchive.courses.map(course => <li key={course.id}>{course.name}</li>)}</ul>
       </ConfirmDialog>}
-      <ImportReviewNotice />
       <ClassroomOffer />
 
       {showsTemplates(school.level) && <MyTemplates />}

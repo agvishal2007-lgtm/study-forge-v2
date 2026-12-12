@@ -141,8 +141,8 @@ test('bringing it in adds the classes and the work, and says what it did', async
   await page.goto(`${URL_BASE}#/courses`);
   await page.getByRole('link', { name: /Algebra 2 \(B\)/ }).first().waitFor();
   await page.getByRole('link', { name: /Chemistry/ }).first().waitFor();
-  // New classes go through the same review step a calendar import uses.
-  await page.getByTestId('import-notice').waitFor();
+  // The names are real, so there is no notice asking the student to look them over.
+  assert.equal(await page.getByTestId('import-notice').count(), 0);
 });
 
 test('a second import never reopens work the student has already finished', async () => {

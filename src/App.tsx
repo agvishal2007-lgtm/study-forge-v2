@@ -81,7 +81,6 @@ const SemesterPage = lazy(() => import('./features/SemesterPage').then(module =>
 const SchoolYearsPage = lazy(() => import('./features/SchoolYearsPage').then(module => ({ default: module.SchoolYearsPage })));
 const TimetablePage = lazy(() => import('./features/TimetablePage').then(module => ({ default: module.TimetablePage })));
 const TestPrepPage = lazy(() => import('./features/TestPrepPage').then(module => ({ default: module.TestPrepPage })));
-const ImportReviewPage = lazy(() => import('./features/ImportReviewPage').then(module => ({ default: module.ImportReviewPage })));
 const ClassroomPage = lazy(() => import('./features/ClassroomPage').then(module => ({ default: module.ClassroomPage })));
 const CitationPage = lazy(() => import('./features/CitationPage').then(module => ({ default: module.CitationPage })));
 const DraftReviewPage = lazy(() => import('./features/DraftReviewPage').then(module => ({ default: module.DraftReviewPage })));
@@ -224,7 +223,6 @@ export function App() {
                 <Route path="/courses/years" element={<SchoolYearsPage />} />
                 <Route path="/courses/schedule" element={<Navigate to="/calendar/my-schedule" replace />} />
                 <Route path="/test-prep" element={<TestPrepPage />} />
-                <Route path="/courses/review" element={<ImportReviewPage />} />
                 <Route path="/classroom" element={<ClassroomPage />} />
                 <Route path="/courses/:id" element={<CourseDetailPage />} />
                 <Route path="/library" element={<LibraryPage />} />
