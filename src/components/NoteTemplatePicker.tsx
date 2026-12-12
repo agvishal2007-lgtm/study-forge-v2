@@ -29,7 +29,7 @@ export function NoteTemplatePicker({ courseId, topicId, materialId }: Props) {
             <li key={template.id}>
               <button type="button" className="button note-template-option" aria-describedby={`${titleId}-${template.id}`} onClick={() => {
                 dialog.current?.close();
-                navigate(newNotePath({ courseId, topicId, materialId, template }));
+                navigate(newNotePath({ courseId, topicId, materialId, template }), { state: { newNote: true } });
               }}>{template.label}</button>
               <p id={`${titleId}-${template.id}`} className="muted">
                 {template.description}{template.headings.length > 0 && <span className="note-template-outline">{template.headings.join(' · ')}</span>}

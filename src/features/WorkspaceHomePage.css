@@ -18,3 +18,6 @@
 .workspace-home-card .workspace-home-detail { font-size: var(--fs-sm); color: var(--accent-text); }
 .workspace-home-actions { display: flex; justify-content: var(--sf-action-align); padding-block-start: .55rem; margin-block-start: auto; }
 .workspace-home-card .button { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.workspace-home-more { margin-block-start: var(--sf-home-section-gap); padding: .25rem .9rem; border: 1px solid var(--line); border-radius: 14px; }
+.workspace-home-more > summary { padding-block: .65rem; min-block-size: 44px; color: var(--paper); font-weight: 650; cursor: pointer; }
+.workspace-home-more > .workspace-home-grid { margin-block: .45rem .75rem; }

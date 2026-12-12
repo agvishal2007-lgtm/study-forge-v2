@@ -50,7 +50,7 @@ import { TimeBudgetPlan } from '../components/TimeBudgetPlan';
 import { cleanSteps } from '../data/stepRules';
 import { loadReviewSession, REVIEW_RESUME_MS } from '../data/flashcards';
 import { totalsByDay } from '../data/progressRules';
-import { setDisplayPref, useDisplayPrefs } from '../data/displayPrefs';
+import { useDisplayPrefs } from '../data/displayPrefs';
 import { NAV_ICONS } from '../components/NavIcons';
 
 const isZero = (value: string | number) => value === 0 || value === '—' || value === '0m';
@@ -88,17 +88,6 @@ function DeadlineRows({ items, courses }: { items: PlannerItem[]; courses: Cours
           </li>
         ))}
       </ul>
-    </>
-  );
-}
-
-function ViewModeButton({ simple }: { simple: boolean }) {
-  return (
-    <>
-      <span className="today-view-status" role="status">{simple ? 'Simple Mode is on' : ''}</span>
-      <button className="button quiet today-view-switch" type="button" onClick={() => setDisplayPref('workspaceView', simple ? 'full' : 'simple')}>
-        {simple ? 'Switch to Full view' : 'Try Simple Mode'}
-      </button>
     </>
   );
 }
@@ -156,7 +145,7 @@ export function TodayPage() {
           <h1>{compactWelcome ? 'Choose one thing to start' : `Start with one ${firstCourseNoun}`}</h1>
           <p>{compactWelcome ? 'Your setup form stays out of the way until you need it.' : 'Keep your files, notes, and recordings together in one place. You can add the rest later.'}</p>
           <DailyGreeting />
-          <div className="today-view-controls"><ViewModeButton simple={simple} /></div>
+          {simple && <p className="today-view-status">Simple Mode is on</p>}
         </div>
         {compactWelcome && <div className="session-actions today-first-actions">
           <button type="button" className="button primary" aria-controls="today-first-course" aria-expanded={showFirstCourse}
@@ -323,7 +312,7 @@ export function TodayPage() {
         <DailyGreeting />
         <p className="dash-lead" data-testid="day-summary">{simple && !activeStep ? 'Pick up with one next step. Find your schedule and work below.' : summaryText}</p>
         <StartStudying choice={choice} />
-        <div className="today-view-controls"><ViewModeButton simple={simple} /></div>
+        {simple && <p className="today-view-status">Simple Mode is on</p>}
       </header>
 
       {(unfinished.length > 0 || backupDue || (materials.length > 0 && storage.persisted === false)) && (

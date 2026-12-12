@@ -67,6 +67,20 @@ async function student(t, mobile = false) {
   return { page, start };
 }
 
+async function setSimple(page, on) {
+  const settings = await page.context().newPage();
+  try {
+    await settings.goto(base + '#/settings/appearance');
+    const toggle = settings.getByRole('switch', { name: 'Simple Mode', exact: true });
+    await toggle.waitFor();
+    if ((await toggle.isChecked()) !== on) await toggle.press('Space');
+    assert.equal(await toggle.isChecked(), on);
+    await page.waitForFunction(expected => Boolean(document.querySelector('.shell')?.dataset.simpleMode) === expected, on);
+  } finally {
+    await settings.close();
+  }
+}
+
 test('desktop Simple Mode keeps the same next action, keyboard workspace access, and the chosen mode after reload', async (t) => {
   const { page, start } = await student(t);
   const fullStats = page.getByRole('group', { name: 'Activity and workload totals' });
@@ -77,7 +91,7 @@ test('desktop Simple Mode keeps the same next action, keyboard workspace access,
   await detailed.waitFor();
   await quickActions.waitFor();
 
-  await page.getByRole('button', { name: 'Try Simple Mode' }).click();
+  await setSimple(page, true);
   await fullStats.waitFor({ state: 'hidden' });
   await detailed.waitFor({ state: 'hidden' });
   await quickActions.waitFor({ state: 'hidden' });
@@ -94,7 +108,7 @@ test('desktop Simple Mode keeps the same next action, keyboard workspace access,
   await tools(page, 'Learn & Capture').getByRole('link', { name: 'Notes', exact: true }).press('Enter');
   await page.getByRole('heading', { name: 'Notes', exact: true }).waitFor();
   await mainTab(page, 'Manage').click();
-  await page.getByRole('button', { name: 'Switch to Full view' }).click();
+  await setSimple(page, false);
   await openTool(page, 'Today');
   await fullStats.waitFor();
   assert.equal(await start.getAttribute('href'), firstAction);
@@ -104,12 +118,16 @@ test('Appearance explains what Simple Mode changes and opens the result on deskt
   for (const mobile of [false, true]) {
     const { page } = await student(t, mobile);
     await page.goto(base + '#/settings/appearance');
-    const group = page.getByRole('radiogroup', { name: 'Workspace view' });
-    await group.getByRole('radio', { name: 'Full view', exact: true }).waitFor();
-    assert.equal(await page.getByRole('link', { name: 'See Simple Mode on Today' }).count(), 0);
-    await group.locator('label.segment').filter({ hasText: /^Simple Mode$/ }).click();
-    await page.getByText(/All four tabs and their tools stay available/).waitFor();
-    await page.getByRole('link', { name: 'See Simple Mode on Today' }).click();
+    const toggle = page.getByRole('switch', { name: 'Simple Mode', exact: true });
+    await toggle.waitFor();
+    assert.equal(await toggle.isChecked(), false);
+    await toggle.press('Space');
+    assert.equal(await toggle.isChecked(), true);
+    await page.getByText(/Turning this off restores the full layout/).waitFor();
+    await page.reload();
+    await toggle.waitFor();
+    assert.equal(await toggle.isChecked(), true);
+    await page.goto(base + '#/');
     await page.getByText('Simple Mode is on', { exact: true }).waitFor();
     const links = page.getByRole('navigation', { name: 'Main', exact: true }).getByTestId('workspace-primary').getByRole('link');
     assert.equal(await links.count(), 4);
@@ -121,10 +139,11 @@ test('Appearance explains what Simple Mode changes and opens the result on deskt
 test('phone Simple Mode uses each school level’s wording without closing off Full view or any phone tools', async (t) => {
   const { page } = await student(t, true);
   await page.goto(base + '#/settings/appearance');
-  await page.getByRole('radio', { name: 'Full view', exact: true }).waitFor();
-  await page.locator('label.segment').filter({ hasText: /^Simple Mode$/ }).click();
+  const toggle = page.getByRole('switch', { name: 'Simple Mode', exact: true });
+  await toggle.waitFor();
+  await toggle.press('Space');
   await page.locator('label.segment').filter({ hasText: /^Larger$/ }).click();
-  assert.equal(await page.getByRole('radio', { name: 'Simple Mode', exact: true }).isChecked(), true);
+  assert.equal(await toggle.isChecked(), true);
 
   for (const [level, title] of [['elementary', 'My school day'], ['middle', 'My checklist'], ['high', 'What’s due across classes'], ['college', 'Workload and sources']]) {
     await page.goto(base + '#/settings/school');
@@ -157,13 +176,13 @@ test('phone Simple Mode uses each school level’s wording without closing off F
   await checklist.getByRole('link', { name: 'Write lab outline', exact: true }).waitFor();
   assert.equal(await checklist.getByRole('link', { name: 'Label map', exact: true }).count(), 0);
   await page.goto(base + '#/');
-  await page.getByRole('button', { name: 'Switch to Full view' }).click();
+  await setSimple(page, false);
   await page.getByRole('group', { name: 'Activity and workload totals' }).waitFor();
 });
 
 test('the walkthrough can still highlight its Full view targets while Simple Mode is selected', async (t) => {
   const { page } = await student(t);
-  await page.getByRole('button', { name: 'Try Simple Mode' }).click();
+  await setSimple(page, true);
   await page.getByRole('button', { name: 'Help', exact: true }).click();
   await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
   await page.locator('body.tour-active').waitFor();
@@ -175,15 +194,23 @@ test('the walkthrough can still highlight its Full view targets while Simple Mod
 });
 
 
-test('Today puts the optional view switch below the primary action with room to tap', async (t) => {
-  const { page, start } = await student(t, true);
+test('Appearance provides one accessible switch with room to tap and no duplicate controls', async (t) => {
+  const { page } = await student(t, true);
+  await page.goto(base + '#/settings/appearance');
+  const toggle = page.getByRole('switch', { name: 'Simple Mode', exact: true });
+  await toggle.waitFor();
+  assert.equal(await toggle.count(), 1);
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 850 });
-    const candidate = page.getByRole('button', { name: 'Try Simple Mode' });
-    const [primary, secondary] = await Promise.all([start.boundingBox(), candidate.boundingBox()]);
-    assert.ok(secondary.height >= 44, `view switch has a full tap target at ${width}px`);
-    assert.ok(secondary.y - (primary.y + primary.height) >= 12, `separate action rows at ${width}px`);
-    assert.ok(secondary.x >= 0 && secondary.x + secondary.width <= width + 1);
+    const box = await toggle.boundingBox();
+    assert.ok(box.height >= 44 && box.width >= 44, `switch has a full tap target at ${width}px`);
+    assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
+  }
+  for (const path of ['/', '/learn', '/review', '/manage']) {
+    await page.goto(base + '#' + path);
+    await page.locator('main h1').first().waitFor();
+    assert.equal(await toggle.count(), 0);
+    assert.equal(await page.getByRole('button', { name: /Try Simple Mode|Switch to Full view/ }).count(), 0);
   }
 });
 
@@ -195,7 +222,7 @@ test('an empty phone dashboard visibly changes without losing a course draft', a
   await page.goto(base + '#/');
   const form = page.getByLabel('Course name');
   await form.fill('Unsaved example');
-  await page.getByRole('button', { name: 'Try Simple Mode', exact: true }).click();
+  await setSimple(page, true);
   await page.getByRole('heading', { name: 'Choose one thing to start' }).waitFor();
   await page.getByText('Simple Mode is on', { exact: true }).waitFor();
   await form.waitFor({ state: 'hidden' });
@@ -204,8 +231,41 @@ test('an empty phone dashboard visibly changes without losing a course draft', a
   assert.equal(await form.inputValue(), 'Unsaved example');
   await page.getByRole('button', { name: 'Close form', exact: true }).click();
   await form.waitFor({ state: 'hidden' });
-  await page.getByRole('button', { name: 'Switch to Full view', exact: true }).click();
+  await setSimple(page, false);
   await form.waitFor();
   assert.equal(await form.inputValue(), 'Unsaved example');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
+});
+
+test('Simple Mode gives Learn & Capture, Review and Manage three starting tools without hiding the rest', async (t) => {
+  for (const mobile of [false, true]) {
+    const { page } = await student(t, mobile);
+    await setSimple(page, true);
+    for (const [tab, key, primary, extra, disclosure] of [
+      ['Learn & Capture', 'learn', 'Go to Notes', 'Open Guided Learn', 'More learning tools'],
+      ['Review', 'review', 'Open Flashcards', 'View progress', 'More review tools'],
+      ['Manage', 'manage', 'Open Settings', 'Open Trash', 'More settings and tools'],
+    ]) {
+      await mainTab(page, tab).click();
+      const home = page.getByTestId('workspace-home-' + key);
+      await home.getByText('Simple Mode is on', { exact: true }).waitFor();
+      assert.equal(await home.locator(':scope > .workspace-home-grid > li').count(), 3);
+      await home.getByRole('link', { name: primary, exact: true }).waitFor();
+      const more = home.locator('summary', { hasText: disclosure });
+      const other = home.getByRole('link', { name: extra, exact: true });
+      await other.waitFor({ state: 'hidden' });
+      await more.press('Enter');
+      await other.waitFor();
+      await more.press('Space');
+      await other.waitFor({ state: 'hidden' });
+      await page.reload();
+      await home.getByText('Simple Mode is on', { exact: true }).waitFor();
+      await other.waitFor({ state: 'hidden' });
+      assert.ok(await home.evaluate(node => document.documentElement.scrollWidth <= innerWidth + 1));
+    }
+    const home = page.getByTestId('workspace-home-manage');
+    await setSimple(page, false);
+    await home.getByRole('link', { name: 'Open Trash', exact: true }).waitFor();
+    assert.equal(await home.locator('summary').count(), 0);
+  }
 });

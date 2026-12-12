@@ -237,6 +237,16 @@ const subscribe = (listener: () => void) => {
   return () => { listeners.delete(listener); };
 };
 
+// An Appearance change in another tab updates this layout without remounting its forms.
+if (typeof window !== 'undefined') window.addEventListener('storage', (event) => {
+  if (event.key !== KEYS.workspaceView) return;
+  const workspaceView = event.newValue === 'simple' ? 'simple' : 'full';
+  if (current.workspaceView === workspaceView) return;
+  current = { ...current, workspaceView };
+  applyDisplayPrefs();
+  listeners.forEach(listener => listener());
+});
+
 export const useDisplayPrefs = () => useSyncExternalStore(subscribe, () => current);
 
 export const getDisplayPrefs = (): DisplayPrefs => current;

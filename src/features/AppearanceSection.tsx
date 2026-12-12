@@ -1,17 +1,15 @@
-import { Link } from 'react-router-dom';
 import { setThemeChoice, setThemePlace, useTheme, type ThemeChoice } from '../data/theme';
 import { PLACES } from '../data/sunRules';
 import { formatWhen, getClockStyle, getDateOrder, sampleDate, sampleTime, setDateFormat, subscribeDateFormat, dateFormatVersion, type ClockStyle, type DateOrder } from '../data/dateFormat';
-import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useSyncExternalStore, type CSSProperties } from 'react';
 import { resetDisplayColors, setDisplayColors, setDisplayPref, useDisplayPrefs, type Accent, type Alignment, type CanvasTone, type DisplayPrefs } from '../data/displayPrefs';
 
 /** One row of choices. Radios underneath, so keyboards and screen readers get them for free. */
-function Choices<K extends keyof DisplayPrefs>({ name, label, options, hint, action }: {
+function Choices<K extends keyof DisplayPrefs>({ name, label, options, hint }: {
   name: K;
   label: string;
   options: { value: DisplayPrefs[K]; label: string }[];
   hint: string;
-  action?: ReactNode;
 }) {
   const prefs = useDisplayPrefs();
   const id = `pref-${name}`;
@@ -27,7 +25,6 @@ function Choices<K extends keyof DisplayPrefs>({ name, label, options, hint, act
         ))}
       </div>
       <p className="muted">{hint}</p>
-      {action && <div className="session-actions">{action}</div>}
     </div>
   );
 }
@@ -155,6 +152,18 @@ export function AppearanceSection() {
   return (
     <section aria-labelledby="appearance-heading">
       <h2 id="appearance-heading">Appearance</h2>
+      <div className="pref-row simple-mode-setting" id="simple-mode">
+        <label className="simple-mode-toggle">
+          <span>Simple Mode</span>
+          <span className="simple-mode-switch">
+            <input type="checkbox" role="switch" checked={workspaceView === 'simple'}
+              aria-describedby="simple-mode-help" onChange={(event) => setDisplayPref('workspaceView', event.target.checked ? 'simple' : 'full')} />
+            <span className="simple-mode-track" aria-hidden="true" />
+            <span aria-hidden="true">{workspaceView === 'simple' ? 'On' : 'Off'}</span>
+          </span>
+        </label>
+        <p className="muted" id="simple-mode-help">See one next step on Today and the most useful tools first in Learn &amp; Capture, Review, and Manage. Open More for the rest. Turning this off restores the full layout.</p>
+      </div>
       <div className="segmented" role="radiogroup" aria-labelledby="appearance-heading">
         {CHOICES.map((option) => (
           <label key={option.value} className="segment" data-chosen={choice === option.value ? 'true' : undefined}>
@@ -225,13 +234,6 @@ export function AppearanceSection() {
           { value: 'study', label: 'Studying' }, { value: 'hidden', label: 'Hide quick actions' }]}
         hint="Choose which shortcuts appear on the Today dashboard. Hiding shortcuts never removes their tools." />
       <DateTimeChoices />
-      <Choices
-        name="workspaceView"
-        label="Workspace view"
-        options={[{ value: 'full', label: 'Full view' }, { value: 'simple', label: 'Simple Mode' }]}
-        hint="Simple Mode simplifies Today so you can see what to do next. All four tabs and their tools stay available. Switch back anytime."
-        action={workspaceView === 'simple' && <Link className="button quiet" to="/">See Simple Mode on Today</Link>}
-      />
       <Choices
         name="text"
         label="Text size"

@@ -31,7 +31,7 @@
 #content .page :is(.row-actions, .session-actions, .workspace-tools):not(:is(li *, tr *, .workspace-filters *, .segmented *, [role='dialog'] *, [role='alertdialog'] *)) {
   justify-content: var(--sf-action-align);
 }
-#content :is(.today-hero, .today-welcome-intro) :is(.today-view-controls, .start-studying) {
+#content :is(.today-hero, .today-welcome-intro) .start-studying {
   justify-content: var(--sf-action-align);
 }
 #content .today-dashboard .today-hero .start-button { justify-content: center; }
@@ -63,4 +63,30 @@
     padding-left: max(.75rem, env(safe-area-inset-left));
     padding-right: max(.75rem, env(safe-area-inset-right));
   }
+}
+
+.simple-mode-setting { scroll-margin-block-start: 1rem; }
+.simple-mode-setting label.simple-mode-toggle {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.25rem;
+  min-block-size: 44px; cursor: pointer; font-weight: 650;
+}
+.simple-mode-switch {
+  position: relative; display: inline-grid; grid-template-columns: 52px 3ch;
+  align-items: center; gap: .5rem; min-block-size: 44px;
+}
+.simple-mode-switch input[type='checkbox'] {
+  position: absolute; inset: 0; z-index: 1; inline-size: 100%; block-size: 100%; margin: 0;
+  opacity: 0; cursor: pointer;
+}
+.simple-mode-track {
+  display: flex; align-items: center; padding: 3px; inline-size: 52px; block-size: 28px;
+  border: 1px solid var(--line-strong); border-radius: 20px; background: var(--ground);
+}
+.simple-mode-track::before { content: ''; inline-size: 20px; block-size: 20px; border-radius: 50%; background: var(--paper); }
+.simple-mode-switch input:checked + .simple-mode-track { justify-content: end; background: var(--accent); }
+.simple-mode-switch input:checked + .simple-mode-track::before { background: var(--on-accent); }
+.simple-mode-switch input:focus-visible + .simple-mode-track { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (forced-colors: active) {
+  .simple-mode-switch input[type='checkbox'] { opacity: 1; inline-size: 44px; }
+  .simple-mode-track { visibility: hidden; }
 }

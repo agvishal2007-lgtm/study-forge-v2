@@ -36,7 +36,7 @@ export function NewNoteButton({ courseId, topicId, materialId, label = 'New note
   return (
     <button
       className={primary ? 'button primary' : 'button'}
-      onClick={() => navigate(newNotePath({ courseId, topicId, materialId }))}
+      onClick={() => navigate(newNotePath({ courseId, topicId, materialId }), { state: { newNote: true } })}
     >
       {label}
     </button>

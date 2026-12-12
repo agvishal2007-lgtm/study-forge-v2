@@ -84,10 +84,10 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-testid=start-studying]', '#content .page h1'],
     title: 'Today',
-    body: "See what’s scheduled and what’s due. Start studying suggests one next step. Use Try Simple Mode to hide extra dashboard sections.",
+    body: "See what’s scheduled and what’s due. Start studying suggests one next step. Turn on Simple Mode in Settings → Appearance for a shorter view.",
     details: { label: "More about Today", sections: [
       "The work you choose for today never changes its deadline. Use See calendar in Next 7 days for the full calendar.",
-      "The greeting name stays on this device. Its clock follows Heading alignment and Text size in Appearance. Switch to Full view whenever you want the extra dashboard sections back.",
+      "The greeting name stays on this device. Its clock follows Heading alignment and Text size in Appearance. On Learn & Capture, Review, and Manage, Simple Mode puts common tools first. Open More for the rest. The same switch turns it off everywhere.",
     ] },
   },
   {

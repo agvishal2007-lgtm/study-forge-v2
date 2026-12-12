@@ -8,7 +8,7 @@ import { StudyRecap } from '../components/StudyRecap';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { getDisplayPrefs } from '../data/displayPrefs';
 import { opensWriting } from '../data/studyToolRules';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { applyFormat, applyToBox, NoteToolbar } from '../components/NoteToolbar';
 import { continueList, plainNote } from '../data/noteFormat';
 import { equationInsertPoint } from '../data/equationTemplates';
@@ -25,7 +25,7 @@ import { getMaterial, listCourses, listTopics } from '../data/store';
 import type { Note } from '../data/types';
 import { useLive } from '../data/useLive';
 
-type Status = 'loading' | 'blank' | 'unsaved' | 'saving' | 'saved' | 'failed' | 'conflict';
+type Status = 'loading' | 'missing' | 'blank' | 'unsaved' | 'saving' | 'saved' | 'failed' | 'conflict';
 const SAVE_DELAY_MS = 600;
 
 const STATUS_TEXT: Partial<Record<Status, string>> = {
@@ -56,13 +56,15 @@ export interface NoteStart {
  * The note editor, on its own page or in a panel beside a file. Both use this one component, so
  * saving as you type, the other-tab conflict check and the save on leaving behave identically.
  */
-export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citation, template, recordingName }: {
+export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citation, template, recordingName, allowNew = panel, onFirstSave }: {
   id: string;
   start: NoteStart;
   /** Beside a file: no page padding, and no line pointing back at the file already on screen. */
   panel?: boolean;
   citation?: string;
   template?: NoteTemplate;
+  allowNew?: boolean;
+  onFirstSave?: () => void;
   /** Title of the actual running recording, if this panel belongs to one. */
   recordingName?: string;
   onDeleted: (where: { courseId: string | null }) => void;
@@ -146,6 +148,10 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
   useEffect(() => {
     let active = true;
     void getNote(id).then(async (note) => {
+      if (!note && !allowNew) {
+        if (active) setStatus('missing');
+        return;
+      }
       let defaultTitle = '';
       if (!note) {
         try {
@@ -221,9 +227,18 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
   const { data: topics } = useLive(() => (draft?.courseId ? listTopics(draft.courseId) : Promise.resolve([])), [draft?.courseId]);
   const { data: file } = useLive(() => (draft?.materialId ? getMaterial(draft.materialId) : Promise.resolve(undefined)), [draft?.materialId]);
 
+  useEffect(() => {
+    if (status === 'saved') onFirstSave?.();
+  }, [status, onFirstSave]);
+
   const navigateNoteTool = useNavigate();
   const frame = panel ? 'note-editor note-panel' : 'page note-editor';
   if (status === 'loading') return <p className={panel ? 'muted' : 'page muted'}>Loading…</p>;
+  if (status === 'missing') return <div className="page">
+    <h1>Note not found</h1>
+    <p className="muted">This note may be in Trash or saved on another device.</p>
+    <div className="session-actions"><Link className="button primary" to="/notes">Back to Notes</Link><Link className="button" to="/trash">Check Trash</Link></div>
+  </div>;
   if (!draft) return <div className={panel ? 'note-panel' : 'page'}><h1>This note couldn't be opened</h1><p className="error" role="alert">{failure}</p><Link to="/notes">Go to Notes</Link></div>;
 
   const openTool = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -398,10 +413,21 @@ export function NoteEditorPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { pathname, state } = useLocation();
+  const allowNew = state?.newNote === true;
+  const clearNew = useCallback(() => {
+    // Clear only this entry's draft flag. A router navigation could race with Done going back.
+    const current = window.history.state;
+    if (allowNew && current?.usr?.newNote === true && window.location.hash.split('?')[0] === '#' + pathname) {
+      window.history.replaceState({ ...current, usr: null }, '');
+    }
+  }, [allowNew, pathname]);
   return (
     <NoteEditor
       key={id}
       id={id}
+      allowNew={allowNew}
+      onFirstSave={clearNew}
       template={params.getAll('template').length === 1 ? findNoteTemplate(params.get('template')) : undefined}
       citation={params.getAll('cite').length === 1 ? params.get('cite') ?? undefined : undefined}
       start={{ courseId: params.get('course'), topicId: params.get('topic'), materialId: params.get('file') }}

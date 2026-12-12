@@ -1,5 +1,4 @@
 import { Link, useLocation } from 'react-router-dom';
-import { setDisplayPref, useDisplayPrefs } from '../data/displayPrefs';
 import { allowsAccounts, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { NAV_ICONS } from './NavIcons';
 import { ReviewViewLinks, WorkspaceViewLinks } from './WorkspaceViewLinks';
@@ -47,7 +46,6 @@ export function SecondaryWorkspaceNavigation() {
   const { pathname, search } = useLocation();
   const words = useSchoolWords();
   const canConnect = allowsAccounts(useSchool().level);
-  const simple = useDisplayPrefs().workspaceView === 'simple';
   const query = new URLSearchParams(search);
   const active = areaFor(pathname);
   if (!active) return null;
@@ -92,6 +90,5 @@ export function SecondaryWorkspaceNavigation() {
       { key: 'trash', label: 'Trash', to: '/trash', testId: 'nav-trash' },
       { key: 'help', label: 'Academy', to: '/help' },
     ]} />
-    {simple && <p className="row-actions"><button className="button quiet" type="button" onClick={() => setDisplayPref('workspaceView', 'full')}>Switch to Full view</button></p>}
   </div>;
 }

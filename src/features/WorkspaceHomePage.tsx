@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { getLastBackupAt } from '../data/backup';
+import { useDisplayPrefs } from '../data/displayPrefs';
 import { getDb } from '../data/db';
 import { allowsAccounts, showsExamTools, useSchool } from '../data/schoolLevel';
 import { useLive } from '../data/useLive';
@@ -19,6 +20,7 @@ const backupDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
   const { level } = useSchool();
+  const simple = useDisplayPrefs().workspaceView === 'simple';
   const { data } = useLive(async () => {
     if (workspace === 'learn') return { lessons: await (await getDb()).count('lessons') };
     if (workspace === 'review') {
@@ -68,23 +70,34 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
       action: 'Open Academy', to: '/help' },
   ];
 
+  const essentials = workspace === 'learn' ? ['/notes', '/record', '/study/create']
+    : workspace === 'review' ? ['/cards', '/practice', '/review/matching']
+    : ['/settings', '/help', '/settings/account?go=backup'];
+  const primary = simple ? essentials.flatMap(to => shortcuts.filter(shortcut => shortcut.to === to)) : shortcuts;
+  const more = simple ? shortcuts.filter(shortcut => !essentials.includes(shortcut.to)) : [];
+  const renderCards = (items: Shortcut[]) => <ul className="workspace-home-grid" role="list">
+    {items.map(shortcut => <li className="workspace-home-card" key={shortcut.to}>
+      <h2>{shortcut.title}</h2>
+      <p className="muted">{shortcut.description}</p>
+      {shortcut.detail && <p className="workspace-home-detail">{shortcut.detail}</p>}
+      <div className="workspace-home-actions"><Link className="button" to={shortcut.to}>{shortcut.action}</Link></div>
+    </li>)}
+  </ul>;
+
   return (
     <div className="page workspace-home" data-testid={'workspace-home-' + workspace}>
       <header className="workspace-home-header workspace-page-head">
         <div>
-          <span className="workspace-eyebrow">Workspace home</span>
+          <span className="workspace-eyebrow">{simple ? 'Simple Mode is on' : 'Workspace home'}</span>
           <h1>{title[workspace]}</h1>
           <p className="muted">{intro[workspace]}</p>
         </div>
       </header>
-      <ul className="workspace-home-grid" role="list">
-        {shortcuts.map(shortcut => <li className="workspace-home-card" key={shortcut.to}>
-          <h2>{shortcut.title}</h2>
-          <p className="muted">{shortcut.description}</p>
-          {shortcut.detail && <p className="workspace-home-detail">{shortcut.detail}</p>}
-          <div className="workspace-home-actions"><Link className="button" to={shortcut.to}>{shortcut.action}</Link></div>
-        </li>)}
-      </ul>
+      {renderCards(primary)}
+      {more.length > 0 && <details className="workspace-home-more">
+          <summary>More {workspace === 'learn' ? 'learning tools' : workspace === 'review' ? 'review tools' : 'settings and tools'}</summary>
+          {renderCards(more)}
+      </details>}
     </div>
   );
 }

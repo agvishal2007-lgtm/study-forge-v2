@@ -335,3 +335,21 @@ test('save and reopen several moments from one video link on a phone without con
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });
+
+test('a stale note link offers recovery instead of opening a blank editor', async () => {
+  await page.goto(URL_BASE + '#/notes');
+  await newNote();
+  await page.locator('textarea.note-body').fill('A note to recover from Trash');
+  await status().getByText('Saved', { exact: true }).waitFor();
+  await page.waitForFunction(() => !history.state?.usr?.newNote);
+  const oldUrl = page.url();
+  await page.getByRole('button', { name: 'Delete note', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete note', exact: true }).click();
+  await page.getByRole('heading', { name: 'Notes', exact: true }).waitFor();
+  await page.goto(oldUrl);
+  await page.getByRole('heading', { name: 'Note not found', exact: true }).waitFor();
+  assert.equal(await page.locator('textarea.note-body').count(), 0);
+  await page.getByRole('link', { name: 'Check Trash', exact: true }).click();
+  await page.getByText('A note to recover from Trash', { exact: true }).waitFor();
+  assert.deepEqual(pageErrors, []);
+});

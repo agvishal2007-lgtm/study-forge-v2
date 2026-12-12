@@ -153,26 +153,6 @@
 .today-welcome-intro h1,
 .today-dashboard .today-hero h1 { width: fit-content; max-width: 100%; }
 
-/* The optional display switch is not the main action. Give it its own row,
-   below the overview and start action, rather than squeezing it under the title. */
-.today-view-controls {
-  margin-block-start: clamp(1rem, 3vw, 1.5rem);
-  padding-block-start: .85rem;
-  border-block-start: 1px solid var(--line-strong);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-.today-view-controls .today-view-switch {
-  white-space: normal;
-  max-inline-size: 100%;
-  min-height: 44px;
-  text-align: center;
-}
-@media (max-width: 600px) {
-  .today-view-controls { justify-content: flex-start; }
-}
-
 .today-dashboard .today-study-card { display: flex; flex-direction: column; }
 .today-study-card .today-study-card-actions { margin-block-start: auto; padding-block-start: .65rem; }
 .today-study-card-actions > .button {
@@ -183,10 +163,10 @@
   white-space: normal;
 }
 
-.today-view-controls { flex-wrap: wrap; gap: .55rem 1rem; }
-.today-view-status:not(:empty) {
+.today-view-status {
+  inline-size: fit-content; margin-block: .75rem 0;
+  margin-inline: var(--sf-heading-start) var(--sf-heading-end);
   border: 1px solid var(--line-strong); border-radius: .55rem; padding: .38rem .62rem;
   color: var(--accent-text); background: var(--accent-soft); font-size: .875rem; font-weight: 650;
 }
-.today-view-status:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; }
 .today-first-actions { margin-block-end: .8rem; }
