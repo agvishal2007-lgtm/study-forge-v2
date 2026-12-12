@@ -495,9 +495,9 @@ The rules that matter: nothing is copied — there is one record and one set of 
 
 `tests/resources.test.cjs` proves the whole journey in a real browser: a reading saved in one course, added to a second, visible in both, counted once in the Library, then taken out of one and still present in the other.
 
-## Still on the device until the Firebase rules are published
+## Study time and resource associations sync online
 
-Study time and resource associations are new kinds of data saved online. The published rules reject anything they don't list, and one rejected write stops the whole sync, so these two are deliberately left out of syncing until the updated `firestore.rules` in this repository is published. They work fully on the device meanwhile and nothing is lost; they start syncing the moment the rules go live and the two names are added back to `COLLECTIONS` in `src/data/sync.ts`.
+Study time and resource associations are saved online like everything else. Both are listed in `COLLECTIONS` in `src/data/sync.ts` and allowed by `firestore.rules`, and the published rules accept them: a signed-in account shows **Synced**.
 
 ## One way in: Log In / Sign Up
 
