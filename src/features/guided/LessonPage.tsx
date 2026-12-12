@@ -65,7 +65,7 @@ export function LessonPage() {
         <label>Course
           <select value={lesson.courseId ?? ''} onChange={(event) => void attempt(() => saveLesson({ ...lesson, courseId: event.target.value || null }))}>
             <option value="">No course</option>
-            {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+            {courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
           </select>
         </label>
       </div>

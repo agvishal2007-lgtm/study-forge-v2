@@ -321,7 +321,7 @@ export function CalendarPage() {
         <label className="calendar-filter">{words.Course}
           <select aria-label={words.Course} value={courseFilter} onChange={(event) => change({ course: event.target.value })}>
             <option value="">All {words.courses}</option>
-            {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+            {courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
           </select>
         </label>
       </div>

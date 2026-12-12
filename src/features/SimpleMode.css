@@ -11,7 +11,7 @@ body.tour-active .today-simple-tools {
 .today-simple-links svg { flex: none; }
 .simple-menu-full { width: 100%; min-height: 44px; margin-top: .25rem; white-space: normal; }
 
-@container (max-width: 26rem) {
+@container (max-width: 34rem) {
   /* Keep the class name on a narrow screen: it tells you which class's work to open. */
   .today-simple-tools .dash-from {
     display: block;

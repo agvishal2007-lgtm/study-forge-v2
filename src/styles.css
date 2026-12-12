@@ -528,7 +528,8 @@ input[type='radio']:checked { border-color: var(--accent); background: radial-gr
 .dash-defs { margin: 0; display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: .45rem 1rem; font-size: var(--fs-sm); }
 .dash-defs dt { font-weight: 700; }
 .dash-defs dd { margin: 0; color: var(--muted); }
-@container (max-width: 26rem) {
+/* A half-width card on a computer is narrow too: below 34rem the title gets the whole row. */
+@container (max-width: 34rem) {
   .dash-row { grid-template-columns: minmax(0, 1fr) auto; }
   .dash-when { grid-column: 1; grid-row: 1; padding-top: 0; }
   .dash-priority { grid-column: 2; grid-row: 1; }
@@ -2710,4 +2711,21 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
 @media (max-width: 389px) {
   .topbar .topbar-extras { display: none; }
   .topbar .topbar-more-wrap { display: flex; }
+}
+/*
+ * The note editor on a phone. Title, Course, Topic, Write/Preview and eight formatting buttons in
+ * three rows pushed the writing box below the bottom bar when a note opened. Course and Topic now
+ * share a row and the formatting buttons are one row you can swipe, so the box is in view.
+ */
+@media (max-width: 600px) {
+  .page.note-editor .viewer-head { gap: .5rem; }
+  .page.note-editor .filing { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; margin: .6rem 0; }
+  .page.note-editor .filing label { max-width: none; min-width: 0; }
+  .page.note-editor .filing select { width: 100%; min-width: 0; }
+  .page.note-editor .note-mode { margin-top: .5rem; }
+  .page.note-editor .note-mode { flex-wrap: nowrap; }
+  .page.note-editor .note-mode > .button { flex: none; padding-left: .8rem; padding-right: .8rem; }
+  .page.note-editor .note-toolbar { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; margin-left: 0; overflow-x: auto; scrollbar-width: none; padding-bottom: .15rem; }
+  .page.note-editor .note-toolbar::-webkit-scrollbar { display: none; }
+  .page.note-editor .note-toolbar > * { flex: none; }
 }

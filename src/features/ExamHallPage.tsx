@@ -76,7 +76,7 @@ export function ExamHallPage() {
       <label className="search exam-course">Course
         <select aria-label="Course" value={courseId} onChange={(event) => setCourseId(event.target.value)}>
           <option value="">All courses</option>
-          {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+          {courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
         </select>
       </label>
 

@@ -102,7 +102,7 @@ export function PracticePage() {
         <label className="search">Show
           <select aria-label="Show" value={courseId} onChange={(event) => setCourseId(event.target.value)}>
             <option value="">All {words.courses}</option>
-            {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+            {courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
             <option value="none">No {words.course}</option>
           </select>
         </label>

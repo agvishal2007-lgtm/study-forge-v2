@@ -59,7 +59,9 @@ export interface BackupManifest {
 export class BackupError extends Error {}
 
 export interface BackupSummary {
+  /** Courses in use or archived. Courses in Trash are counted apart, so the count matches Courses. */
   courses: number;
+  trashedCourses: number;
   topics: number;
   notes: number;
   files: number;
@@ -71,10 +73,11 @@ export interface BackupSummary {
 export async function getBackupSummary(): Promise<BackupSummary> {
   const db = await getDb();
   const [courses, topics, notes, materials, unfinished, lessons] = await Promise.all([
-    db.count('courses'), db.count('topics'), db.count('notes'), db.getAll('materials'), listUnfinished(), db.count('lessons'),
+    db.getAll('courses'), db.count('topics'), db.count('notes'), db.getAll('materials'), listUnfinished(), db.count('lessons'),
   ]);
   return {
-    courses,
+    courses: courses.filter((course) => course.status !== 'trashed').length,
+    trashedCourses: courses.filter((course) => course.status === 'trashed').length,
     topics,
     notes,
     files: materials.length,

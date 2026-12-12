@@ -156,7 +156,7 @@ export function StudyPage() {
           <label>Course
             <select value={courseId} onChange={(event) => setCourseId(event.target.value)}>
               <option value="">No course</option>
-              {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+              {courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
             </select>
           </label>
           <button className="button" type="submit">Create lesson</button>

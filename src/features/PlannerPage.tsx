@@ -117,7 +117,7 @@ export function PlannerPage() {
         <label className="search">{words.Course}
           <select value={courseId} aria-label={words.Course} onChange={event => changeFilters({ course: event.target.value })}>
             <option value="">All {words.courses}</option>
-            {data.courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+            {data.courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
             <option value="none">No {words.course}</option>
           </select>
         </label>

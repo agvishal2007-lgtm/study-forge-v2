@@ -6,7 +6,7 @@ import { ACCESS_LABEL, describeAccess, readAccess, watchAccess, type DeviceAcces
 const THINGS = [
   { name: 'microphone' as const, title: 'Microphone', thing: 'microphone', usedFor: 'Recording a lecture in person, and your own questions during a virtual one.' },
   { name: 'camera' as const, title: 'Camera', thing: 'camera', usedFor: 'Nothing yet. Study Forge has never asked for it.' },
-  { name: 'notifications' as const, title: 'Notifications', thing: 'notifications', usedFor: 'Nothing yet. Reminders would use it, once they exist.' },
+  { name: 'notifications' as const, title: 'Notifications', thing: 'notifications', usedFor: 'Nothing yet. Reminders appear inside Study Forge while it’s open, so they don’t need it.' },
 ];
 
 const NOTIFY_LABEL: Record<DeviceAccess, string> = { granted: 'Allowed', denied: 'Blocked', prompt: 'Not yet enabled', unknown: 'Unsupported' };

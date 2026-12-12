@@ -121,7 +121,7 @@ function Filing({ material }: { material: Material }) {
       <label>Course
         <select value={material.courseId ?? ''} onChange={(event) => move(event.target.value || null, null)}>
           <option value="">No course</option>
-          {data.courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+          {data.courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
         </select>
       </label>
       {material.courseId && (
@@ -161,7 +161,7 @@ function Filing({ material }: { material: Material }) {
           <label>Add it to
             <select value={alsoCourse} onChange={(event) => setAlsoCourse(event.target.value)}>
               <option value="">Choose a course</option>
-              {data.courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+              {data.courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
             </select>
           </label>
           {alsoCourse && (
