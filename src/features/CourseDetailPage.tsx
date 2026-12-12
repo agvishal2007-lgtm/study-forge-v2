@@ -20,6 +20,7 @@ import { COURSE_KINDS, isCourseKind, type CourseKind } from '../data/courseKinds
 import { createTopic, getCourse, listAllResourceLinks, listTopics, materialsForCourse, moveTopic, setCourseStatus, setTopicStatus, topicWithin, updateCourse, updateTopic } from '../data/store';
 import type { Material, Note, Topic } from '../data/types';
 import { useLive } from '../data/useLive';
+import { useDisplayPrefs } from '../data/displayPrefs';
 import { dayLabel, meetsOnDay, tidyMeetsOn, useSchool, useSchoolWords, suggestTermName } from '../data/schoolLevel';
 import { daysForCourse, getTimetable, timetableUsed } from '../data/timetable';
 
@@ -31,6 +32,7 @@ export function CourseDetailPage() {
   const school = useSchool();
   const words = useSchoolWords();
   const { rotation } = school;
+  const simple = useDisplayPrefs().workspaceView === 'simple';
   const [topicName, setTopicName] = useState('');
   const [topicHeading, setTopicHeading] = useState('');
   const [editingCourse, setEditingCourse] = useState(false);
@@ -96,6 +98,13 @@ export function CourseDetailPage() {
     { id: 'grades-heading', title: school.level === 'elementary' ? 'Class progress' : 'Grades', detail: 'Recorded results' },
   ];
 
+  const lifecycleActions = <>
+    {course.status === 'archived'
+      ? <button className="button" onClick={() => void attempt(() => setCourseStatus(course.id, 'active'))}>Put back in use</button>
+      : <button className="button" onClick={() => leave(() => setCourseStatus(course.id, 'archived'))}>Archive {words.course}</button>}
+    <button className="button danger-text" onClick={() => leave(() => setCourseStatus(course.id, 'trashed'))}>Move to Trash</button>
+  </>;
+
   return (
     <div className="page" style={{ '--spine': course.color } as React.CSSProperties}>
       <Breadcrumbs trail={[{ label: words.Courses, to: '/courses' }, { label: course.name }]} />
@@ -107,11 +116,11 @@ export function CourseDetailPage() {
           {course.status === 'archived' && <p className="muted">Archived. Everything in it is kept, and it stays searchable.</p>}
         </div>
         <div className="head-actions">
-          <button className="text-button" onClick={() => setEditingCourse(!editingCourse)}>{editingCourse ? 'Close' : 'Edit course'}</button>
-          {course.status === 'archived'
-            ? <button className="button" onClick={() => void attempt(() => setCourseStatus(course.id, 'active'))}>Put back in use</button>
-            : <button className="text-button" onClick={() => leave(() => setCourseStatus(course.id, 'archived'))}>Archive course</button>}
-          <button className="text-button danger-text" onClick={() => leave(() => setCourseStatus(course.id, 'trashed'))}>Move to Trash</button>
+          <button className="button" onClick={() => setEditingCourse(!editingCourse)}>{editingCourse ? 'Close' : `Edit ${words.course}`}</button>
+          {simple && ready ? <details className="course-management">
+            <summary className="button">More {words.course} options</summary>
+            <div className="head-actions course-management-actions">{lifecycleActions}</div>
+          </details> : lifecycleActions}
         </div>
       </header>
       <nav className="course-shortcuts" aria-label={`In this ${words.course}`}>
@@ -197,7 +206,7 @@ export function CourseDetailPage() {
               </p>
             </fieldset>
           )}
-          <button className="button" type="submit">Save course</button>
+          <button className="button" type="submit">Save {words.course}</button>
         </form>
       )}
       {editingCourse && <CourseTemplateTools courseId={course.id} courseName={course.name} />}

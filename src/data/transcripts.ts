@@ -6,10 +6,32 @@ export const getTranscript = async (materialId: string) => (await getDb()).get('
 
 /** Saves a transcript. Notes pinned to moments keep their own times, so making it again never moves them. */
 export async function saveTranscript(materialId: string, text: string, model: string, segments?: TranscriptSegment[]): Promise<void> {
-  const db = await getDb();
-  const current = await db.get('transcripts', materialId);
+  const tx = (await getDb()).transaction('transcripts', 'readwrite');
+  const current = await tx.store.get(materialId);
+  if (current?.model === 'pasted') {
+    await tx.done;
+    throw new Error('Your pasted transcript was kept instead of replacing it.');
+  }
   const updatedAt = Math.max(Date.now(), (current?.updatedAt ?? 0) + 1);
-  await db.put('transcripts', { materialId, text, model, ...(segments ? { segments } : {}), createdAt: current?.createdAt ?? updatedAt, updatedAt });
+  await tx.store.put({ materialId, text, model, ...(segments ? { segments } : {}), createdAt: current?.createdAt ?? updatedAt, updatedAt });
+  await tx.done;
+  notifyChanged();
+}
+
+export async function addPastedTranscript(materialId: string, input: string): Promise<void> {
+  const text = input.trim();
+  if (!text) throw new Error('Paste your transcript before saving.');
+  if (text.length > 250_000) throw new Error('This transcript is too long to paste here. Add it to Library as a text file instead.');
+  const tx = (await getDb()).transaction(['transcripts', 'materials'], 'readwrite');
+  const current = await tx.objectStore('transcripts').get(materialId);
+  const material = await tx.objectStore('materials').get(materialId);
+  if (current || !material || material.status === 'trashed') {
+    await tx.done;
+    throw new Error(current ? 'A transcript already exists for this recording.' : 'Restore the recording before adding a transcript.');
+  }
+  const now = Date.now();
+  await tx.objectStore('transcripts').add({ materialId, text, model: 'pasted', createdAt: now, updatedAt: now });
+  await tx.done;
   notifyChanged();
 }
 

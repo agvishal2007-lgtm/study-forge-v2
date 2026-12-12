@@ -86,8 +86,8 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Today',
     body: "See what’s scheduled and what’s due. Start studying suggests one next step. Turn on Simple Mode in Settings → Appearance for a shorter view.",
     details: { label: "More about Today", sections: [
-      "The work you choose for today never changes its deadline. Use See calendar in Next 7 days for the full calendar.",
-      "The greeting name stays on this device. Its clock follows Heading alignment and Text size in Appearance. On Learn & Capture, Review, and Manage, Simple Mode puts common tools first. Open More for the rest. The same switch turns it off everywhere.",
+      "The work you choose for today never changes its deadline. Today’s plan includes classes and events that aren’t marked done. Use See calendar in Next 7 days for the full calendar.",
+      "The greeting name stays on this device. Its clock follows Heading alignment and Text size in Appearance. On Learn & Capture, Review, and Manage, Simple Mode puts common tools first. Open More for the rest. In an active class or course, look under More options for archiving and Trash. The same switch turns it off everywhere.",
     ] },
   },
   {
@@ -118,7 +118,8 @@ export const TOUR_STEPS: TourStep[] = [
     details: { label: "Syllabi, rubrics, and sources", sections: [
       "Upload Syllabus in a course to fill in any deadlines, grading weights, instructor names, and emails it finds. Check the results before adding them. The original file stays in the course. Instructor contacts also accepts manual entries.",
       "Review a draft checks pasted work against a saved rubric. Writing Helper flags grammar, punctuation, flow, and repeated wording.",
-      "Open an assignment’s Research sources to link to a source and save its citation.",
+      "If no items match your current view, Clear filters brings you back to the full Planner list.",
+      "From a course, Add assignment keeps it with that course. After saving, you can attach instructions or a rubric, add steps, or link and cite Research sources.",
     ] },
   },
   {
@@ -134,6 +135,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: ['[data-tour="new-deck"]'],
     title: 'Flashcards',
     body: 'Open Review for Flashcards, Practice, and Exam Hall where available. Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Make decks of cards and test yourself, or choose Open Matching and pick a flashcard deck for an untimed game. More study games includes Typed Recall and Category Sort. Use Combine flashcard decks to copy saved decks into one without changing the originals. Exam Hall turns your practice questions into timed mock exams.',
+    details: { label: 'Make stronger cards from notes', sections: ['Write clear definitions such as “Estuary: A coastal area where fresh and salt water mix.” StudyForge can put the term on the front and your definition on the back. Preview the cards before saving.'] },
   },
   {
     id: 'practice',
@@ -149,6 +151,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Your calendar',
     body: "See deadlines and events in Calendar. In My Schedule, choose Add class schedule to upload a picture or file, paste your schedule, or enter meetings by hand. Review what StudyForge found before saving.",
     details: { label: "Schedule imports and Google Calendar", sections: [
+      "If a replacement file can’t be read, the previous review stays available. Try another file, paste the schedule, or add a class by hand.",
       "Use My Schedule to view, edit, and print your schedule. College meetings use weekdays; school timetables can use periods, blocks, or a daily routine. Turn on A/B rotation in Settings → School, then set the cycle in My Schedule.",
       "The import preview is separate from the paste box. Check course names, weekdays, times, rooms, and the dates classes start and end. Confirm the term if it was detected; no dates or bell times should be guessed. A room marked “To be announced” stays visible. You can archive a completed term from Courses.",
       "Saving creates or updates courses and meetings in StudyForge. Instructor contacts and Grades are ready in each course. Incoming calendar assignments use an existing course and its color when the course code matches.",
@@ -173,7 +176,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/record',
     target: ['[data-tour="record-source"]', '#content .page h1'],
     title: 'Record lectures',
-    body: 'From a course, Record a lecture preselects that course and suggests the next title. Choose In person for the room or Virtual for your screen and lecture audio. Mark a moment without stopping the recording. Later, draft full notes or build on yours. In Transcript tools → Export format, download the full text or choose Print / Save as PDF.',
+    body: 'From a course, Record a lecture preselects that course and suggests the next title. Choose In person for the room or Virtual for your screen and lecture audio. Mark a moment without stopping the recording. If you already have transcript text, paste it into the recording’s Transcript setup. Later, draft full notes or build on yours. In Transcript tools → Export format, download the full text or choose Print / Save as PDF.',
   },
   {
     id: 'backup',

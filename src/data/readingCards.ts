@@ -78,6 +78,17 @@ export function parseReadingCards(raw: string): PasteResult<PastedCard> {
   const skipped: string[] = [];
   const seen = new Set<string>();
   for (const line of text.split(/\r?\n/).map((one) => one.trim()).filter(Boolean)) {
+    // A short term followed by a definition should test the term, not hide
+    // an incidental word in the definition. Keep the original answer verbatim.
+    const definition = /^(?:[-*•]\s+)?(\p{L}[\p{L}\p{M}’'-]*(?:[ \t]+\p{L}[\p{L}\p{M}’'-]*){0,3}):[ \t]+((?:a|an|the)\s+.{9,396})$/iu.exec(line);
+    if (definition) {
+      const [, term, answer] = definition;
+      if (/^(?:note|tip|summary|example|warning|assignment|agenda|reminder|room|place|time|due)$/iu.test(term)) { skipped.push(line); continue; }
+      if (items.length >= 24 || seen.has(line)) { skipped.push(line); continue; }
+      seen.add(line);
+      items.push({ front: term, back: answer });
+      continue;
+    }
     for (const sentence of line.split(/(?<=[.!?])\s+/)) {
       if (items.length >= 24 || sentence.length < 26 || sentence.length > 400) { skipped.push(sentence); continue; }
       const words = [...sentence.matchAll(/\p{L}{6,}/gu)];

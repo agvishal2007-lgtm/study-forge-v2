@@ -68,6 +68,12 @@ export function PlannerPage() {
     // even then it's only out of this view — it's never changed and it's always in Done.
     return !finished || completed !== 'hidden';
   });
+  const hasScope = Boolean(courseId) || kind !== 'all';
+  const emptyMessage = hasScope ? 'No items match these filters.'
+    : show === 'done' ? 'Nothing is ticked off yet.'
+    : show === 'todo' ? 'Nothing left to do here.'
+    : show === 'hidden' ? 'No items have been taken off your list.'
+    : 'No items are visible in this view.';
   const groups = groupItems(shown, localNow());
   const sections = groupBySection(shown);
   const bySection = grouping === 'section';
@@ -153,7 +159,7 @@ export function PlannerPage() {
       {data.items.length === 0 && <p className="muted planner-empty">Add an assignment, exam, or other deadline to get started. Once you have items, you can change how they’re ordered. Start from a <Link to="/courses">{words.course}</Link> if you would rather.</p>}
       {data.items.length > 0 && shown.length === 0 && (
         <p className="muted planner-empty" data-testid="planner-none">
-          {show === 'done' ? "Nothing is ticked off yet." : show === 'todo' ? "Nothing left to do here." : show === 'hidden' ? "No hidden items match these filters." : `Nothing here for this ${words.course}.`}
+          {emptyMessage}
         </p>
       )}
       {show === 'all' && completed === 'hidden' && doneCount > 0 && (

@@ -11,7 +11,7 @@ import { assignmentGoogleFile } from '../data/assignmentGoogleFile';
 import { AssignmentSourceReview } from '../components/AssignmentSourceReview';
 import { AssignmentImportDraft } from '../components/AssignmentImportDraft';
 import { assignmentDetails, assignmentSource } from '../data/assignmentImportRules';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useStillHere } from '../components/useStillHere';
 import { deletePlannerItem, getPlannerItem, listPlannerItems, savePlannerItem } from '../data/planner';
@@ -33,6 +33,8 @@ export function PlannerItemPage() {
   const [reviewing, setReviewing] = useState(false);
   const [importDateNote, setImportDateNote] = useState('');
   const navigate = useNavigate();
+  const { state: navigationState } = useLocation();
+  const justCreatedAssignment = !isNew && navigationState?.createdAssignmentId === id;
   const stillHere = useStillHere();
   const newId = useRef(crypto.randomUUID());
   const dirty = useRef(false);
@@ -213,7 +215,7 @@ export function PlannerItemPage() {
       dirty.current = false;
       setHasDraft(false);
       if (stillHere.current) {
-        if (setupFromCourse && type === 'Assignment') { setSaving(false); navigate('/planner/' + newId.current, { replace: true }); }
+        if (setupFromCourse && type === 'Assignment') { setSaving(false); navigate('/planner/' + newId.current, { replace: true, state: { createdAssignmentId: newId.current } }); }
         else navigate('/planner', { replace: true });
       }
     } catch (error) {
@@ -229,7 +231,7 @@ export function PlannerItemPage() {
             <button className="button primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save item'}</button>
             <Link className="button quiet" to={cancelTo} onClick={(event) => { if (saving) event.preventDefault(); }}>Cancel</Link>
           </div>
-          {isNew && type === 'Assignment' && <p className="muted small">Save first to add directions files, a rubric, or steps.</p>}
+          {isNew && type === 'Assignment' && <p className="muted small">After saving, you can attach instructions or a rubric and add steps.</p>}
         </div>
   );
 
@@ -239,6 +241,7 @@ export function PlannerItemPage() {
       <header className="planner-editor-head">
         <h1 ref={importHeading} tabIndex={-1}>{importing ? (reviewing ? 'Review assignment' : 'Import assignment') : isNew ? (setupFromCourse ? 'Add assignment' : 'Add item') : 'Edit item'}</h1>
       </header>
+      {justCreatedAssignment && !hasDraft && <p className="notice" role="status">Assignment saved. You can attach instructions or a rubric, add steps, or return to {linkedCourse?.name ?? "Planner"}.</p>}
       {importing && !reviewing && <>
         <AssignmentImportDraft cancel={<Link className="button quiet" to={cancelTo}>Cancel</Link>} onPreview={(draft) => {
           dirty.current = true;
@@ -255,7 +258,7 @@ export function PlannerItemPage() {
         {isNew && !importing && editorActions}
         <section className="planner-editor-card" aria-labelledby="planner-editor-basics">
           <h2 id="planner-editor-basics">Basics</h2>
-          {isNew && <p className="muted small">Only a name is required. Choose a {words.course} or due date if you have one.</p>}
+          {isNew && <p className="muted small">Only a name is required. {setupFromCourse && linkedCourse ? 'Add a due date if you know it.' : <>Choose a {words.course} or add a due date if you have one.</>}</p>}
           <label>Name<input aria-required="true" value={title} onChange={(event) => touch(setTitle)(event.target.value)} placeholder="Chapter 3 homework" /></label>
           <div className="form-row">
             <label>Type

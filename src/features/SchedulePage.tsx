@@ -126,7 +126,6 @@ export function SchedulePage() {
     importInProgress.current = true;
     setPictureProblem('');
     setDocumentProblem('');
-    setReport('');
     setReading(0);
     try {
       const words = cleanReadText(await readScheduleImage(file, (percent) => { if (stillHere.current) setReading(percent); }));
@@ -153,7 +152,10 @@ export function SchedulePage() {
       const words = await readPlainText(file);
       if (!stillHere.current) return;
       if (!words.trim()) {
-        setDocumentProblem(`No text could be read from ${file.name}. For a scanned PDF, use a screenshot of the schedule with “Choose a picture.”`);
+        const next = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+          ? ' If it’s a scanned PDF, take a screenshot and choose a picture.'
+          : ' Try a file that contains the schedule text, or paste it below.';
+        setDocumentProblem(`No text could be read from ${file.name}.${next}`);
         return;
       }
       setPicture('');
@@ -182,6 +184,8 @@ export function SchedulePage() {
   });
 
   const readIt = (source: string) => {
+    setPictureProblem('');
+    setDocumentProblem('');
     const found = readSchedule(source);
     const periods = college ? [] : readSchoolPeriodImport(source);
     const timedPeriods = periods.filter(hasCalendarTimes);
@@ -254,11 +258,15 @@ export function SchedulePage() {
     const range = row.bounds ?? { first, last };
     return manualMeetingDates({ ...pattern, days: row.days }, range, { rotation, closed, skipCycle });
   });
+  const previousReviewHint = rows.length || periodReview || courseDrafts.length
+    ? ' Your previous review is still below. Check which schedule you’re saving.' : '';
   const usesCycle = rows.some((row) => row.manual?.pattern === 'rotation');
   const usesSchoolDays = rows.some((row) => row.manual?.pattern === 'school-days');
   const usesRange = rows.some((row) => !row.agendaDate && !row.bounds && row.manual?.pattern !== 'dates');
 
   const addManualRow = () => {
+    setPictureProblem('');
+    setDocumentProblem('');
     const pattern = defaultMeetingPattern(school.level, Boolean(school.rotation));
     setRows((current) => [...current, {
       key: crypto.randomUUID(), code: '', title: '', days: [], startTime: '', endTime: '', location: '', course: '',
@@ -444,9 +452,9 @@ export function SchedulePage() {
           <div className="meter"><span style={{ width: `${reading}%` }} /></div>
         </div>
       )}
-      {pictureProblem && <p className="error" role="alert" data-testid="schedule-picture-problem">{pictureProblem}</p>}
+      {pictureProblem && <p className="error" role="alert" data-testid="schedule-picture-problem">{pictureProblem}{previousReviewHint}</p>}
       {readingDocument && <p role="status">Reading your schedule file…</p>}
-      {documentProblem && <p className="error" role="alert">{documentProblem}</p>}
+      {documentProblem && <p className="error" role="alert">{documentProblem}{previousReviewHint}</p>}
       <label className="schedule-paste">Or paste your schedule as text
         <textarea
           value={text}

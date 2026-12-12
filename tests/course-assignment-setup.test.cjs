@@ -8,7 +8,7 @@ const base = 'http://localhost:4294/';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAOlhAekAAAAASUVORK5CYII=', 'base64');
 
 test('course assignment keeps a working Doc link, instructions screenshot, and original rubric together', async () => {
-  const server = spawn('npx', ['vite', 'preview', '--port', '4294', '--strictPort'], { stdio: 'ignore', detached: true });
+  const server = spawn('npx', ['vite', 'preview', '--port', '4294', '--strictPort', ...(process.env.SF_RUBRIC_TEST_DIST ? ['--outDir', process.env.SF_RUBRIC_TEST_DIST] : [])], { stdio: 'ignore', detached: true });
   let browser;
   try {
     for (let i = 0; i < 100; i++) {
@@ -56,6 +56,8 @@ test('course assignment keeps a working Doc link, instructions screenshot, and o
       throw new Error(`Assignment didn't open after save: ${page.url()}; ${screen.join('; ')}; page errors: ${errors.join('; ')}`, {cause: error});
     }
     await page.getByRole('heading', { name: 'Edit item', exact:true }).waitFor({ timeout: 20_000 });
+
+    await page.getByRole('status').filter({ hasText: 'Assignment saved.' }).waitFor();
 
     const directions = page.getByTestId('assignment-directions-files');
     await directions.waitFor({ timeout: 20_000 });

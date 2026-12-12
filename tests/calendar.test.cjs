@@ -131,7 +131,7 @@ test('a pasted schedule is read in the ways schools print it', async () => {
   assert.deepEqual(readSchedule('MWF 10:00-10:50am').unread, ['MWF 10:00-10:50am'], 'a time with no class name is handed back');
 });
 
-const PORT = 4189;
+const PORT = Number(process.env.SF_CALENDAR_TEST_PORT || 4189);
 const URL_BASE = `http://localhost:${PORT}/`;
 let server;
 let context;
@@ -195,7 +195,7 @@ async function fakeGoogle(target) {
 before(async () => {
   fs.mkdirSync(shots, { recursive: true });
   work = fs.mkdtempSync(path.join(os.tmpdir(), 'study-forge-calendar-'));
-  server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
+  server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', ...(process.env.SF_CALENDAR_TEST_DIST ? ['--outDir', process.env.SF_CALENDAR_TEST_DIST] : [])], { cwd: path.join(__dirname, '..'), stdio: 'ignore', detached: true });
   for (let attempt = 0; attempt < 100; attempt++) {
     try { await fetch(URL_BASE); break; } catch { await new Promise((resolve) => setTimeout(resolve, 150)); }
   }
@@ -1533,4 +1533,53 @@ test('college import confirms the semester and archives only that semester after
     assert.equal(snapshot.terms.find(term => term.name === 'Fall 2027').start, '');
     assert.equal(snapshot.terms.find(term => term.name === 'Fall 2027').end, '');
   } finally { await extra.close(); }
+});
+
+test('a failed replacement keeps the previous schedule review and a successful retry clears the error', async () => {
+  const ctx = await chromium.launchPersistentContext(path.join(work, 'failed-replacement'), { viewport: { width: 320, height: 760 }, serviceWorkers: 'block' });
+  try {
+    await returningStudent(ctx);
+    const tab = await ctx.newPage();
+    await tab.goto(URL_BASE + '#/schedule/add');
+    const paste = tab.getByLabel('Or paste your schedule as text');
+    const read = tab.getByRole('button', { name: 'Read my schedule', exact: true });
+    const row = tab.getByTestId('schedule-row');
+    await paste.fill('SCI 321 Field Methods\nMonday 9:00 AM to 10:30 AM');
+    await read.click();
+    await row.waitFor();
+    await row.getByLabel('Place', { exact: true }).fill('East Hall 26');
+    await tab.getByLabel('First day of classes').fill('2027-01-25');
+    await tab.getByLabel('Last day of classes').fill('2027-02-01');
+    await tab.getByLabel('Choose a schedule file').setInputFiles({
+      name: 'empty-schedule.txt', mimeType: 'text/plain', buffer: Buffer.from('   '),
+    });
+    const problem = tab.getByRole('alert').filter({ hasText: 'No text could be read' });
+    await problem.waitFor();
+    assert.match(await problem.innerText(), /previous review is still below/i);
+    assert.doesNotMatch(await problem.innerText(), /scanned PDF/i);
+    assert.equal(await row.getByLabel('Place', { exact: true }).inputValue(), 'East Hall 26');
+    assert.equal(await tab.getByLabel('Last day of classes').inputValue(), '2027-02-01');
+    assert.equal(await tab.getByTestId('schedule-saved').count(), 0);
+    await paste.fill('ART 208 Studio Art\nFriday 1:00 PM to 2:30 PM');
+    await read.click();
+    await problem.waitFor({ state: 'hidden' });
+    const review = tab.getByTestId('schedule-import-review');
+    await review.waitFor();
+    assert.equal(await row.getByLabel('Starts').inputValue(), '13:00');
+    assert.notEqual(await row.getByLabel('Place', { exact: true }).inputValue(), 'East Hall 26');
+    assert.equal(await tab.getByLabel('Last day of classes').inputValue(), '');
+    assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await chooseUnfiledSemester(tab);
+    await tab.getByLabel('First day of classes').fill('2027-02-05');
+    await tab.getByLabel('Last day of classes').fill('2027-02-05');
+    await tab.getByRole('button', { name: 'Save 1 class' }).click();
+    const result = tab.getByTestId('schedule-saved');
+    const errors = tab.getByTestId('schedule-problems');
+    await result.or(errors).first().waitFor({ timeout: 5000 });
+    assert.equal(await errors.count(), 0, (await errors.allTextContents()).join(' '));
+    assert.match(await result.innerText(), /Saved 1 class with 1 meeting\./);
+    await tab.goto(URL_BASE + '#/courses');
+    await tab.getByRole('link', { name: /Studio Art/ }).waitFor();
+    assert.equal(await tab.getByRole('link', { name: /Field Methods/ }).count(), 0);
+  } finally { await ctx.close(); }
 });

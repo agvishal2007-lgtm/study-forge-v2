@@ -269,3 +269,27 @@ test('Simple Mode gives Learn & Capture, Review and Manage three starting tools 
     assert.equal(await home.locator('summary').count(), 0);
   }
 });
+
+test('a narrow Simple Mode course keeps learning actions visible and puts archive and Trash behind one disclosure', async (t) => {
+  const { page } = await student(t, true);
+  await setSimple(page, true);
+  await page.goto(base + '#/courses/science');
+  await page.getByRole('heading', { name: 'Science', exact: true }).waitFor();
+  const head = page.locator('.course-head');
+  const options = head.getByText('More course options', { exact: true });
+  const trash = head.getByRole('button', { name: 'Move to Trash', exact: true });
+  await options.waitFor();
+  assert.equal(await trash.isVisible(), false);
+  for (const name of ['Record a lecture', 'Add assignment']) {
+    assert.equal(await page.getByRole('link', { name, exact: true }).isVisible(), true);
+  }
+  assert.equal(await page.getByRole('heading', { name: 'Instructor contacts' }).isVisible(), true);
+  await options.press('Enter');
+  await trash.waitFor();
+  await options.press('Enter');
+  assert.equal(await trash.isVisible(), false);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await setSimple(page, false);
+  await trash.waitFor();
+  assert.equal(await options.count(), 0);
+});

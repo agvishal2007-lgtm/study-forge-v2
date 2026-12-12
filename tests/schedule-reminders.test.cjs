@@ -60,13 +60,13 @@ test('a class that skips a day of the cycle drops off that day, and comes back o
   await page.getByLabel('Class name').fill('Biology');
   await page.getByRole('button', { name: 'Create class' }).click();
   await page.getByRole('heading', { name: 'Biology', level: 1 }).waitFor();
-  await page.getByRole('button', { name: 'Edit course' }).click();
+  await page.getByRole('button', { name: 'Edit class' }).click();
   const form = page.getByTestId('edit-course');
   // Every day starts ticked, which is what a class with nothing set up does.
   assert.equal(await form.getByTestId('meets-on').locator('input:checked').count(), 2);
   await form.getByLabel('Gold').uncheck();
-  await form.getByRole('button', { name: 'Save course' }).click();
-  await page.getByRole('button', { name: 'Edit course' }).waitFor();
+  await form.getByRole('button', { name: 'Save class' }).click();
+  await page.getByRole('button', { name: 'Edit class' }).waitFor();
 
   await page.goto(`${URL_BASE}#/`);
   assert.match(await page.getByTestId('block-day').innerText(), /Maroon day/);

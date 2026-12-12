@@ -162,7 +162,7 @@ export function AppearanceSection() {
             <span aria-hidden="true">{workspaceView === 'simple' ? 'On' : 'Off'}</span>
           </span>
         </label>
-        <p className="muted" id="simple-mode-help">See one next step on Today and the most useful tools first in Learn &amp; Capture, Review, and Manage. Open More for the rest. Turning this off restores the full layout.</p>
+        <p className="muted" id="simple-mode-help">See one next step on Today and the most useful tools first in Learn &amp; Capture, Review, and Manage. Open More for the rest. In an active class or course, archiving and Trash are under More options. Turning this off restores the full layout.</p>
       </div>
       <div className="segmented" role="radiogroup" aria-labelledby="appearance-heading">
         {CHOICES.map((option) => (

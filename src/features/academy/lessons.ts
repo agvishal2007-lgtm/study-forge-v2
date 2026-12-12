@@ -66,7 +66,6 @@ export const MODULES: Module[] = [
         demo: { screen: screen('Today', ['Start studying', 'Also worth doing', 'Next 7 days']), highlight: 'Start studying', caption: 'Start studying sits at the top of Today. Use See calendar in Next 7 days to open the full calendar.' },
         activity: { type: 'find', screen: screen('Today', ['Next 7 days', 'Start studying', 'Your last 7 days', 'Also worth doing']), target: 'Start studying', prompt: 'Tap the button that picks your next study task.', hint: 'It’s the one that starts studying for you.' },
         feedback: 'That’s it. Today also suggests saved assignment steps. Coming up links you to the assignment and its working document or materials when you’ve saved them.',
-        tip: 'Due today is the actual deadline. Work today only changes your local plan. Simple Mode keeps one next step on Today and puts everyday tools first in every workspace. Turn it on or off in Settings → Appearance. Expand More on a workspace home to see the rest.',
       },
       {
         id: 'navigation',
@@ -75,6 +74,7 @@ export const MODULES: Module[] = [
         demo: { screen: screen('Today', ['Start studying']), highlight: 'Plan', caption: 'Plan opens Today, with Planner and Calendar alongside it.' },
         activity: { type: 'find', screen: screen('Today', ['Start studying']), target: 'Plan', prompt: 'You have an essay due Friday. Which workspace contains Planner?', hint: 'Choose the workspace for planning your days and deadlines.' },
         feedback: 'Right: open Plan, then Planner for assignments, exams, and due dates. The + at the top can add one too.',
+        tip: 'Turn on Simple Mode in Settings → Appearance to put everyday tools first in all four workspaces. Open More on a workspace home to see the rest.',
       },
       {
         id: 'school-level',
@@ -100,7 +100,6 @@ export const MODULES: Module[] = [
         demo: { screen: screen('Courses', ['Create course', 'Start a new semester']), highlight: 'Create course', caption: 'Tap Add a course to reveal the form. If you already have courses, it opens below your cards. Enter the class name and press Create course.' },
         activity: { type: 'course' },
         feedback: 'You made a practice course. In your real Courses page it works the same way, and you can start from a template such as Lecture or Lab.',
-        tip: 'On Courses, drag a card by its handle to reorder it in its own group. Tap the handle for Move earlier or Move later instead. Your order saves automatically.',
       },
       {
         id: 'add-topic',
@@ -259,7 +258,7 @@ export const MODULES: Module[] = [
         id: 'tick-tasks',
         title: 'Ticking things off',
         intro: 'Every task has a real checkbox. Tapping it is the save: there is no Save button anywhere, and it is kept on this device and sent to your other devices on its own.',
-        demo: { screen: screen('Planner', ['Add item', 'Everything', 'Still to do', 'Done']), highlight: 'Done', caption: 'Everything you tick off is always in Done, whatever else you choose.' },
+        demo: { screen: screen('Planner', ['Add item', 'Everything', 'Still to do', 'Done']), highlight: 'Done', caption: 'Choose Done for finished work. If a course or kind filter hides it, clear your filters and choose Done again.' },
         activity: {
           type: 'choice',
           question: 'In Settings you choose "Steps aside" for finished tasks. You tick off "Read chapter 4". Where is it?',
@@ -444,12 +443,12 @@ const find = (page: string, buttons: string[], target: string, prompt: string, h
 
 // Honest limits for the first lessons, shown when each is finished.
 const TIPS: Record<string, string> = {
-  today: 'Today only uses what you’ve saved. Only your own study blocks can be moved; class deadlines never move.',
-  'create-course': 'Archived courses are hidden but kept. A course moved to Trash waits there until you permanently delete it.',
-  flashcards: 'Write your own cards or preview cards made from the words in a source. Check them before you save.',
+  today: 'Due today is the actual deadline. Work today only changes your plan. Events stay listed until marked done, even after their scheduled time.',
+  'create-course': 'In Simple Mode, open More options to archive an active class or move it to Trash. Archiving keeps your work; items in Trash can be restored while they’re still there.',
+  flashcards: 'Write your own cards or preview cards from a source. A line like “Estuary: A coastal area…” can use Estuary as the question and keep the exact definition.',
   'notes-lists': 'Notes are plain text with simple marks, not a word processor, and nothing in a note can run as code.',
   'record-lecture': 'Ask permission before recording where your class requires it. Audio is saved every 5 seconds, so a crash loses only a few seconds.',
-  transcripts: 'In Transcript tools, export Text, Word, or Markdown, or choose PDF to open the print dialog. Captions are available when the full transcript has valid timestamps. Downloads stay on this device unless you share them.',
+  transcripts: 'In Transcript tools, export Text, Word, Markdown, or PDF. Captions require timestamps. If you already have the text, paste it in Transcript setup; it won’t have clickable timestamps.',
   calendar: 'The incoming Google Calendar connection is read-only. After saving, choose Sync to another calendar, select Google Calendar, and confirm to add a one-time copy. Incoming assignment codes match existing folders, not new ones.',
   trash: 'Courses, topics and files you delete stay where they were but hidden, so restoring is instant. The Trash page itself says how long things are kept, with one tap to change it.',
   'sync-status': 'Signing in, syncing and Google Drive need the internet; everything else works offline after your first visit.',
@@ -807,7 +806,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'import-assignment-syllabus',
       title: 'Import an assignment or upload a syllabus',
-      intro: 'Use Import assignment for one assignment. Upload Syllabus saves the original with the course and automatically prefills the details it finds.',
+      intro: 'Use Import assignment for one assignment. From a course, Add assignment already selects the course. Save it to attach instructions or a rubric and add steps. Upload Syllabus saves the original and prefills the details it finds.',
       activity: find('Planner', ['Add item', 'Import assignment', 'Upload Syllabus'], 'Upload Syllabus',
         'You have your course syllabus and want its class deadlines. Which action keeps it with the class?', 'Use the action named for the syllabus, not the single assignment.'),
       feedback: 'Right. Check the prefilled deadlines, grading weights, and instructor details before saving. You can add missing details by hand.',
@@ -827,7 +826,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
       intro: 'Open Calendar → My Schedule to view or print class meetings. You can also add classes, manage online meeting links, or use Set timetable dates to choose when your school timetable applies.',
       activity: find('Calendar', ['My Schedule', 'Add to calendar', 'Print a study plan'], 'My Schedule',
         'You want a hard copy of your existing class timetable. What do you open first?', 'Open the saved timetable, then choose Print schedule.'),
-      feedback: 'Right. Print it or save a PDF from your browser’s print dialog. If you edited a school timetable, wait for “Schedule saved” first.',
+      feedback: 'Right. Print it or save a PDF from your browser’s print dialog. If you edited a school timetable, wait for “Schedule saved” first. If a replacement schedule can’t be read, the previous review stays available while you try another file or paste the text.',
       tip: 'Check the imported weekdays and semester. New course pages already have contact and grade fields. Archive a whole college semester from Courses.',
     },
     {

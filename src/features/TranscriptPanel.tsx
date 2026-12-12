@@ -5,7 +5,7 @@ import { podcastTimestampResolver } from '../data/podcastTimestamps';
 import { PassageReader } from '../components/PassageReader';
 import { StudyRecap } from '../components/StudyRecap';
 import { CitedSourcePassage } from '../components/CitedSourcePassage';
-import { deleteTranscript, getTranscript, saveTranscript } from '../data/transcripts';
+import { addPastedTranscript, deleteTranscript, getTranscript, saveTranscript } from '../data/transcripts';
 import { TRANSCRIBE_MODEL, TranscribeError, transcribe, type TranscribeProgress } from '../data/transcribe';
 import type { Material, Transcript } from '../data/types';
 import { completeTimedPassages, downloadTranscript, exportName, transcriptFile, transcriptPrintText, type Format } from '../data/transcriptExport';
@@ -85,12 +85,14 @@ export function TranscriptPanel({ material, blob, show = false, citation }: { ma
   const [problem, setProblem] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [pastedText, setPastedText] = useState('');
+  const [savingPaste, setSavingPaste] = useState(false);
   const active = useRef<symbol | null>(null);
   const startedOnce = useRef(false);
   useEffect(() => () => { active.current = null; }, []);
 
   const run = (draftNotes = false) => {
-    if (!blob || active.current) return;
+    if (!blob || active.current || savingPaste || (transcript?.model === 'pasted')) return;
     const token = Symbol();
     active.current = token;
     const stillActive = () => active.current === token;
@@ -129,6 +131,20 @@ export function TranscriptPanel({ material, blob, show = false, citation }: { ma
   }, [blob, loading, transcript]);
 
   const working = progress !== null;
+  const savePasted = async () => {
+    if (active.current || savingPaste || transcript) return;
+    startedOnce.current = true;
+    setSavingPaste(true);
+    setProblem('');
+    try {
+      await addPastedTranscript(material.id, pastedText);
+      setPastedText('');
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'The transcript couldn’t be saved.');
+    } finally {
+      setSavingPaste(false);
+    }
+  };
 
   return (
     <section className="file-notes transcript-panel" aria-labelledby="transcript-heading" data-testid="transcript-panel">
@@ -146,8 +162,8 @@ export function TranscriptPanel({ material, blob, show = false, citation }: { ma
             </p>
           )}
           <div className="row-actions">
-            <button className="button primary" onClick={() => run()} data-testid="make-transcript">Make a transcript</button>
-            {material.status !== 'trashed' && <button className="button" onClick={() => run(true)}>Transcribe and draft notes</button>}
+            <button className="button primary" onClick={() => run()} disabled={savingPaste} data-testid="make-transcript">Make a transcript</button>
+            {material.status !== 'trashed' && <button className="button" onClick={() => run(true)} disabled={savingPaste}>Transcribe and draft notes</button>}
           </div>
         </div>
       )}
@@ -159,10 +175,22 @@ export function TranscriptPanel({ material, blob, show = false, citation }: { ma
         </div>
       )}
       {problem && <p className="error" role="alert" data-testid="transcript-problem">{problem}</p>}
+      {!loading && !transcript && !working && material.status !== 'trashed' && (
+        <details className="notice">
+          <summary>Paste a transcript you already have</summary>
+          <p className="muted small">Use text from captions, an instructor, or another tool. It stays attached to this recording, but pasted text doesn’t have clickable timestamps.</p>
+          <form className="stack-form" onSubmit={event => { event.preventDefault(); void savePasted(); }}>
+            <label>Transcript text<textarea rows={6} value={pastedText} disabled={savingPaste} onChange={event => setPastedText(event.target.value)} /></label>
+            <p className="row-actions"><button type="submit" className="button" disabled={savingPaste || !pastedText.trim()}>{savingPaste ? 'Saving…' : 'Save pasted transcript'}</button></p>
+          </form>
+        </details>
+      )}
       {transcript && !working && (
         <div data-testid="transcript-text">
           {citation && <CitedSourcePassage token={citation} text={transcript.text} autoFocus={false} />}
-          <p className="muted file-meta">This transcript is searchable. It was made on your device and can have mistakes, so check anything important against the recording.</p>
+          <p className="muted file-meta">{transcript.model === 'pasted'
+            ? 'This pasted transcript is searchable. It has no clickable timestamps.'
+            : 'This transcript is searchable. It was made on your device and can have mistakes, so check anything important against the recording.'}</p>
           {transcript.segments?.length
             ? <p className="muted small">The timed version, with your notes, is shown under Notes at moments above.</p>
             : <div className="transcript-body">{transcript.text}</div>}
@@ -177,7 +205,7 @@ export function TranscriptPanel({ material, blob, show = false, citation }: { ma
                 setProblem('Copying failed. You can select the text instead.');
               }
             }}>{copied ? 'Copied' : 'Copy'}</button>
-            {blob && <button className="button" onClick={() => run()}>Make it again</button>}
+            {blob && transcript.model !== 'pasted' && <button className="button" onClick={() => run()}>Make it again</button>}
             {transcript.text.trim() && material.status !== 'trashed' && <>
               <Link className="button primary" to={materialStudyPath(material.id, true, undefined, 'notes')}>Draft notes from transcript</Link>
               <Link className="button" to={materialStudyPath(material.id, true)}>Make study materials from transcript</Link>

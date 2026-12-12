@@ -63,3 +63,22 @@ test('explicitly pasted text without a public link stays usable without borrowin
     }
   }
 });
+
+test('explicit glossary entries test the concept and retain its exact definition', async () => {
+  const { buildMultiStudyDraft } = await data;
+  const glossary = { ...note, body: [
+    'Estuary: A coastal area where river water mixes with ocean water.',
+    'Tide pool: A rocky pool that retains seawater after the tide goes out.',
+    'Reminder: A quiz on chapters three through four is scheduled for Friday.',
+    '10:30 AM',
+    'Water movement redistributes sediment along the coastline.',
+  ].join('\n') };
+  const draft = buildMultiStudyDraft([glossary], 'cards');
+  assert.deepEqual(draft.rows.slice(0, 2).map(row => row.item), [
+    {front:'Estuary', back:'A coastal area where river water mixes with ocean water.'},
+    {front:'Tide pool', back:'A rocky pool that retains seawater after the tide goes out.'},
+  ]);
+  assert.equal(draft.rows.length, 3);
+  assert.match(draft.rows[2].item.front, /_____/);
+  assert.equal(draft.rows[0].source.sourcePath, '/notes/n1');
+});

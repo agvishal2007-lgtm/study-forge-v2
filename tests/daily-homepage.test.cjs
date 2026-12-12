@@ -7,7 +7,7 @@ const port = Number(process.env.DAILY_HOME_TEST_PORT || 4526);
 const root = 'http://localhost:' + port + '/';
 let browser, preview;
 before(async () => {
-  preview = spawn('npx', ['vite','preview','--port',String(port),'--strictPort'], {stdio:'ignore',detached:true});
+  preview = spawn('npx', ['vite','preview','--port',String(port),'--strictPort', ...(process.env.SF_RUBRIC_TEST_DIST ? ['--outDir', process.env.SF_RUBRIC_TEST_DIST] : [])], {stdio:'ignore',detached:true});
   for (let i=0;i<90;i++) { try { if ((await fetch(root)).ok) break; } catch {} await new Promise(resolve => setTimeout(resolve,100)); }
   browser = await chromium.launch();
 });
@@ -43,6 +43,7 @@ test('home shows class times and rooms alongside deadlines and separately planne
   const page = await home(t,1280);
   const dashboard = page.getByTestId('daily-home');
   const schedule = dashboard.getByRole('region',{name:'Today’s schedule'});
+  await page.getByTestId('today-plan').getByText('Today’s classes and events that aren’t marked done.', { exact: true }).waitFor();
   const work = dashboard.getByRole('region',{name:'Work to do'});
   const [a,b] = await Promise.all([schedule.boundingBox(),work.boundingBox()]);
   assert.ok(b.x>a.x+a.width && Math.abs(a.y-b.y)<2);

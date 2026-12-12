@@ -2618,6 +2618,9 @@ input[type='checkbox'] {
 .quick-tools-group .add-kinds { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 .quick-tools-group .add-kind { min-height: 48px; height: 100%; overflow-wrap: anywhere; }
 .quick-tools-dialog .dialog-actions { position: sticky; bottom: 0; background: var(--raised); padding-top: .45rem; border-top: 1px solid var(--line); }
+.course-management { min-width: 0; }
+.course-management summary { display: list-item; list-style-position: inside; }
+.course-management-actions { margin-block: .5rem 0; gap: .5rem; }
 .course-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.8rem), 1fr)); gap: .5rem; margin: 1rem 0 .65rem; }
 .course-shortcuts button { min-width: 0; min-height: 56px; padding: .5rem .65rem; display: grid; align-content: center; text-align: start; gap: .15rem; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 10px; color: var(--paper); font: inherit; line-height: 1.22; overflow-wrap: anywhere; cursor: pointer; }
 .course-shortcuts button:hover { background: var(--accent-soft); border-color: var(--accent); }

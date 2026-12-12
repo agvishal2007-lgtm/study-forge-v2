@@ -406,7 +406,7 @@ export function TodayPage() {
               <h2 id="plan-heading">Today's plan</h2>
               <Link className="button" to="/calendar">See calendar</Link>
             </div>
-            <p className="dash-note">Classes and plans still left today.</p>
+            <p className="dash-note">Today’s classes and events that aren’t marked done.</p>
             {special?.effect !== 'no-classes' && noClasses.map((event) => <p key={event.id} className="notice">No classes today: {event.title}</p>)}
             {plan.length > 0
               ? (
@@ -420,7 +420,7 @@ export function TodayPage() {
                   ))}
                 </ul>
               )
-              : <p className="muted">{calendarEvents.length > 0 ? 'Nothing left on your plan today.' : <>Nothing here yet. <Link to="/calendar/my-schedule">Open My Schedule</Link>.</>}</p>}
+              : <p className="muted">{calendarEvents.length > 0 ? 'Nothing on today’s plan is waiting to be marked done.' : <>Nothing here yet. <Link to="/calendar/my-schedule">Open My Schedule</Link>.</>}</p>}
           </section>
 
           <section className="dash-card" aria-labelledby="due-heading" data-testid="due-soon">
