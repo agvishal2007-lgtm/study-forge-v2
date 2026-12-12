@@ -194,8 +194,8 @@ function SoundChoices({ onLeave }: { onLeave: () => void }) {
 }
 
 /**
- * ⋯ More, for phones whose bar cannot hold every tool. It holds the to-do list, light/dark and
- * focus sounds — the same three that stay on the bar wherever there is room — so each is still two
+ * ⋯ More, for phones, where the bar is kept short. It holds the to-do list, light/dark and
+ * focus sounds — the same three that stay on the bar on tablets and computers — so each is still two
  * taps away. CSS decides when it shows; nothing here measures the screen.
  */
 function MoreButton() {
@@ -456,8 +456,8 @@ export function AccountMenu() {
       {/*
         * Eight controls plus the account button do not fit a phone: at 393px the + button sat at
         * x = -19 and at 320px both + and Search were off the screen entirely — the "I can't even
-        * press it" problem, measured. So the to-do list, sounds and light/dark sit together, and
-        * where they don't fit (a phone under 390px, or any phone signed out) they move into ⋯ More.
+        * press it" problem, measured. So the to-do list, sounds and light/dark sit together, and on
+        * every phone (600px and narrower) they move into ⋯ More.
         * +, Search, Simple Mode, help and the account controls stay on the bar at every size.
         */}
       <span className="topbar-extras">

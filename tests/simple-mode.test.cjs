@@ -327,10 +327,10 @@ test('the top bar Simple Mode button flips the one setting and fits a 320px phon
   }
 });
 
-test('⋯ More holds the to-do list, sounds and light/dark only where the bar has no room', async (t) => {
+test('⋯ More holds the to-do list, sounds and light/dark on every phone', async (t) => {
   const { page } = await student(t, true);
-  // A phone, signed out: Log in takes the room, so the three tools are in ⋯ More.
-  for (const width of [320, 390, 440]) {
+  // Every phone width, from the smallest to the largest phones, keeps the three tools in ⋯ More.
+  for (const width of [320, 390, 393, 440, 600]) {
     await page.setViewportSize({ width, height: 800 });
     const more = page.getByTestId('topbar-more');
     await more.waitFor();
@@ -360,8 +360,10 @@ test('⋯ More holds the to-do list, sounds and light/dark only where the bar ha
   await page.getByTestId('sound-volume').waitFor();
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'hidden' });
-  // On a computer the three tools are on the bar and there is no ⋯ More.
-  await page.setViewportSize({ width: 1280, height: 800 });
-  for (const id of ['todo-toggle', 'sound-toggle', 'theme-toggle']) await page.getByTestId(id).waitFor();
-  assert.equal(await more.isVisible(), false);
+  // A tablet and a computer have room, so the three tools are on the bar and there is no ⋯ More.
+  for (const width of [768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const id of ['todo-toggle', 'sound-toggle', 'theme-toggle']) await page.getByTestId(id).waitFor();
+    assert.equal(await more.isVisible(), false, `no ⋯ More at ${width}px`);
+  }
 });

@@ -2692,10 +2692,9 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
 }
 /*
  * ⋯ More on a phone. The to-do list, focus sounds and light/dark sit together in .topbar-extras.
- * Where the bar has room for them (a signed-in phone 390px or wider, and every wider screen) they
- * stay on the bar and ⋯ More is not shown. Where it doesn't (smaller phones, and phones signed
- * out, where Log in takes the space), they move into ⋯ More, so nothing falls off the bar and the
- * +, Search, Simple Mode, help and account controls never move.
+ * On every phone (600px and narrower) they move into ⋯ More, so the bar stays short and nothing
+ * falls off it; +, Search, Simple Mode, help and the account controls never move. Tablets and
+ * computers have room, so the three stay on the bar there and ⋯ More is not shown.
  */
 .topbar-extras { display: flex; align-items: center; gap: inherit; }
 .topbar-more-wrap { display: none; position: relative; }
@@ -2705,10 +2704,8 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
 .topbar-more-menu .more-sounds { border-top: 1px solid var(--line); margin-top: .2rem; padding-top: .2rem; display: grid; gap: .1rem; }
 @media (max-width: 440px) {
   .topbar { gap: .1rem; padding-left: .35rem; padding-right: .35rem; }
-  .topbar:not(.is-signed-in) .topbar-extras { display: none; }
-  .topbar:not(.is-signed-in) .topbar-more-wrap { display: flex; }
 }
-@media (max-width: 389px) {
+@media (max-width: 600px) {
   .topbar .topbar-extras { display: none; }
   .topbar .topbar-more-wrap { display: flex; }
 }

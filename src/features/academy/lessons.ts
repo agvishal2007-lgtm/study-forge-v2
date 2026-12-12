@@ -184,7 +184,7 @@ export const MODULES: Module[] = [
       {
         id: 'focus-sounds',
         title: 'Sound to study to',
-        intro: 'Steady background sound, from the top bar (⋯ More on a smaller phone) or Settings: brown, pink and white noise, a fan and wind. Your browser makes it as it plays: nothing downloads, and there are no words.',
+        intro: 'Steady background sound, from the top bar (⋯ More on a phone) or Settings: brown, pink and white noise, a fan and wind. Your browser makes it as it plays: nothing downloads, and there are no words.',
         demo: { screen: screen('Settings', ['Focus sounds', 'Play Brown noise', 'Overall volume', 'Stop after a while']), highlight: 'Play Brown noise', caption: 'Press a sound to start it. Play more than one to mix them.' },
         activity: {
           type: 'choice',
@@ -315,7 +315,7 @@ export const MODULES: Module[] = [
             { text: 'It is copied, so it is in two places at once', correct: false, why: 'Nothing is ever copied. A task is one record however many ways you look at it.' },
           ],
         },
-        feedback: 'Sections are yours to name. Type a new one on any task, and it is offered on the next one. In the to-do list, + New list makes one straight away — College, Family, Work, whatever you keep track of. Open the list with the checklist button in the top bar. On a smaller phone, or a phone signed out, it’s under ⋯ More in the top bar.',
+        feedback: 'Sections are yours to name. Type a new one on any task, and it is offered on the next one. In the to-do list, + New list makes one straight away — College, Family, Work, whatever you keep track of. Open the list with the checklist button in the top bar. On a phone, it’s under ⋯ More in the top bar.',
         tip: 'Changing Group by never changes a task — it only changes how the same list is gathered.',
       },
       {
@@ -718,7 +718,7 @@ const ACCOUNT_MORE: Lesson[] = [
   {
     id: 'appearance',
     title: 'Make the workspace yours',
-    intro: 'Switch Light and Dark at the top (on a smaller phone, it’s under ⋯ More). Open Settings → Appearance to choose an accent, background, contrast, and reading font, line spacing, and width.',
+    intro: 'Switch Light and Dark at the top (on a phone, it’s under ⋯ More). Open Settings → Appearance to choose an accent, background, contrast, and reading font, line spacing, and width.',
     activity: find('Today', ['Start studying'], 'Light / dark', 'It’s late and the screen is too bright. Tap the quickest way to switch to dark.', 'It’s the sun or moon at the top.'),
     feedback: 'Right. Match Device and Sunrise/Sunset are also available. Quick looks include dark Navy & violet and Red & pine, light Paper & amber, and Classic teal that follows your device. Adjust the mode, accent, or background separately afterward.',
   },
