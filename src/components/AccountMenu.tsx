@@ -9,6 +9,7 @@ import { getActiveAccount, switchAccount } from '../data/account';
 import { toggleLook, useIsDark } from '../data/theme';
 import { getSyncState, loadBackend, signOutOfAccount, subscribeSync, syncNow } from '../data/sync';
 import { allowsAccounts, useSchool } from '../data/schoolLevel';
+import { setDisplayPref, useDisplayPrefs } from '../data/displayPrefs';
 
 /** One tap between light and dark, and nothing else. Automatic options live only in Settings. */
 function ThemeButton() {
@@ -20,6 +21,34 @@ function ThemeButton() {
           ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>
           : <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />}
       </svg>
+    </button>
+  );
+}
+
+
+/**
+ * Simple Mode, one tap away on every screen. It is the same single setting as Settings →
+ * Appearance → Simple Mode, so turning it on here turns it on there and everywhere else.
+ * The name stays "Simple Mode" for screen readers; aria-pressed says whether it is on.
+ */
+function SimpleModeButton() {
+  const simple = useDisplayPrefs().workspaceView === 'simple';
+  const hint = simple ? 'Simple Mode is on. Tap to show the full layout.' : 'Simple Mode is off. Tap for a shorter, simpler layout.';
+  return (
+    <button
+      type="button"
+      className="icon-button simple-mode-button"
+      data-testid="simple-mode-toggle"
+      aria-pressed={simple}
+      aria-label="Simple Mode"
+      title={hint}
+      onClick={() => setDisplayPref('workspaceView', simple ? 'full' : 'simple')}
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+        {simple ? <path d="M8 12h8" /> : <><path d="M7.5 9h9M7.5 12h9M7.5 15h5" /></>}
+      </svg>
+      <span aria-hidden="true">Simple Mode</span>
     </button>
   );
 }
@@ -194,7 +223,7 @@ function SignedOut() {
   useEffect(() => { if (canSignIn) void loadBackend().catch(() => undefined); }, [canSignIn]);
   return (
     <>
-      <Link className="icon-button" to="/settings" aria-label="Settings" title="Settings"><GearIcon /></Link>
+      <Link className="icon-button topbar-settings" to="/settings" aria-label="Settings" title="Settings"><GearIcon /></Link>
       {/*
         * On a phone this button shows "Log in" rather than "Log In / Sign Up". The full wording is
         * 109px of a 360px bar, which is what left the + button off the edge once the help button
@@ -332,15 +361,16 @@ export function AccountMenu() {
       {/*
         * Eight controls plus the account button do not fit a phone: at 393px the + button sat at
         * x = -19 and at 320px both + and Search were off the screen entirely — the "I can't even
-        * press it" problem, measured. Sound and light/dark stay here because they are what this bar
-        * is for. The to-do list and the help menu move into the account menu on a phone, and the
-        * to-do list is also in the + menu, so nothing becomes unreachable.
+        * press it" problem, measured. Sound, light/dark and Simple Mode stay here because they are
+        * what this bar is for. On a phone (440px and under) the to-do button gives its place to
+        * Simple Mode, and the + menu's "Open my to-do list" opens the same list.
         */}
       <span className="topbar-roomy">
         <TodoButton />
       </span>
       <SoundButton />
       <ThemeButton />
+      <SimpleModeButton />
       {/*
         * The help button stays here at every size. It was moved into the account menu to make room
         * and that was wrong twice over: it is where people look for help, and the menu entry then

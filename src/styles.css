@@ -2044,8 +2044,8 @@ body.tour-active .topbar { padding-top: 14px; padding-bottom: 12px; padding-righ
 @media (max-width: 440px) {
   .topbar .phone-only { display: block; }
 }
-/* Only the narrowest bars give up the to-do button; it is in the + menu and account menu as well. */
-@media (max-width: 360px) {
+/* Phone bars give up the to-do button to Simple Mode; the + menu has Open my to-do list. */
+@media (max-width: 440px) {
   .topbar .topbar-roomy { display: none; }
 }
 /*
@@ -2682,3 +2682,26 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
 /* Study tools sit below the writing area, so a reopened note shows the note first. */
 .note-study-tools { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .note-study-tools > h2 { font-size: 1.15rem; margin: 0; }
+
+/*
+ * Simple Mode in the top bar: an icon on a phone, the icon and its name where there is room.
+ * When it is on, it is tinted so the bar shows which layout is showing.
+ */
+.simple-mode-button > span { display: none; }
+.topbar .simple-mode-button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text, var(--accent)); }
+@media (min-width: 950px) {
+  .topbar .simple-mode-button { width: auto; gap: .45rem; padding: 0 .75rem; border-radius: 10px; }
+  .simple-mode-button > span { display: inline; font: 550 var(--fs-sm)/1 var(--body); }
+}
+/*
+ * At 340px and below a signed-in bar has no room for the Simple Mode button beside the sync
+ * badge. The sync state is also the second line of the account menu, so the badge gives way.
+ */
+@media (max-width: 340px) {
+  .topbar .sync-badge-wrap { display: none; }
+  /* Signed out, the gear gives way instead; Settings is also under Manage in the bottom bar. */
+  .topbar .topbar-settings { display: none; }
+}
+/* The + menu's way to the to-do list is for phones, where the bar has no to-do button. */
+.smart-add-open-todo { display: none; }
+@media (max-width: 440px) { .smart-add-open-todo { display: inline-flex; } }

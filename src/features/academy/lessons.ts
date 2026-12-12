@@ -74,7 +74,7 @@ export const MODULES: Module[] = [
         demo: { screen: screen('Today', ['Start studying']), highlight: 'Plan', caption: 'Plan opens Today, with Planner and Calendar alongside it.' },
         activity: { type: 'find', screen: screen('Today', ['Start studying']), target: 'Plan', prompt: 'You have an essay due Friday. Which workspace contains Planner?', hint: 'Choose the workspace for planning your days and deadlines.' },
         feedback: 'Right: open Plan, then Planner for assignments, exams, and due dates. The + at the top can add one too.',
-        tip: 'Turn on Simple Mode in Settings → Appearance to put everyday tools first in all four workspaces. Open More on a workspace home to see the rest.',
+        tip: 'Tap Simple Mode in the top bar, or use Settings → Appearance, to put everyday tools first in all four workspaces. Open More on a workspace home to see the rest.',
       },
       {
         id: 'school-level',
@@ -315,7 +315,7 @@ export const MODULES: Module[] = [
             { text: 'It is copied, so it is in two places at once', correct: false, why: 'Nothing is ever copied. A task is one record however many ways you look at it.' },
           ],
         },
-        feedback: 'Sections are yours to name. Type a new one on any task, and it is offered on the next one. In the to-do list, + New list makes one straight away — College, Family, Work, whatever you keep track of.',
+        feedback: 'Sections are yours to name. Type a new one on any task, and it is offered on the next one. In the to-do list, + New list makes one straight away — College, Family, Work, whatever you keep track of. Open the list with the checklist button in the top bar, or on a phone with + → Open my to-do list.',
         tip: 'Changing Group by never changes a task — it only changes how the same list is gathered.',
       },
       {

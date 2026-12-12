@@ -84,7 +84,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-testid=start-studying]', '#content .page h1'],
     title: 'Today',
-    body: "See what’s scheduled and what’s due. Start studying suggests one next step. Turn on Simple Mode in Settings → Appearance for a shorter view.",
+    body: "See what’s scheduled and what’s due. Start studying suggests one next step. For a shorter view, tap Simple Mode in the top bar. It’s the same switch as Settings → Appearance.",
     details: { label: "More about Today", sections: [
       "The work you choose for today never changes its deadline. Today’s plan includes classes and events that aren’t marked done. Use See calendar in Next 7 days for the full calendar.",
       "The greeting name stays on this device. Its clock follows Heading alignment and Text size in Appearance. On Learn & Capture, Review, and Manage, Simple Mode puts common tools first. Open More for the rest. In an active class or course, look under More options for archiving and Trash. The same switch turns it off everywhere.",

@@ -293,3 +293,41 @@ test('a narrow Simple Mode course keeps learning actions visible and puts archiv
   await trash.waitFor();
   assert.equal(await options.count(), 0);
 });
+
+test('the top bar Simple Mode button flips the one setting and fits a 320px phone', async (t) => {
+  for (const [mobile, width] of [[true, 320], [true, 390], [false, 1280]]) {
+    const { page } = await student(t, mobile);
+    await page.setViewportSize({ width, height: 800 });
+    const button = page.locator('nav.topbar').getByRole('button', { name: 'Simple Mode', exact: true });
+    await button.waitFor();
+    assert.equal(await button.getAttribute('aria-pressed'), 'false');
+    // Every control in the bar stays on screen with a full tap target.
+    const boxes = await page.locator('nav.topbar > *:visible').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()).filter(box => box.width > 0).map(box => ({ left: box.left, right: box.right, height: box.height })));
+    for (const box of boxes) assert.ok(box.left >= 0 && box.right <= width + 1, `top bar control on screen at ${width}px`);
+    const own = await button.boundingBox();
+    assert.ok(own.width >= 40 && own.height >= 40, `Simple Mode button is tappable at ${width}px`);
+
+    await button.click();
+    await page.waitForFunction(() => Boolean(document.querySelector('.shell')?.dataset.simpleMode));
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    await page.getByText('Simple Mode is on', { exact: true }).waitFor();
+    await page.goto(base + '#/settings/appearance');
+    const toggle = page.getByRole('switch', { name: 'Simple Mode', exact: true });
+    await toggle.waitFor();
+    assert.equal(await toggle.isChecked(), true, 'Settings shows the same switch turned on');
+    await button.click();
+    assert.equal(await toggle.isChecked(), false, 'and turning it off from the bar turns Settings off too');
+    await page.reload();
+    await toggle.waitFor();
+    assert.equal(await toggle.isChecked(), false);
+  }
+});
+
+test('on a phone the to-do list opens from the + menu, since Simple Mode has its place on the bar', async (t) => {
+  const { page } = await student(t, true);
+  await page.setViewportSize({ width: 320, height: 800 });
+  assert.equal(await page.getByTestId('todo-toggle').isVisible(), false);
+  await page.locator('nav.topbar').getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByTestId('open-todo-list').click();
+  await page.getByTestId('todo-panel').waitFor();
+});
