@@ -40,6 +40,38 @@ export async function saveNote(
   return updatedAt;
 }
 
+const openEditors = new Map<string, () => Promise<void>>();
+
+/** An open editor says how to save what's been typed so far. Its last save still counts after it closes. */
+export function registerNoteEditor(id: string, save: () => Promise<void>): () => void {
+  openEditors.set(id, save);
+  return () => {
+    if (openEditors.get(id) !== save) return;
+    const last = save();
+    const closing = () => last;
+    openEditors.set(id, closing);
+    void last.finally(() => { if (openEditors.get(id) === closing) openEditors.delete(id); });
+  };
+}
+
+/** Saves anything just typed in this note's open editor, and waits until it's stored. */
+export const settleNote = (id: string): Promise<void> => openEditors.get(id)?.() ?? Promise.resolve();
+
+/**
+ * Attaches a lecture's general note to its recording, changing nothing else about it.
+ * False when there is no note, or it was left empty.
+ */
+export async function attachLectureNote(id: string, materialId: string): Promise<boolean> {
+  await settleNote(id);
+  const tx = (await getDb()).transaction('notes', 'readwrite');
+  const note = await tx.store.get(id);
+  const written = Boolean(note && (note.body.trim() || note.title.trim()));
+  if (note && written) await tx.store.put({ ...note, materialId, updatedAt: Math.max(Date.now(), note.updatedAt + 1) });
+  await tx.done;
+  if (written) notifyChanged();
+  return written;
+}
+
 /** Moves the note to Trash, where it can be restored. */
 export const deleteNote = (id: string): Promise<void> => moveToTrash('note', id);
 

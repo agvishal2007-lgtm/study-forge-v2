@@ -26,6 +26,11 @@ test('course recording shortcut fills its next title without starting, permits e
     await returningStudent(context);
     await context.addInitScript(() => {
       window.mediaRequests = 0;
+      const post = MessagePort.prototype.postMessage;
+      MessagePort.prototype.postMessage = function (...args) {
+        if (window.slowScreen) setTimeout(() => post.apply(this, args), 400);
+        else post.apply(this, args);
+      };
       if (!navigator.mediaDevices) return;
       const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = (...args) => {
@@ -85,13 +90,21 @@ test('course recording shortcut fills its next title without starting, permits e
     assert.equal(await notes.getByLabel('Title', { exact: true }).inputValue(), 'Lecture 12');
     assert.equal(await notes.getByTestId('save-status').textContent(), 'Saves as you type');
     await notes.getByLabel('Your note').fill('Example of a course-filed lecture note.');
-    await page.waitForFunction(() => new Promise(resolve => {
+    // Stop only once some sound is really stored. (waitForFunction would not wait for a promise.)
+    const stored = () => page.evaluate(() => new Promise(resolve => {
       const request = indexedDB.open('study-forge');
       request.onsuccess = () => {
         const count = request.result.transaction('recordingChunks').objectStore('recordingChunks').count();
-        count.onsuccess = () => { request.result.close(); resolve(count.result > 0); };
+        count.onsuccess = () => { request.result.close(); resolve(count.result); };
       };
-    }), null, { timeout: 15_000 });
+    }));
+    for (let tries = 0; !(await stored()); tries++) {
+      assert.ok(tries < 100, 'a piece of the recording was stored');
+      await page.waitForTimeout(150);
+    }
+    // The last words are typed right before Stop, on a device slow to update its screen.
+    await notes.getByLabel('Your note').fill('Example of a course-filed lecture note. Last words.');
+    await page.evaluate(() => { window.slowScreen = true; });
     await page.getByRole('button', { name: 'Stop and save' }).click();
     await page.getByRole('link', { name: 'Open it with your notes' }).waitFor();
     assert.equal(await page.evaluate(() => window.mediaRequests), 1);
@@ -109,9 +122,9 @@ test('course recording shortcut fills its next title without starting, permits e
       const file = media.find(item => item.name.startsWith('BIO 101 · Lecture 12.'));
       const note = notes.find(item => item.materialId === file?.id);
       db.close();
-      return [file?.courseId, file?.topicId, note?.body, note?.title];
+      return [file?.courseId, file?.topicId, note?.body, note?.title, notes.length];
     });
-    assert.deepEqual(result, ['bio', 'cells', 'Example of a course-filed lecture note.', 'Lecture 12']);
+    assert.deepEqual(result, ['bio', 'cells', 'Example of a course-filed lecture note. Last words.', 'Lecture 12', 1]);
   } finally {
     await browser?.close();
     server.kill();

@@ -17,7 +17,7 @@ import { useCalculator } from '../components/calculator/CalculatorWindow';
 import { NoteView } from '../components/NoteView';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useStillHere } from '../components/useStillHere';
-import { deleteNote, getNote, listNotes, NoteConflict, saveNote } from '../data/notes';
+import { deleteNote, getNote, listNotes, NoteConflict, registerNoteEditor, saveNote } from '../data/notes';
 import { findNoteTemplate, noteTemplateBody, type NoteTemplate } from '../data/noteTemplates';
 import { authoredNoteTitle, classNoteTitle, linkedLectureTitle, numberedLectureTitle } from '../data/noteTitleSuggestions';
 import './NoteTitleSuggestion.css';
@@ -201,6 +201,8 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
     // Only reload when a different note opens. Where a new note is filed is read once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  useEffect(() => registerNoteEditor(id, flush), [id, flush]);
 
   useEffect(() => {
     const saveNow = () => { if (document.visibilityState === 'hidden') void flush(); };

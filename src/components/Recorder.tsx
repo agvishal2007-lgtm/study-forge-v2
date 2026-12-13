@@ -1,9 +1,8 @@
 import { LiveTranscriber, type LiveStatus } from '../data/liveTranscriber';
 import { TRANSCRIBE_MODEL, textOf } from '../data/transcribe';
 import { saveTranscript } from '../data/transcripts';
-import { attachMomentNotes } from '../data/notes';
+import { attachLectureNote, attachMomentNotes } from '../data/notes';
 import type { TranscriptSegment } from '../data/types';
-import { getNote, saveNote } from '../data/notes';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { formatBytes, formatDuration } from '../data/format';
@@ -360,13 +359,8 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
           }
           // Notes written during the lecture belong with it. An empty one is simply never kept.
           const noteId = lectureNoteRef.current?.id;
-          if (material && noteId) {
-            const note = await getNote(noteId);
-            if (note && (note.body.trim() || note.title.trim())) {
-              await saveNote({ ...note, materialId: material.id }, 'force');
-              setSavedNoteId(noteId);
-            }
-          }
+          // Words typed just before Stop may still be on their way to storage, so this waits for them.
+          if (material && noteId && await attachLectureNote(noteId, material.id)) setSavedNoteId(noteId);
           if (!material) setNotice('Nothing was captured, so no file was saved.');
           else if (stopReason) setNotice(`${stopReason} Everything captured up to that point was saved.`);
           void requestKeepFiles();
