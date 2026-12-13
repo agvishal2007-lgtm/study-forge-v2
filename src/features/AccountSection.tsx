@@ -6,10 +6,10 @@ import { getActiveAccount, switchAccount } from '../data/account';
 import { getGuestSummary, openGuestAsBackup, removeAccountFromDevice, removeGuestData, type GuestSummary } from '../data/accountData';
 import { restoreBackup, type RestoreReport } from '../data/backup';
 import { formatDate } from '../data/format';
-import { looksLikeEmail } from '../data/authMessages';
+import { describeAuthFailure, looksLikeEmail } from '../data/authMessages';
 import { DriveBackup } from '../components/DriveBackup';
 import { SignInWays } from '../components/SignInWays';
-import { deleteOnlineCopy, getSyncState, loadBackend, signOutOfAccount, subscribeSync, syncNow, type SyncPhase } from '../data/sync';
+import { deleteOnlineCopy, deleteWholeAccount, getSyncState, loadBackend, signOutOfAccount, subscribeSync, syncNow, type SyncPhase } from '../data/sync';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -40,7 +40,7 @@ export function AccountSection() {
   const [failure, setFailure] = useState('');
   const [guest, setGuest] = useState<GuestSummary | null>(null);
   const [report, setReport] = useState<RestoreReport | null>(null);
-  const [confirm, setConfirm] = useState<'' | 'remove-device' | 'delete-online' | 'remove-guest'>('');
+  const [confirm, setConfirm] = useState<'' | 'remove-device' | 'delete-online' | 'remove-guest' | 'delete-account'>('');
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
@@ -110,6 +110,7 @@ export function AccountSection() {
         <button className="button" disabled={busy} onClick={() => void syncNow()}>Save online now</button>
         <button className="text-button danger-text" disabled={busy} onClick={() => setConfirm('remove-device')}>Remove my work from this device</button>
         <button className="text-button danger-text" disabled={busy} onClick={() => setConfirm('delete-online')}>Delete my online copy</button>
+        <button className="text-button danger-text" disabled={busy} onClick={() => setConfirm('delete-account')}>Delete my account</button>
       </div>
       {failure && <p className="error" role="alert">{failure}</p>}
       <DriveBackup email={account.email} />
@@ -184,6 +185,31 @@ export function AccountSection() {
           }}
         >
           <p>This permanently deletes your courses, notes, lessons, and progress from online storage, then signs you out. Other devices won't get them anymore. What's on this device stays. It can't be undone.</p>
+        </ConfirmDialog>
+      )}
+      {confirm === 'delete-account' && (
+        <ConfirmDialog
+          title={`Delete the account ${account.email}?`}
+          confirmLabel="Delete my account"
+          onCancel={() => setConfirm('')}
+          onConfirm={async () => {
+            setConfirm('');
+            setBusy(true);
+            setFailure('');
+            try {
+              await deleteWholeAccount();
+              await signOutOfAccount().catch(() => undefined);
+              switchAccount(null);
+            } catch (error) {
+              // A closed sign-in window or a stale sign-in stops it before anything is deleted.
+              const reason = describeAuthFailure(error);
+              setFailure(reason ? `Your account wasn't deleted. ${reason}` : "Your account wasn't deleted, because the sign-in window was closed. Nothing was changed.");
+              setBusy(false);
+            }
+          }}
+        >
+          <p>This permanently deletes your Study Forge account: every way you sign in to it, and your courses, notes, lessons, and progress stored online. Then it signs you out. What's on this device stays as an offline copy. It can't be undone.</p>
+          <p className="muted small">You may be asked to sign in once more, to make sure it's you.</p>
         </ConfirmDialog>
       )}
       {confirm === 'remove-guest' && (

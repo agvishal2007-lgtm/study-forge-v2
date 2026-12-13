@@ -71,6 +71,13 @@ export interface AccountBackend {
    */
   waitingConnection(): WaitingConnection | null;
   forgetWaitingConnection(): void;
+  /**
+   * Deleting an account needs a fresh sign-in. Opens the sign-in window again when the last one
+   * was a while ago; a password-only account is asked to sign out and back in instead.
+   */
+  confirmIdentity(): Promise<void>;
+  /** Deletes the sign-in itself. The online copy of the work is deleted first, separately. */
+  deleteAccount(): Promise<void>;
   signOut(): Promise<void>;
   pull(uid: string, since: number): Promise<PullResult>;
   /** Writes what it can and returns the items refused because another device got there first. */

@@ -334,7 +334,7 @@ export function PrivacyContent() {
       <h2>Advertising and selling data</h2>
       <p>Study Forge has no ads and doesn't sell your information.</p>
       <h2>Removing your data</h2>
-      <p>While signed in, open Settings and use Delete my online copy in the Account section. That also covers anything from signing in with Google, Microsoft or Yahoo. Copies in your own Google Drive stay there until you delete them in Drive. To stop those companies sharing your details, remove Study Forge in your account settings with them.</p>
+      <p>While signed in, open Settings and use Delete my online copy in the Account section to delete your saved work, or Delete my account to delete the account itself as well. That also covers anything from signing in with Google, Microsoft or Yahoo. Copies in your own Google Drive stay there until you delete them in Drive. To stop those companies sharing your details, remove Study Forge in your account settings with them.</p>
     </>
   );
 }

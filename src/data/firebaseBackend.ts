@@ -6,7 +6,8 @@ import {
 } from 'firebase/firestore/lite';
 import {
   createUserWithEmailAndPassword, EmailAuthProvider, GoogleAuthProvider, linkWithCredential, linkWithPopup, OAuthProvider,
-  onAuthStateChanged, reload, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, unlink,
+  deleteUser, onAuthStateChanged, reauthenticateWithPopup, reload, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword,
+  signInWithPopup, signOut, unlink,
 } from 'firebase/auth';
 import {
   BackendError, itemKey, type AccountBackend, type AccountUser, type LoginProvider, type PullResult, type PushItem, type RemoteItem,
@@ -146,6 +147,18 @@ export function createFirebaseBackend(app: FirebaseApp, auth: Auth, db: Firestor
       if (ways.length <= 1) throw Object.assign(new Error('Last way in.'), { code: 'study-forge/last-sign-in-way' });
       const left = await unlink(user, PROVIDER_ID[way]);
       return waysOf(left);
+    },
+    async confirmIdentity() {
+      const user = current();
+      // Firebase only deletes an account signed in within the last few minutes.
+      const last = Date.parse(user.metadata.lastSignInTime ?? '');
+      if (Number.isFinite(last) && Date.now() - last < 4 * 60_000) return;
+      const button = waysOf(user).find((way): way is LoginProvider => way !== 'password');
+      if (!button) throw Object.assign(new Error('Sign in again.'), { code: 'auth/requires-recent-login' });
+      await reauthenticateWithPopup(user, providerFor(button));
+    },
+    async deleteAccount() {
+      await deleteUser(current());
     },
     waitingConnection: () => waiting && { email: waiting.email, provider: waiting.provider },
     forgetWaitingConnection() { waiting = null; },

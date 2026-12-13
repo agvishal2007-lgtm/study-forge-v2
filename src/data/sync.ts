@@ -370,6 +370,18 @@ export async function deleteOnlineCopy(): Promise<void> {
   await db.delete('meta', CURSOR_KEY);
 }
 
+/**
+ * Deletes the whole account: a fresh sign-in check first (before anything is deleted, so a
+ * refusal changes nothing), then the online copy, then the sign-in itself. This device's copy stays.
+ */
+export async function deleteWholeAccount(): Promise<void> {
+  if (!getActiveAccount() || !backendInstance) throw new Error('You aren\'t signed in.');
+  await backendInstance.confirmIdentity();
+  await deleteOnlineCopy();
+  await backendInstance.deleteAccount();
+  try { localStorage.removeItem(`${CURRENT_DB}-drive-access`); } catch { /* nothing kept */ }
+}
+
 export async function signOutOfAccount(): Promise<void> {
   // Google Drive's permission is forgotten too, so the next person on this computer can't use it.
   try { localStorage.removeItem(`${CURRENT_DB}-drive-access`); } catch { /* nothing kept */ }

@@ -95,6 +95,15 @@ export const backend: AccountBackend = {
     if (ways.length <= 1) throw Object.assign(new Error('Last way in.'), { code: 'study-forge/last-sign-in-way' });
     return saveWays(ways.filter((entry) => entry !== way));
   },
+  async confirmIdentity() {
+    if ((window as unknown as { __testStaleSignIn?: boolean }).__testStaleSignIn) throw Object.assign(new Error('stale'), { code: 'auth/requires-recent-login' });
+  },
+  async deleteAccount() {
+    // Kept in storage, since signing out reloads the page; tests read it to see what was deleted.
+    const deleted = JSON.parse(localStorage.getItem('test-deleted-accounts') ?? '[]') as string[];
+    localStorage.setItem('test-deleted-accounts', JSON.stringify([...deleted, storedUser()?.email ?? '']));
+    localStorage.removeItem(STORED);
+  },
   waitingConnection: () => waiting,
   forgetWaitingConnection() { waiting = null; },
   pull: (uid, since) => call('/pull', { uid, since }),

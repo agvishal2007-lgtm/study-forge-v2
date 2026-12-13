@@ -1085,6 +1085,35 @@ test('deleting the online copy asks first, signs out, and keeps this device\'s c
   assert.equal(fake.state.items('alice-uid').length, 0);
 });
 
+test('deleting the account asks first, needs a fresh sign-in, and removes the sign-in and online copy', async () => {
+  const page = await device('leaver', { uid: 'leaver-uid', email: 'lee@yahoo.com' });
+  await signInButton(page).click();
+  await page.getByRole('button', { name: 'Continue with Yahoo' }).click();
+  await page.getByRole('button', { name: /Account menu for lee@yahoo.com/ }).waitFor();
+  await addCourse(page, 'Leaving course');
+  await saved(page);
+  assert.ok(fake.state.items('leaver-uid').length > 0);
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText(/every way you sign in to it[\s\S]*can.t be undone/).waitFor();
+  // It names the account, so the wrong one can't be deleted by mistake.
+  await dialog.getByText('Delete the account lee@yahoo.com?').waitFor();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  // A sign-in that isn't fresh stops it before anything is deleted.
+  await page.evaluate(() => { window.__testStaleSignIn = true; });
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await dialog.getByRole('button', { name: 'Delete my account' }).click();
+  await page.getByRole('alert').getByText("Your account wasn't deleted").waitFor();
+  assert.ok(fake.state.items('leaver-uid').length > 0, 'nothing was deleted');
+  await page.evaluate(() => { window.__testStaleSignIn = false; });
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await dialog.getByRole('button', { name: 'Delete my account' }).click();
+  await signInButton(page).waitFor();
+  assert.equal(fake.state.items('leaver-uid').length, 0, 'the online copy is gone');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('test-deleted-accounts') ?? '[]')), ['lee@yahoo.com']);
+  await close('leaver');
+});
+
 test('after signing in with Google, that calendar connects in one tap, and other sign-ins are not asked', async () => {
   const page = await device('calendar', { uid: 'calendar-uid', email: 'student@gmail.com', usesGoogle: true });
   page.setDefaultTimeout(20000);
