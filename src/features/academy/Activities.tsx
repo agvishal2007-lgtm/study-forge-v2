@@ -82,13 +82,13 @@ function CourseForm({ onDone }: { onDone: Done }) {
       <p className="academy-task">Make a practice course for one of your classes. It stays in this lesson only.</p>
       <form className="inline-form" onSubmit={(event) => {
         event.preventDefault();
-        if (!name.trim()) { setProblem('Type a course name first, such as “Financial Accounting”.'); return; }
+        if (!name.trim()) { setProblem('Type a course name first, such as “Biology”.'); return; }
         setProblem('');
         setMade((list) => [...list, name.trim()]);
         setName('');
         onDone();
       }}>
-        <label>Course name (practice)<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Financial Accounting" /></label>
+        <label>Course name (practice)<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Biology" /></label>
         <button className="button primary" type="submit">Create course</button>
       </form>
       {problem && <Feedback tone="try">{problem}</Feedback>}

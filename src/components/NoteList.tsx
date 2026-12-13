@@ -1,3 +1,4 @@
+import { schoolWords } from '../data/schoolLevel';
 import { Link, useNavigate } from 'react-router-dom';
 import { formatDate } from '../data/format';
 import { noteLabel } from '../data/notes';
@@ -13,7 +14,7 @@ export function NoteList({ notes, courses }: { notes: Note[]; courses?: Course[]
           <li key={note.id} style={{ '--spine': course?.color ?? 'var(--line)' } as React.CSSProperties}>
             <Link to={`/notes/${note.id}`}>{noteLabel(note)}</Link>
             <span className="muted file-meta">
-              {[`Edited ${formatDate(note.updatedAt)}`, courses && (course?.name ?? 'No course')].filter(Boolean).join(', ')}
+              {[`Edited ${formatDate(note.updatedAt)}`, courses && (course?.name ?? `No ${schoolWords().course}`)].filter(Boolean).join(', ')}
             </span>
           </li>
         );

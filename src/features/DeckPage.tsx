@@ -1,7 +1,7 @@
 import { scopedPath } from '../data/courseScope';
 import { savedStudySource, savedStudySourceLabel, studySource } from '../data/readingCards';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { BulkPaste } from '../components/BulkPaste';
 import { DeckReviewNote } from '../components/DeckReviewNote';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -59,6 +59,8 @@ export function DeckPage() {
   const words = useSchoolWords();
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const { state: arrival } = useLocation();
+  const cardsSaved = typeof arrival?.cardsSaved === 'number' ? arrival.cardsSaved : 0;
   const stillHere = useStillHere();
   const { data, error } = useLive(async () => {
     const [deck, cards, progress, courses] = await Promise.all([getDeck(id), listDeckCards(id), listCardProgress(), listAllCourses()]);
@@ -137,6 +139,7 @@ export function DeckPage() {
           }}>Edit deck</button>
         </div>
       </header>
+      {cardsSaved > 0 && <p className="notice" role="status" data-testid="cards-saved">Saved {cardsSaved} {cardsSaved === 1 ? 'card' : 'cards'} to this deck. They’re ready to review.</p>}
       {source && <p>{savedStudySource(source) ? <Link to={source}>{savedStudySourceLabel(source)}</Link> : <a href={source} target="_blank" rel="noopener noreferrer">Open reading source</a>}</p>}
       {course && <p className="muted">{course.name}</p>}
       {editingDeck && (

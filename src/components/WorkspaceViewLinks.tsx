@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { scopedPath } from '../data/courseScope';
 import { showsExamTools, useSchool } from '../data/schoolLevel';
@@ -6,8 +7,23 @@ import './WorkspaceViewLinks.css';
 type ViewLink = { key: string; label: string; to: string; testId?: string };
 
 export function WorkspaceViewLinks({ label, links, active }: { label: string; links: ViewLink[]; active: string }) {
+  const bar = useRef<HTMLElement>(null);
+  const count = links.length;
+  // On a phone the bar is wider than the screen, so it slides to the tab you're on. Only the bar
+  // moves: asking the browser to bring the tab into view could move the page as well.
+  useEffect(() => {
+    const strip = bar.current;
+    const slide = () => {
+      const tab = strip?.querySelector<HTMLElement>("[aria-current='page']");
+      if (!strip || !tab) return;
+      strip.scrollLeft += tab.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - tab.clientWidth) / 2;
+    };
+    slide();
+    window.addEventListener('resize', slide);
+    return () => window.removeEventListener('resize', slide);
+  }, [active, count]);
   return (
-    <nav className="workspace-view-links" aria-label={label}>
+    <nav className="workspace-view-links" aria-label={label} ref={bar}>
       {links.map((link) => (
         <Link key={link.key} to={link.to} className="workspace-view-link"
           data-testid={link.testId} aria-current={link.key === active ? 'page' : undefined}>

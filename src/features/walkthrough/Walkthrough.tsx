@@ -5,9 +5,9 @@ import {
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { allowsAccounts, useSchool } from '../../data/schoolLevel';
+import { allowsAccounts, getSchool, useSchool } from '../../data/schoolLevel';
 import { getDb, subscribe } from '../../data/db';
-import { NO_SIDEBAR, TOUR_STEPS, stepFor } from './steps';
+import { NO_SIDEBAR, stepFor, tourStepsFor } from './steps';
 
 /*
  * Is there no side menu? The same question the stylesheet asks, asked in one place so the tour and
@@ -224,10 +224,13 @@ function placeCard(box: Box | null, heightAt: (width: number) => number, keepOve
   };
   const wide = box.width > screenW * 0.5;
   const order = wide ? [below, above, () => side('right'), () => side('left')] : [() => side('right'), below, above, () => side('left')];
-  for (const attempt of order) {
-    const place = attempt();
-    if (place) return place;
-  }
+  // A spot that leaves the page's title showing comes first, so it's always clear which page this is.
+  const title = document.querySelector('#content h1')?.getBoundingClientRect();
+  const hidesTitle = (place: CardPlace) => !!title && title.height > 0 && place.left < title.right && place.left + place.width > title.left
+    && place.top < title.bottom && place.top + heightAt(place.width) > title.top;
+  const places = order.map((attempt) => attempt()).filter((place) => place !== null);
+  const best = places.find((place) => !hidesTitle(place)) ?? places[0];
+  if (best) return best;
   if (keepOverContent || (screenH < 480 && screenW > screenH)) {
     // Keep the progress and buttons visible while the text scrolls inside the card.
     // A wide target can leave enough height above or below even when the natural card is taller.
@@ -256,10 +259,11 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
 }) {
   const phone = useSyncExternalStore(watchNarrow, isNarrow, onDesktop);
   const schoolLevel = useSchool().level;
-  const rawDefinition = stepFor(TOUR_STEPS[step], phone);
+  const steps = tourStepsFor(schoolLevel);
+  const rawDefinition = stepFor(steps[step] ?? steps[steps.length - 1], phone);
   const definition = rawDefinition.id === 'account' && !allowsAccounts(schoolLevel)
     ? { ...rawDefinition, title: 'Your work stays on this device',
-      body: 'This school level does not use accounts. Your work stays in this browser. Use Settings → Account → Backups to save a copy before clearing browser data or changing devices.' }
+      body: 'This school level does not use accounts. Your work stays in this browser. Use Backups, under Manage, to save a copy before clearing browser data or changing devices.' }
     : rawDefinition;
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -443,9 +447,9 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
   })();
 
   const isFirst = step === 0;
-  const isLast = step === TOUR_STEPS.length - 1;
+  const isLast = step >= steps.length - 1;
   // The first step is 0% and the last is 100%, so finishing the tour reads as finished.
-  const percent = Math.round((step / (TOUR_STEPS.length - 1)) * 100);
+  const percent = Math.round((step / (steps.length - 1)) * 100);
   const waiting = !!definition.target && !box && !notFound && actionDone !== true;
   // If the part to try isn't on screen, it can't be done, so nobody gets stuck here.
   const nextLocked = (trying && !notFound) || actionDone === null;
@@ -553,7 +557,7 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <p className="tour-count" data-testid="tour-count">Step {step + 1} of {TOUR_STEPS.length}, {percent}% complete</p>
+        <p className="tour-count" data-testid="tour-count">Step {step + 1} of {steps.length}, {percent}% complete</p>
         <div className="meter" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Walkthrough progress">
           <span style={{ width: `${percent}%` }} />
         </div>
@@ -586,6 +590,7 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
 
 export function WalkthroughProvider({ children }: { children: ReactNode }) {
   const [step, setStep] = useState<number | null>(null);
+  const level = useSchool().level;
   const [confirmLeave, setConfirmLeave] = useState(false);
   const { pathname } = useLocation();
   const pathRef = useRef(pathname);
@@ -594,7 +599,7 @@ export function WalkthroughProvider({ children }: { children: ReactNode }) {
   const returnFocus = useRef<HTMLElement | null>(null);
 
   const open = useCallback((at: number) => {
-    const clamped = Math.min(Math.max(0, at), TOUR_STEPS.length - 1);
+    const clamped = Math.min(Math.max(0, at), tourStepsFor(getSchool().level).length - 1);
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     savedRef.current = { status: 'active', step: clamped };
     void saveTour(savedRef.current);
@@ -628,7 +633,7 @@ export function WalkthroughProvider({ children }: { children: ReactNode }) {
     returnFocus.current?.focus?.({ preventScroll: true });
   }, []);
 
-  const value = useMemo(() => ({ start, activeStep: step === null ? null : TOUR_STEPS[step].id }), [start, step]);
+  const value = useMemo(() => ({ start, activeStep: step === null ? null : tourStepsFor(level)[step]?.id ?? null }), [start, step, level]);
   return (
     <WalkthroughContext.Provider value={value}>
       {children}

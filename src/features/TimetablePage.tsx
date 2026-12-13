@@ -90,8 +90,10 @@ function SchoolTimetable({ legacy }: { legacy: boolean }) {
   // about their school, and the whole point of this screen is that nothing is guessed.
   if (legacy && !table) return <div className="page">
     <h1>Saved timetable</h1>
-    <p className="muted">There isn’t a previously saved timetable on this device.</p>
-    <Link className="button" to="/calendar/my-schedule">Back to My Schedule</Link>
+    <div className="page-empty">
+      <p className="muted">There isn’t a previously saved timetable on this device.</p>
+      <Link className="button" to="/calendar/my-schedule">Back to My Schedule</Link>
+    </div>
   </div>;
 
   if (!table) {

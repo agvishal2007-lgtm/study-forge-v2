@@ -1,3 +1,4 @@
+import { schoolWords } from '../data/schoolLevel';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AddFiles } from '../components/AddFiles';
@@ -77,7 +78,7 @@ export function LibraryPage() {
 
   const courseName = (id: string) => data?.courses.find((course) => course.id === id)?.name ?? 'that course';
   const moveAction = (): BulkAction => {
-    if (!moveCourse) return { kind: 'move', courseId: null, topicId: null, place: 'No course' };
+    if (!moveCourse) return { kind: 'move', courseId: null, topicId: null, place: `No ${schoolWords().course}` };
     const topic = topics?.find((entry) => entry.id === moveTopic);
     return { kind: 'move', courseId: moveCourse, topicId: topic?.id ?? null, place: topic ? `${courseName(moveCourse)}, ${topic.name}` : courseName(moveCourse) };
   };
@@ -134,7 +135,7 @@ export function LibraryPage() {
               <button className="button" disabled={busy} onClick={() => void run({ kind: 'unpin' }, picked)}>Unpin</button>
               <span className="bulk-move">
                 <select aria-label="Move to course" value={moveCourse} onChange={(event) => { setMoveCourse(event.target.value); setMoveTopic(''); }}>
-                  <option value="">No course</option>
+                  <option value="">No {schoolWords().course}</option>
                   {data.courses.filter((course) => course.status === 'active').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
                 </select>
                 {moveCourse && (topics ?? []).length > 0 && (

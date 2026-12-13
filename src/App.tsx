@@ -84,7 +84,6 @@ const TimetablePage = lazy(() => import('./features/TimetablePage').then(module 
 const TestPrepPage = lazy(() => import('./features/TestPrepPage').then(module => ({ default: module.TestPrepPage })));
 const ClassroomPage = lazy(() => import('./features/ClassroomPage').then(module => ({ default: module.ClassroomPage })));
 const CitationPage = lazy(() => import('./features/CitationPage').then(module => ({ default: module.CitationPage })));
-const DraftReviewPage = lazy(() => import('./features/DraftReviewPage').then(module => ({ default: module.DraftReviewPage })));
 const CramPage = lazy(() => import('./features/CramPage').then(module => ({ default: module.CramPage })));
 const ExamStartPage = lazy(() => import('./features/ExamStartPage').then(module => ({ default: module.ExamStartPage })));
 const ExamRunPage = lazy(() => import('./features/ExamRunPage').then(module => ({ default: module.ExamRunPage })));
@@ -95,9 +94,10 @@ const AcademyLesson = lazy(() => import('./features/academy/LessonPage').then(mo
 
 function NotFound() {
   return (
-    <div className="page">
+    <div className="page page-missing">
       <h1>This page doesn't exist</h1>
-      <NavLink to="/">Go to Today</NavLink>
+      <p className="muted">The link may be old, or what it opened may have been deleted.</p>
+      <NavLink className="button primary" to="/">Go to Today</NavLink>
     </div>
   );
 }
@@ -281,7 +281,7 @@ export function App() {
                 <Route path="/study/checkpoints/:checkpointId/review" element={<CheckpointReviewPage />} />
                 <Route path="/notes" element={<NotesPage />} />
                 <Route path="/notes/citations" element={<CitationPage />} />
-                <Route path="/notes/draft-review" element={<DraftReviewPage />} />
+                <Route path="/notes/draft-review" element={<Navigate to="/planner/rubric-review" replace />} />
                 <Route path="/notes/:id/writing-tools" element={<WritingToolsPage />} />
                 <Route path="/notes/combine" element={<CombineStudySetsPage key="notes" kind="notes" />} />
                 <Route path="/notes/topic" element={<TopicNotesPage />} />

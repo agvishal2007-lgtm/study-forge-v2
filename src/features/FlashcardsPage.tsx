@@ -1,4 +1,4 @@
-import { ReviewCreateLink, ReviewViewLinks } from '../components/WorkspaceViewLinks';
+import { ReviewCreateLink } from '../components/WorkspaceViewLinks';
 import { useSchoolWords } from '../data/schoolLevel';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -54,8 +54,6 @@ export function FlashcardsPage() {
 
   return (
     <div className="page">
-      {/* The tab strip sits above the title, as on every other workspace page. */}
-      <ReviewViewLinks active="cards" courseId={courseId} showCreate={false} />
       <header className="workspace-page-head">
         <div><span className="workspace-eyebrow">Review</span><h1>Flashcards</h1>
           <p className="muted">Review cards that are due or build a deck from your material.</p>

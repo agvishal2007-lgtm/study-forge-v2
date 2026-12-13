@@ -52,7 +52,7 @@ test('Trash is under Manage, not Courses, and the old address still leads there'
   assert.match(page.url(), /#\/trash$/);
   // On a phone the bottom bar stays short; Trash is reached from Settings (and the account menu when signed in).
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await page.getByTestId('nav-trash').click();
   await page.getByRole('heading', { name: 'Trash', level: 1 }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -252,7 +252,7 @@ test('an existing Trash is never emptied by this update, and only a choice chang
   await row('Older than a month').waitFor();
 
   // Choosing a shorter time says exactly what would go, and Cancel really keeps it.
-  await page.goto(`${URL_BASE}#/settings/account`);
+  await page.goto(`${URL_BASE}#/settings/storage`);
   await page.getByTestId('setting-retention').getByRole('radio', { name: '7 days' }).click();
   const asking = page.getByRole('dialog');
   await asking.getByText('Older than a month').waitFor();
@@ -262,7 +262,7 @@ test('an existing Trash is never emptied by this update, and only a choice chang
   await page.getByTestId('trash-policy').getByText('Things here stay until you delete them.').waitFor();
 
   // And saying yes deletes it, on opening, which is what the wording promises.
-  await page.goto(`${URL_BASE}#/settings/account`);
+  await page.goto(`${URL_BASE}#/settings/storage`);
   await page.getByTestId('setting-retention').getByRole('radio', { name: '7 days' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete them and save this' }).click();
   await page.goto(URL_BASE);
@@ -335,7 +335,7 @@ test('every radio is a circle, and a setting link goes to the setting', async ()
 });
 
 test('restoring stops the clock, and trashing it again starts the time over', async () => {
-  await page.goto(`${URL_BASE}#/settings/account`);
+  await page.goto(`${URL_BASE}#/settings/storage`);
   await page.getByTestId('setting-retention').getByRole('radio', { name: '30 days' }).click();
   await page.getByTestId('retention-effect').getByText('30 days').waitFor();
 
@@ -357,7 +357,7 @@ test('restoring stops the clock, and trashing it again starts the time over', as
   await row('Nearly due').getByText('deleted in 30 days').waitFor();
 
   // Put back the way it was found, so nothing after this inherits a policy it didn't ask for.
-  await page.goto(`${URL_BASE}#/settings/account`);
+  await page.goto(`${URL_BASE}#/settings/storage`);
   await page.getByTestId('setting-retention').getByRole('radio', { name: 'Never — I’ll delete things myself' }).click();
   assert.deepEqual(pageErrors, []);
 });

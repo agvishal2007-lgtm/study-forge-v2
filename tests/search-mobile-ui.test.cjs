@@ -62,7 +62,7 @@ test('phone Search groups local files, notes, and assignments without duplicate 
   await page.getByRole('button', { name: 'Clear finished' }).click();
   await page.goto(url + '#/search');
   await page.getByRole('heading', { name: 'What are you looking for?' }).waitFor();
-  assert.equal(await query().evaluate(input => input === document.activeElement), false, 'opening Search leaves the mobile keyboard closed');
+  assert.equal(await query().evaluate(input => input === document.activeElement), false, 'opening Search on a touch screen leaves the keyboard closed');
   await query().fill('water cycle');
   await group('Notes').getByRole('link', { name: 'Water cycle notes' }).waitFor();
   await group('Planner').getByRole('link', { name: 'Water cycle assignment' }).waitFor();

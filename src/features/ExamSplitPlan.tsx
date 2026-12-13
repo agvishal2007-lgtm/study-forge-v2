@@ -1,3 +1,4 @@
+import { schoolWords } from '../data/schoolLevel';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays } from '../data/calendarRules';
@@ -40,7 +41,7 @@ export function ExamSplitPlan({ items, courses, now }: { items: PlannerItem[]; c
           {ordered.map((item) => (
             <label className="check-line" key={item.id}>
               <input type="checkbox" checked={choices[item.id] !== false} onChange={(event) => setChoices({ ...choices, [item.id]: event.target.checked })} />
-              <span>{item.title} <span className="muted small">· {courses.find((course) => course.id === item.courseId)?.name ?? 'No course'} · {describeDue(item, now)}</span></span>
+              <span>{item.title} <span className="muted small">· {courses.find((course) => course.id === item.courseId)?.name ?? `No ${schoolWords().course}`} · {describeDue(item, now)}</span></span>
             </label>
           ))}
         </fieldset>

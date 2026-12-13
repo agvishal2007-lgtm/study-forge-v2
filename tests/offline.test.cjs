@@ -136,7 +136,7 @@ test('work saves with no internet and is still there afterward', async () => {
   await nav('Today');
   await page.getByTestId('day-summary').waitFor();
   await page.reload();
-  await page.getByTestId('overdue').waitFor();
+  await page.getByTestId('tile-due').waitFor();
   assert.ok(await page.getByTestId('tile-due').isVisible());
   await nav('Planner');
   await page.getByRole('link', { name: 'Written offline' }).waitFor();
@@ -153,7 +153,7 @@ test('signing in with no internet explains why it can\'t', async () => {
   await page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Log In / Sign Up', exact: true }).click();
   await page.getByLabel('Email').fill('dana@school.edu');
   await page.getByLabel('Password', { exact: true }).fill('long enough now');
-  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Log in', exact: true }).click();
   await page.getByTestId('auth-problems').getByText("can't reach the internet").waitFor();
 });
 

@@ -1,3 +1,4 @@
+import { schoolWords } from '../data/schoolLevel';
 import { listFocusSessions } from '../data/focusTimer';
 import { Link } from 'react-router-dom';
 import { listExamResults } from '../data/exams';
@@ -140,7 +141,7 @@ export function ProgressPage() {
             : <p className="muted">No study time yet this week. It starts counting when you review flashcards, answer practice questions, take a mock exam, or work through a lesson.</p>}
         </section>
         <section className="dash-card dash-wide" aria-labelledby="courses-heading" data-testid="course-progress">
-          <h2 id="courses-heading">By course</h2>
+          <h2 id="courses-heading">By {schoolWords().course}</h2>
           {courseRows.length > 0
             ? (
               <div className="table-scroll">

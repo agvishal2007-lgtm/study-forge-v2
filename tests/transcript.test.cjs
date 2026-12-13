@@ -102,7 +102,7 @@ test('a transcript is kept in a backup and comes back on restore', async () => {
   await transcriptWords(/Elasticity/).waitFor();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    (async () => { await page.goto(`${URL_BASE}#/settings`); await page.getByRole('button', { name: 'Create backup' }).click(); })(),
+    (async () => { await page.goto(`${URL_BASE}#/settings/all`); await page.getByRole('button', { name: 'Create backup' }).click(); })(),
   ]);
   const backup = path.join(work, 'backup.zip');
   await download.saveAs(backup);
@@ -110,7 +110,7 @@ test('a transcript is kept in a backup and comes back on restore', async () => {
   await returningStudent(second);
   await second.addInitScript('delete window.showSaveFilePicker;');
   const fresh = second.pages()[0] ?? (await second.newPage());
-  await fresh.goto(`${URL_BASE}#/settings`);
+  await fresh.goto(`${URL_BASE}#/settings/all`);
   await fresh.getByTestId('restore-input').setInputFiles(backup);
   await fresh.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
   await fresh.getByTestId('restore-report').waitFor();

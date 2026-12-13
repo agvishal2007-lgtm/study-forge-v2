@@ -81,7 +81,7 @@ export function SemesterPage() {
           template = [...BUILT_IN_TEMPLATES, ...myTemplates].find((item) => item.id === draft.start) ?? null;
         }
         const added = template ? await applyTemplate(course.id, template) : null;
-        report.push(`Created ${course.name}${added ? ` with ${added.topics} topics and ${added.categories} grade categories` : ''}.`);
+        report.push(`Created ${course.name}${added ? ` with ${added.topics} ${added.topics === 1 ? 'topic' : 'topics'} and ${added.categories} grade ${added.categories === 1 ? 'category' : 'categories'}` : ''}.`);
       }
       setDone(report);
     } catch (error) {
@@ -121,7 +121,7 @@ export function SemesterPage() {
               <li key={review.course.id} className="semester-course">
                 <div>
                   <b>{review.course.name}</b>{review.course.term && <span className="muted"> · {review.course.term}</span>}
-                  <p className="muted small">{review.files} files, {review.notes} notes, {review.unfinished.length} unfinished in Planner, {review.futureEvents.length} upcoming calendar events</p>
+                  <p className="muted small">{review.files} {review.files === 1 ? 'file' : 'files'}, {review.notes} {review.notes === 1 ? 'note' : 'notes'}, {review.unfinished.length} unfinished in Planner, {review.futureEvents.length} upcoming calendar {review.futureEvents.length === 1 ? 'event' : 'events'}</p>
                 </div>
                 <fieldset className="choice-pair">
                   <legend className="sr-only">{review.course.name}</legend>

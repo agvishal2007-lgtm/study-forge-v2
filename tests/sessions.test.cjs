@@ -40,12 +40,14 @@ after(async () => {
 const left = async () => Number((await page.getByTestId('practice-left').innerText()).match(/^(\d+) left/)[1]);
 /** Moving on saves first, so the next question appears a moment after the click. */
 const nextQuestion = async () => {
-  const before = await left();
+  // Once it's answered, a question isn't left any more, so the number holds still across Next.
+  const now = await left();
   await page.getByRole('button', { name: 'Next question' }).click();
+  await page.getByTestId('practice-feedback').waitFor({ state: 'detached' });
   await page.waitForFunction((count) => {
     const text = document.querySelector('[data-testid=practice-left]')?.textContent ?? '';
-    return Number((text.match(/^(\d+) left/) || [])[1]) === count - 1;
-  }, before);
+    return Number((text.match(/^(\d+) left/) || [])[1]) === count;
+  }, now);
 };
 const answer = async (option = 'Equity') => {
   await page.getByTestId('practice-question').getByLabel(option).check();

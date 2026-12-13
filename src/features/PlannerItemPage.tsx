@@ -295,9 +295,12 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
     <div className="page planner-form planner-editor">
       {linkedCourse && <p className="planner-editor-back"><Link to={`/courses/${encodeURIComponent(linkedCourse.id)}`} onClick={protectDraft(`/courses/${encodeURIComponent(linkedCourse.id)}`)}>Back to {linkedCourse.name}</Link></p>}
       <header className="planner-editor-head">
-        <h1 ref={importHeading} tabIndex={-1}>{importing ? (reviewing ? 'Review assignment' : 'Import assignment') : isNew ? (setupFromCourse ? 'Add assignment' : 'Add item') : 'Edit item'}</h1>
+        <h1 ref={importHeading} tabIndex={-1}>{importing ? (reviewing ? 'Review assignment' : 'Import assignment') : isNew ? (setupFromCourse ? 'Add assignment' : 'Add item') : justCreatedAssignment && !hasDraft ? 'Assignment saved' : 'Edit item'}</h1>
       </header>
-      {justCreatedAssignment && !hasDraft && <p className="notice" role="status">Assignment saved. You can attach instructions or a rubric, add steps, or return to {linkedCourse?.name ?? "Planner"}.</p>}
+      {justCreatedAssignment && !hasDraft && <div className="notice planner-saved" role="status">
+        <p>Assignment saved. You’re done, or you can attach instructions or a rubric and add steps below.</p>
+        <Link className="button primary" to={linkedCourse ? `/courses/${encodeURIComponent(linkedCourse.id)}` : '/planner'}>Done</Link>
+      </div>}
       {restored && hasDraft && <div className="notice planner-draft-back" role="status" data-testid="draft-back">
         <p>You left before saving, so what you typed is still here.</p>
         <button type="button" className="text-button" onClick={() => { letGo(); onStartOver(); }}>{isNew ? 'Start over' : 'Go back to the saved version'}</button>

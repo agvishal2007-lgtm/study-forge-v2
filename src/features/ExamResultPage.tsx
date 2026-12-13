@@ -46,13 +46,12 @@ export function ExamResultPage() {
           <h1>{result.name}</h1>
           <p className="muted">{formatDate(result.finishedAt)}{result.timedOut ? '. Time ran out, so it was submitted for you.' : '.'}</p>
         </div>
-        <button className="text-button danger-text" onClick={() => setConfirm(true)}>Delete exam</button>
       </header>
       {failure && <p className="error" role="alert">{failure}</p>}
       {score !== null
-        ? <p className="exam-score" data-testid="exam-score">{score}%</p>
+        ? <p className="exam-score exam-result-score" data-testid="exam-score">{score}%</p>
         : <p className="notice" data-testid="exam-pending">Check {pending} written {pending === 1 ? 'answer' : 'answers'} below to see your score.</p>}
-      <p className="muted" data-testid="exam-tally">{count('correct')} correct, {count('partial')} partly right, {count('wrong')} wrong out of {result.items.length}. A partly right answer counts as half.</p>
+      <p className="muted exam-result-score" data-testid="exam-tally">{count('correct')} correct, {count('partial')} partly right, {count('wrong')} wrong out of {result.items.length}. A partly right answer counts as half.</p>
       {missedIds.length > 0 && <p><Link className="button primary" to={`/practice/session?mode=exam-retry&exam=${encodeURIComponent(result.id)}`}>Practice your mistakes</Link></p>}
       <PracticeRetrySchedule key={result.id} questionIds={missedIds} courseId={result.courseId ?? ''} />
       <ol className="exam-review">
@@ -75,10 +74,11 @@ export function ExamResultPage() {
                   <button className="button" onClick={() => check(item.questionId, 'wrong')} aria-label={`I missed it: ${item.prompt}`}>I missed it</button>
                 </div>
               )
-              : <p className={item.result === 'correct' ? 'practice-verdict good' : 'practice-verdict'}><strong>{LABEL[item.result]}</strong></p>}
+              : <p className={`practice-verdict ${item.result === 'correct' ? 'good' : item.result}`}><strong>{LABEL[item.result]}</strong></p>}
           </li>
         ))}
       </ol>
+      <div className="page-end-actions"><button className="text-button danger-text" onClick={() => setConfirm(true)}>Delete exam</button></div>
       {confirm && (
         <ConfirmDialog
           title="Delete this exam?"

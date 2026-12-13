@@ -62,8 +62,6 @@ export function SecondaryWorkspaceNavigation() {
   const active = areaFor(pathname);
   if (!active) return null;
   if (active === 'review') {
-    // The three landing pages render their own Review links to preserve the selected course.
-    if (['/cards', '/practice', '/exams'].includes(pathname)) return null;
     const tab = pathname === '/review' ? 'home' : (isUnder(pathname, '/review/games') || isUnder(pathname, '/review/matching')) ? 'games' : isUnder(pathname, '/exams') ? 'exams' : (isUnder(pathname, '/practice') || pathname === '/test-prep') ? 'practice' : isUnder(pathname, '/progress') ? 'progress' : 'cards';
     return <div className="workspace-secondary"><ReviewViewLinks active={tab} courseId={query.get('course') ?? ''} showCreate={false} /></div>;
   }
@@ -92,14 +90,14 @@ export function SecondaryWorkspaceNavigation() {
   }
   const tab = ['/trash', '/bin'].includes(pathname) ? 'trash'
     : ['/help', '/academy'].some(route => isUnder(pathname, route)) ? 'help'
-    : pathname === '/settings/account' && query.get('go') === 'backup' ? 'backups'
+    : isUnder(pathname, '/settings') && query.get('go') === 'backup' ? 'backups'
     // Only the Connections link itself lights Connections; the Account settings page is Settings.
     : pathname === '/settings/account' && query.get('go') === 'school-connections' ? 'connections' : 'settings';
   return <div className="workspace-secondary">
     <WorkspaceViewLinks label="Manage tools" active={tab} links={[
       { key: 'settings', label: 'Settings', to: '/settings' },
       ...(canConnect ? [{ key: 'connections', label: 'Connections', to: '/settings/account?go=school-connections' }] : []),
-      { key: 'backups', label: 'Backups', to: '/settings/account?go=backup' },
+      { key: 'backups', label: 'Backups', to: '/settings/storage?go=backup' },
       { key: 'trash', label: 'Trash', to: '/trash', testId: 'nav-trash' },
       { key: 'help', label: 'Academy', to: '/help' },
     ]} />

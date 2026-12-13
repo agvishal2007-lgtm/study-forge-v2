@@ -104,6 +104,8 @@ export const getLevel = (): SchoolLevel => current.level;
 /** True while Study Forge is on this device only because of the chosen school level. */
 export const isDeviceOnly = (): boolean => !allowsAccounts(current.level);
 export const useSchool = (): SchoolChoice => useSyncExternalStore(subscribe, () => current, () => DEFAULTS);
+/** The same words for a label or message built outside a hook. A page opened after the school changes reads the new ones. */
+export const schoolWords = (): SchoolWords => wordsFor(current.level, current.termKind, current.courseLabel);
 export function useSchoolWords(): SchoolWords {
   const school = useSchool();
   return wordsFor(school.level, school.termKind, school.courseLabel);

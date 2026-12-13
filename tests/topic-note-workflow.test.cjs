@@ -152,14 +152,14 @@ test('on a narrow phone, chosen excerpts save as a separate topic note and prese
   assert.equal(await topicList.getByRole('link', { name: 'Carbon cycle', exact: true }).count(), 1);
   assert.equal(await topicList.getByRole('link', { name: 'Class One', exact: true }).count(), 0);
 
-  await page.goto(base + '#/settings/account');
+  await page.goto(base + '#/settings/storage');
   await page.evaluate(() => delete window.showSaveFilePicker);
   const [backup] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Create backup', exact: true }).click()]);
   const freshContext = await browser.newContext({ serviceWorkers: 'block' });
   t.after(() => freshContext.close());
   await returningStudent(freshContext);
   const freshPage = await freshContext.newPage();
-  await freshPage.goto(base + '#/settings/account');
+  await freshPage.goto(base + '#/settings/storage');
   await freshPage.getByTestId('restore-input').setInputFiles({ name: 'test-backup.zip', mimeType: 'application/zip', buffer: require('node:fs').readFileSync(await backup.path()) });
   await freshPage.getByRole('dialog').getByRole('button', { name: 'Restore', exact: true }).click();
   await freshPage.getByTestId('restore-report').waitFor();

@@ -48,8 +48,8 @@ export function RubricDraftReviewPage() {
 
   return <div className="page rubric-draft-page">
     <Link to={picked ? `/planner/${encodeURIComponent(picked.item.id)}` : '/planner'}>{picked ? 'Back to assignment' : 'Back to Planner'}</Link>
-    <h1>Check a draft against a rubric</h1>
-    <p>Paste a draft from Docs, Slides, Word, or another editor. This temporary review stays in this tab and never edits the original, uploads your draft, or saves a grade.</p>
+    <h1>Review a draft</h1>
+    <p>Get writing suggestions, or check it against a saved rubric. Paste a draft from Docs, Slides, Word, or another editor. This temporary review stays in this tab and never edits the original, uploads your draft, or saves a grade.</p>
     {error && <p className="error" role="alert">Couldn’t load saved assignments. Reopen this page to try again.</p>}
     {!data && !error && <p role="status">Loading saved rubrics…</p>}
     {data && data.options.length === 0 && <p className="notice">To check a rubric, save it with an assignment in <Link to="/planner">Planner</Link> first. The Writing Helper below works without a rubric.</p>}

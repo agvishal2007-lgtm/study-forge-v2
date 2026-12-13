@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { COURSE_CONTACT_ROLES, cleanCourseContacts, contactEmailLinks, MAX_CONTACT_DETAIL, MAX_CONTACT_EMAIL, MAX_CONTACT_NAME, type CourseContact, type CourseContactDraft, type CourseContactRole } from '../data/courseContactRules';
+import { useSchool } from '../data/schoolLevel';
 import { writeCourseContact } from '../data/courseContacts';
 import type { Course } from '../data/types';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -21,6 +22,7 @@ export function ContactFields({ value, onChange }: { value: CourseContactDraft; 
 }
 
 export function CourseContacts({ course }: { course: Course }) {
+  const { level } = useSchool();
   const editable = course.status === 'active';
   const contacts = cleanCourseContacts(course.contacts);
   const [editing, setEditing] = useState<{ draft: CourseContactDraft; original?: CourseContact }>();
@@ -53,7 +55,7 @@ export function CourseContacts({ course }: { course: Course }) {
   }
 
   return <section aria-labelledby="course-contacts" className="dash-card" data-testid="course-contacts">
-    <h2 id="course-contacts">Instructor contacts</h2>
+    <h2 id="course-contacts">{level === 'elementary' || level === 'middle' ? 'Teacher contacts' : 'Instructor contacts'}</h2>
     {contacts.length ? <ul className="plain-list">{contacts.map(contact => {
       const urls = contactEmailLinks(contact.email);
       const who = contact.name || contact.email;

@@ -22,6 +22,8 @@ async function openTool(page, label) {
   const tool = tools(page, area).getByRole('link', { name: label, exact: true });
   if (defaults[area] !== label) await follow(page, tool);
   await tool.and(page.locator('[aria-current="page"]')).waitFor();
+  // Settings opens on its list of categories; the old one-long-page view is a tap away.
+  if (label === 'Settings') await page.getByRole('link', { name: 'Show every setting on one page' }).click();
 }
 async function revealCourseForm(page) {
   const section = page.locator('#add-course');

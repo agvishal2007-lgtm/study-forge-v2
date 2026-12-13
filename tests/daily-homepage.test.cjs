@@ -55,7 +55,7 @@ test('home shows class times and rooms alongside deadlines and separately planne
   assert.match(await savedDraft.getAttribute('href'), /^https:\/\/docs\.google\.com\/document\/d\/example-test-doc\//);
   // The list opens on its own while nothing is planned for today.
   await work.getByLabel('Work day for History paper').selectOption('2026-12-08');
-  await work.getByRole('button',{name:'Complete History paper'}).waitFor();
+  await work.getByRole('button',{name:'Mark History paper done'}).waitFor();
   await work.getByLabel('Work day for History paper').selectOption('2026-12-09');
   await work.getByRole('heading',{name:'Planned for later'}).waitFor();
   await page.reload();
@@ -63,7 +63,7 @@ test('home shows class times and rooms alongside deadlines and separately planne
   assert.equal(await work.getByLabel('Work day for History paper').inputValue(),'2026-12-09');
   const due = await page.evaluate(() => new Promise(resolve => { const request=indexedDB.open('study-forge');request.onsuccess=()=>{const db=request.result;const read=db.transaction('plannerItems').objectStore('plannerItems').get('paper');read.onsuccess=()=>{db.close();resolve(read.result.dueDate);};};}));
   assert.equal(due,'2026-12-11');
-  await work.getByRole('button',{name:'Complete Math homework'}).click();
+  await work.getByRole('button',{name:'Mark Math homework done'}).click();
   await work.getByText('No work due today.').waitFor();
 });
 test('phone homepage stacks without overflow, and an optional greeting name is only local', async t => {

@@ -34,7 +34,7 @@ import { savedMode, savedPinned, savedWeights } from '../data/priorityChoice';
 import { listAllGradeCategories } from '../data/grades';
 import { formatDuration, listStudyTime, secondsByDate } from '../data/studyTime';
 import { listExamResults } from '../data/exams';
-import { listPlannerItems, setPlannerStatus } from '../data/planner';
+import { listPlannerItems, markPlannerDone } from '../data/planner';
 import { comparePlanner, describeDue, groupOf, isDone, localNow } from '../data/plannerRules';
 import { SCHOOL_WEEK, classesOnDay, dayLabel, rotationDayOn, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { classSlots, getTimetable, timetableUsed } from '../data/timetable';
@@ -84,7 +84,7 @@ function DeadlineRows({ items, courses }: { items: PlannerItem[]; courses: Cours
               aria-label={`Mark ${item.title} done`}
               onClick={() => {
                 setFailure('');
-                setPlannerStatus(item.id, 'Completed').catch((error: Error) => setFailure(`That wasn't saved. ${error.message}`));
+                markPlannerDone(item.id).catch((error: Error) => setFailure(`That wasn't saved. ${error.message}`));
               }}
             >Done</button>
           </li>
@@ -333,8 +333,8 @@ export function TodayPage() {
           {backupDue && (
             <p className="notice" data-testid="backup-reminder">
               {signedIn
-                ? <>Your notes and courses are saved to your account, but your files are only on this device. <Link to="/settings/account?go=backup">Turn on Google Drive sync or make a backup</Link></>
-                : <>{lastBackup === null ? "You haven't backed up yet." : "It's been a while since your last backup."} Without an account, your work is only on this device. <Link to="/settings/account?go=backup">Create a backup</Link></>}
+                ? <>Your notes and courses are saved to your account, but your files are only on this device. <Link to="/settings/storage?go=backup">Turn on Google Drive sync or make a backup</Link></>
+                : <>{lastBackup === null ? "You haven't backed up yet." : "It's been a while since your last backup."} Without an account, your work is only on this device. <Link to="/settings/storage?go=backup">Create a backup</Link></>}
             </p>
           )}
           {materials.length > 0 && storage.persisted === false && (
@@ -348,6 +348,7 @@ export function TodayPage() {
       )}
 
       <DailyHomePlan now={now} events={calendarEvents} work={sorted} courses={courses} materials={materials} schoolIsClosed={schoolIsClosed} closures={noClasses.map((event) => event.title)}
+        startingId={firstWork && choice.to === `/planner/${firstWork.id}` ? firstWork.id : undefined}
         classes={todaySlots.length ? todaySlots.map((slot, index) => ({
           key: `slot-${index}-${slot.courseId}`, title: named(slot.courseId), courseId: slot.courseId,
           startTime: slot.time?.start ?? '', endTime: slot.time?.end ?? '',
@@ -429,14 +430,7 @@ export function TodayPage() {
             )}
           </section>
 
-          <section className={`dash-card dash-wide${overdue.length ? ' today-overdue' : ''}`} aria-labelledby="overdue-heading" data-testid="overdue">
-            <h2 id="overdue-heading">Overdue work</h2>
-            <p className="dash-note">Items past their due date that are still open. Mark any you’ve already finished as done.</p>
-            {overdue.length > 0
-              ? <DeadlineRows items={overdue} courses={courses} />
-              : <p className="muted">Nothing overdue.</p>}
-          </section>
-
+          {/* Overdue work is at the top, under Work to do, so it isn't listed again here. */}
           <TimeBudgetPlan items={plannerItems} mode={order} weights={savedWeights()} pinned={savedPinned()} categories={gradeCategories} now={now} />
           <WeekWorkload days={week} today={now.date} courses={courses} />
           <MissedStudy blocks={missed} today={now.date} />

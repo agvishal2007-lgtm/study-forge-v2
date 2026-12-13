@@ -228,7 +228,7 @@ export function AppearanceSection() {
       <Choices name="startPage" label="Start page"
         options={[{ value: 'today', label: 'Today' }, { value: 'planner', label: 'Planner' }, { value: 'study', label: 'Study' },
           { value: 'library', label: 'Library' }, { value: 'courses', label: 'Your classes' }]}
-        hint="Choose what opens from the app icon or the main website address. Explicit links still open their own pages." />
+        hint="Choose the page Study Forge opens on." />
       <Choices name="todayShortcuts" label="Today quick actions"
         options={[{ value: 'everyday', label: 'Everyday' }, { value: 'planning', label: 'Planning' },
           { value: 'study', label: 'Studying' }, { value: 'hidden', label: 'Hide quick actions' }]}

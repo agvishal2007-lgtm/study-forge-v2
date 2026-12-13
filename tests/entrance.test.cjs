@@ -112,7 +112,7 @@ test('the one way in from the app opens the entrance', async () => {
 test('both tabs are reachable, and each one keeps every way to sign in', async () => {
   const page = await open({ width: 1280, height: 900 });
   await page.goto(`${URL_BASE}#/auth`);
-  for (const [tab, heading] of [['Sign Up', 'Create your account'], ['Log In', 'Sign in']]) {
+  for (const [tab, heading] of [['Sign Up', 'Create your account'], ['Log In', 'Log in']]) {
     await page.getByRole('navigation', { name: 'Log in or sign up' }).getByRole('link', { name: tab }).click();
     await page.getByRole('heading', { name: heading, exact: true }).waitFor();
     await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
@@ -135,7 +135,7 @@ test('a phone gets the whole screen: no bottom bar, no sideways scroll, big targ
   // The branding is near the top rather than centred down the screen.
   const brand = await page.locator('.auth-brand').boundingBox();
   assert.ok(brand.y < 120, `branding sits ${Math.round(brand.y)}px down instead of near the top`);
-  for (const name of ['Continue with Google', 'Continue with Microsoft', 'Sign in']) {
+  for (const name of ['Continue with Google', 'Continue with Microsoft', 'Log in']) {
     const box = await page.getByRole('button', { name, exact: true }).boundingBox();
     assert.ok(box.height >= 44, `${name} is only ${Math.round(box.height)}px tall`);
   }

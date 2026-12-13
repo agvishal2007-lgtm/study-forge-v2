@@ -192,7 +192,7 @@ test('wrong answers get a helpful nudge, and choices need an explicit Submit wit
   await next('Try it');
   assert.equal(await card().getByRole('radio', { checked: true }).count(), 0, 'nothing is picked for you');
   assert.equal(await card().getByRole('button', { name: 'Submit' }).isDisabled(), true);
-  await card().getByRole('radio', { name: '$70,000' }).check();
+  await card().getByRole('radio', { name: 'Water' }).check();
   await card().getByRole('button', { name: 'Submit' }).click();
   await card().getByTestId('activity-feedback').filter({ hasText: 'Try another answer' }).waitFor();
 });
@@ -262,7 +262,7 @@ test('finishing two different lessons in two tabs keeps both completions', async
       await tab.getByRole('radio', { name: answer, exact: true }).check();
     };
     await Promise.all([
-      prepare(first, 'practice-answer', '$30,000'),
+      prepare(first, 'practice-answer', 'Chlorophyll'),
       prepare(second, 'search', 'Inside PDFs, Office files, scanned pages, pictures and transcripts too'),
     ]);
     await Promise.all([first, second].map(tab => tab.getByRole('button', { name: 'Submit' }).click()));
@@ -301,7 +301,7 @@ test('the latest Academy lessons are discoverable and match the workspace contro
     await page.getByRole('radiogroup', { name: label, exact: true }).waitFor();
   await page.getByRole('button', { name: 'Navy & black' }).waitFor();
   await page.goto(URL_BASE + '#/study');
-  await page.getByRole('link', { name: 'Create from study materials', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Create lesson from my materials' }).waitFor();
   await page.goto(URL_BASE + '#/planner');
   await page.getByText('Upload Syllabus', { exact: true }).waitFor();
 });

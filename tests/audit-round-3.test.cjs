@@ -156,3 +156,200 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     }
   });
 }
+
+const add = (page, rows) => page.evaluate((rows) => new Promise((resolve, reject) => {
+  const request = indexedDB.open('study-forge');
+  request.onsuccess = () => {
+    const db = request.result;
+    const tx = db.transaction(Object.keys(rows), 'readwrite');
+    tx.onerror = () => reject(tx.error);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    for (const [store, values] of Object.entries(rows)) for (const value of values) tx.objectStore(store).put(value);
+  };
+}), rows);
+const stamp = { createdAt: 1, updatedAt: 1 };
+const dayFrom = (away) => { const at = new Date(); at.setDate(at.getDate() + away); return [at.getFullYear(), at.getMonth() + 1, at.getDate()].map(part => String(part).padStart(2, '0')).join('-'); };
+const work = (id, title, away, more = {}) => ({ id, title, courseId: 'bio', estimateHours: null, materialIds: [], type: 'Assignment', dueDate: dayFrom(away), dueTime: '', status: 'Not Started', priority: 'Normal', points: null, earnedPoints: null, categoryId: null, details: '', ...stamp, ...more });
+
+test('on a phone the tab a student is on is on the screen', async (t) => {
+  const page = await student(t, { width: 390, height: 844 });
+  for (const route of ['/progress', '/help', '/library']) {
+    await page.goto(base + '#' + route);
+    const tab = page.locator('.workspace-view-links [aria-current="page"]').first();
+    await tab.waitFor();
+    await page.waitForTimeout(300);
+    const box = await tab.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= 390, `${route}: its tab is fully on the screen`);
+  }
+});
+
+test('every course shows at every width, with whole words', async (t) => {
+  const page = await student(t, { width: 820, height: 1100 });
+  await add(page, { courses: Array.from({ length: 9 }, (_, i) => ({ id: 'c' + i, name: i ? `Course ${i}` : 'Español Intermedio: Conversación', color: '#176b72', code: 'C' + i, term: 'Fall 2026', position: i + 1, status: 'active', statusAt: 1, ...stamp })) });
+  for (const width of [390, 820, 1000, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.reload();
+    await page.locator('.book').nth(9).waitFor();
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('.book')].filter(book => book.getBoundingClientRect().right > innerWidth).length), 0, `${width}: no course runs off the edge`);
+    const split = await page.locator('.book-title', { hasText: 'Conversación' }).evaluate(title => {
+      const text = title.firstChild; const at = text.textContent.indexOf('Conversación'); const range = document.createRange();
+      range.setStart(text, at); range.setEnd(text, at + 'Conversación'.length); return range.getClientRects().length;
+    });
+    if (width > 390) assert.equal(split, 1, `${width}: a long word stays in one piece`);
+  }
+});
+
+test('Done on Today says so and can be undone, and overdue work shows once', async (t) => {
+  const page = await student(t, { width: 1280, height: 900 });
+  await add(page, { plannerItems: [work('late', 'Late reading', -3), work('late2', 'Older lab', -1)] });
+  await page.goto(base + '#/');
+  await page.reload();
+  const overdue = page.getByTestId('overdue');
+  await overdue.getByRole('link', { name: 'Older lab' }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Older lab', exact: true }).count(), 1);
+  assert.doesNotMatch(await page.locator('main').innerText(), /Past due/);
+  await overdue.getByRole('button', { name: 'Mark Older lab done' }).click();
+  await overdue.getByRole('link', { name: 'Older lab' }).waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await overdue.getByRole('link', { name: 'Older lab' }).waitFor();
+});
+
+test('saving an assignment says it is saved and offers a way on', async (t) => {
+  const page = await student(t, { width: 1280, height: 900 });
+  await page.goto(base + '#/planner/new?course=bio&setup=1');
+  await page.getByLabel('Name', { exact: true }).fill('Lab report');
+  await page.getByRole('button', { name: /^Save/ }).first().click();
+  await page.getByRole('heading', { name: 'Assignment saved', level: 1 }).waitFor();
+  await page.getByRole('link', { name: 'Done', exact: true }).click();
+  await page.getByRole('heading', { name: 'Biology 101', level: 1 }).waitFor();
+});
+
+test('Settings opens on a short list, and Search is ready to type in', async (t) => {
+  const page = await student(t, { width: 390, height: 844 });
+  await page.goto(base + '#/settings');
+  await page.getByRole('link', { name: /Backups, Trash and storage/ }).waitFor();
+  assert.ok(await page.evaluate(() => document.getElementById('content').scrollHeight < innerHeight * 2.5));
+  await page.getByRole('link', { name: /Backups, Trash and storage/ }).click();
+  await page.getByRole('button', { name: 'Create backup' }).waitFor();
+  await page.goto(base + '#/search');
+  await page.waitForFunction(() => document.activeElement?.id === 'study-forge-search-input');
+});
+
+test('a tap on a flashcard shows its answer, and Review counts every deck', async (t) => {
+  const page = await student(t, { width: 1280, height: 900 });
+  const deck = (id, name) => ({ id, name, courseId: 'bio', topicId: null, ...stamp });
+  const card = (id, deckId, front, back) => ({ id, deckId, front, back, position: 0, ...stamp });
+  await add(page, { decks: [deck('a', 'Cells'), deck('b', 'Genes')], cards: [card('1', 'a', 'Osmosis', 'Water moves'), card('2', 'b', 'Gene', 'A stretch of DNA')] });
+  await page.goto(base + '#/cards/review');
+  await page.getByText(/^2 left\. This card is from /).waitFor();
+  await page.locator('.flashcard').click();
+  await page.getByRole('button', { name: /^Good/ }).waitFor();
+});
+
+test('the Plan Calendar shows classes and deadlines, and overlapping classes are pointed out', async (t) => {
+  const page = await student(t, { width: 1280, height: 900 });
+  const lesson = (id, title, startTime, endTime) => ({ id, title, courseId: 'bio', kind: 'Class', date: dayFrom(0), startTime, endTime, location: '', whatToDo: '', priority: 'Normal', completed: false, seriesId: '', plannerItemId: null, source: 'manual', sourceCalendar: '', hidden: false, ...stamp });
+  await add(page, { calendarEvents: [lesson('x', 'Chem lecture', '23:30', '23:58')], plannerItems: [work('due', 'Essay due', 0)] });
+  await page.goto(base + '#/calendar?view=plan');
+  await page.reload();
+  const day = page.getByTestId('selected-day');
+  await day.getByRole('link', { name: 'Essay due' }).waitFor();
+  await day.getByRole('link', { name: 'Biology lecture' }).waitFor();
+  assert.doesNotMatch(await day.innerText(), /^[*>ov]$/m);
+  await page.goto(base + '#/calendar/my-schedule');
+  assert.match(await page.getByTestId('class-overlap').first().innerText(), /Overlaps (Chem|Biology) lecture/);
+});
+
+test('a grading category can be edited, and a second course with the same name is pointed out', async (t) => {
+  const page = await student(t, { width: 1000, height: 800 });
+  await add(page, { gradeCategories: [{ id: 'g', courseId: 'bio', name: 'Labs', weight: 40, position: 0, ...stamp }] });
+  await page.goto(base + '#/courses/bio');
+  await page.reload();
+  await page.getByRole('button', { name: 'Edit the Labs category' }).click();
+  await page.getByLabel('New weight %').fill('55');
+  await page.getByTestId('edit-category').getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('row', { name: /Labs.*55%/ }).waitFor();
+  await page.goto(base + '#/courses');
+  await page.locator('button[aria-controls="add-course"]').click();
+  await page.locator('[data-tour="add-course"]').getByLabel('Course name').fill('biology 101');
+  await page.getByTestId('same-course-name').waitFor();
+});
+
+test('on a phone, Start recording is on the screen right away', async (t) => {
+  const page = await student(t, { width: 390, height: 844 });
+  await page.goto(base + '#/record');
+  const start = page.locator('[data-tour="record-start"]');
+  await start.waitFor();
+  const box = await start.boundingBox();
+  assert.ok(box.y + box.height < 844 - 70, 'above the bottom tabs without scrolling');
+});
+
+test('the to-do list closes with Escape and stays behind the sounds menu', async (t) => {
+  const page = await student(t, { width: 1000, height: 600 });
+  await page.goto(base + '#/planner');
+  await page.getByTestId('todo-toggle').click();
+  await page.getByTestId('todo-panel').waitFor();
+  await page.getByTestId('sound-toggle').click();
+  const covered = await page.getByTestId('sound-menu').evaluate(menu => {
+    const box = menu.getBoundingClientRect();
+    const at = document.elementFromPoint(box.left + box.width / 2, Math.min(innerHeight, box.bottom) - 12);
+    return !menu.contains(at);
+  });
+  assert.equal(covered, false, 'the sounds menu is in front');
+  await page.keyboard.press('Escape');
+  await page.getByTestId('sound-menu').waitFor({ state: 'detached' });
+  await page.keyboard.press('Escape');
+  await page.getByTestId('todo-panel').waitFor({ state: 'detached' });
+});
+
+test('a lesson can be searched for in the Academy', async (t) => {
+  const page = await student(t, { width: 1280, height: 900 });
+  await page.goto(base + '#/help');
+  await page.getByLabel('Find a lesson').fill('backup');
+  await page.getByTestId('academy-found').getByRole('link', { name: 'Making a backup' }).waitFor();
+  await page.getByLabel('Find a lesson').fill('');
+  // Saving a shared iPhone file first is only an early step on an iPhone or iPad.
+  const files = page.getByTestId('academy-module').filter({ hasText: 'Files, links and textbooks' });
+  assert.match(await files.locator('li').last().innerText(), /shared file on iPhone/);
+});
+
+test('slow internet shows a message, not a white page', async (t) => {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  let letGo; const held = new Promise(resolve => { letGo = resolve; });
+  await page.route('**/*.{js,css}', async route => { await held; await route.continue().catch(() => {}); });
+  await page.goto(base, { waitUntil: 'commit' });
+  await page.getByText('Opening Study Forge…').waitFor();
+  assert.equal(await page.evaluate(() => document.querySelectorAll('link[rel="stylesheet"]:not([media="print"])').length), 0, 'no stylesheet holds the message back');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.first-load')).opacity === '1');
+  letGo();
+  await page.locator('.first-load').waitFor({ state: 'detached' });
+  // Each page's own styles still come after the shared ones, so they win.
+  await page.goto(base + '#/notes');
+  await page.waitForFunction(() => document.querySelectorAll('link[rel="stylesheet"]').length > 1);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].map(sheet => sheet.media || 'all').filter(media => media !== 'all')), []);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('body link[rel="stylesheet"]').length), 0);
+});
+
+test('sign-in pages scroll at the edge of the window, not in the middle', async (t) => {
+  const page = await student(t, { width: 1280, height: 600 });
+  for (const [route, heading] of [['/auth', 'Log in'], ['/forgot-password', 'Reset your password']]) {
+    await page.goto(base + '#' + route);
+    await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('main')].filter(box => /auto|scroll/.test(getComputedStyle(box).overflowY)).length), 0);
+  }
+});
+
+test('a picked color reaches checkboxes and sliders, and Delete never looks like Save', async (t) => {
+  const page = await student(t, { width: 1280, height: 900 });
+  await page.evaluate(() => localStorage.setItem('study-forge-accent', 'red'));
+  await page.goto(base + '#/settings/sounds');
+  await page.reload();
+  const slider = page.locator('input[type="range"]').first();
+  await slider.waitFor();
+  assert.equal(await slider.evaluate(input => {
+    const probe = document.createElement('i'); probe.style.color = getComputedStyle(document.documentElement).getPropertyValue('--accent'); document.body.append(probe);
+    const same = getComputedStyle(input).accentColor === getComputedStyle(probe).color; probe.remove(); return same;
+  }), true);
+});

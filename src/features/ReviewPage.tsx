@@ -175,12 +175,15 @@ function ReviewSession() {
   }
 
   const original = studySource(card.sourceUrl);
+  // Cards from several decks can be waiting together, so the count only names a deck when it's the only one.
+  const oneDeck = queue.every((entry) => entry.deckId === card.deckId);
+  const deckName = deckNames.get(card.deckId) ?? 'this deck';
   return (
     <div className="page review-page">
       <header className="course-head">
         <div>
           <h1>{saves ? 'Review' : mode === 'weak' ? 'Practice weak cards' : 'Practice'}</h1>
-          <p className="muted" data-testid="review-left">{queue.length} left in {deckNames.get(card.deckId) ?? 'this deck'}{saves ? '' : ". This doesn't change your schedule."}</p>
+          <p className="muted" data-testid="review-left">{queue.length} left{oneDeck ? ` in ${deckName}` : `. This card is from ${deckName}`}{saves ? '' : ". This doesn't change your schedule."}</p>
         </div>
         <Link to={back}>Stop for now</Link>
       </header>
@@ -190,7 +193,9 @@ function ReviewSession() {
         * card they name — card-front is always the card's front — so what is hidden and what is
         * shown changes, and nothing about the card itself does.
         */}
-      <article className="flashcard" data-testid="flashcard" aria-live="polite">
+      {/* Clicking the card turns it over too. The button does the same, for a keyboard or a screen reader. */}
+      <article className="flashcard" data-testid="flashcard" aria-live="polite" data-turns={revealed ? undefined : 'true'}
+        onClick={() => { if (!revealed && !window.getSelection()?.toString()) setRevealed(true); }}>
         <p className="flashcard-label">{sides.flipped ? 'Back' : 'Front'}</p>
         <p className="card-text flashcard-text" data-testid={sides.flipped ? 'card-back' : 'card-front'}>{sides.shown}</p>
         {revealed && (

@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarViewLinks } from '../components/WorkspaceViewLinks';
 import { ScheduleActions } from '../components/ScheduleActions';
 import { listCalendarEvents } from '../data/calendar';
-import { addDays, classClosures, compareEvents, describeTime, visibleEvents, weekdayOf } from '../data/calendarRules';
+import { addDays, classClosures, classOverlaps, compareEvents, describeTime, visibleEvents, weekdayOf } from '../data/calendarRules';
 import { PROVIDER_ACTION } from '../data/eventDetails';
 import { cleanMeetingUrl } from '../data/scheduleLinks';
 import { formatDay } from '../data/dateFormat';
@@ -35,6 +35,7 @@ export function CollegeSchedule() {
     && event.date >= start && event.date <= end && !closed.has(event.date)
     && specialOn(data?.specialDays ?? [], event.date)?.effect !== 'no-classes'
     && (!course || event.courseId === course)).sort(compareEvents);
+  const overlaps = classOverlaps(dates);
   const format = { month: 'short', day: 'numeric', year: 'numeric' } as const;
   const weekLabel = `${formatDay(start, format)} – ${formatDay(end, format)}`;
   const time = (event: typeof dates[number]) => event.startTime ? describeTime(event) : 'No time entered';
@@ -66,6 +67,7 @@ export function CollegeSchedule() {
               <ul className="plain-list">{meetings.map(event => <li key={event.id}>
                 <Link to={'/calendar/event/' + encodeURIComponent(event.id)}>{event.title}</Link>
                 <p className="muted small">{[time(event), event.section ? `Section ${event.section}` : '', event.location || (event.details?.meeting ? 'Online' : '')].filter(Boolean).join(' · ')}</p>
+                {overlaps.has(event.id) && <p className="small plan-flag" data-testid="class-overlap">Overlaps {overlaps.get(event.id)}. Check the times.</p>}
                 {event.details?.meeting && cleanMeetingUrl(event.details.meeting.url) && <a className="button" href={event.details.meeting.url} target="_blank" rel="noopener noreferrer">{PROVIDER_ACTION[event.details.meeting.provider]}</a>}
               </li>)}</ul>
             </section>;

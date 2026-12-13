@@ -178,7 +178,7 @@ test('a right multiple choice answer gets feedback with the explanation and sour
 test('a reload keeps the place, and answering again cannot count twice', async () => {
   await page.reload();
   await page.getByTestId('practice-feedback').waitFor();
-  assert.match(await page.getByTestId('practice-left').innerText(), /^4 left/);
+  assert.match(await page.getByTestId('practice-left').innerText(), /^3 left/, 'an answered question is no longer left');
   const stored = () => page.evaluate(() => new Promise((resolve) => {
     const open = indexedDB.open('study-forge');
     open.onsuccess = () => {

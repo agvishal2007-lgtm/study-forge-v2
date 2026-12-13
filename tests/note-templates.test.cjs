@@ -91,7 +91,7 @@ test('note templates are responsive, editable, course-scoped and do not save unt
 
     await context.addInitScript(() => { delete window.showSaveFilePicker; });
     await page.reload();
-    await page.goto(base + '#/settings');
+    await page.goto(base + '#/settings/all');
     const [backup] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Create backup' }).click(),
@@ -100,7 +100,7 @@ test('note templates are responsive, editable, course-scoped and do not save unt
     await returningStudent(restoredContext);
     const restored = await restoredContext.newPage();
     restored.setDefaultTimeout(8000);
-    await restored.goto(base + '#/settings');
+    await restored.goto(base + '#/settings/all');
     await restored.getByTestId('restore-input').setInputFiles({
       name: 'study-forge-backup.zip', mimeType: 'application/zip', buffer: readFileSync(await backup.path()),
     });

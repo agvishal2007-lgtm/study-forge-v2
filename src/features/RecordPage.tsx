@@ -1,3 +1,4 @@
+import { schoolWords } from '../data/schoolLevel';
 import { MomentNoteCard, TranscriptView } from '../components/MomentNotes';
 import { byMoment, formatStamp, isMomentNote, LECTURE_MARKS } from '../data/momentRules';
 import { addMomentNote, attachMomentNotes, listNotes } from '../data/notes';
@@ -305,26 +306,6 @@ function RecordSetup({ initialCourse, initialTopic }: { initialCourse: string; i
               <span><strong>Virtual</strong><br /><span className="muted">{screenAvailable ? 'Records your screen and the lecture audio.' : "Needs a Chrome-based browser on a computer (Chrome, Edge, Arc, Brave or Opera). This browser or device can't record its screen."}</span></span>
             </label>
           </fieldset>
-          <div className="inline-form">
-            <label>Recording name<input value={title} placeholder={loadingTitle ? 'Finding the next lecture…' : suggestedTitle} onChange={(event) => setCustomTitle(event.target.value)} /></label>
-            <label><span id="record-course-label">Course</span>
-              <select aria-labelledby="record-course-label" value={courseId} onChange={(event) => { setCourseId(event.target.value); setTopicId(''); }}>
-                <option value="">No course</option>
-                {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
-              </select>
-            </label>
-            {courseId && (
-              <label><span id="record-topic-label">Topic</span>
-                <select aria-labelledby="record-topic-label" value={topicId} onChange={(event) => setTopicId(event.target.value)}>
-                  <option value="">No topic</option>
-                  {topics?.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
-                </select>
-              </label>
-            )}
-          </div>
-          {courseId && !coursesLoading && !selectedCourse && (
-            <p className="notice" role="status">That course is unavailable. Choose another course, or record without filing it in a course.</p>
-          )}
           {source === 'screen' && (
             <div className="screen-help">
               <label className="check">
@@ -340,10 +321,7 @@ function RecordSetup({ initialCourse, initialTopic }: { initialCourse: string; i
               <p className="muted">For the lecture's sound, use a Chrome-based browser: Chrome, Edge, Arc, Brave, Opera or Vivaldi. Safari and Firefox may record only the picture. Uses about 500 MB per hour of this device's space.</p>
             </div>
           )}
-          <label className="check live-choice">
-            <input type="checkbox" checked={liveTranscript} onChange={(event) => setLiveTranscript(event.target.checked)} />
-            <span>Live transcript while it records <span className="muted">(made on this device, not sent to a speech service; the first time downloads a speech model. If you sign in, saved text can sync across devices.)</span></span>
-          </label>
+          {/* Start comes before the name and filing, so on a phone it's on the screen when class begins. */}
           <button
             data-tour="record-start"
             className="button primary record-button"
@@ -356,6 +334,32 @@ function RecordSetup({ initialCourse, initialTopic }: { initialCourse: string; i
             Saved to this device every 5 seconds.
             {source === 'microphone' && ' On a phone, keep this page open and the screen unlocked, because locking it can stop the microphone.'}
           </p>
+          <h2 className="record-details-heading">Name and file it</h2>
+          <p className="muted small">Optional. It already has a name, and you can move it later.</p>
+          <div className="inline-form">
+            <label>Recording name<input value={title} placeholder={loadingTitle ? 'Finding the next lecture…' : suggestedTitle} onChange={(event) => setCustomTitle(event.target.value)} /></label>
+            <label><span id="record-course-label">{schoolWords().Course}</span>
+              <select aria-labelledby="record-course-label" value={courseId} onChange={(event) => { setCourseId(event.target.value); setTopicId(''); }}>
+                <option value="">No {schoolWords().course}</option>
+                {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+              </select>
+            </label>
+            {courseId && (
+              <label><span id="record-topic-label">Topic</span>
+                <select aria-labelledby="record-topic-label" value={topicId} onChange={(event) => setTopicId(event.target.value)}>
+                  <option value="">No topic</option>
+                  {topics?.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          {courseId && !coursesLoading && !selectedCourse && (
+            <p className="notice" role="status">That {schoolWords().course} is unavailable. Choose another, or record without filing it.</p>
+          )}
+          <label className="check live-choice">
+            <input type="checkbox" checked={liveTranscript} onChange={(event) => setLiveTranscript(event.target.checked)} />
+            <span>Live transcript while it records <span className="muted">(made on this device, not sent to a speech service; the first time downloads a speech model. If you sign in, saved text can sync across devices.)</span></span>
+          </label>
         </section>
       )}
 

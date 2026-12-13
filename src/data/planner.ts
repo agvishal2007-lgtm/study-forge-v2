@@ -3,6 +3,7 @@ import { localNow } from './plannerRules';
 import { syllabusKey, type SyllabusItem } from './syllabusRules';
 import { cleanSteps } from './stepRules';
 import { moveToTrash } from './trash';
+import { recordUndo, snapshotOf } from './undo';
 import type { PlannerItem, PlannerStatus, PlannerStep } from './types';
 
 export async function listPlannerItems(): Promise<PlannerItem[]> {
@@ -63,6 +64,14 @@ export async function setPlannerStatus(id: string, status: PlannerStatus): Promi
   await tx.store.put({ ...item, status, updatedAt: Math.max(Date.now(), item.updatedAt + 1) });
   await tx.done;
   notifyChanged();
+}
+
+/** Done, from a list where the item disappears straight away, so a mis-tap can be put back. */
+export async function markPlannerDone(id: string): Promise<void> {
+  const before = await snapshotOf('plannerItems', id);
+  await setPlannerStatus(id, 'Completed');
+  const after = await snapshotOf('plannerItems', id);
+  if (before && after) recordUndo(`Marked “${String(after.title)}” done`, [{ store: 'plannerItems', id, before, after }]);
 }
 
 /** Moves it to Trash. If it came from a connected calendar, that's remembered so an update doesn't add it back. */

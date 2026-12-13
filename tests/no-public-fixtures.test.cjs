@@ -8,7 +8,7 @@ const returningStudent = require('./returningStudent.cjs');
 
 test('standard build ships no demo payload or creation paths, even with old fixture bookmarks', async t => {
   const tour = readFileSync(resolve('src/features/walkthrough/steps.ts'), 'utf8');
-  assert.equal([...tour.matchAll(/^\s{4}id: '[^']+'/gm)].length, 18);
+  assert.equal([...tour.matchAll(/^\s{4}id: '[^']+'/gm)].length, 21);
   const dist = resolve(process.env.STUDYFORGE_PRODUCTION_DIST || 'dist');
   const assetDir = resolve(dist, 'assets');
   const payload = /Sample: Accounting Basics|How accounting keeps score|Add example lesson|Optional Study Forge example|Open an optional Study example|Load a sample|See a sample revision/;
@@ -35,7 +35,7 @@ test('standard build ships no demo payload or creation paths, even with old fixt
     ['study?examples=1', 'Study'],
     ['help', /Academy/],
     ['help/lessons/guided-lessons', 'Guided lessons in Study'],
-    ['notes/draft-review', 'Draft Review'],
+    ['notes/draft-review', 'Review a draft'],
     ['study?examples=1', 'Study'],
   ]) {
     await page.goto(origin + '#/' + route);

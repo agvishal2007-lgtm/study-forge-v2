@@ -53,7 +53,7 @@ test('iPhone install guide leads to a Files import that saves a copy in the chos
     await page.getByRole('heading', { name: 'Biology', level: 1 }).waitFor();
     const classUrl = page.url();
 
-    await page.goto(URL_BASE + '#/settings');
+    await page.goto(URL_BASE + '#/settings/all');
     await page.getByRole('navigation', { name: 'Settings categories' }).getByRole('link', { name: 'Install and offline' }).click();
     await page.getByRole('heading', { name: 'Install Study Forge' }).waitFor();
     await page.getByText('Open as Web App', { exact: true }).waitFor();
@@ -188,7 +188,7 @@ test('phone navigation and schedule use the wording selected in School settings'
 
     assert.equal(await page.getByRole('link', { name: 'My Schedule', exact: true }).count(), 0);
     assert.equal(await page.getByTestId('classroom-link').count(), 0);
-    await page.goto(URL_BASE + '#/settings/account');
+    await page.goto(URL_BASE + '#/settings/storage');
     await page.getByTestId('classroom-link').waitFor();
     await page.getByTestId('calendar-settings-link').waitFor();
     await page.goto(URL_BASE + '#/calendar');
@@ -229,7 +229,7 @@ test('phone navigation and schedule use the wording selected in School settings'
     await page.getByTestId('calendar-my-schedule').waitFor();
     assert.equal(await page.getByRole('link', { name: 'Add class schedule' }).count(), 0);
     assert.equal(await page.getByRole('link', { name: /Google Calendar/ }).count(), 0);
-    await page.goto(URL_BASE + '#/settings/account');
+    await page.goto(URL_BASE + '#/settings/storage');
     assert.equal(await page.getByTestId('classroom-link').count(), 0);
     assert.equal(await page.getByTestId('calendar-settings-link').count(), 0);
     await page.goto(URL_BASE + '#/calendar/google');
@@ -311,7 +311,7 @@ test('middle school keeps everything on the device: no sign-in anywhere, and the
     await page.getByTestId('no-accounts-here').waitFor();
     await page.getByRole('heading', { name: 'Study Forge is on this device only' }).waitFor();
 
-    await page.goto(`${URL_BASE}#/settings`);
+    await page.goto(`${URL_BASE}#/settings/all`);
     await page.getByTestId('settings-device-only').waitFor();
     assert.equal(await page.getByTestId('school-level').inputValue(), 'middle');
     // Nothing can reach an account from here, even if something tried.
@@ -454,10 +454,10 @@ test('manual class creation uses the right fields for all four school levels', a
       ['elementary', 'Subject', 'Reading', null, null],
       ['middle', 'Class name', 'Life Science', null, 'School year'],
       ['high', 'Class name', 'Algebra I', 'Class code', 'Semester'],
-      ['college', 'Course name', 'Financial Accounting', 'Course code', null],
+      ['college', 'Course name', 'Intro to Biology', 'Course code', null],
     ];
     for (const [school, label, name, code, term] of scenarios) {
-      await page.goto(URL_BASE + '#/settings');
+      await page.goto(URL_BASE + '#/settings/all');
       await page.getByTestId('school-level').selectOption(school);
       await page.goto(URL_BASE + '#/courses');
       await revealCourseForm(page);
@@ -481,7 +481,7 @@ test('manual class creation uses the right fields for all four school levels', a
 test('adding an elementary schedule by hand can create a subject folder without a course code', async () => {
   const { context, page } = await fresh({ width: 390, height: 844 });
   try {
-    await page.goto(URL_BASE + '#/settings');
+    await page.goto(URL_BASE + '#/settings/all');
     await page.getByTestId('school-level').selectOption('elementary');
     await page.goto(URL_BASE + '#/calendar/schedule');
     await page.getByRole('button', { name: 'Add a class by hand' }).click();
@@ -505,7 +505,7 @@ test('adding an elementary schedule by hand can create a subject folder without 
 test('high school manual scheduling previews a named rotation and follows the actual cycle', async () => {
   const { context, page } = await fresh({ width: 390, height: 844 });
   try {
-    await page.goto(URL_BASE + '#/settings');
+    await page.goto(URL_BASE + '#/settings/all');
     await page.getByTestId('school-level').selectOption('high');
     await page.goto(URL_BASE + '#/calendar/schedule');
     await page.getByRole('button', { name: 'Add a class by hand' }).click();
@@ -534,7 +534,7 @@ test('high school manual scheduling previews a named rotation and follows the ac
 test('middle school can schedule exact dates, and college keeps a weekly starting point', async () => {
   const { context, page } = await fresh();
   try {
-    await page.goto(URL_BASE + '#/settings');
+    await page.goto(URL_BASE + '#/settings/all');
     await page.getByTestId('school-level').selectOption('middle');
     await page.goto(URL_BASE + '#/calendar/schedule');
     await page.getByRole('button', { name: 'Add a class by hand' }).click();
@@ -549,7 +549,7 @@ test('middle school can schedule exact dates, and college keeps a weekly startin
     await page.getByText(/Saved 1 class with 2 meetings/).waitFor();
 
     // Middle school keeps work on the device. Changing to college in this direction can keep it.
-    await page.goto(URL_BASE + '#/settings');
+    await page.goto(URL_BASE + '#/settings/all');
     await page.getByTestId('school-level').selectOption('college');
     await page.goto(URL_BASE + '#/calendar/schedule');
     await page.getByRole('button', { name: 'Add a class by hand' }).click();

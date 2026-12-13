@@ -160,7 +160,7 @@ export function ClassMeetingLinks({ courseId = '', eventId = '', suggested = [] 
     <label className="check-line"><input type="checkbox" checked={fullyOnline} disabled={saving || googleBusy} onChange={event => {
       clearResult(); setFullyOnline(event.target.checked); setPreGrant(undefined); setWantsGoogle(false);
       if (event.target.checked && recurringCourse?.defaultMeetingUrl) setUrl(recurringCourse.defaultMeetingUrl);
-    }} /> This course meets online every time</label>
+    }} /> <span>This course meets online every time</span></label>
     {fullyOnline ? <div>
       {!courseScope && <label>Choose the online course
         <select value={chosenCourse} disabled={saving || googleBusy} onChange={event => {
@@ -176,7 +176,7 @@ export function ClassMeetingLinks({ courseId = '', eventId = '', suggested = [] 
     </div> : <>
     <label className="check-line"><input type="checkbox" disabled={saving} checked={onlyFuture} onChange={event => {
       clearResult(); setSelected(eventId ? [eventId] : []); setOnlyFuture(event.target.checked);
-    }} /> Show upcoming meetings only</label>
+    }} /> <span>Show upcoming meetings only</span></label>
     {error && <p role="alert" className="error">Couldn’t load class meetings. {error.message}</p>}
     {!events && !error && <p role="status">Loading class meetings…</p>}
     {events && !available.length && <p>No editable {words.course} meetings here yet. <Link to="/schedule/add">Add class schedule</Link>. Meetings originally imported from Google are edited in Google.</p>}

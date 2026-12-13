@@ -1,3 +1,4 @@
+import { schoolWords } from '../../data/schoolLevel';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { createLesson, listCheckpoints, listLessons, listProgress } from '../../data/guided';
@@ -49,7 +50,7 @@ export function StudyPage() {
   const next = recommendNext(shownLessons.filter(lesson => STUDY_FIXTURES || !sampleIds.has(lesson.id)), shownCheckpoints, progress);
   const needsReview = shownCheckpoints.filter(checkpoint => progress.get(checkpoint.id)?.status === 'needs-review');
   const scopedCourse = courses.find(course => course.id === scope);
-  const groups = [...courses.map((course) => ({ id: course.id as string | null, name: course.name, color: course.color })), { id: null, name: 'No course', color: 'var(--line)' }]
+  const groups = [...courses.map((course) => ({ id: course.id as string | null, name: course.name, color: course.color })), { id: null, name: `No ${schoolWords().course}`, color: 'var(--line)' }]
     .map((group) => ({ ...group, lessons: shownLessons.filter((lesson) => lesson.courseId === group.id) }))
     .filter((group) => group.lessons.length > 0);
 
@@ -70,7 +71,7 @@ export function StudyPage() {
           });
           setCourseId(value === 'none' ? '' : value);
         }}>
-          <option value="">All courses and unfiled lessons</option>
+          <option value="">All {schoolWords().courses} and unfiled lessons</option>
           {courses.map(course => <option value={course.id} key={course.id}>{course.name}</option>)}
           <option value="none">Unfiled lessons</option>
         </select>
@@ -103,7 +104,6 @@ export function StudyPage() {
 
       <nav className="workspace-tools" aria-label="Study tools">
         <Link className="button primary" to={scopedPath("/study/create?output=learn", scope === 'none' ? '' : scope)}>Create lesson from my materials</Link>
-        <Link className="button" to={scopedPath("/study/create", courseId)}>Create from study materials</Link>
         <Link className="button" to={scopedPath("/study/import", courseId)}>Import a lesson</Link>
         <Link className="button" to="/study/focus">Focus timer</Link>
         <Link className="button" to="/study/reference">Unit and formula sheets</Link>
@@ -119,7 +119,7 @@ export function StudyPage() {
               return (
                 <div className="lesson-row" key={lesson.id}>
                   <Link to={`/study/lessons/${lesson.id}`}>{lesson.title}</Link>
-                  <div className="muted file-meta">{sampleIds.has(lesson.id) ? 'Not from your materials · ' : ''}{count.mastered} of {count.total} checkpoints mastered</div>
+                  <div className="muted file-meta">{sampleIds.has(lesson.id) ? 'Not from your materials · ' : ''}{count.mastered} of {count.total} {count.total === 1 ? 'checkpoint' : 'checkpoints'} mastered</div>
                 </div>
               );
             })}
@@ -143,7 +143,7 @@ export function StudyPage() {
             }
           }}
         >
-          <label>Lesson title<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Chapter 1: Assets" /></label>
+          <label>Lesson title<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Chapter 1: Cells" /></label>
           <label>Called a
             <select value={label || suggestedWord} onChange={(event) => setLabel(event.target.value)}>
               {/*
@@ -153,9 +153,9 @@ export function StudyPage() {
               {['Lesson', 'Chapter', 'Module', 'Unit', 'Section', 'Topic'].map((word) => <option key={word}>{word}</option>)}
             </select>
           </label>
-          <label>Course
+          <label>{schoolWords().Course}
             <select value={courseId} onChange={(event) => setCourseId(event.target.value)}>
-              <option value="">No course</option>
+              <option value="">No {schoolWords().course}</option>
               {courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
             </select>
           </label>

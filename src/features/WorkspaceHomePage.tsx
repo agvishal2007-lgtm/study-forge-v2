@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useDisplayPrefs } from '../data/displayPrefs';
 import { getDb } from '../data/db';
+import { listLessons } from '../data/guided';
+import { listNotes } from '../data/notes';
 import { showsExamTools, useSchool } from '../data/schoolLevel';
 import { useLive } from '../data/useLive';
 import { listCardProgress, listCards } from '../data/flashcards';
@@ -9,6 +11,7 @@ import { localNow } from '../data/plannerRules';
 import './WorkspaceHomePage.css';
 
 type Workspace = 'learn' | 'review';
+type Recent = { id: string; kind: string; title: string; to: string; at: number };
 type Shortcut = { title: string; description: string; action: string; to: string; detail?: string };
 
 const title = { learn: 'Learn & Capture', review: 'Review' };
@@ -22,8 +25,15 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
   const { level } = useSchool();
   const simple = useDisplayPrefs().workspaceView === 'simple';
   const { data } = useLive(async () => {
-    if (workspace === 'learn') return { lessons: await (await getDb()).count('lessons') };
     const db = await getDb();
+    if (workspace === 'learn') {
+      const [notes, lessons, recordings] = await Promise.all([listNotes(), listLessons(), db.getAll('recordings')]);
+      const recent: Recent[] = [
+        ...notes.map((note) => ({ id: note.id, kind: 'Note', title: note.title || 'Untitled note', to: `/notes/${note.id}`, at: note.updatedAt })),
+        ...lessons.map((lesson) => ({ id: lesson.id, kind: 'Lesson', title: lesson.title, to: `/study/lessons/${lesson.id}`, at: lesson.createdAt })),
+      ].sort((a, b) => b.at - a.at).slice(0, 4);
+      return { lessons: lessons.length, noteCount: notes.length, recordings: recordings.length, recent };
+    }
     const [decks, sets, cards, progress, notes] = await Promise.all([db.count('decks'), db.count('practiceSets'), listCards(), listCardProgress(), db.count('notes')]);
     // The same count Today shows, so Review never says "1 saved deck" while cards are waiting.
     const today = localNow().date;
@@ -65,7 +75,10 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
   const essentials = workspace === 'learn' ? ['/notes', '/record', '/study/create']
     // In order of preference: with no decks yet, Matching drops out and making cards or another game fills its place.
     : ['/cards', '/cards/review', '/practice', '/review/matching', '/study/create', '/review/games'];
-  const primary = simple ? essentials.flatMap(to => shortcuts.filter(shortcut => shortcut.to === to)).slice(0, 3) : shortcuts;
+  // The bar above already opens these. Once there's saved work, what was open last is more use than the same links again.
+  const inBar = new Set([...(data?.noteCount ? ['/notes'] : []), ...(data?.recordings ? ['/record'] : []), ...(data?.lessons ? ['/study'] : [])]);
+  const recent = workspace === 'learn' ? data?.recent ?? [] : [];
+  const primary = simple ? essentials.flatMap(to => shortcuts.filter(shortcut => shortcut.to === to)).slice(0, 3) : shortcuts.filter(shortcut => workspace !== 'learn' || !inBar.has(shortcut.to));
   const more = simple ? shortcuts.filter(shortcut => !primary.includes(shortcut)) : [];
   const renderCards = (items: Shortcut[]) => <ul className="workspace-home-grid" role="list">
     {items.map(shortcut => <li className="workspace-home-card" key={shortcut.to}>
@@ -85,6 +98,10 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
           <p className="muted">{intro[workspace]}</p>
         </div>
       </header>
+      {recent.length > 0 && <section aria-labelledby="workspace-recent" data-testid="workspace-recent" className="workspace-recent">
+        <h2 id="workspace-recent">Pick up where you left off</h2>
+        <ul role="list">{recent.map((item) => <li key={item.id}><Link to={item.to}>{item.title}</Link><span className="muted small">{item.kind}</span></li>)}</ul>
+      </section>}
       {renderCards(primary)}
       {more.length > 0 && <details className="workspace-home-more">
           <summary>More {workspace === 'learn' ? 'learning tools' : 'review tools'}</summary>

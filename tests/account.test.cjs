@@ -137,7 +137,7 @@ test('two panels scroll separately, each with its own scrollbar when it needs on
   const entry = await chromium.launchPersistentContext(path.join(work, 'layout'), { viewport: { width: 1000, height: 220 }, ignoreDefaultArgs: ['--hide-scrollbars'] });
   await returningStudent(entry);
   const page = entry.pages()[0] ?? (await entry.newPage());
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
   const read = () => page.evaluate(() => {
     const left = document.querySelector('.nav-links');
@@ -181,7 +181,6 @@ test('the account controls stay at the top right on every screen', async () => {
     const box = await signInButton(page).boundingBox();
     assert.ok(box.x > 900, `${name}: Sign in is on the right`);
     assert.ok(box.y < 60, `${name}: Sign in is at the top`);
-    await page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Settings' }).waitFor();
   }
   await page.screenshot({ path: path.join(shots, 'layout-signed-out.png') });
   await close('laptop');
@@ -520,16 +519,16 @@ test('a new student can sign up with an email and password, and sign in again la
   await signInButton(page).click();
   await page.getByLabel('Email').fill('dana@school.edu');
   await page.getByLabel('Password', { exact: true }).fill('wrong password');
-  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Log in', exact: true }).click();
   await problems.getByText("That email and password don't match").waitFor();
   const wrongMessage = await problems.innerText();
   await page.getByLabel('Email').fill('nobody@school.edu');
-  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Log in', exact: true }).click();
   await page.waitForTimeout(150);
   assert.equal(await problems.innerText(), wrongMessage);
   await page.getByLabel('Email').fill('dana@school.edu');
   await page.getByLabel('Password', { exact: true }).fill('long enough now');
-  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Log in', exact: true }).click();
   await page.getByRole('button', { name: /Account menu for dana@school.edu/ }).waitFor();
   await saved(page);
   await nav(page, 'Notes');
@@ -560,8 +559,8 @@ test('forgot password never reveals who has an account', async () => {
   await page.getByRole('button', { name: 'Send reset link' }).click();
   const sentText = (await page.getByTestId('reset-sent').innerText()).replace('dana@school.edu', 'X');
   assert.deepEqual(fake.state.resets, ['dana@school.edu']);
-  await page.getByRole('link', { name: 'Back to sign in' }).click();
-  await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Back to log in' }).click();
+  await page.getByRole('heading', { name: 'Log in', exact: true }).waitFor();
   await page.getByRole('link', { name: 'Forgot your password?' }).click();
   await page.getByRole('heading', { name: 'Reset your password' }).waitFor();
   await page.getByLabel('Email').fill('stranger@school.edu');
@@ -577,7 +576,7 @@ test('signed-in settings show the email and reset only after a deliberate reques
   await signInButton(page).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill('demo-unused-password');
-  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Log in', exact: true }).click();
   await page.getByRole('button', { name: /Account menu for recovery@example.test/ }).waitFor();
   await page.goto(URL_BASE + '#/settings/account');
   const section = page.getByRole('region', { name: 'Sign-in details' });
@@ -696,7 +695,7 @@ test('a sign-in to an email that already has an account connects after signing i
   await problems.getByText('Yahoo will be connected to it').waitFor();
   assert.equal(await page.getByLabel('Email').inputValue(), 'mom@yahoo.com', 'the email is filled in');
   await page.getByLabel('Password', { exact: true }).fill('her own password');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await page.getByRole('button', { name: /Account menu for mom@yahoo.com/ }).waitFor();
   await page.goto(URL_BASE + '#/settings/account');
   const ways = page.getByTestId('sign-in-ways');

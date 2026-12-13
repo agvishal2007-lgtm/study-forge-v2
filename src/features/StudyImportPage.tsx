@@ -67,35 +67,35 @@ function PlainStudyImportPage({ mode }: { mode: ImportMode }) {
   );
   return (
     <div className="page">
-      <Link to={back}>Back</Link>
+      <Link to={back}>{back.startsWith('/notes/') ? 'Back to your note' : back.startsWith('/cards/') ? 'Back to the deck' : back.startsWith('/cards') ? 'Back to Flashcards' : back.startsWith('/exams') ? 'Back to Exam Hall' : 'Back to Study'}</Link>
       <h1>{heading}</h1>
       {data.note && <p>Source: <Link to={noteSource}>{data.note.title || 'Untitled note'}</Link></p>}
       {mode === 'cards' && <BulkPaste
-        noun="card" plural="cards" testId="outline-import" summary="Preview cards from your outline"
+        noun="card" plural="cards" testId="outline-import" defaultOpen summary="Preview cards from your outline"
         controls={fields} initialText={data.note?.body ?? ''} savedSource={Boolean(noteId)}
         instructions="Use headings with bullet points, term–definition pairs, or mark each word to hide with double braces. Review the cards before saving."
-        example={'## What is an asset?\n- A resource controlled by the business.\n\nA business records the purchase in its {{journal}}.'}
-        formatHint=" Try “Assets — resources the business controls” or “Assets = {{Liabilities}} + Equity.”"
+        example={'## What does a cell membrane do?\n- It controls what enters and leaves the cell.\n\nPlants make food through {{photosynthesis}}.'}
+        formatHint=" Try “Osmosis: water moving through a membrane” or “Water boils at {{100}} °C.”"
         parse={(text) => {
           const outline = parseOutlineCards(text);
           return noteId && !outline.items.length ? parseReadingCards(text.replace(/^#{1,6}\s.*$/gm, '')) : outline;
         }} describe={(card) => `${card.front} → ${card.back}`}
         blocked={!chosenDeck && !title} previewAll
-        onAdd={async (entries) => navigate(`/cards/${await saveImportedCards(title, courseId || null, entries, chosenDeck?.id, noteId ? noteSource : undefined)}`)}
+        onAdd={async (entries) => navigate(`/cards/${await saveImportedCards(title, courseId || null, entries, chosenDeck?.id, noteId ? noteSource : undefined)}`, { state: { cardsSaved: entries.length } })}
       />}
       {mode === 'lesson' && <BulkPaste
-        noun="checkpoint" plural="checkpoints" testId="lesson-import" summary="Preview the lesson"
+        noun="checkpoint" plural="checkpoints" testId="lesson-import" defaultOpen summary="Preview the lesson"
         controls={fields} instructions="Start checkpoints with ## headings. Paste lesson text or choose a file. You can include examples, explanation checks, key points, and practice questions."
         example={'## Opportunity cost\nTeaching: Opportunity cost is the value of the next best choice given up.\nExample: Studying instead of working means giving up the wages from that shift.\nKey point: The next best alternative\nExplain: What did you give up?\nPractice:\n1. What does opportunity cost measure?\nAnswer: The next best alternative given up.'}
         formatHint=" Paste the lesson text, with one checkpoint per ## heading."
         parse={parseLesson}
-        describe={(checkpoint) => `${checkpoint.title} · ${checkpoint.teaching || checkpoint.example || 'Teaching to add'} · ${checkpoint.questions.length} questions · ${checkpoint.keyPoints.length} key points`}
+        describe={(checkpoint) => `${checkpoint.title} · ${checkpoint.teaching || checkpoint.example || 'Teaching to add'} · ${checkpoint.questions.length} ${checkpoint.questions.length === 1 ? 'question' : 'questions'} · ${checkpoint.keyPoints.length} key ${checkpoint.keyPoints.length === 1 ? 'point' : 'points'}`}
         describeSkipped="Practice text to check"
         blocked={!title} previewAll buttonLabel="Save lesson"
         onAdd={async (entries) => navigate(`/study/lessons/${(await importLesson(title, courseId || null, entries)).id}`)}
       />}
       {mode === 'exam' && <BulkPaste
-        noun="question" plural="questions" testId="exam-import" summary="Preview the practice test"
+        noun="question" plural="questions" testId="exam-import" defaultOpen summary="Preview the practice test"
         controls={fields} instructions="Paste the practice test and its answers, or choose a file. Starting it saves a reusable practice set and hides the answers in Exam Hall."
         example={'1. What does GDP measure?\nA) Prices\nB) Total output\nC) Interest rates\nAnswer: B'}
         parse={parseQuestions} describe={(question) => `${question.prompt} · ${question.options.length ? question.options[question.correctOption ?? 0] : question.modelAnswer}`}

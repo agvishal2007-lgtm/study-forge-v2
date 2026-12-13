@@ -43,6 +43,18 @@ export function TodoPanel() {
   const { completed } = useDisplayPrefs();
   useEffect(() => subscribeTodoPanel(() => setOpen(todoPanelOpen())), []);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], .sound-menu')) return;
+      const inside = document.activeElement?.closest('[data-testid="todo-panel"]');
+      setTodoPanelOpen(false);
+      if (inside) document.querySelector<HTMLElement>('[data-testid="todo-toggle"], [data-testid="topbar-more"]')?.focus();
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [open]);
+
   const { data } = useLive(async () => ({
     items: await listPlannerItems(),
     courses: await listCourses(),

@@ -165,7 +165,7 @@ test('Review creates material for the current study mode and selected course', a
     await page.goto(base + '#/' + route + '?course=bio');
     await page.getByRole('link', { name: 'Create from study materials', exact: true }).click();
     await page.getByRole('heading', { name: 'Create from study materials', exact: true }).waitFor();
-    assert.equal(await page.getByRole('combobox', { name: 'Output' }).locator('option:checked').innerText(), output);
+    assert.equal(await page.getByRole('combobox', { name: 'What do you want to make?' }).locator('option:checked').innerText(), output);
     assert.match(page.url(), /course=bio/);
   }
 });

@@ -43,7 +43,7 @@ export function TrashPage() {
       <p className="muted">Things you delete from anywhere in Study Forge wait here until you delete them permanently or your retention period ends. You can restore items while they’re here.</p>
       {/* The rule in force, where a student looking at their Trash will actually see it, with one tap to change it. */}
       <p className="muted small trash-policy" data-testid="trash-policy">
-        {retentionWords(policy)} <Link to="/settings/account?go=trash-keep">Change this</Link>
+        {retentionWords(policy)} <Link to="/settings/storage?go=trash-keep">Change this</Link>
       </p>
       {message && <p className="notice" role="status" data-testid="trash-message">{message}</p>}
       {rows.length === 0
@@ -58,7 +58,6 @@ export function TrashPage() {
                 </select>
               </label>
               <label>Search Trash<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name or place" /></label>
-              <button type="button" className="button danger" onClick={() => setDoomed('all')}>Empty Trash</button>
             </div>
             {shown.length === 0 && <p className="muted">Nothing in Trash matches.</p>}
             <ul className="plain-list trash-list" data-testid="trash-list">
@@ -75,6 +74,7 @@ export function TrashPage() {
                 </li>
               ))}
             </ul>
+            <div className="page-end-actions"><button type="button" className="button danger" onClick={() => setDoomed('all')}>Empty Trash</button></div>
           </>
         )}
       <p className="muted small"><Link to="/">Back to Today</Link></p>

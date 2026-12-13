@@ -256,7 +256,9 @@ test('a pasted schedule is checked, saved, and shows on the calendar', async () 
   await row.waitFor();
   assert.match(await row.innerText(), /BUS 200 Management/);
   assert.match(await row.innerText(), /2:00 PM to 2:50 PM/);
-  assert.match(await row.innerText(), /50 min/);
+  // A class has a time, not a "time needed", and nothing to tick.
+  assert.doesNotMatch(await row.innerText(), /50 min/);
+  assert.equal(await row.getByRole('checkbox').count(), 0);
   assert.match(await row.innerText(), /Business 101/);
 });
 
@@ -275,15 +277,23 @@ test('pasting the same class again updates it instead of copying it', async () =
   assert.match(await page.getByTestId('plan-row').innerText(), /Business 202/);
 });
 
-test("marking something completed takes it off Today's Plan and keeps it on the calendar", async () => {
-  await page.getByLabel('BUS 200 Management completed').click();
-  await page.getByText('Nothing left on your plan today.').waitFor();
-  await page.getByRole('button', { name: 'Show 1 completed today' }).click();
+test("marking a study block completed takes it off Today's Plan and keeps the class", async () => {
+  await page.goto(`${URL_BASE}#/calendar/event/new?date=2026-11-04`);
+  await page.getByLabel('Type').selectOption('Study block');
+  await page.getByLabel('Name').fill('Read chapter 2');
+  await page.getByLabel('Starts').fill('16:00');
+  await page.getByLabel('Ends').fill('17:00');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.goto(`${URL_BASE}#/calendar`);
+  await page.getByLabel('Read chapter 2 completed').click();
+  await page.getByTestId('plan-row').filter({ hasText: 'Read chapter 2' }).waitFor({ state: 'detached' });
+  assert.equal(await page.getByTestId('plan-row').count(), 1);
+  await page.getByRole('button', { name: 'Show 1 finished today' }).click();
   await page.getByRole('link', { name: 'Plan Calendar' }).click();
   await page.getByTestId('month-title').getByText('November 2026').waitFor();
   const cell = page.locator('[data-date="2026-11-04"]');
   assert.match(await cell.innerText(), /BUS 200 Management/);
-  assert.equal(await cell.locator('.month-chip').getAttribute('data-done'), 'true');
+  assert.equal(await cell.locator('.month-chip', { hasText: 'Read chapter 2' }).getAttribute('data-done'), 'true');
   await page.locator('[data-date="2026-11-06"]').click();
   await page.getByTestId('selected-day').getByText('Friday, November 6').waitFor();
   await page.getByTestId('selected-day').getByRole('link', { name: 'BUS 200 Management' }).waitFor();
@@ -334,10 +344,7 @@ test('a weekly item, a study block, and no-class days can be added by hand', asy
 });
 
 test('a class on a no-class day is flagged, and deleting the marker clears it', async () => {
-  await page.getByRole('button', { name: 'Show 1 completed today' }).click();
-  await page.getByLabel('BUS 200 Management completed').click();
   await page.getByTestId('plan-row').getByText('Check this: today is marked no classes.').waitFor();
-  await page.getByLabel('BUS 200 Management completed').click();
   await page.getByRole('link', { name: 'Plan Calendar' }).click();
   await page.locator('[data-date="2026-11-04"]').click();
   await page.getByTestId('selected-day').getByRole('link', { name: 'No classes: Fall reading day' }).click();
@@ -517,6 +524,7 @@ test('planner items can reserve time on the calendar', async () => {
   await page.goto(`${URL_BASE}#/calendar?view=plan`);
   await cellHas('2026-11-18', /Write the paper/);
   await page.getByRole('link', { name: 'Deadline Calendar' }).click();
+  await page.getByRole('link', { name: 'Deadline Calendar' }).and(page.locator('[aria-current=page]')).waitFor();
   await cellHas('2026-11-20', /Write the paper/);
   assert.doesNotMatch(await page.locator('[data-date="2026-11-18"]').innerText(), /Write the paper/, 'reserved time is not a second deadline');
 });
@@ -617,7 +625,7 @@ test('disconnecting keeps what came in and changes nothing in Google', async () 
 
 
 test('calendar items survive a backup and restore, and restoring twice adds nothing', async () => {
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Create backup' }).click()]);
   await page.getByTestId('backup-result').waitFor();
   const backup = path.join(work, 'calendar-backup.zip');
@@ -626,7 +634,7 @@ test('calendar items survive a backup and restore, and restoring twice adds noth
   await returningStudent(second);
   const fresh = second.pages()[0] ?? (await second.newPage());
   await fresh.clock.setFixedTime(new Date('2026-11-04T09:00:00-05:00'));
-  await fresh.goto(`${URL_BASE}#/settings`);
+  await fresh.goto(`${URL_BASE}#/settings/all`);
   await fresh.getByTestId('restore-input').setInputFiles(backup);
   await fresh.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
   await fresh.getByTestId('restore-report').getByText(/\d+ calendar items/).waitFor();
@@ -635,7 +643,7 @@ test('calendar items survive a backup and restore, and restoring twice adds noth
   await fresh.getByTestId('month-view').waitFor();
   assert.match(await fresh.locator('[data-date="2026-11-06"]').innerText(), /BUS 200/);
   assert.match(await fresh.locator('[data-date="2026-11-26"]').innerText(), /No classes/);
-  await fresh.goto(`${URL_BASE}#/settings`);
+  await fresh.goto(`${URL_BASE}#/settings/all`);
   await fresh.getByTestId('restore-input').setInputFiles(backup);
   await fresh.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
   await fresh.getByTestId('restore-report').getByText('and 0 calendar items').waitFor();
@@ -679,7 +687,7 @@ test('something that is not a picture explains itself', async () => {
 });
 
 test('light is the default, and dark can be chosen and is remembered', async () => {
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await page.reload();
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);

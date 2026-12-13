@@ -11,7 +11,7 @@ import { logActivity } from './activity';
  * The stack lives for the visit. Reloading the page ends it, because an undo offered hours later,
  * after work the student has forgotten, is a trap rather than a safety net.
  */
-export type UndoStore = 'courses' | 'topics' | 'materials' | 'resourceLinks';
+export type UndoStore = 'courses' | 'topics' | 'materials' | 'resourceLinks' | 'plannerItems';
 
 interface Snapshot {
   store: UndoStore;
@@ -97,7 +97,7 @@ export async function snapshotOf(store: UndoStore, id: string): Promise<Record<s
 
 const same = (one: unknown, two: unknown) => JSON.stringify(one ?? null) === JSON.stringify(two ?? null);
 
-const WORD: Record<UndoStore, string> = { courses: 'course', topics: 'topic', materials: 'file', resourceLinks: 'link to a course' };
+const WORD: Record<UndoStore, string> = { courses: 'course', topics: 'topic', materials: 'file', resourceLinks: 'link to a course', plannerItems: 'item' };
 
 /**
  * Puts the last action back. Returns what happened, in a sentence fit to show a student. Nothing is
@@ -119,6 +119,8 @@ export async function undoLast(): Promise<{ ok: boolean; message: string }> {
   }
   for (const snapshot of action.snapshots) {
     if (snapshot.before === null) await db.delete(snapshot.store, snapshot.id);
+    // Planner items reach other devices by their latest change, so putting one back has to count as the latest.
+    else if (snapshot.store === 'plannerItems') await db.put('plannerItems', { ...snapshot.before, updatedAt: Math.max(Date.now(), Number(snapshot.after?.updatedAt ?? 0) + 1) } as never);
     else await db.put(snapshot.store, snapshot.before as never);
   }
   stack = stack.filter((entry) => entry.id !== action.id);

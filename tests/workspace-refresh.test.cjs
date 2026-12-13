@@ -172,7 +172,9 @@ test('the homes use balanced phone gutters and follow button alignment', async t
     await go('/learn');
     const desktop = page.locator('.workspace-home-card');
     await desktop.first().waitFor();
-    const a = await desktop.nth(0).boundingBox(), b = await desktop.nth(1).boundingBox();
+    await desktop.nth(1).waitFor();
+    // Both boxes in one go: measured one after the other, anything still loading could move the second.
+    const [a, b] = await desktop.evaluateAll(cards => cards.slice(0, 2).map(card => { const box = card.getBoundingClientRect(); return { x: box.x, y: box.y }; }));
     assert.ok(b.x > a.x && b.y === a.y, 'desktop cards still sit side by side');
   } finally {
     await page.evaluate(() => { document.documentElement.dataset.buttonAlignment = 'center'; });
@@ -194,7 +196,7 @@ test('the workspace homes read local counts without opening tools or exposing un
     await go('/manage');
     assert.equal(await tools(page,'Manage').getByRole('link',{ name:'Connections',exact:true }).count(),0);
     await tools(page,'Manage').getByRole('link',{ name:'Backups',exact:true }).click();
-    await page.waitForURL(url => url.hash === '#/settings/account?go=backup');
+    await page.waitForURL(url => url.hash === '#/settings/storage?go=backup');
     await page.getByRole('button',{ name:'Create backup',exact:true }).waitFor();
   } finally {
     await go('/settings/school');
@@ -323,7 +325,7 @@ test('site-wide audit: the main non-editor tools fit phone and desktop views in 
   const views = [
     '/courses', '/calendar/my-schedule', '/schedule', '/schedule/add', '/courses/gpa', '/library', '/import-from-files',
     '/planner', '/calendar', '/calendar?view=plan', '/calendar?view=deadlines',
-    '/calendar/print-study-plan', '/search', '/notes', '/notes/citations', '/notes/draft-review',
+    '/calendar/print-study-plan', '/search', '/notes', '/notes/citations',
     '/record', '/study', '/study/reference', '/study/focus', '/cards', '/practice', '/exams',
     '/progress', '/trash', '/settings', '/settings/school', '/settings/appearance', '/help',
   ];

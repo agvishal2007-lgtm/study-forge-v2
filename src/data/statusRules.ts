@@ -21,10 +21,10 @@ export const STATUS_LABEL: Record<WorkStatus, string> = {
 /** A shape that differs per status, so the five are told apart without seeing colour. */
 export const STATUS_MARK: Record<WorkStatus, string> = {
   overdue: '!',
-  soon: '*',
-  doing: '>',
-  todo: 'o',
-  done: 'v',
+  soon: '◆',
+  doing: '◐',
+  todo: '○',
+  done: '✓',
 };
 
 const dayNumber = (date: string) => {

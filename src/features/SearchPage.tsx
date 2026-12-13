@@ -1,6 +1,6 @@
 import './SearchPage.css';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigationType, useSearchParams } from 'react-router-dom';
 import { listCards, listDecks } from '../data/flashcards';
 import { listFileText, readNewFiles } from '../data/fileText';
 import { listTranscripts } from '../data/transcripts';
@@ -107,6 +107,16 @@ export function SearchPage() {
   const { data, error } = useLive(loadSearchable, [version]);
   const reading = useRef(Promise.resolve());
   const scopePicker = useRef<HTMLSelectElement>(null);
+  // Ready to type as soon as it opens. Coming back to results with Back leaves them where they were.
+  const navigation = useNavigationType();
+  useEffect(() => {
+    if (navigation === 'POP' && query) return;
+    // On a touch screen the cursor would bring the keyboard up over the page, so it waits for a tap.
+    if (matchMedia('(pointer: coarse)').matches) return;
+    if (!document.querySelector('[data-testid="tour-card"]')) input.current?.focus({ preventScroll: true });
+    // Only as the page opens, never again while typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const materialIds = data?.materials.map((material) => material.id).join();
 
   // Reads any new files the first time they're needed, without stopping the student from searching.
@@ -226,7 +236,7 @@ function Results({ group, hits, terms, limit }: { group: SearchGroup; hits: Sear
   const remaining = hits.length - rows.length;
   return (
     <section className="search-group" aria-label={group} data-testid={`search-${group}`}>
-      <h2>{group} <span className="search-category-count" aria-label={`${hits.length} results`}>{hits.length}</span></h2>
+      <h2>{group} <span className="search-category-count" aria-label={`${hits.length} ${hits.length === 1 ? 'result' : 'results'}`}>{hits.length}</span></h2>
       <ul className="search-results" ref={list}>
         {rows.map((hit, index) => (
           <li key={`${hit.to}-${index}`} className="search-result">

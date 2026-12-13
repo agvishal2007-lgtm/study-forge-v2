@@ -130,7 +130,9 @@ export default function TopicNotesPage() {
   const courseId = query.get('course') ?? '';
   return courseId ? <TopicNotes key={courseId} courseId={courseId} /> : <div className="page">
     <h1>Make topic notes</h1>
-    <p>Open a course to make a topic note from its class notes.</p>
-    <Link className="button" to="/courses">Go to courses</Link>
+    <div className="page-empty">
+      <p>Open a course to make a topic note from its class notes.</p>
+      <Link className="button" to="/courses">Go to courses</Link>
+    </div>
   </div>;
 }

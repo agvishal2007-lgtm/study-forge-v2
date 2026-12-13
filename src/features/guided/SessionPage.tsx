@@ -1,3 +1,4 @@
+import { schoolWords } from '../../data/schoolLevel';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getCheckpoint, getLesson, getProgress, listCheckpoints, listLessons, listProgress, recordStudyAction } from '../../data/guided';
@@ -27,9 +28,9 @@ function ProgressHeader({ checkpoint, progress, lesson }: { checkpoint: Checkpoi
   const wrong = progress.answers.filter((answer) => !answer.correct).length;
   return (
     <div className="session-progress" data-testid="session-progress">
-      <p className="session-course">{course?.name ?? 'No course'}</p>
-      <p data-testid="lesson-progress">{lesson.title}: {count.mastered}/{count.total} checkpoints mastered</p>
-      <p data-testid="course-progress">Entire course: {completed}/{siblings.length} lessons completed</p>
+      <p className="session-course">{course?.name ?? `No ${schoolWords().course}`}</p>
+      <p data-testid="lesson-progress">{lesson.title}: {count.mastered}/{count.total} {count.total === 1 ? 'checkpoint' : 'checkpoints'} mastered</p>
+      <p data-testid="course-progress">Entire course: {completed}/{siblings.length} {siblings.length === 1 ? 'lesson' : 'lessons'} completed</p>
       <p>Current: {checkpoint.title} <span className="status" data-status={progress.status} data-testid="status">({STATUS_LABEL[progress.status]})</span></p>
       {progress.answers.length > 0 && <p className="muted" data-testid="answer-counts">{progress.answers.length} answered: {progress.answers.length - wrong} right, {wrong} wrong</p>}
     </div>

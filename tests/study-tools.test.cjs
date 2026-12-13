@@ -45,8 +45,8 @@ test('every setting says what it does, not just what it is called', async () => 
     const effect = await page.getByTestId(`effect-${setting}`).innerText();
     assert.ok(effect.trim().length > 15, `${setting} has no sentence saying what it does`);
   }
-  // And it says plainly what is missing rather than offering a switch with nothing behind it.
-  await page.getByTestId('tools-missing').filter({ hasText: 'no timed study session' }).waitFor();
+  // Notes about how the app was built don't belong on the screen.
+  assert.equal(await page.getByText(/here yet/).count(), 0);
 });
 
 test('which side of a card shows first really changes', async () => {

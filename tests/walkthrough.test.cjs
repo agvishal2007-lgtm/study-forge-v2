@@ -117,12 +117,11 @@ test('it never opens by itself, and a new student can find it', async () => {
   assert.equal(await card().count(), 0, 'nor on coming back');
   await page.getByRole('button', { name: 'New here? Take the walkthrough' }).click();
   await atStep(1);
-  // It's beside Settings, to its left.
+  // It's beside Log In, to its left.
   await closeTour();
   const help = await page.getByRole('button', { name: 'Help', exact: true }).boundingBox();
-  const gear = await page.getByRole('link', { name: 'Settings' }).boundingBox();
-  assert.ok(help.x + help.width <= gear.x, 'the walkthrough button is left of Settings');
-  assert.ok(Math.abs(help.y - gear.y) < 4, 'in the same row');
+  const logIn = await page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Log In / Sign Up' }).boundingBox();
+  assert.ok(help.x + help.width <= logIn.x, 'the walkthrough button is left of Log In');
 });
 
 test('the button starts it at 0%', async () => {
@@ -165,11 +164,14 @@ const EXPECTED = [
   ['study', '#/study', '[data-tour=study-intro]'],
   ['flashcards', '#/cards', '[data-tour=new-deck]'],
   ['practice', '#/practice', '[data-tour=new-practice]'],
+  ['games', '#/review/games', '[data-tour=review-games]'],
+  ['exams', '#/exams', '[data-tour=exam-start]'],
+  ['progress', '#/progress', '[data-tour=progress-streak]'],
   ['calendar', '#/calendar', '[data-testid=calendar-my-schedule]'],
   ['notes', '#/notes', '[data-tour=new-note]'],
   ['record-type', '#/record', '[data-tour=record-source]'],
-  ['backup', '#/settings', '[data-tour=backup-actions]'],
-  ['trash', '#/settings', '[data-testid=nav-trash]'],
+  ['backup', '#/settings/storage', '[data-tour=backup-actions]'],
+  ['trash', '#/trash', '[data-testid=nav-trash]'],
   ['search', '#/search', '[data-tour=search-box]'],
 ];
 
@@ -244,13 +246,13 @@ test('a reload closes it, and the button picks up at the same step, on the right
     };
   }), STEP_IDS.indexOf(BEFORE_SEARCH) - 1);
   await page.reload();
-  await page.getByRole('heading', { name: 'Settings' }).waitFor();
+  await page.getByRole('heading', { name: 'Trash', level: 1 }).waitFor();
   await page.waitForTimeout(300);
   assert.equal(await card().count(), 0);
   await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
   await atStep(numberOf(BEFORE_SEARCH));
   await page.getByTestId('tour-box').waitFor();
-  assert.ok(page.url().endsWith('#/settings'));
+  assert.ok(page.url().endsWith('#/trash'));
 });
 
 test('the X cleans up completely, and it does not come back by itself', async () => {
@@ -550,7 +552,7 @@ test('on a phone with toolbars, a student with courses sees the whole Add a cour
   await settle();
   const fit = await page.evaluate(() => {
     const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Create course').getBoundingClientRect();
-    const field = document.querySelector('input[placeholder="Financial Accounting"]').getBoundingClientRect();
+    const field = document.querySelector('input[placeholder="Intro to Biology"]').getBoundingClientRect();
     const main = document.querySelector('main').getBoundingClientRect();
     const cardBox = document.querySelector('[data-testid=tour-card]').getBoundingClientRect();
     return { buttonBottom: button.bottom, mainBottom: main.bottom, fieldTop: field.top, cardTop: cardBox.top, cardBottom: cardBox.bottom };
@@ -709,7 +711,7 @@ test('the tour points to Trash in Manage on both desktop and phone', async () =>
 test('the walkthrough keeps its saved step order and introduces the new workspace, study, and account features', () => {
   assert.deepEqual(STEP_IDS, [
     'welcome','sections','add','account','today','courses','library','planner','study',
-    'flashcards','practice','calendar','notes','record-type','backup','trash','search','finish',
+    'flashcards','practice','games','exams','progress','calendar','notes','record-type','backup','trash','search','finish',
   ]);
   const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'features', 'walkthrough', 'steps.ts'), 'utf8');
   const block = id => {

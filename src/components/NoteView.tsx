@@ -14,6 +14,8 @@ const Text = ({ parts }: { parts: Inline[] }) => (
   </>
 );
 
+const inset = (depth = 0) => (depth ? { marginInlineStart: `${depth * 1.4}em` } : undefined);
+
 /** Shows a note's formatting. It's built from plain React text, so a note can't run code. Equations
  *  are drawn by KaTeX, which only ever makes maths. */
 export function NoteView({ body }: { body: string }) {
@@ -26,8 +28,8 @@ export function NoteView({ body }: { body: string }) {
           const Heading = block.level === 1 ? 'h2' : block.level === 2 ? 'h3' : 'h4';
           return <Heading key={index}><Text parts={block.inline} /></Heading>;
         }
-        if (block.type === 'bullets') return <ul key={index}>{block.items.map((item, line) => <li key={line}><Text parts={item} /></li>)}</ul>;
-        if (block.type === 'numbers') return <ol key={index}>{block.items.map((item, line) => <li key={line}><Text parts={item} /></li>)}</ol>;
+        if (block.type === 'bullets') return <ul key={index}>{block.items.map((item, line) => <li key={line} style={inset(block.depths?.[line])}><Text parts={item} /></li>)}</ul>;
+        if (block.type === 'numbers') return <ol key={index}>{block.items.map((item, line) => <li key={line} style={inset(block.depths?.[line])}><Text parts={item} /></li>)}</ol>;
         if (block.type === 'checks') {
           return (
             <ul key={index} className="note-checks">

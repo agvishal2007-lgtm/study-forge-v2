@@ -156,11 +156,11 @@ export const MODULES: Module[] = [
         intro: 'Practice shows one question at a time. Nothing is checked until you press Submit. High school also offers SAT and PSAT practice on the main Practice page.',
         activity: {
           type: 'choice',
-          question: 'Practice: assets are $50,000 and liabilities are $20,000. What is owner’s equity?',
+          question: 'Practice: a plant is kept in the dark for a week and its leaves turn pale. What did it stop making?',
           options: [
-            { text: '$30,000', correct: true, why: 'Assets = Liabilities + Equity, so equity is $50,000 − $20,000 = $30,000.' },
-            { text: '$70,000', correct: false, why: 'That adds them. Equity is what’s left after liabilities: $50,000 − $20,000.' },
-            { text: '$20,000', correct: false, why: 'That’s the liabilities. Equity is assets minus liabilities.' },
+            { text: 'Chlorophyll', correct: true, why: 'Plants need light to keep making chlorophyll, the green pigment in their leaves.' },
+            { text: 'Oxygen for its roots', correct: false, why: 'Roots take oxygen from the soil. The pale leaves point to the missing green pigment.' },
+            { text: 'Water', correct: false, why: 'A plant takes in water; it doesn’t make it. Pale leaves mean less chlorophyll.' },
           ],
         },
         feedback: 'That’s how Practice works: choose, press Submit, then read why. Your latest answer to each question is what counts.',
@@ -346,14 +346,14 @@ export const MODULES: Module[] = [
       {
         id: 'course-names',
         title: 'Courses that came in as codes',
-        intro: 'Canvas and most school calendars send only a code, like ACC 211, so an imported course can arrive with that as its name. Open the course and choose Edit course to give it a real name.',
+        intro: 'Canvas and most school calendars send only a code, like BIO 101, so an imported course can arrive with that as its name. Open the course and choose Edit course to give it a real name.',
         activity: {
           type: 'choice',
-          question: 'You rename "ACC 211" to "Managerial Accounting", then get the latest from your calendar again next week. What happens to the name?',
+          question: 'You rename "BIO 101" to "Intro to Biology", then get the latest from your calendar again next week. What happens to the name?',
           options: [
-            { text: 'It stays "Managerial Accounting"', correct: true, why: 'Right. The code is kept separately, and it is the code that an update matches on, so your name is never written over.' },
-            { text: 'It goes back to "ACC 211"', correct: false, why: 'No. That was the old problem. Your name is kept from now on.' },
-            { text: 'A second course called "ACC 211" appears', correct: false, why: 'No. The code matches the course you already have, so nothing is added twice.' },
+            { text: 'It stays "Intro to Biology"', correct: true, why: 'Right. The code is kept separately, and it is the code that an update matches on, so your name is never written over.' },
+            { text: 'It goes back to "BIO 101"', correct: false, why: 'No. That was the old problem. Your name is kept from now on.' },
+            { text: 'A second course called "BIO 101" appears', correct: false, why: 'No. The code matches the course you already have, so nothing is added twice.' },
           ],
         },
         feedback: 'The code is kept separately, and it is the code that later updates match on. So the name you give stays.',
@@ -387,7 +387,7 @@ export const MODULES: Module[] = [
           ],
         },
         feedback: 'And if you pick a shorter time that would delete something straight away, Study Forge names what would go and asks first.',
-        tip: 'There is no server doing this while Study Forge is closed, so anything past its date goes the next time you open it. That is also why it stays free.',
+        tip: 'Anything past its date goes the next time you open Study Forge, not while it’s closed.',
       },
     ],
   },
@@ -404,14 +404,14 @@ export const MODULES: Module[] = [
         intro: 'When you’re signed in, a badge by your picture shows whether your work is saved online.',
         activity: {
           type: 'choice',
-          question: 'The badge says “Offline (waiting to sync)”. What should you do?',
+          question: 'The badge says “Offline”. What should you do?',
           options: [
             { text: 'Keep working; it saves online by itself when you’re back online', correct: true, why: 'Changes wait on the device and sync as soon as there’s a connection.' },
             { text: 'Stop, or your work will be lost', correct: false, why: 'Work is kept on the device while offline, and syncs later.' },
             { text: 'Sign out and back in', correct: false, why: 'Not needed. It retries by itself.' },
           ],
         },
-        feedback: 'Right. The badge says Synced across devices when everything is saved online, and Sync failed (retrying) if something is still being retried.',
+        feedback: 'Right. The badge says Synced when everything is saved online, and Sync failed if something went wrong and is being retried. Tap your picture to read the same thing in words, such as “Offline, waiting to sync”.',
       },
       {
         id: 'devices-offline',
@@ -750,8 +750,8 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'combine-study-materials',
       title: 'Make study material from one source or several',
-      intro: 'Open Create from study materials in Study or Library. Combine up to ten readable files, notes, transcripts, card decks, practice sets, or pasted excerpts. Pasted text counts as one source. Preview your output before saving.',
-      demo: { screen: screen('Study', ['Create from study materials', 'Focus timer']), highlight: 'Create from study materials', caption: 'Search within Choose sources. Use Add other outputs to preview notes, summaries, flashcards, or quizzes from one selection.' },
+      intro: 'Open Create from study materials in Review, or pick files in Library. Combine up to ten readable files, notes, transcripts, card decks, practice sets, or pasted excerpts. Pasted text counts as one source. Preview your output before saving.',
+      demo: { screen: screen('Review', ['Create from study materials', 'Open Matching']), highlight: 'Create from study materials', caption: 'Search within Choose sources. Use Add other outputs to preview notes, summaries, flashcards, or quizzes from one selection.' },
       activity: ask('Can you combine an Excel table, class notes, and a WAV recording?',
         ['Yes, when the recording has a saved transcript and the other sources are readable', 'The recording contributes its saved transcript, not untranscribed audio.'],
         ['Yes, Study Forge quietly skips anything it cannot read', 'No. If a picked source is unreadable, Study Forge tells you before making the preview.'],
@@ -832,7 +832,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'writing-helper',
       title: 'Get feedback from Writing Helper',
-      intro: 'In Planner → Review a draft, paste your text and choose Get writing suggestions. Check punctuation, grammar, flow, and repeated wording, then select Show in pasted draft to jump to the relevant text.',
+      intro: 'Choose Review a draft in Planner, then paste your text and choose Get writing suggestions. Check punctuation, grammar, flow, and repeated wording, then select Show in pasted draft to jump to the relevant text.',
       activity: ask('The Writing Helper asks about the source for a number. What should you do?',
         ['Check the source and decide if the citation should be clearer', 'The helper highlights wording and asks a question; you decide whether to revise.'],
         ['Let the helper insert a citation for you', 'It doesn’t open sources or insert citations.'],

@@ -8,6 +8,7 @@ import './features/WorkspaceActionPolish.css';
 import './features/AppearanceLayout.css';
 import './features/PersonalAppearance.css';
 import './features/FormEdgeFixes.css';
+import './features/PolishFixes.css';
 import { App } from './App';
 import { getActiveAccount } from './data/account';
 import { settleLeftoverLook } from './data/personalLook';
@@ -23,12 +24,19 @@ void cleanUpInterruptedSaves().catch(() => undefined);
 // Syncing only starts for a student who has signed in.
 if (getActiveAccount()) void import('./data/sync').then(({ startSync }) => startSync()).catch(() => undefined);
 
-createRoot(document.getElementById('root')!).render(
+// The stylesheets load without holding back the "Opening Study Forge" message (see vite.config.ts).
+const styles = [...document.querySelectorAll<HTMLLinkElement>('link[data-app-styles]')].filter((sheet) => sheet.media === 'print');
+const styled = Promise.all(styles.map((sheet) => new Promise<void>((done) => {
+  sheet.addEventListener('load', () => done(), { once: true });
+  sheet.addEventListener('error', () => done(), { once: true });
+})));
+
+void styled.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>
       <App />
     </HashRouter>
   </StrictMode>,
-);
+));
 
 watchDeviceTheme();

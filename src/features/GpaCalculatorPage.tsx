@@ -54,7 +54,7 @@ export function GpaCalculatorPage() {
         </fieldset>)}
         <div className="session-actions"><button type="button" className="button" onClick={() => setRows((current) => [...current, row()])}>Add course to estimate</button></div>
       </div>
-      <label><input type="checkbox" checked={includePrevious} onChange={(event) => setIncludePrevious(event.target.checked)} /> Include an existing GPA</label>
+      <label className="check-line gpa-existing"><input type="checkbox" checked={includePrevious} onChange={(event) => setIncludePrevious(event.target.checked)} /> <span>Include an existing GPA</span></label>
       {includePrevious && <div className="inline-form">
         <label>Existing GPA<input type="number" min="0" max="4" step="any" value={previous.gpa} onChange={(event) => setPrevious({ ...previous, gpa: event.target.value })} /></label>
         <label>Credits in existing GPA<input type="number" min="0" step="any" value={previous.credits} onChange={(event) => setPrevious({ ...previous, credits: event.target.value })} /></label>

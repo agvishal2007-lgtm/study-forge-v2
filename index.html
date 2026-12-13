@@ -73,9 +73,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Study Forge" />
     <title>Study Forge — turn class notes into study practice</title>
+    <style>
+      /* Shown only until the app itself has downloaded, which can take a while on slow internet. */
+      .first-load { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #f2f6f8; color: #162130; font: 600 18px/1.4 system-ui, sans-serif; animation: first-load .3s .4s both; }
+      .first-load p { margin: 0; }
+      .first-load small { font-weight: 400; opacity: .8; }
+      [data-theme='dark'] .first-load { background: #111b25; color: #eef4f8; }
+      @keyframes first-load { from { opacity: 0; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="first-load" role="status">
+      <svg viewBox="0 0 32 32" width="56" height="56" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#162130"/><rect x="6" y="8" width="6" height="18" fill="#7DD3FC"/><rect x="14" y="5" width="5" height="21" fill="#6EE7C8"/><rect x="21" y="11" width="5" height="15" fill="#B4A7F5"/></svg>
+      <p>Opening Study Forge…<br /><small>The first time can take a little longer on slow internet.</small></p>
+    </div></div>
+    <noscript>Study Forge needs JavaScript. Turn it on in your browser’s settings, then reload this page.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

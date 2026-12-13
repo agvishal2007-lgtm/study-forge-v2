@@ -96,7 +96,8 @@ test('with only a course, the dashboard is honest that nothing is due', async ()
   for (const id of ['due', 'overdue', 'cards', 'weak', 'lessons']) assert.equal(await tile(id), '0', id);
   assert.equal(await tile('practice'), '—', 'no accuracy is claimed before any answers');
   await page.getByText('Nothing due in the next 7 days.').waitFor();
-  await page.getByText('Nothing overdue.').waitFor();
+  // Overdue work has one place, at the top, and it's left out when there is none.
+  assert.equal(await page.getByTestId('overdue').count(), 0);
   await page.getByText('No cards yet').waitFor();
   await page.getByTestId('bar-deadlines').getByText('No deadlines in the last 7 days', { exact: true }).waitFor();
   await page.getByTestId('bar-cards').getByText('No cards reviewed yet', { exact: true }).waitFor();
@@ -128,7 +129,7 @@ test('the tiles and lists match what was saved', async () => {
   assert.match(due, /Tomorrow[\s\S]*Midterm[\s\S]*Start studying[\s\S]*High/);
   assert.match(due, /Project draft[\s\S]*Get started/);
   assert.doesNotMatch(due, /Final paper|Late essay/);
-  assert.match(await page.getByTestId('overdue').innerText(), /3 days overdue[\s\S]*Late essay/);
+  assert.match(await page.getByTestId('overdue').innerText(), /Late essay[\s\S]*3 days overdue/);
   assert.match(await page.getByTestId('today-cards').innerText(), /Terms[\s\S]*3 due/);
   await page.screenshot({ path: path.join(shots, 'dashboard-top.png') });
   await page.locator('main').evaluate((main) => { main.scrollTop = main.scrollHeight; });

@@ -6,8 +6,9 @@
 export type Inline = { text: string; bold?: boolean; italic?: boolean; math?: boolean };
 export type Block =
   | { type: 'heading'; level: 1 | 2 | 3; inline: Inline[] }
-  | { type: 'bullets'; items: Inline[][] }
-  | { type: 'numbers'; items: Inline[][] }
+  /** How far in each item sits, kept only when at least one is moved in. */
+  | { type: 'bullets'; items: Inline[][]; depths?: number[] }
+  | { type: 'numbers'; items: Inline[][]; depths?: number[] }
   | { type: 'checks'; items: { done: boolean; inline: Inline[] }[] }
   | { type: 'paragraph'; lines: Inline[][] };
 
@@ -27,9 +28,21 @@ export function parseInline(text: string): Inline[] {
   return parts;
 }
 
+const INDENT = '  ';
+/** Two spaces, or one tab, is one step in. */
+const depthOf = (line: string) => Math.min(4, Math.floor((/^\s*/.exec(line)?.[0] ?? '').replace(/\t/g, INDENT).length / INDENT.length));
+
 export function parseNote(text: string): Block[] {
   const blocks: Block[] = [];
   const last = () => blocks[blocks.length - 1];
+  const addItem = (type: 'bullets' | 'numbers', line: string, words: string) => {
+    const previous = last();
+    const list = previous?.type === type ? previous : { type, items: [] as Inline[][] } as Extract<Block, { type: 'bullets' | 'numbers' }>;
+    if (list !== previous) blocks.push(list);
+    const depth = depthOf(line);
+    if (depth || list.depths) list.depths = [...(list.depths ?? list.items.map(() => 0)), depth];
+    list.items.push(parseInline(words));
+  };
   for (const line of text.split('\n')) {
     const heading = line.match(/^(#{1,3}) +(.+)$/);
     const check = line.match(/^\s*- \[( |x|X)\] +(.*)$/);
@@ -42,13 +55,9 @@ export function parseNote(text: string): Block[] {
       if (previous?.type === 'checks') previous.items.push(item);
       else blocks.push({ type: 'checks', items: [item] });
     } else if (bullet) {
-      const previous = last();
-      if (previous?.type === 'bullets') previous.items.push(parseInline(bullet[1]));
-      else blocks.push({ type: 'bullets', items: [parseInline(bullet[1])] });
+      addItem('bullets', line, bullet[1]);
     } else if (number) {
-      const previous = last();
-      if (previous?.type === 'numbers') previous.items.push(parseInline(number[1]));
-      else blocks.push({ type: 'numbers', items: [parseInline(number[1])] });
+      addItem('numbers', line, number[1]);
     } else if (!line.trim()) {
       blocks.push({ type: 'paragraph', lines: [] });
     } else {
@@ -140,4 +149,24 @@ export function continueList(text: string, start: number, end: number): FormatEd
   const next = number ? `${Number(number) + 1}. ` : symbol.startsWith('- [') ? '- [ ] ' : symbol;
   const insert = `\n${indent}${next}`;
   return { from: start, to: start, insert, selectionStart: start + insert.length, selectionEnd: start + insert.length };
+}
+
+/**
+ * Tab on a list line moves it in a step and Shift+Tab moves it back, for every line chosen.
+ * Nothing happens outside a list, so Tab still moves through the page as usual there.
+ */
+export function indentList(text: string, start: number, end: number, back = false): FormatEdit | null {
+  const from = text.lastIndexOf('\n', start - 1) + 1;
+  const after = text.indexOf('\n', Math.max(start, end - (end > start && text[end - 1] === '\n' ? 1 : 0)));
+  const to = after === -1 ? text.length : after;
+  const lines = text.slice(from, to).split('\n');
+  if (!lines.every((line) => /^\s*(- \[[ xX]\] |• |- |\d+\. )/.test(line))) return null;
+  const moved = lines.map((line) => (back ? line.replace(/^(\t| {1,2})/, '') : depthOf(line) < 4 ? INDENT + line : line));
+  const insert = moved.join('\n');
+  const first = moved[0].length - lines[0].length;
+  return {
+    from, to, insert,
+    selectionStart: Math.max(from, start + first),
+    selectionEnd: start === end ? Math.max(from, start + first) : from + insert.length,
+  };
 }

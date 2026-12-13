@@ -129,10 +129,19 @@ const formatTime = (time: string) => formatClockTime(time);
 const formatDay = (date: string) => formatDayIn(date, { weekday: 'short', month: 'short', day: 'numeric' });
 
 /** Plain words for a due date, such as "Due today at 3:00 PM" or "2 days overdue". */
-export function describeDue(item: Pick<PlannerItem, 'status' | 'dueDate' | 'dueTime'>, now: { date: string; time: string }): string {
+export function describeDue(item: Pick<PlannerItem, 'status' | 'dueDate' | 'dueTime'> & { type?: PlannerItem['type'] }, now: { date: string; time: string }): string {
   if (!item.dueDate || !isValidDate(item.dueDate)) return 'No due date';
   const at = item.dueTime ? ` at ${formatTime(item.dueTime)}` : '';
   const days = dayNumber(item.dueDate) - dayNumber(now.date);
+  // An exam is somewhere to be, not something to hand in, so it happens on a day rather than being due.
+  if (item.type === 'Exam') {
+    if (isDone(item)) return `Was ${formatDay(item.dueDate)}${at}`;
+    if (days < -1) return `${-days} days ago`;
+    if (days === -1) return 'Yesterday';
+    if (days === 0) return `Today${at}`;
+    if (days === 1) return `Tomorrow${at}`;
+    return `${formatDay(item.dueDate)}${at}`;
+  }
   if (isDone(item)) return `Was due ${formatDay(item.dueDate)}${at}`;
   if (days < -1) return `${-days} days overdue`;
   if (days === -1) return '1 day overdue';

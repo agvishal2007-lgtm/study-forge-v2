@@ -26,8 +26,13 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
   { slug: 'tools', title: 'Study tools', blurb: 'How flashcards, practice, notes and recordings behave.', grouped: true },
   { slug: 'notifications', title: 'Reminders and notifications', blurb: 'Reminders you set, quiet hours, and what this device is allowed to show you.', grouped: true },
   { slug: 'install', title: 'Install and offline', blurb: 'Add Study Forge to your Home Screen and bring in files from your phone.' },
-  { slug: 'account', title: 'Account, sync and storage', blurb: 'Signing in, syncing, backups, Trash and space used.', grouped: true },
+  { slug: 'account', title: 'Account and sync', blurb: 'Signing in, syncing to your other devices, and school connections.', grouped: true },
+  { slug: 'storage', title: 'Backups, Trash and storage', blurb: 'Save or restore a backup, choose when Trash empties, and see the space used.', grouped: true },
 ];
+
+/** Backups and Trash used to sit under Account, so an old bookmark to them there still lands on them. */
+export const settingsSlug = (slug: string | undefined, section: string | null) =>
+  slug === 'account' && (section === 'backup' || section === 'trash-keep') ? 'storage' : slug;
 
 export const categoryBySlug = (slug: string | undefined): SettingsCategory | null =>
   SETTINGS_CATEGORIES.find((category) => category.slug === slug) ?? null;

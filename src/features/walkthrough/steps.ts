@@ -1,4 +1,5 @@
 import { getDb } from '../../data/db';
+import { showsExamTools, type SchoolLevel } from '../../data/schoolLevelRules';
 
 export interface TourAction {
   /** Checks saved data. If this is already true, the student isn't asked again. */
@@ -35,6 +36,9 @@ export interface TourStep {
 /** The width where the side menu goes away. The same number as the stylesheet's. */
 export const NO_SIDEBAR = 720;
 
+/** Exam Hall isn't part of elementary school, so its step isn't either. */
+export const tourStepsFor = (level: SchoolLevel): TourStep[] => TOUR_STEPS.filter((step) => step.id !== 'exams' || showsExamTools(level));
+
 /** The step as this device should see it. */
 export const stepFor = (step: TourStep, phone: boolean): TourStep => (phone && step.phone ? { ...step, ...step.phone } : step);
 
@@ -45,7 +49,7 @@ const hasAny = (store: 'courses' | 'lessons' | 'notes') => async () => (await (a
  * highlighted part does and why a student would use it. Details belong on the screens themselves.
  * Targets point at the actual control where there is one, so the highlight fits it closely.
  */
-export const TOUR_STEPS: TourStep[] = [
+const TOUR_STEPS: TourStep[] = [
   {
     id: 'welcome',
     route: '/',
@@ -74,7 +78,7 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-tour=account]', '.topbar'],
     title: 'Your account',
-    body: 'Open Log In / Sign Up here (it says Log in on a phone or tablet) to choose Log In or Sign Up. Sign in with email, Google, Microsoft, or Yahoo. Accounts are optional: notes and progress can sync, while files and recordings need Google Drive sync. Settings → Account shows your sign-in email, a password reset link, and Ways to sign in, where you can add a backup way in.',
+    body: 'Open Log In / Sign Up here (it just says Log in when the window is narrower) to choose Log In or Sign Up. Sign in with email, Google, Microsoft, or Yahoo. Accounts are optional: notes and progress can sync, while files and recordings need Google Drive sync. Settings → Account shows your sign-in email, a password reset link, and Ways to sign in, where you can add a backup way in.',
     phone: {
       body: 'Tap Log in, then pick a tab and use email or a supported provider. You can go back without an account. Settings → Account has your sign-in email, Reset password, and Ways to sign in for a backup way in. Files and recordings need Google Drive sync to follow you.',
     },
@@ -130,14 +134,14 @@ export const TOUR_STEPS: TourStep[] = [
     target: ['[data-tour="study-intro"]'],
     title: 'Study',
     body: 'Turn your own notes or cards into a guided lesson: read each idea, check it, then recall it. It uses only what you choose, not the web.',
-    details: { label: 'More about Study', sections: ['In Study, choose Create lesson from my materials. Or choose Create from study materials, search in Choose sources, and select up to ten sources to make notes, flashcards, practice questions, or a short podcast. In the podcast player, ask about the sources or download the audio.'] },
+    details: { label: 'More about Study', sections: ['In Study, choose Create lesson from my materials. For anything else, choose Create from study materials in Review, search in Choose sources, and select up to ten sources to make notes, flashcards, practice questions, or a short podcast. In the podcast player, ask about the sources or download the audio.'] },
   },
   {
     id: 'flashcards',
     route: '/cards',
     target: ['[data-tour="new-deck"]'],
     title: 'Flashcards',
-    body: 'Make a deck of cards and test yourself. Study Forge brings each card back when it’s due. Review also has Practice, study games, and Exam Hall where available.',
+    body: 'Make a deck of cards and test yourself. Study Forge brings each card back when it’s due. Review also has Practice and study games.',
     details: { label: 'More about flashcards', sections: ['Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Choose Open Matching and pick a deck for an untimed game; More study games includes Typed Recall and Category Sort. Combine flashcard decks copies saved decks into one without changing the originals. Exam Hall turns your practice questions into timed mock exams.', 'Write clear definitions such as “Estuary: A coastal area where fresh and salt water mix.” A list of “Term: definition” lines works too. Study Forge can put each term on the front and your definition on the back. Preview the cards before saving.'] },
   },
   {
@@ -146,6 +150,27 @@ export const TOUR_STEPS: TourStep[] = [
     target: ['[data-tour="new-practice"]'],
     title: 'Practice',
     body: 'Write your own questions, answer them without your notes, and check your work. Study Forge shows what you missed. Combine practice sets copies their saved questions into one new set. The calculator is here when a question needs working out.',
+  },
+  {
+    id: 'games',
+    route: '/review/games',
+    target: ['[data-tour="review-games"]'],
+    title: 'Study games',
+    body: 'Play with the flashcards you already have. Typed Recall asks you to type the answer, Category Sort has you group terms, and Matching pairs them up. Games never change when a card comes back.',
+  },
+  {
+    id: 'exams',
+    route: '/exams',
+    target: ['[data-tour="exam-start"]'],
+    title: 'Exam Hall',
+    body: 'Take a timed mock exam made from your own practice questions. Answers stay hidden until you finish. Exam Hall also shows what to practice next and what’s left before each exam.',
+  },
+  {
+    id: 'progress',
+    route: '/progress',
+    target: ['[data-tour="progress-streak"]'],
+    title: 'Progress',
+    body: 'See your study streak, what you reviewed this week, and which topics need another look. It counts your saved work only and never predicts a grade.',
   },
   {
     id: 'calendar',
@@ -185,19 +210,18 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'backup',
-    route: '/settings',
+    route: '/settings/storage',
     target: ['[data-tour="backup-actions"]', '[data-tour="backup"]'],
     title: 'Back up your work',
     body: 'A backup saves everything in one file you can keep anywhere and restore on any computer. For the Home Screen app and offline study packs, open Settings → Install and offline.',
   },
   {
     id: 'trash',
-    route: '/settings',
-    target: ['[data-testid=nav-trash]', '[aria-labelledby=keep-heading]'],
+    route: '/trash',
+    target: ['[data-testid=nav-trash]'],
     title: 'Nothing is deleted straight away',
     body: 'Anything you delete anywhere in Study Forge waits in Trash. Open Manage, then Trash in the bar at the top. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
     phone: {
-      target: ['[data-testid=nav-trash]', '[aria-labelledby=keep-heading]'],
       body: 'Anything you delete anywhere in Study Forge waits in Trash. Tap Manage, then Trash in the bar at the top. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
     },
   },

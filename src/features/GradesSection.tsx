@@ -1,7 +1,7 @@
 import { GradeCalculator } from './GradeCalculator';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { addGradeCategory, deleteGradeCategory, listGradeCategories } from '../data/grades';
+import { addGradeCategory, deleteGradeCategory, listGradeCategories, updateGradeCategory } from '../data/grades';
 import { courseGrade, projectGrade, round1 } from '../data/gradeRules';
 import { listPlannerItems } from '../data/planner';
 import { useLive } from '../data/useLive';
@@ -16,6 +16,7 @@ export function GradesSection({ courseId, canUploadSyllabus }: { courseId: strin
   const words = useSchoolWords();
   const [name, setName] = useState('');
   const [weight, setWeight] = useState('');
+  const [editing, setEditing] = useState<{ id: string; name: string; weight: string } | null>(null);
   const [assumed, setAssumed] = useState('85');
   const [failure, setFailure] = useState('');
   const { data, error } = useLive(async () => {
@@ -72,14 +73,38 @@ export function GradesSection({ courseId, canUploadSyllabus }: { courseId: strin
             <table className="plan-table">
               <thead><tr><th scope="col">Category</th><th scope="col">Weight</th><th scope="col">Your marks</th><th scope="col">Score</th><th scope="col">Waiting</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
-                {grade.categories.map((result) => (
+                {grade.categories.map((result) => editing?.id === result.category.id ? (
+                  <tr key={result.category.id} className="grade-edit-row">
+                    <td colSpan={6}>
+                      <form className="inline-form" data-testid="edit-category" onSubmit={(event) => {
+                        event.preventDefault();
+                        const share = Number(editing.weight);
+                        if (!editing.name.trim() || !editing.weight.trim() || !Number.isFinite(share) || share < 0) {
+                          setFailure('Give the category a name and a weight of 0 or more.');
+                          return;
+                        }
+                        void attempt(async () => {
+                          await updateGradeCategory(editing.id, { name: editing.name, weight: share });
+                          setEditing(null);
+                        });
+                      }}>
+                        <label>Category name<input autoFocus value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} /></label>
+                        <label>New weight %<input inputMode="decimal" value={editing.weight} onChange={(event) => setEditing({ ...editing, weight: event.target.value })} /></label>
+                        <button className="button primary" type="submit">Save</button>
+                        <button className="button" type="button" onClick={() => setEditing(null)}>Cancel</button>
+                      </form>
+                    </td>
+                  </tr>
+                ) : (
                   <tr key={result.category.id}>
                     <th scope="row">{result.category.name}</th>
                     <td>{result.category.weight}%</td>
                     <td>{result.gradedCount === 0 ? '—' : `${round1(result.earned)} of ${round1(result.possible)}`}</td>
                     <td>{result.percent === null ? 'Not graded yet' : `${result.percent}%`}</td>
                     <td>{result.ungradedCount === 0 ? '—' : `${result.ungradedCount} to come`}</td>
-                    <td>
+                    <td className="row-actions">
+                      <button className="text-button" aria-label={`Edit the ${result.category.name} category`}
+                        onClick={() => setEditing({ id: result.category.id, name: result.category.name, weight: String(result.category.weight) })}>Edit</button>
                       <button
                         className="text-button danger-text"
                         onClick={() => void attempt(() => deleteGradeCategory(result.category.id))}
@@ -106,7 +131,7 @@ export function GradesSection({ courseId, canUploadSyllabus }: { courseId: strin
               </label>
               <p className="muted" data-testid="projection">
                 {projected === null
-                  ? 'Enter a number between 0 and 100 to see where that would leave you.'
+                  ? (guess >= 0 && guess <= 100 && assumed.trim() ? 'Add weights above to see where that would leave you.' : 'Enter a number between 0 and 100 to see where that would leave you.')
                   : <>you would finish around <b>{projected}%</b>. <span className="muted">A projection, not a grade you have.</span></>}
               </p>
             </div>
@@ -135,8 +160,7 @@ export function GradesSection({ courseId, canUploadSyllabus }: { courseId: strin
       </form>
       {data.categories.length > 0 && (
         <p className="muted small">
-          To change a category, remove it and add it again. Removing one never deletes the work in it — that work just
-          stops counting towards a category.
+          Removing a category never deletes the work in it. That work just stops counting towards a category.
         </p>
       )}
       <GradeCalculator key={courseId} categories={data.categories} items={data.items} />

@@ -191,7 +191,7 @@ test('putting away keeps files whole and gives a way back', async () => {
 /* ---- Reading preferences and recent activity ---- */
 
 test('text size, motion and spacing are remembered without being asked twice', async () => {
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await page.getByRole('radio', { name: 'Larger' }).check({ force: true });
   await page.getByRole('radio', { name: 'Reduce motion' }).check({ force: true });
   await page.getByRole('radio', { name: 'Compact' }).check({ force: true });

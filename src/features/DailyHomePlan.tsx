@@ -5,8 +5,8 @@ import { nextStep } from '../data/dashboard';
 import { cleanSteps } from '../data/stepRules';
 import { addDays, describeTime } from '../data/calendarRules';
 import { formatDay } from '../data/dateFormat';
-import { setPlannerStatus } from '../data/planner';
-import { describeDue, isDone } from '../data/plannerRules';
+import { markPlannerDone } from '../data/planner';
+import { describeDue, groupOf, isDone } from '../data/plannerRules';
 import type { CalendarEvent, Course, Material, PlannerItem } from '../data/types';
 import './DailyHomePlan.css';
 
@@ -22,10 +22,12 @@ function readPlan(): Record<string, string> {
   } catch { return {}; }
 }
 
-export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [] }: {
+export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [], startingId }: {
   now: Day; classes: HomeClass[]; events: CalendarEvent[]; work: PlannerItem[]; courses: Course[]; materials: Material[]; schoolIsClosed: boolean;
   /** Names of today's "No classes" calendar entries, so the notice says why. */
   closures?: string[];
+  /** The item the big Start button already opens, so it isn't suggested a second time right below. */
+  startingId?: string;
 }) {
   const [planned, setPlanned] = useState(readPlan);
   const [error, setError] = useState('');
@@ -43,8 +45,8 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
   const agenda = [...calendar, ...classRows].sort((a, b) => a.startTime.localeCompare(b.startTime) || a.title.localeCompare(b.title));
   const next = agenda.find(item => item.startTime && item.startTime >= now.time);
   const open = work.filter(item => !item.hiddenFromList && !isDone(item));
-  const pastDue = open.filter(item => item.dueDate && item.dueDate < now.date);
-  const due = open.filter(item => item.dueDate === now.date);
+  const pastDue = open.filter(item => item.dueDate && groupOf(item, now) === 'overdue');
+  const due = open.filter(item => item.dueDate === now.date && !pastDue.includes(item));
   const dated = new Set([...due, ...pastDue].map(item => item.id));
   const other = open.filter(item => !dated.has(item.id));
   const chosen = other.filter(item => planned[item.id] === now.date);
@@ -94,15 +96,15 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
           <option value={tomorrow}>Work tomorrow</option>
           {planned[item.id] && ![now.date, tomorrow].includes(planned[item.id]) && <option value={planned[item.id]} disabled>{formatDay(planned[item.id], { month: 'short', day: 'numeric' })}</option>}
         </select>
-        {action === 'done' && <button className="button" type="button" aria-label={'Complete ' + item.title} onClick={() => {
+        {action === 'done' && <button className="button" type="button" aria-label={'Mark ' + item.title + ' done'} onClick={() => {
           setError('');
-          void setPlannerStatus(item.id, 'Completed').catch(() => setError('Could not mark that task done. Try again.'));
+          void markPlannerDone(item.id).catch(() => setError('Could not mark that task done. Try again.'));
         }}>Done</button>}
       </div>
     </li>;
   }
-  function workGroup(label: string, items: PlannerItem[], empty: string) {
-    return <div className="daily-home-work-group">
+  function workGroup(label: string, items: PlannerItem[], empty: string, testId?: string) {
+    return <div className={testId === 'overdue' ? 'daily-home-work-group daily-home-overdue' : 'daily-home-work-group'} data-testid={testId}>
       <h3>{label}</h3>
       {items.length ? <ul className="plain-list">{items.map(item => task(item))}</ul> : <p className="muted small">{empty}</p>}
     </div>;
@@ -124,13 +126,13 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
       <div className="section-head"><h2 id="daily-home-work">Work to do</h2><Link className="button" to="/planner/new">Add work</Link></div>
       <p className="muted small">Pick a day to work on each task. Your due dates don’t change.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      {suggestion && <div className="daily-home-suggestion" aria-label="Suggested work">
+      {suggestion && (suggestion.id !== startingId || suggestedStep) && <div className="daily-home-suggestion" aria-label="Suggested work">
         <h3>Suggested next step</h3>
         <p><strong>{suggestedStep?.title || nextStep(suggestion)}</strong> · <Link to={'/planner/' + encodeURIComponent(suggestion.id)}>{suggestion.title}</Link></p>
         <p className="muted small">{suggestionWhy}</p>
         {resumeLinks(suggestion)}
       </div>}
-      {pastDue.length > 0 && workGroup('Past due', pastDue, '')}
+      {pastDue.length > 0 && workGroup('Overdue', pastDue, '', 'overdue')}
       {workGroup('Due today', due, 'No work due today.')}
       {workGroup('Work on today', chosen, 'Choose a task below to work on today.')}
       {carry.length > 0 && workGroup('Planned earlier', carry, '')}

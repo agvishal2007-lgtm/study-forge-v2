@@ -70,7 +70,7 @@ function QuestionForm({ setId, question, onDone }: { setId: string; question?: P
           {PRACTICE_KINDS.map((option) => <option key={option} value={option}>{PRACTICE_KIND_LABEL[option]}</option>)}
         </select>
       </label>
-      <label>Question<textarea aria-label="Question" ref={promptBox} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={kind === 'blank' ? 'Assets = Liabilities + ____' : 'What does the accounting equation show?'} /></label>
+      <label>Question<textarea aria-label="Question" ref={promptBox} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder={kind === 'blank' ? 'Water boils at ____ °C' : 'What do plants need to make food?'} /></label>
       {kind === 'multiple' ? (
         <>
           <label>Answer choices, one per line<textarea aria-label="Answer choices" value={optionsText} onChange={(event) => { setOptionsText(event.target.value); setCorrect(''); }} /></label>

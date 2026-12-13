@@ -42,7 +42,6 @@ export function NotesPage() {
       <nav className="workspace-tools" aria-label="Writing and study tools">
         <Link className="button" to="/study/create">Create from study materials</Link>
         <Link className="button" to="/notes/combine">Combine notes</Link>
-        <Link className="button" to="/notes/draft-review">Review a draft</Link>
         <Link className="button" to="/notes/citations">Citation generator</Link>
         <Link className="button" to="/cards/import">Make flashcards from an outline</Link>
       </nav>

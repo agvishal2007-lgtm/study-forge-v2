@@ -57,7 +57,7 @@ test('combines a text reading and note into cards, keeps original sources, and v
   const page = await fixture(t);
   await page.getByRole('checkbox',{name:'Stars class note'}).check();
   await page.getByRole('checkbox',{name:'Ocean reading.txt'}).check();
-  await page.getByLabel('Output').selectOption('cards');
+  await page.getByLabel('What do you want to make?').selectOption('cards');
   await page.getByLabel('Title (optional)').fill('Week 2 mixed review');
   await page.getByRole('button',{name:'Preview from selected sources'}).click();
   const section=page.getByRole('region',{name:'Flashcards preview'});
@@ -84,7 +84,7 @@ test('combines a text reading and note into cards, keeps original sources, and v
   await page.getByRole('heading',{ name:'Create from study materials', exact:true }).waitFor();
   await page.getByTestId('study-source-picker').locator('summary').click();
   assert.equal(await page.getByRole('checkbox',{ name:'Week 2 mixed review', exact:true }).isChecked(),true);
-  await page.getByLabel('Output').selectOption('summary');
+  await page.getByLabel('What do you want to make?').selectOption('summary');
   await page.getByRole('button',{ name:'Preview from selected sources', exact:true }).click();
   await page.getByRole('region',{ name:'Summary preview' }).getByText(/distant/).first().waitFor();
 
@@ -116,7 +116,7 @@ test('Guided Learn teaches a saved note without creating a flashcard deck', asyn
   const page = await fixture(t);
   await page.goto(base + '#/notes/stars-note');
   await page.getByRole('link',{name:'Learn this note',exact:true}).click();
-  assert.equal(await page.getByLabel('Output').inputValue(),'learn');
+  assert.equal(await page.getByLabel('What do you want to make?').inputValue(),'learn');
   await page.getByRole('button',{name:'Preview from selected sources'}).click();
   await page.getByRole('button',{name:'Start Guided Learn'}).click();
   await page.getByRole('heading',{name:'Study the idea'}).waitFor();
@@ -137,7 +137,7 @@ test('Guided Learn teaches a saved note without creating a flashcard deck', asyn
 test('creates a typed recall deck directly from a saved note', async t => {
   const page = await fixture(t);
   await page.getByRole('checkbox',{name:'Stars class note'}).check();
-  await page.getByLabel('Output').selectOption('recall');
+  await page.getByLabel('What do you want to make?').selectOption('recall');
   await page.getByLabel('Title (optional)').fill('Stars typed recall');
   await page.getByRole('button',{name:'Preview from selected sources'}).click();
   await page.getByRole('button',{name:'Save and start typed recall'}).click();
@@ -151,7 +151,7 @@ test('creates a typed recall deck directly from a saved note', async t => {
 test('creates one downloadable podcast from note, MP3 and MP4 sources with a timestamp citation', async t => {
   const page = await fixture(t);
   for (const name of ['Weather notes','Field lecture.mp4','Lab discussion.mp3']) await page.getByRole('checkbox',{name,exact:true}).check();
-  await page.getByLabel('Output').selectOption('podcast');
+  await page.getByLabel('What do you want to make?').selectOption('podcast');
   await page.getByRole('button',{name:'Preview from selected sources'}).click();
   const section=page.getByRole('region',{name:'Podcast preview'});
   await section.getByText('Read the episode script',{exact:true}).click();
@@ -236,10 +236,10 @@ test('ten sources work across practice and podcasts and the eleventh stays unsel
   assert.equal(await page.getByRole('checkbox', { name: 'Source 11', exact: true }).isDisabled(), true);
   await page.getByText('Add pasted text or a web excerpt', { exact: true }).click();
   assert.equal(await page.getByLabel('Text to study').isDisabled(), true);
-  await page.getByLabel('Output').selectOption('notes');
+  await page.getByLabel('What do you want to make?').selectOption('notes');
   await page.getByRole('button', { name: 'Preview from selected sources' }).click();
   await page.getByRole('region', { name: 'Study notes preview' }).getByText('Source 10', { exact: true }).first().waitFor();
-  await page.getByLabel('Output').selectOption('podcast');
+  await page.getByLabel('What do you want to make?').selectOption('podcast');
   await page.getByText('Read the episode script', { exact: true }).click();
   await page.getByText(/Source number 10 has a unique passage/).first().waitFor();
   await page.getByRole('button', { name: 'Remove Source 10', exact: true }).click();
@@ -288,7 +288,7 @@ test('the elementary study builder offers quizzes without suggesting timed exams
   await page.goto(base+'#/settings/school');
   await page.getByTestId('school-level').selectOption('elementary');
   await page.goto(base+'#/study/create?output=exam');
-  const type=page.getByLabel('Output');
+  const type=page.getByLabel('What do you want to make?');
   assert.equal(await type.inputValue(),'notes');
   assert.equal(await type.getByRole('option',{name:'Timed practice test'}).count(),0);
   assert.equal(await type.getByRole('option',{name:'Practice quiz'}).count(),1);

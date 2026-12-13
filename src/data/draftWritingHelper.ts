@@ -5,6 +5,7 @@ const sentenceCap = 5;
 const CITATION_CUE = /\([^()\n]{0,90}\b(?:1[5-9]\d{2}|20\d{2}|n\.d\.)[a-z]?\b[^()\n]{0,30}\)|\[\d+(?:\s*[-,–]\s*\d+)*\]|https?:\/\/|\bdoi\s*:/iu;
 const STRONG_CLAIM = /\b(?:always|never|unquestionably|guarantees?|proves?|all studies|everyone|no one)\b/iu;
 const SUPPORT_CUE = /\b\d+(?:[.,]\d+)?\s*(?:%|percent(?:age points)?\b)|\b(?:stud(?:y|ies)|research|surveys?|statistics|reports?|evidence)\s+(?:shows?|demonstrates?|proves?|finds?|found|suggests?|indicates?)\b/iu;
+const STOCK_PHRASE = /\b(?:a significant impact|in today['’]s (?:world|society)|plays? (?:a|an) (?:key|important|crucial|vital) role|a wide range of factors|various factors|it is important to note that)\b/iu;
 const FUZZY_OPENING = /^(?:this|that|it)\s+(?:shows?|proves?|indicates?|explains?|suggests?|demonstrates?|is|was|can|means)\b/iu;
 
 export type DraftTipKind = 'clarity' | 'support' | 'structure' | 'punctuation' | 'grammar' | 'flow' | 'repetition';
@@ -130,6 +131,9 @@ export function reviewDraftWriting(draft: string): DraftWritingReport {
       } else if (FUZZY_OPENING.test(sentence)) {
         add('clarity', paragraph, offset, end, 'Make the reference clear',
           'What does the opening word refer to? If more than one thing fits, name the specific result, idea, or example.');
+      } else if (STOCK_PHRASE.test(sentence)) {
+        add('clarity', paragraph, offset, end, 'Make this claim specific',
+          'Who or what changed, and what happened? One concrete example from your work says more than a phrase that could open any essay.');
       }
       if (SUPPORT_CUE.test(sentence) && !hasVisibleSourceCue) {
         add('support', paragraph, offset, end, 'Check the source for this claim',

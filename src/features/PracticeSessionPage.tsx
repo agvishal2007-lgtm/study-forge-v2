@@ -295,7 +295,8 @@ export function PracticeSessionPage() {
   const question = questions.get(session.questionIds[session.position]) as PracticeQuestion;
   const isChoice = question.options.length > 0;
   const attempt = attempts.get(session.attemptId);
-  const left = session.questionIds.length - session.position;
+  // Once this one is answered it isn't left any more.
+  const left = session.questionIds.length - session.position - (attempt ? 1 : 0);
   const correctText = isChoice
     ? question.options[question.correctOption as number]
     : question.modelAnswer || question.accepted.join(', ');
@@ -347,22 +348,20 @@ export function PracticeSessionPage() {
         <div className="row-actions">
           <Link to={back}>Stop for now</Link>
           <button className="text-button" onClick={() => void change({ endedEarly: true }, true)}>Finish now</button>
+          <button
+            className="text-button"
+            aria-pressed={saved.has(question.id)}
+            onClick={() => {
+              const keep = !saved.has(question.id);
+              setSaved((current) => { const next = new Set(current); if (keep) next.add(question.id); else next.delete(question.id); return next; });
+              void toggleSavedQuestion(question.id).catch((error: Error) => setFailure(`That wasn't saved for later. ${error.message}`));
+            }}
+          >
+            {saved.has(question.id) ? 'Saved for later ✓' : 'Save for later'}
+          </button>
         </div>
       </header>
       {justSkipped > 0 && <p className="notice">Picked up where you left off. {justSkipped} {justSkipped === 1 ? 'question in this session was' : 'questions in this session were'} removed since, so {justSkipped === 1 ? 'it is' : 'they are'} skipped. Your earlier answers still count.</p>}
-      <p className="save-later">
-        <button
-          className="text-button"
-          aria-pressed={saved.has(question.id)}
-          onClick={() => {
-            const keep = !saved.has(question.id);
-            setSaved((current) => { const next = new Set(current); if (keep) next.add(question.id); else next.delete(question.id); return next; });
-            void toggleSavedQuestion(question.id).catch((error: Error) => setFailure(`That wasn't saved for later. ${error.message}`));
-          }}
-        >
-          {saved.has(question.id) ? 'Saved for later ✓' : 'Save for later'}
-        </button>
-      </p>
       {failure && <p className="error" role="alert">{failure}</p>}
       {!attempt && !session.checking && (
         <form className="session-card" data-testid="practice-question" onSubmit={submit}>
@@ -414,7 +413,7 @@ export function PracticeSessionPage() {
       {attempt && feedback && (
         <div className="session-card" data-testid="practice-feedback" data-result={attempt.result}>
           <h2 className="question-prompt card-text">{question.prompt}</h2>
-          <p className={attempt.result === 'correct' ? 'practice-verdict good' : 'practice-verdict'} data-testid="verdict"><strong>{feedback.title}{attempt.selfChecked ? ' (self-checked)' : ''}.</strong> {feedback.detail}</p>
+          <p className={`practice-verdict ${attempt.result === 'correct' ? 'good' : attempt.result}`} data-testid="verdict"><strong>{feedback.title}{attempt.selfChecked ? ' (self-checked)' : ''}.</strong> {feedback.detail}</p>
           <p className="flashcard-label">Your answer</p>
           <p className="card-text">{attempt.answer}</p>
           <p className="flashcard-label">{isChoice ? 'Correct answer' : 'Model answer'}</p>

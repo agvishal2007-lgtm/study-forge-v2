@@ -60,7 +60,7 @@ export function RemindersSection() {
       </p>
 
       <form className="reminder-form" onSubmit={add}>
-        <label>Remind me to<input value={text} placeholder="Start the accounting homework" onChange={(event) => setText(event.target.value)} /></label>
+        <label>Remind me to<input value={text} placeholder="Start the biology homework" onChange={(event) => setText(event.target.value)} /></label>
         <label>When<input type="datetime-local" value={at} onChange={(event) => setAt(event.target.value)} data-testid="reminder-at" /></label>
         <label>How often
           <select value={repeat} onChange={(event) => setRepeat(event.target.value as Repeat)} data-testid="reminder-repeat">

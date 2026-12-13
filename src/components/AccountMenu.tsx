@@ -293,15 +293,6 @@ function TodoButton() {
   );
 }
 
-function GearIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="3.2" />
-      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.91 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.91-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0-1.2-2.91H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.91l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01A1.7 1.7 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1h.09a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.52.99Z" />
-    </svg>
-  );
-}
-
 function Avatar({ photoURL, email }: { photoURL?: string; email: string }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [photoURL]);
@@ -318,7 +309,6 @@ function SignedOut({ more }: { more: ReactNode }) {
   useEffect(() => { if (canSignIn) void loadBackend().catch(() => undefined); }, [canSignIn]);
   return (
     <>
-      <Link className="icon-button" to="/settings" aria-label="Settings" title="Settings"><GearIcon /></Link>
       {more}
       {/*
         * On a phone this button shows "Log in" rather than "Log In / Sign Up". The full wording is

@@ -128,16 +128,16 @@ test('weighted target math uses exact ratios, preserves zero marks, and rejects 
   assert.match(targetExamScore([groups[0]], items, 'final', 72, 75).problem, /100%/);
 });
 
-test('Draft Review quotes the student’s text and clears it when leaving', async () => {
-  await page.goto(url + '#/notes');
-  await page.getByRole('link', { name: 'Review a draft' }).click();
-  await page.getByRole('button', { name: 'Load a sample' }).click();
-  await page.getByText('3 passages to review.').waitFor();
-  await page.getByLabel('Paste your draft').fill('Studies show that the campus library is busier on Fridays.');
-  await page.getByRole('button', { name: 'Review draft' }).click();
+test('one draft checker quotes the student’s text and clears it when leaving', async () => {
+  // The old second checker's address opens the one that stayed.
+  await page.goto(url + '#/notes/draft-review');
+  await page.waitForURL(/planner\/rubric-review/);
+  await page.getByLabel('Paste your draft').fill('Studies show that the campus library is busier on Fridays. Reading plays an important role for students.');
+  await page.getByRole('button', { name: 'Get writing suggestions' }).click();
   await page.locator('q').filter({ hasText: 'Studies show that the campus library is busier on Fridays.' }).waitFor();
-  await page.getByText('Name the source', { exact: true }).waitFor();
-  await page.getByRole('link', { name: 'Back to Notes' }).click();
+  await page.getByText('Check the source for this claim', { exact: true }).waitFor();
+  await page.getByText('Make this claim specific', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Back to Planner' }).click();
   await page.getByRole('link', { name: 'Review a draft' }).click();
   assert.equal(await page.getByLabel('Paste your draft').inputValue(), '');
 });

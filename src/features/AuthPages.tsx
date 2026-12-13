@@ -161,12 +161,12 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         <p className="forge-account-local">An account is optional. Files and recordings stay on this device unless you turn on Google Drive sync.</p>
       </div>
       <section className="forge-account-form" aria-labelledby="forge-signin-heading">
-        <h1 id="forge-signin-heading">{signingUp ? 'Create your account' : 'Sign in'}</h1>
+        <h1 id="forge-signin-heading">{signingUp ? 'Create your account' : 'Log in'}</h1>
         <nav className="auth-tabs" aria-label="Log in or sign up">
           <Link to="/login" className="auth-tab" aria-current={!signingUp ? 'page' : undefined}>Log In</Link>
           <Link to="/signup" className="auth-tab" aria-current={signingUp ? 'page' : undefined}>Sign Up</Link>
         </nav>
-        {loadFailed && <p className="error" role="alert">Sign-in couldn't load. Check your internet connection, then reload this page.</p>}
+        {loadFailed && <p className="error" role="alert">Logging in couldn't load. Check your internet connection, then reload this page.</p>}
         <div className="auth-providers">
           {(backend?.providers ?? ['google' as LoginProvider]).map((provider) => (
             <button key={provider} type="button" className="button forge-provider" disabled={!backend || busy} onClick={() => withProvider(provider)}><span className="forge-provider-mark"><ProviderMark provider={provider} /></span>{'Continue with ' + PROVIDER_LABEL[provider]}</button>
@@ -186,7 +186,7 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           <label className="auth-show"><input type="checkbox" checked={show} onChange={(event) => setShow(event.target.checked)} /> <span>Show password</span></label>
           {problems.length > 0 && <div className="error-box" role="alert" data-testid="auth-problems"><ul>{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul></div>}
           <div className="session-actions">
-            <button className="button primary forge-auth-submit" type="submit" disabled={!backend || busy}><AccountGlyph />{busy ? 'One moment…' : signingUp ? 'Create account' : 'Sign in'}</button>
+            <button className="button primary forge-auth-submit" type="submit" disabled={!backend || busy}><AccountGlyph />{busy ? 'One moment…' : signingUp ? 'Create account' : 'Log in'}</button>
           </div>
         </form>
         <ul className="auth-links">
@@ -234,8 +234,8 @@ export function ForgotPasswordPage() {
       <div className="page auth-page">
         <h1>Check your email</h1>
         <p role="status" data-testid="reset-sent">If there's an account for {email.trim()}, a link to choose a new password is on its way. It can take a few minutes, so check your spam folder too.</p>
-        <p className="muted">If you signed up with Google, Microsoft or Yahoo, use that button to sign in instead.</p>
-        <p><Link className="button primary" to={returnToAccount ? '/settings/account' : '/sign-in'}>{returnToAccount ? 'Back to Account settings' : 'Back to sign in'}</Link></p>
+        <p className="muted">If you signed up with Google, Microsoft or Yahoo, use that button to log in instead.</p>
+        <p><Link className="button primary" to={returnToAccount ? '/settings/account' : '/sign-in'}>{returnToAccount ? 'Back to Account settings' : 'Back to log in'}</Link></p>
       </div>
     );
   }
@@ -284,7 +284,7 @@ export function ForgotEmailPage() {
           <li>If you used Google, Microsoft or Yahoo, you don't need to remember an email. Just use that button.</li>
         </ul>
       </section>
-      <p><Link className="button primary" to="/sign-in">Back to sign in</Link></p>
+      <p><Link className="button primary" to="/sign-in">Back to log in</Link></p>
     </div>
   );
 }

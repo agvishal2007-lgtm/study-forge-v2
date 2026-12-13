@@ -55,7 +55,7 @@ test('course assignment keeps a working Doc link, instructions screenshot, and o
       const screen = await page.locator('h1, [role="alert"]').allTextContents();
       throw new Error(`Assignment didn't open after save: ${page.url()}; ${screen.join('; ')}; page errors: ${errors.join('; ')}`, {cause: error});
     }
-    await page.getByRole('heading', { name: 'Edit item', exact:true }).waitFor({ timeout: 20_000 });
+    await page.getByRole('heading', { name: 'Assignment saved', exact:true }).waitFor({ timeout: 20_000 });
 
     await page.getByRole('status').filter({ hasText: 'Assignment saved.' }).waitFor();
 
@@ -88,14 +88,14 @@ test('course assignment keeps a working Doc link, instructions screenshot, and o
     await page.goto(courseUrl);
     await assignments.getByRole('link',{name:'Research summary',exact:true}).waitFor();
 
-    await page.goto(base + '#/settings');
+    await page.goto(base + '#/settings/all');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button',{name:'Create backup'}).click()]);
     const backupFile = await download.path();
     const restoredContext = await browser.newContext({serviceWorkers:'block'});
     await returningStudent(restoredContext);
     const restored = await restoredContext.newPage();
     restored.setDefaultTimeout(8000);
-    await restored.goto(base + '#/settings');
+    await restored.goto(base + '#/settings/all');
     await restored.getByTestId('restore-input').setInputFiles({name:'study-forge-backup.zip',mimeType:'application/zip',buffer:require('node:fs').readFileSync(backupFile)});
     await restored.getByRole('dialog').getByRole('button',{name:'Restore',exact:true}).click();
     await restored.getByTestId('restore-report').waitFor();

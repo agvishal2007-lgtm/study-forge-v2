@@ -47,10 +47,10 @@ export function SchedulePage() {
   const school = useSchool();
   const words = useSchoolWords();
   const college = school.level === 'college';
-  const example = { elementary: 'Reading M T W R F 9:00–9:30 AM', middle: 'Life Science MWF 9:00–9:45 AM', high: 'Algebra I MWF 10:00–10:50 AM', college: 'ACC 211 TR 9:30–10:50 AM Business 101' }[school.level];
+  const example = { elementary: 'Reading M T W R F 9:00–9:30 AM', middle: 'Life Science MWF 9:00–9:45 AM', high: 'Algebra I MWF 10:00–10:50 AM', college: 'BIO 101 TR 9:30–10:50 AM Science Hall 120' }[school.level];
   const younger = school.level === 'elementary' || school.level === 'middle';
   const manualName = { elementary: 'Subject', middle: 'Class name', high: 'Class name', college: 'Course name or code' }[school.level];
-  const manualExample = { elementary: 'Reading', middle: 'Life Science', high: 'Algebra I', college: 'ACC 211 Financial Accounting' }[school.level];
+  const manualExample = { elementary: 'Reading', middle: 'Life Science', high: 'Algebra I', college: 'BIO 101 Intro to Biology' }[school.level];
   const manualPlace = { elementary: 'Room (optional)', middle: 'Classroom or room number (optional)', high: 'Room or building (optional)', college: 'Building, room, or online (optional)' }[school.level];
   const { data, error: scheduleLoadError } = useLive(async () => {
     const [courses, events, specialDays, terms] = await Promise.all([listCourses(), listCalendarEvents(), listSpecialDays(), college ? listTerms() : []]);

@@ -57,7 +57,7 @@ after(async () => {
 });
 
 test('Settings shows what the browser has decided, in one place', async () => {
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await page.getByTestId('permissions').waitFor();
   const section = await page.getByTestId('permissions').innerText();
   assert.match(section, /belong to your browser/);
@@ -72,7 +72,7 @@ test('Settings shows what the browser has decided, in one place', async () => {
 
 test('a granted microphone reads as allowed, without anything being asked', async () => {
   await open(true);
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await page.getByTestId('permission-microphone').waitFor();
   await page.waitForFunction(() => document.querySelector('[data-testid="permission-microphone"]').innerText.includes('Allowed'));
   const row = await page.getByTestId('permission-microphone').innerText();
@@ -116,7 +116,7 @@ test('the Notifications status is the control: tapping it asks the browser and t
     window.__asked = () => asked;
     window.Notification = { permission: 'default', requestPermission: async () => { asked += 1; window.Notification.permission = 'granted'; return 'granted'; } };
   });
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await page.reload();
   const control = page.getByTestId('notification-control');
   await control.waitFor();
@@ -137,7 +137,7 @@ test('a blocked Notifications status explains how to unblock, and never asks aga
     window.__asked = 0;
     window.Notification = { permission: 'denied', requestPermission: async () => { window.__asked += 1; return 'denied'; } };
   });
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await page.reload();
   const control = page.getByTestId('notification-control');
   await control.waitFor();
@@ -162,7 +162,7 @@ test('on an iPhone tab, the Notifications status explains the Home Screen step i
   const tab = await phone.newPage();
   try {
   await tab.addInitScript(() => { delete window.Notification; localStorage.setItem('study-forge-seen-welcome', '1'); });
-  await tab.goto(`${URL_BASE}#/settings`);
+  await tab.goto(`${URL_BASE}#/settings/all`);
   await tab.reload();
   const control = tab.getByTestId('notification-control');
   await control.waitFor();
@@ -182,7 +182,7 @@ test('in Arc, a blocked Notifications status gives Arc\'s own steps, and Allowed
     window.Notification.permission = 'denied';
     window.Notification.requestPermission = async () => 'denied';
   });
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await page.reload();
   await page.getByTestId('notification-control').click();
   assert.match(await page.getByTestId('notification-help').innerText(), /In Arc[\s\S]*arc:\/\/settings\/content\/notifications/);

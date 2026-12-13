@@ -1,4 +1,5 @@
-import { ReviewCreateLink, ReviewViewLinks } from '../components/WorkspaceViewLinks';
+import { schoolWords } from '../data/schoolLevel';
+import { ReviewCreateLink } from '../components/WorkspaceViewLinks';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { listCardProgress, listCards, listDecks } from '../data/flashcards';
@@ -66,8 +67,6 @@ export function ExamHallPage() {
 
   return (
     <div className="page dashboard">
-      {/* The tab strip sits above the title, as on every other workspace page. */}
-      <ReviewViewLinks active="exams" courseId={courseId} showCreate={false} />
       <header className="workspace-page-head">
         <div><span className="workspace-eyebrow">Review</span><h1>Exam Hall</h1>
         <p className="muted">Everything for getting ready: mock exams, quick review, and what's left to do.</p>
@@ -76,8 +75,8 @@ export function ExamHallPage() {
       <ReviewCreateLink active="exams" courseId={courseId} />
       {inProgress && <p className="notice" data-testid="exam-in-progress">You have a mock exam in progress. <Link to="/exams/run">Go back to it</Link></p>}
       <label className="search exam-course">Course
-        <select aria-label="Course" value={courseId} onChange={(event) => setCourseId(event.target.value)}>
-          <option value="">All courses</option>
+        <select aria-label={schoolWords().Course} value={courseId} onChange={(event) => setCourseId(event.target.value)}>
+          <option value="">All {schoolWords().courses}</option>
           {courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
         </select>
       </label>
@@ -85,9 +84,9 @@ export function ExamHallPage() {
       <div className="dash-tiles" data-testid="exam-evidence">
         <div className="dash-tile"><b data-testid="evidence-answered">{answered.length}/{inScope.length}</b><span>Questions answered</span></div>
         <div className="dash-tile"><b data-testid="evidence-accuracy">{accuracy === null ? '—' : `${accuracy}%`}</b><span>Practice accuracy</span></div>
-        <div className="dash-tile"><b>{mistakes.length}</b><span>Mistakes to fix</span></div>
-        <div className="dash-tile"><b>{weak.length}</b><span>Weak topics</span></div>
-        <div className="dash-tile"><b>{scopedResults.length}</b><span>Mock exams</span></div>
+        <div className="dash-tile"><b>{mistakes.length}</b><span>{mistakes.length === 1 ? 'Mistake' : 'Mistakes'} to fix</span></div>
+        <div className="dash-tile"><b>{weak.length}</b><span>{weak.length === 1 ? 'Weak topic' : 'Weak topics'}</span></div>
+        <div className="dash-tile"><b>{scopedResults.length}</b><span>{scopedResults.length === 1 ? 'Mock exam' : 'Mock exams'}</span></div>
       </div>
       <p className="muted file-meta">These count your saved work. They can't predict your grade, so Study Forge doesn't give a readiness score.</p>
 

@@ -167,7 +167,7 @@ export function CourseDetailPage() {
         >
           <label>{school.level === 'elementary' ? 'Subject' : words.Course} name<input name="name" defaultValue={course.name} required /></label>
           {((school.level === 'college' || school.level === 'high') || course.code) && (
-            <label>{words.Course} code<input name="code" defaultValue={course.code} placeholder={school.level === 'college' ? 'ACC 211' : 'ALG 1'} /></label>
+            <label>{words.Course} code<input name="code" defaultValue={course.code} placeholder={school.level === 'college' ? 'BIO 101' : 'ALG 1'} /></label>
           )}
           {/*
             Optional, and never guessed from the name. All it does is suggest what to call the
@@ -229,11 +229,13 @@ export function CourseDetailPage() {
       <section aria-labelledby="course-files">
         <h2 id="course-files">Files</h2>
         <AddFiles courseId={course.id} />
-        {course.status === 'active' && (school.level === 'high' || school.level === 'college') && <p><Link className="button" to={`/planner?course=${course.id}&syllabus=1`}>Upload Syllabus</Link></p>}
+        <div className="file-more">
+        {course.status === 'active' && (school.level === 'high' || school.level === 'college') && <Link className="button" to={`/planner?course=${course.id}&syllabus=1`}>Upload Syllabus</Link>}
         <details className="link-adder">
           <summary>Save a link</summary>
           <SaveLinkForm courseId={course.id} />
         </details>
+        </div>
         {loose.length > 0
           ? <MaterialList materials={loose} />
           : topics.length === 0 && <p className="muted">No files yet.</p>}

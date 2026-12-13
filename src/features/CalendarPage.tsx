@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { allowsAccounts, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { listCalendarEvents, getGoogleConnection, setEventCompleted } from '../data/calendar';
 import { STATUS_LABEL, STATUS_MARK, workStatus, type WorkStatus } from '../data/statusRules';
-import { compareEvents, describeTime, minutesOf, monthGrid, monthOf, noClassesOn, shiftMonth, todaysPlan, visibleEvents } from '../data/calendarRules';
+import { classOverlaps, compareEvents, describeTime, minutesOf, monthGrid, monthOf, noClassesOn, shiftMonth, todaysPlan, visibleEvents } from '../data/calendarRules';
 import { getActiveAccount } from '../data/account';
 import { CalendarError, hasGoogleAccess, prepareGoogle } from '../data/googleCalendar';
 import { getLatestFromGoogle, reportWords } from '../data/googleConnect';
@@ -45,12 +45,15 @@ function TodayView({ events, deadlines, courses, today }: { events: CalendarEven
   const words = useSchoolWords();
   const [problem, setProblem] = useState('');
   const [showFinished, setShowFinished] = useState(false);
-  const plan = todaysPlan(events, today);
+  const now = localNow();
+  // A class isn't homework: it leaves the plan by itself when it ends, with nothing to tick.
+  const ended = (event: CalendarEvent) => event.kind === 'Class' && !!event.endTime && event.endTime <= now.time;
+  const plan = todaysPlan(events, today).filter((event) => !ended(event));
+  const overlaps = classOverlaps(events.filter((event) => event.date === today));
   const noClasses = noClassesOn(events, today);
-  const finished = visibleEvents(events).filter((event) => event.date === today && event.completed && event.kind !== 'No classes').sort(compareEvents);
+  const finished = visibleEvents(events).filter((event) => event.date === today && (event.completed || ended(event)) && event.kind !== 'No classes').sort(compareEvents);
   const dueToday = deadlines.filter((item) => item.dueDate === today && !isDone(item));
   const courseName = (id: string | null) => courses.find((course) => course.id === id)?.code || courses.find((course) => course.id === id)?.name || '—';
-  const now = localNow();
   return (
     <section aria-label="Today's Plan" data-testid="today-view">
       {problem && <p className="error" role="alert">{problem}</p>}
@@ -66,14 +69,15 @@ function TodayView({ events, deadlines, courses, today }: { events: CalendarEven
                   const minutes = minutesOf(event);
                   return (
                     <tr key={event.id} data-testid="plan-row">
-                      <th scope="row"><Link to={`/calendar/event/${event.id}`}>{event.title}</Link> <JoinChip event={event} />{noClasses.length > 0 && event.kind === 'Class' && <span className="plan-flag"> Check this: today is marked no classes.</span>}</th>
+                      <th scope="row"><Link to={`/calendar/event/${event.id}`}>{event.title}</Link> <JoinChip event={event} />{noClasses.length > 0 && event.kind === 'Class' && <span className="plan-flag"> Check this: today is marked no classes.</span>}
+                        {overlaps.has(event.id) && <span className="plan-flag"> Overlaps {overlaps.get(event.id)}.</span>}</th>
                       {/* No course: a dash on a computer's table, nothing at all on a phone's card. */}
                       <td data-empty={event.courseId && courses.some((course) => course.id === event.courseId) ? undefined : 'true'}>{courseName(event.courseId)}</td>
                       <td>{describeTime(event)}{event.location && <span className="muted plan-where">{event.location}</span>}</td>
                       <td data-empty={event.whatToDo ? undefined : 'true'}>{event.whatToDo || '—'}</td>
                       <td data-label="Priority" data-empty={event.priority === 'Normal' ? 'true' : undefined}>{event.priority}</td>
-                      <td data-label="Time needed" data-empty={minutes === null ? 'true' : undefined}>{minutes === null ? '—' : `${minutes} min`}</td>
-                      <td data-label="Completed" className="plan-done-cell"><Completed event={event} onProblem={setProblem} /></td>
+                      <td data-label="Time needed" data-empty={minutes === null || event.kind === 'Class' ? 'true' : undefined}>{minutes === null || event.kind === 'Class' ? '—' : `${minutes} min`}</td>
+                      <td data-label="Completed" className="plan-done-cell" data-empty={event.kind === 'Class' ? 'true' : undefined}>{event.kind === 'Class' ? '—' : <Completed event={event} onProblem={setProblem} />}</td>
                     </tr>
                   );
                 })}
@@ -82,12 +86,12 @@ function TodayView({ events, deadlines, courses, today }: { events: CalendarEven
           </div>
         )}
       {finished.length > 0 && (
-        <p><button className="text-button" onClick={() => setShowFinished(!showFinished)}>{showFinished ? 'Hide' : 'Show'} {finished.length} completed today</button></p>
+        <p><button className="text-button" onClick={() => setShowFinished(!showFinished)}>{showFinished ? 'Hide' : 'Show'} {finished.length} finished today</button></p>
       )}
       {showFinished && (
         <ul className="plan-list">
           {finished.map((event) => (
-            <li key={event.id}><Completed event={event} onProblem={setProblem} /> <Link to={`/calendar/event/${event.id}`}>{event.title}</Link> <JoinChip event={event} /> <span className="muted">{describeTime(event)}</span></li>
+            <li key={event.id}>{event.kind === 'Class' && !event.completed ? <span className="muted">Class</span> : <Completed event={event} onProblem={setProblem} />} <Link to={`/calendar/event/${event.id}`}>{event.title}</Link> <JoinChip event={event} /> <span className="muted">{describeTime(event)}</span></li>
           ))}
         </ul>
       )}
@@ -174,7 +178,7 @@ function MonthView({ month, items, today, selected, onSelect, onMonth, label, ad
                         data-status={item.status}
                         data-done={item.done ? 'true' : undefined}
                         style={item.status ? undefined : ({ '--spine': item.color } as React.CSSProperties)}
-                        title={item.status ? `${STATUS_LABEL[item.status]} — ${item.title}` : item.title}
+                        title={item.status ? `${STATUS_LABEL[item.status]}: ${item.title}` : item.title}
                       >
                         {item.status && <span className="chip-mark" aria-hidden="true">{STATUS_MARK[item.status]}</span>}
                         <span className="chip-title">{item.title}</span>
@@ -298,13 +302,15 @@ export function CalendarPage() {
     const list = deadlineItems.get(item.dueDate) ?? [];
     list.push({ id: item.id, to: `/planner/${item.id}`, title: item.title, when: `${item.type}. ${describeDue(item, now)}`, color: colorOf(item.courseId), done: isDone(item), noClasses: false, status: workStatus(item, now.date) });
     deadlineItems.set(item.dueDate, list);
+    // The Plan Calendar is the one that shows everything, so deadlines sit beside classes there too.
+    planItems.set(item.dueDate, [...(planItems.get(item.dueDate) ?? []), list[list.length - 1]]);
   }
 
   return (
     <div className="page calendar-page">
       <header className="workspace-page-head calendar-head">
         <div><span className="workspace-eyebrow">Plan</span><h1>Study Forge Calendar</h1>
-          <p className="muted">Your classes, plans and due dates in one place. Pick a view from the tabs below.</p>
+          <p className="muted">Your classes, plans and due dates in one place. Plan Calendar shows everything together. Deadline Calendar shows only what’s due.</p>
         </div>
         <div className="calendar-actions" data-tour="calendar-add">
           <Link className="button primary" to={scopedPath(`/calendar/event/new?date=${selected}`, courseFilter)}>Add to calendar</Link>

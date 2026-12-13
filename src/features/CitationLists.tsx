@@ -72,7 +72,7 @@ export function CitationLists({ lists, selected, onSelect, assignments = [], req
         });
       }}>
         <label>{renaming ? 'Rename list' : 'New list name'}
-          <input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} placeholder="ACC 211 — Final paper" />
+          <input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} placeholder="BIO 101: Final paper" />
         </label>
         <button type="submit" className="button" disabled={busy || !name.trim()}>{renaming ? 'Save name' : 'Create list'}</button>
         {renaming && <button type="button" className="button quiet" onClick={() => { setRenaming(false); setName(''); }}>Cancel</button>}

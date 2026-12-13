@@ -1,3 +1,4 @@
+import { schoolWords } from '../data/schoolLevel';
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatStamp } from '../data/momentRules';
@@ -48,9 +49,9 @@ export function NewVideoLectureNote({ courses }: { courses: Pick<Course, 'id' | 
         <div className="inline-form">
           <label>Lecture title<input value={title} onChange={event => setTitle(event.target.value)} maxLength={160} /></label>
           <label>Timestamp<input value={time} onChange={event => setTime(event.target.value)} placeholder={parsed ? formatStamp(parsed.seconds * 1000) : '12:34'} maxLength={12} /></label>
-          {courses.length > 0 && <label>Course
+          {courses.length > 0 && <label>{schoolWords().Course}
             <select value={course} onChange={event => setCourse(event.target.value)}>
-              <option value="">No course</option>
+              <option value="">No {schoolWords().course}</option>
               {courses.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
             </select>
           </label>}

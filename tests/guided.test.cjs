@@ -107,7 +107,7 @@ test('a new topic teaches first, in simple steps, and shows no question', async 
 
 test('clicking through teaching earns nothing', async () => {
   assert.match(await lessonProgress(), /0\/2 checkpoints mastered/);
-  assert.match(await courseProgress(), /0\/1 lessons completed/);
+  assert.match(await courseProgress(), /0\/1 lesson completed/);
   await proceed('Start practice');
   await question().waitFor();
   assert.match(await lessonProgress(), /0\/2 checkpoints mastered/);
@@ -246,7 +246,7 @@ test('full evidence earns mastery, counts rise, and the next checkpoint teaches 
   await page.screenshot({ path: path.join(shots, 'guided-mastered.png') });
   await page.getByText('You checked your explanation yourself').waitFor();
   assert.match(await lessonProgress(), /1\/2 checkpoints mastered/);
-  assert.match(await courseProgress(), /0\/1 lessons completed/, 'a partly finished lesson does not count');
+  assert.match(await courseProgress(), /0\/1 lesson completed/, 'a partly finished lesson does not count');
   await proceed('Next checkpoint');
   await page.getByTestId('teaching').waitFor();
   await page.getByRole('heading', { name: 'Cash basis and accrual basis' }).waitFor();
@@ -270,7 +270,7 @@ test('"I already know this" is shorter but still requires evidence', async () =>
   await page.getByTestId('mastered').waitFor();
   await context.setOffline(false);
   assert.match(await lessonProgress(), /2\/2 checkpoints mastered/);
-  assert.match(await courseProgress(), /1\/1 lessons completed/);
+  assert.match(await courseProgress(), /1\/1 lesson completed/);
 });
 
 test('progress survives closing the browser', async () => {
@@ -339,7 +339,7 @@ test('a student-written typed answer is self-checked and labeled that way', asyn
   await explain(['I included this']);
   await page.getByTestId('mastered').waitFor();
   await page.getByRole('link', { name: 'Back to lesson' }).click();
-  assert.match(await page.getByTestId('lesson-count').textContent(), /1 of 1 checkpoints mastered\. Lesson completed/);
+  assert.match(await page.getByTestId('lesson-count').textContent(), /1 of 1 checkpoint mastered\. Lesson completed/);
 });
 
 test('a mastered checkpoint can be practised again without giving up the mastery', async () => {

@@ -88,7 +88,7 @@ test('a finished task stays readable and is never crossed out unless that is ask
   const title = row('Practice Excel').locator('.planner-main a');
   // The default: it stays in the list, ticked, with no line through it.
   assert.equal(await title.evaluate((el) => getComputedStyle(el).textDecorationLine), 'none');
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   assert.equal(await page.getByTestId('tasks-section').locator('label.segment').count(), 3, 'exactly three ways, no fourth');
   await choose('Crossed out');
   await page.goto(`${URL_BASE}#/planner`);
@@ -96,7 +96,7 @@ test('a finished task stays readable and is never crossed out unless that is ask
   assert.equal(await tick('Practice Excel').isChecked(), true, 'a display choice never unticks anything');
 
   // Stepping aside takes it out of this view only; it is still ticked and still in Done.
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await choose('Steps aside');
   await page.goto(`${URL_BASE}#/planner`);
   assert.equal(await row('Practice Excel').count(), 0, 'out of the active list');
@@ -109,7 +109,7 @@ test('a finished task stays readable and is never crossed out unless that is ask
     'set-aside tasks are not crossed out in Done',
   );
 
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await choose('Stays put');
 });
 
@@ -255,7 +255,7 @@ test('the floating list opens from the top, follows you about, and stays until c
   // An earlier test in this file switched finished tasks to "Steps aside", and a pref persists.
   // The panel is right to hide a ticked task under that setting, so this test states the setting it
   // actually means to check: the default, where a finished task stays put.
-  await page.goto(`${URL_BASE}#/settings`);
+  await page.goto(`${URL_BASE}#/settings/all`);
   await choose('Stays put');
   await addTask('Read chapter 9');
   const panel = page.getByTestId('todo-panel');

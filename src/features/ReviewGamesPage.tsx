@@ -184,7 +184,7 @@ export default function ReviewGamesPage() {
       <span className="workspace-eyebrow">Free review games</span>
       <h1>{mode === 'sort' ? 'Category sort' : 'Typed recall'}</h1>
     </div></header>
-    <nav aria-label="Review game modes" className="session-actions">
+    <nav data-tour="review-games" aria-label="Review game modes" className="session-actions">
       <Link className="button" aria-current={mode === 'recall' ? 'page' : undefined} to={scopedPath("/review/games?mode=recall", course)}>Typed recall</Link>
       <Link className="button" aria-current={mode === 'sort' ? 'page' : undefined} to={scopedPath("/review/games?mode=sort", course)}>Category sort</Link>
       <Link className="button" to={scopedPath("/review/matching", course)}>Matching game</Link>

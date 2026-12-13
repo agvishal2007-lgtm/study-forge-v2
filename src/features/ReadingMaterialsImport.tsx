@@ -243,7 +243,7 @@ function ImportDraft({ initial, suggestedCourse, saved, sourcePath = '' }: Pick<
             navigate('/exams/run');
           } else {
             const id = await saveImportedCards(title, courseId, entries.flatMap((entry) => entry.output === 'cards' ? [entry.row] : []), undefined, source);
-            navigate(`/cards/${id}`);
+            navigate(`/cards/${id}`, { state: { cardsSaved: entries.filter((entry) => entry.output === 'cards').length } });
           }
         }}
       />

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { StudyToolsSection } from './StudyToolsSection';
 import { TrashKeepSection } from './TrashKeepSection';
 import { useState, type ReactElement } from 'react';
@@ -17,7 +17,7 @@ import { PermissionsSection } from './PermissionsSection';
 import { RemindersSection } from './RemindersSection';
 import { SchoolSection } from './SchoolSection';
 import { TasksSection } from './TasksSection';
-import { SETTINGS_CATEGORIES, categoryBySlug } from '../data/settingsMap';
+import { SETTINGS_CATEGORIES, categoryBySlug, settingsSlug } from '../data/settingsMap';
 import { FocusSoundsSection } from './FocusSoundsSection';
 
 function StorageSection() {
@@ -31,8 +31,8 @@ function StorageSection() {
       <section aria-labelledby="storage-heading">
         <h2 id="storage-heading">Storage on this device</h2>
         <p>{!canSync ? 'Everything is kept in this browser on this device.' : getActiveAccount()
-          ? 'Everything is kept in this browser on this device, and syncs to your account. Files and recordings sync too once you turn on Google Drive syncing above.'
-          : 'Everything is kept only in this browser on this device. Sign in to sync it to your other devices.'}</p>
+          ? 'Everything is kept in this browser on this device, and syncs to your account. Files and recordings sync too once you turn on Google Drive syncing in Account and sync.'
+          : 'Everything is kept only in this browser on this device. Log in to sync it to your other devices.'}</p>
         <p>Clearing this browser's site data or losing this device removes anything that isn't synced, so create a backup regularly.</p>
         {data?.usage != null && data.quota != null && (
           <p>Using {formatBytes(data.usage)} of about {formatBytes(data.quota)} that this browser allows.</p>
@@ -59,18 +59,17 @@ const SECTIONS: Record<string, () => ReactElement> = {
   tools: () => <StudyToolsSection />,
   notifications: () => <><RemindersSection /><PermissionsSection /></>,
   install: () => <OfflineSection />,
-  account: () => <><AccountSection /><SchoolConnectionsSettings /><BackupSection /><StorageSection /></>,
+  account: () => <><AccountSection /><SchoolConnectionsSettings /></>,
+  storage: () => <><BackupSection /><StorageSection /></>,
 };
 
 /**
- * Settings, grouped so a student can find one thing without reading all of it. Opening a category
- * shows just that category; plain /settings still shows everything on one page, so a link or a
- * search that lands there, and anyone who'd rather scroll, finds what they came for.
+ * Settings, grouped so a student can find one thing without reading all of it. It opens on a short
+ * list of categories, each saying what's inside. Everything on one page is about twenty phone
+ * screens, so that's there for anyone who'd rather scroll but is no longer what opens first.
  */
 export function SettingsPage() {
   const { category: slug } = useParams();
-  const chosen = categoryBySlug(slug);
-  const showing = chosen ? [chosen] : SETTINGS_CATEGORIES;
   /*
    * A link that names a section goes to that section, not to the top of a long page.
    *
@@ -82,6 +81,10 @@ export function SettingsPage() {
    */
   const [params] = useSearchParams();
   const go = params.get('go');
+  const chosen = categoryBySlug(settingsSlug(slug, go));
+  // A link to one setting, or a category that's gone, still has to land on something real.
+  const everything = !chosen && (Boolean(slug) || Boolean(go));
+  const showing = chosen ? [chosen] : everything ? SETTINGS_CATEGORIES : [];
   useEffect(() => {
     if (!go) return;
     const target = document.getElementById(go);
@@ -94,14 +97,23 @@ export function SettingsPage() {
     <div className="page settings-page">
       <header className="workspace-page-head">
         <div><span className="workspace-eyebrow">Preferences</span><h1>Settings</h1>
-          <p className="muted">{chosen?.blurb || 'Choose a category to change your school level, appearance, or account settings.'}</p></div>
+          <p className="muted">{chosen?.blurb || (everything ? 'Every setting on one page.' : 'Choose what you want to change.')}</p></div>
       </header>
-      <nav className="settings-nav" aria-label="Settings categories">
-        <NavLink to="/settings" end className={chosen ? undefined : 'active'}>Everything</NavLink>
+      {chosen || everything ? <nav className="settings-nav" aria-label="Settings categories">
+        <Link to="/settings">All categories</Link>
         {SETTINGS_CATEGORIES.map((item) => (
-          <NavLink key={item.slug} to={`/settings/${item.slug}`}>{item.title}</NavLink>
+          <Link key={item.slug} to={`/settings/${item.slug}`} className={item === chosen ? 'active' : undefined} aria-current={item === chosen ? 'page' : undefined}>{item.title}</Link>
         ))}
-      </nav>
+      </nav> : <>
+        <nav aria-label="Settings categories">
+          <ul className="settings-index" role="list">
+            {SETTINGS_CATEGORIES.map((item) => (
+              <li key={item.slug}><Link to={`/settings/${item.slug}`}><strong>{item.title}</strong><span className="muted small">{item.blurb}</span></Link></li>
+            ))}
+          </ul>
+        </nav>
+        <p className="settings-everything"><Link to="/settings/all">Show every setting on one page</Link></p>
+      </>}
       {showing.map((item) => (
         <div key={item.slug} className="settings-category" data-category={item.slug}>
           {!chosen && item.grouped && <h2 className="settings-category-title">{item.title}</h2>}

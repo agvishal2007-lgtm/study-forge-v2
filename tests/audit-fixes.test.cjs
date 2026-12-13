@@ -71,7 +71,7 @@ test('courses in Trash are not offered in course pickers or counted as in use by
     assert.ok(options.includes('Marine Science'), `${route} offers the course in use`);
     assert.ok(!options.includes('ACC 211'), `${route} leaves out the course in Trash`);
   }
-  await page.goto(base + '#/settings/account?go=backup');
+  await page.goto(base + '#/settings/storage?go=backup');
   await page.getByTestId('backup-summary').filter({ hasText: '1 course (plus 1 in Trash)' }).waitFor();
 });
 
@@ -93,7 +93,7 @@ test('a reopened note shows its writing box above the bottom bar on a phone', as
 
 test('Settings does not say reminders are missing right under Reminders', async (t) => {
   const page = await student(t, { width: 1280, height: 800 });
-  await page.goto(base + '#/settings');
+  await page.goto(base + '#/settings/all');
   await page.getByRole('heading', { name: 'Reminders and notifications' }).first().waitFor();
   assert.equal(await page.getByText(/once they exist/).count(), 0);
 });

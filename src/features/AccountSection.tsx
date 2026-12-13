@@ -76,7 +76,7 @@ export function AccountSection() {
         <h2 id="account-heading">Account</h2>
         <p>{isDeviceOnly()
           ? `Study Forge is set to ${LEVEL_LABEL[school.level]}, so everything stays on this device. There's no account and nothing is sent anywhere.`
-          : "Sign in to keep your courses, notes, lessons, and study progress across your devices. It's optional, and everything else works without it."}</p>
+          : "Log in to keep your courses, notes, lessons, and study progress across your devices. It's optional, and everything else works without it."}</p>
         {isDeviceOnly() ? <p><Link to="/settings/school">School settings</Link></p> : <ul className="plain-list">
           <li>Files and recordings can sync through your own Google Drive, if you choose. Without that, they stay on each device, so keep making backups of those.</li>
           <li>School Google accounts work if your school allows it. If yours blocks it, you'll see a message and can keep using Study Forge without signing in.</li>

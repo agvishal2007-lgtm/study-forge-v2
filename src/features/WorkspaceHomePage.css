@@ -21,3 +21,8 @@
 .workspace-home-more { margin-block-start: var(--sf-home-section-gap); padding: .25rem .9rem; border: 1px solid var(--line); border-radius: 14px; }
 .workspace-home-more > summary { padding-block: .65rem; min-block-size: 44px; color: var(--paper); font-weight: 650; cursor: pointer; }
 .workspace-home-more > .workspace-home-grid { margin-block: .45rem .75rem; }
+.workspace-recent { margin: 0 0 var(--sf-home-section-gap); }
+.workspace-recent h2 { font-size: var(--fs-h2); margin: 0 0 .5rem; }
+.workspace-recent ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.workspace-recent li { flex: 1 1 max(13rem, 23%); align-content: start; display: grid; gap: .1rem; margin: 0; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }
+.workspace-recent a { overflow-wrap: anywhere; }

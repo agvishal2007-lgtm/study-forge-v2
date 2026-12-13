@@ -142,7 +142,7 @@ test('lesson imports preserve teaching, assessment, and checkpoint order', async
   await page.getByText(/Opportunity cost · A choice can have a cost[\s\S]*next best alternative/).waitFor();
   await page.getByRole('button', { name: 'Save lesson', exact: true }).click();
   await page.getByRole('heading', { name: 'Microeconomics lesson', exact: true }).waitFor();
-  await page.getByText('1 practice questions', { exact: true }).waitFor();
+  await page.getByText('1 practice question', { exact: true }).waitFor();
   await page.getByRole('link', { name: 'Opportunity cost', exact: true }).click();
   await page.getByText(/A choice can have a cost/).waitFor();
 });
@@ -355,7 +355,7 @@ test('a saved class note makes source-linked cards, a quiz, study guide and time
   await make.click();
   await page.getByRole('heading', { name: 'Create from study materials', exact: true }).waitFor();
   assert.equal(await page.getByTestId('study-source-selection').innerText(), '1 source selected');
-  const outputs = page.getByRole('combobox', { name: 'Output', exact: true });
+  const outputs = page.getByRole('combobox', { name: 'What do you want to make?', exact: true });
   for (const value of ['notes', 'cards', 'quiz', 'podcast']) {
     assert.equal(await outputs.locator(`option[value="${value}"]`).count(), 1);
   }

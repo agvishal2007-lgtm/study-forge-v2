@@ -1,3 +1,4 @@
+import { schoolWords } from '../../data/schoolLevel';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -56,15 +57,14 @@ export function LessonPage() {
         <div>
           <h1>{lesson.title}</h1>
           {isSampleLesson(checkpoints) && <p className="muted">This lesson was not generated from your class materials.</p>}
-          <p className="muted" data-testid="lesson-count">{count.mastered} of {count.total} checkpoints mastered{count.completed ? '. Lesson completed.' : ''}</p>
+          <p className="muted" data-testid="lesson-count">{count.mastered} of {count.total} {count.total === 1 ? 'checkpoint' : 'checkpoints'} mastered{count.completed ? '. Lesson completed.' : ''}</p>
         </div>
-        <button className="text-button danger-text" onClick={() => setConfirm({ kind: 'lesson' })}>Delete lesson</button>
       </header>
       {failure && <p className="error" role="alert">{failure}</p>}
       <div className="filing">
-        <label>Course
+        <label>{schoolWords().Course}
           <select value={lesson.courseId ?? ''} onChange={(event) => void attempt(() => saveLesson({ ...lesson, courseId: event.target.value || null }))}>
-            <option value="">No course</option>
+            <option value="">No {schoolWords().course}</option>
             {courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
           </select>
         </label>
@@ -87,7 +87,7 @@ export function LessonPage() {
                   <div className="muted file-meta">
                     {missing.length > 0 ? `Still needs ${missing.join(', ')}` : evidence && record && record.answers.length > 0
                       ? `${record.answers.length} answered, ${record.answers.length - wrong} right, ${wrong} wrong`
-                      : `${checkpoint.questions.length} practice questions`}
+                      : `${checkpoint.questions.length} practice ${checkpoint.questions.length === 1 ? 'question' : 'questions'}`}
                   </div>
                   {/*
                     Said out loud, because it is the whole point of keeping it: starting a
@@ -133,6 +133,7 @@ export function LessonPage() {
           <Link to="/study">Back to Study</Link>
         </div>
       </section>
+      <div className="page-end-actions"><button className="text-button danger-text" onClick={() => setConfirm({ kind: 'lesson' })}>Delete lesson</button></div>
 
       {confirm?.kind === 'lesson' && (
         <ConfirmDialog

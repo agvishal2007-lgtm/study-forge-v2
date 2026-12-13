@@ -61,6 +61,24 @@ export function compareEvents(a: CalendarEvent, b: CalendarEvent): number {
   return a.title.localeCompare(b.title);
 }
 
+/** Classes that meet while another class is still going, with the title of the one in the way. */
+export function classOverlaps(events: CalendarEvent[]): Map<string, string> {
+  const found = new Map<string, string>();
+  const byDay = new Map<string, CalendarEvent[]>();
+  for (const event of events) {
+    if (event.hidden || event.kind !== 'Class' || !event.startTime || !event.endTime) continue;
+    byDay.set(event.date, [...(byDay.get(event.date) ?? []), event]);
+  }
+  for (const day of byDay.values()) {
+    day.forEach((one, index) => day.slice(index + 1).forEach((other) => {
+      if (one.startTime >= other.endTime || other.startTime >= one.endTime) return;
+      if (!found.has(one.id)) found.set(one.id, other.title);
+      if (!found.has(other.id)) found.set(other.id, one.title);
+    }));
+  }
+  return found;
+}
+
 export const visibleEvents = (events: CalendarEvent[]) => events.filter((event) => !event.hidden);
 
 /** Today's unfinished items in order. An item that has ended stays until the student marks it, since it may not have happened. */

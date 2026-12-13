@@ -5,7 +5,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EventDetailsCard } from '../components/EventDetailsCard';
 import { useStillHere } from '../components/useStillHere';
 import { getCalendarEvent, listCalendarEvents, removeCalendarEvents, saveCalendarEvents } from '../data/calendar';
-import { weeklyDates } from '../data/calendarRules';
+import { classOverlaps, weeklyDates } from '../data/calendarRules';
 import { isValidDate, localNow } from '../data/plannerRules';
 import { listCourses } from '../data/store';
 import { CALENDAR_KINDS, PLAN_PRIORITIES, type CalendarEvent, type CalendarKind, type PlanPriority } from '../data/types';
@@ -42,6 +42,10 @@ export function CalendarEventPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const { data: courses } = useLive(listCourses);
+  const { data: others } = useLive(listCalendarEvents);
+  const draft = { id: 'this-one', title, kind, date, startTime: allDay ? '' : startTime, endTime: allDay ? '' : endTime, hidden: false } as CalendarEvent;
+  const clash = kind === 'Class' && !allDay && startTime && endTime && startTime < endTime
+    ? classOverlaps([draft, ...(others ?? []).filter((event) => event.id !== id && event.date === date)]).get('this-one') : undefined;
 
   useEffect(() => {
     if (isNew) return;
@@ -198,6 +202,7 @@ export function CalendarEventPage() {
           </fieldset>
         )}
         {inSeries && <label className="check-row"><input type="checkbox" checked={applyToRest} onChange={(event) => setApplyToRest(event.target.checked)} /> Also change the later meetings in this series</label>}
+        {clash && <p className="notice" role="status" data-testid="class-clash">This overlaps {clash} on the same day. You can still save it.</p>}
         {problems.length > 0 && (
           <div className="error-box" role="alert" data-testid="event-problems">
             <strong>This isn't saved yet.</strong>

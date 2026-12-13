@@ -80,9 +80,24 @@ function studyVoice(): Plugin {
   };
 }
 
+/**
+ * The loading message paints first. The stylesheets keep their place in <head>, ahead of the ones each
+ * page adds later, but they arrive as print sheets so they don't hold the message back. main.tsx waits for them.
+ */
+function loadingFirst(): Plugin {
+  return {
+    name: 'study-forge-loading-first',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) => html.replace(/<link rel="stylesheet"/g, `<link rel="stylesheet" media="print" data-app-styles onload="this.media='all'" onerror="this.media='all'"`),
+    },
+  };
+}
+
 // base './' lets the built site work from any folder on a static host.
 export default defineConfig({
-  plugins: [react(), pictureReader(), studyVoice(), offlineWorker()],
+  plugins: [react(), loadingFirst(), pictureReader(), studyVoice(), offlineWorker()],
   worker: { format:'es', rollupOptions:{ output:{ entryFileNames:'study-voice/[name]-[hash].js', chunkFileNames:'study-voice/[name]-[hash].js', assetFileNames:'study-voice/[name]-[hash][extname]' } } },
   base: './',
 });

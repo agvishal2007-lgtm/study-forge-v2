@@ -1,9 +1,10 @@
 import { useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createCourse } from '../data/store';
+import { createCourse, listCourses } from '../data/store';
 import { applyTemplate } from '../data/courseTemplates';
 import type { CourseTemplate } from '../data/courseTemplateRules';
 import { TemplatePicker } from './CourseTemplates';
+import { useLive } from '../data/useLive';
 import { useStillHere } from './useStillHere';
 import { showsTemplates, STARTER_CLASSES, suggestTermName, useSchool, useSchoolWords } from '../data/schoolLevel';
 
@@ -21,14 +22,16 @@ export function NewCourseForm({ simple = false }: { simple?: boolean } = {}) {
   const words = useSchoolWords();
   const suggestions = useId();
   const nameLabel = school.level === 'elementary' ? 'Subject' : `${words.Course} name`;
-  const nameExample = { elementary: 'Reading', middle: 'Life Science', high: 'Algebra I', college: 'Financial Accounting' }[school.level];
+  const nameExample = { elementary: 'Reading', middle: 'Life Science', high: 'Algebra I', college: 'Intro to Biology' }[school.level];
   const showCode = school.level === 'college' || school.level === 'high';
   const showTerm = school.level === 'middle' || school.level === 'high';
   const yearIsSplit = showTerm && school.termKind !== 'year';
   const navigate = useNavigate();
   const stillHere = useStillHere();
+  const { data: saved } = useLive(listCourses);
+  const same = createdId || saving ? undefined : saved?.find((course) => course.status !== 'trashed' && course.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase());
   const optional = <>
-      {showCode && <label>{words.Course} code (optional)<input value={code} onChange={(event) => setCode(event.target.value)} placeholder={school.level === 'college' ? 'ACC 211' : 'ALG 1'} /></label>}
+      {showCode && <label>{words.Course} code (optional)<input value={code} onChange={(event) => setCode(event.target.value)} placeholder={school.level === 'college' ? 'BIO 101' : 'ALG 1'} /></label>}
       {showTerm && !(yearIsSplit && allYear) && (
         <label>{words.Term} (optional)<input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={suggestTermName(school.termKind)} /></label>
       )}
@@ -77,6 +80,7 @@ export function NewCourseForm({ simple = false }: { simple?: boolean } = {}) {
         <summary>Optional details</summary>
         <div className="inline-form">{optional}</div>
       </details> : optional}
+      {same && <p className="notice" role="status" data-testid="same-course-name">You already have a {words.course} called {same.name}. You can still make another, but a different name makes them easier to tell apart.</p>}
       <div className="new-course-actions row-actions">
       {createdId
         ? <button className="button primary" type="button" onClick={() => navigate(`/courses/${createdId}`)}>Open {words.course}</button>

@@ -1,16 +1,17 @@
 .shelf-card { position: relative; flex: 0 0 auto; }
-.shelf-card .book-reorderable { padding-inline-end: 2.75rem; }
+/* The handle sits at the bottom, so a title gets the card's whole width and long words stay in one piece. */
+.shelf-card .book-reorderable .book-count { padding-inline-end: 2.6rem; min-height: 2.2rem; display: flex; align-items: flex-end; }
 .shelf-card[data-dragging] { opacity: .55; }
 .shelf-card[data-drop-target] > .book { outline: 3px solid var(--accent); outline-offset: -4px; }
 .shelf-handle {
-  position: absolute; inset-block-start: .25rem; inset-inline-end: .25rem;
+  position: absolute; inset-block-end: .25rem; inset-inline-end: .25rem;
   display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0;
   border: 1px solid var(--line-strong); border-radius: 8px; color: var(--paper);
   background: var(--raised); cursor: grab; touch-action: none; user-select: none;
 }
 .shelf-handle:active { cursor: grabbing; }
 .shelf-move-options {
-  position: absolute; z-index: 1; inset: 3.25rem .25rem auto;
+  position: absolute; z-index: 1; inset: auto .25rem 3.25rem;
   display: grid; gap: .25rem; padding: .25rem;
   background: var(--raised); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--shadow);
 }

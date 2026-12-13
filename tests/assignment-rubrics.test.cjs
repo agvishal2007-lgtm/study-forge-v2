@@ -111,7 +111,7 @@ test('a rubric keeps its original PDF in course Files with byte-for-byte downloa
     const beforeReview = await stored();
     const assignmentUrl = page.url();
     await section.getByText('Instructor rubric', { exact: true }).locator('..').getByRole('link', { name: 'Check a draft' }).click();
-    await page.getByRole('heading', { name: 'Check a draft against a rubric', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Review a draft', exact: true }).waitFor();
     assert.equal(await page.getByLabel('Saved rubric', { exact: true }).locator('option:checked').textContent(), 'Instructor rubric');
     const privateDraft = 'This is my draft, not part of the assignment record.';
     await page.getByLabel('Paste your draft').fill(privateDraft);

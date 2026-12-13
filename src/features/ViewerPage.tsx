@@ -1,5 +1,5 @@
 import './ViewerPage.css';
-import { useSchoolWords } from '../data/schoolLevel';
+import { useSchoolWords, schoolWords } from '../data/schoolLevel';
 import { rtfToText } from '../data/rtfText';
 import { readZipEntries } from '../data/zipReader';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type RefObject, type SyntheticEvent } from 'react';
@@ -118,9 +118,9 @@ function Filing({ material }: { material: Material }) {
   const nameOf = (courseId: string) => data.courses.find((course) => course.id === courseId)?.name ?? 'a course';
   return (
     <div className="filing">
-      <label>Course
+      <label>{schoolWords().Course}
         <select value={material.courseId ?? ''} onChange={(event) => move(event.target.value || null, null)}>
-          <option value="">No course</option>
+          <option value="">No {schoolWords().course}</option>
           {data.courses.filter((course) => course.status !== 'trashed').map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
         </select>
       </label>

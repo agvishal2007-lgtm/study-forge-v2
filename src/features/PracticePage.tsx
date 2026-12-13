@@ -1,4 +1,4 @@
-import { ReviewCreateLink, ReviewViewLinks } from '../components/WorkspaceViewLinks';
+import { ReviewCreateLink } from '../components/WorkspaceViewLinks';
 import { showsAdmissionsPrep, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -88,8 +88,6 @@ export function PracticePage() {
 
   return (
     <div className="page">
-      {/* The tab strip sits above the title, as on every other workspace page. */}
-      <ReviewViewLinks active="practice" courseId={courseId} showCreate={false} />
       <header className="workspace-page-head">
         <div><span className="workspace-eyebrow">Review</span><h1>Practice</h1>
           <p className="muted">Try questions without your notes, then revisit what you missed.</p>

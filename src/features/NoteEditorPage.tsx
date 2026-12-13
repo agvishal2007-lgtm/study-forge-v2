@@ -1,3 +1,4 @@
+import { schoolWords } from '../data/schoolLevel';
 import { savedStudySource, savedStudySourceLabel, safeReadingSource } from '../data/readingCards';
 import { ReadAloud } from '../components/ReadAloud';
 import { VideoLectureTimeline } from '../components/VideoLectureNotes';
@@ -10,7 +11,7 @@ import { getDisplayPrefs } from '../data/displayPrefs';
 import { opensWriting } from '../data/studyToolRules';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { applyFormat, applyToBox, NoteToolbar } from '../components/NoteToolbar';
-import { continueList, plainNote } from '../data/noteFormat';
+import { continueList, indentList, plainNote } from '../data/noteFormat';
 import { equationInsertPoint } from '../data/equationTemplates';
 import { useCalculator } from '../components/calculator/CalculatorWindow';
 
@@ -94,6 +95,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
     return () => setInsertTarget(null);
   }, [setInsertTarget]);
   const bodyBox = useRef<HTMLTextAreaElement>(null);
+  const leaveBox = useRef(false);
   const titleBox = useRef<HTMLInputElement>(null);
   const stillHere = useStillHere();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -259,8 +261,8 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
   };
 
   const hasRecord = version.current !== null;
-  const titleSuggestion = !panel && hasRecord && !draft.title.trim() && !draft.topicId
-    && template?.id !== 'lecture' && !linkedLectureTitle(file) ? authoredNoteTitle(draft.body) : undefined;
+  const mightSuggest = !panel && !draft.title.trim() && !draft.topicId && template?.id !== 'lecture' && !linkedLectureTitle(file);
+  const titleSuggestion = mightSuggest && hasRecord ? authoredNoteTitle(draft.body) : undefined;
   const sourceText = /^Reading source: ([^\n]+)\n## Study excerpts(?:\n|$)/.exec(draft.body)?.[1];
   const readingSource = safeReadingSource(sourceText);
   const internalSource = savedStudySource(sourceText);
@@ -274,13 +276,16 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
           <label>Title
             <input ref={titleBox} className="note-title" value={draft.title} onChange={(event) => change({ title: event.target.value })} placeholder="Untitled note" />
           </label>
-          {titleSuggestion && (
+          {/* The line is there from the start, so a suggestion arriving never pushes the note down mid-sentence. */}
+          {mightSuggest && (
             <div className="note-title-suggestion">
-              <span className="muted"><strong>Suggested title:</strong> {titleSuggestion}</span>
-              <button className="button" type="button" onClick={() => {
+              {titleSuggestion
+                ? <span className="muted" title={titleSuggestion}><strong>Suggested title:</strong> {titleSuggestion}</span>
+                : <span className="muted">No title yet. One is suggested here as you write.</span>}
+              {titleSuggestion && <button className="button" type="button" onClick={() => {
                 change({ title: titleSuggestion });
                 titleBox.current?.focus();
-              }}>Use suggested title</button>
+              }}>Use suggested title</button>}
             </div>
           )}
         </div>
@@ -291,8 +296,6 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
             : <button className="button" type="button" data-testid="note-done" onClick={() => {
               void flush().then(() => { if (!dirty.current) onClose(); });
             }}>Done</button>)}
-          {/* Delete sits apart at the far end, not right beside Done. */}
-          {hasRecord && <button className="text-button danger-text note-delete" onClick={() => setConfirmDelete(true)}>Delete note</button>}
         </div>
       </header>
 
@@ -336,9 +339,9 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
       )}
 
       <div className="filing">
-        <label>Course
+        <label>{schoolWords().Course}
           <select value={draft.courseId ?? ''} onChange={(event) => change({ courseId: event.target.value || null, topicId: null })}>
-            <option value="">No course</option>
+            <option value="">No {schoolWords().course}</option>
             {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
           </select>
         </label>
@@ -361,7 +364,19 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
       </div>
       {previewing && <NoteView body={draft.body} />}
       <label className="note-body-label" hidden={previewing}>Your note
-        <textarea ref={bodyBox} onKeyDown={(event) => {
+        <textarea ref={bodyBox} aria-describedby={`${id}-list-help`} onKeyDown={(event) => {
+          // Escape lets the next Tab leave the box, so a keyboard is never stuck in a list.
+          if (event.key === 'Escape') { leaveBox.current = true; return; }
+          if (event.key === 'Tab' && !event.metaKey && !event.ctrlKey && !event.altKey && !leaveBox.current) {
+            const box = event.currentTarget;
+            const moved = indentList(box.value, box.selectionStart, box.selectionEnd, event.shiftKey);
+            if (moved) {
+              event.preventDefault();
+              if (moved.insert !== box.value.slice(moved.from, moved.to)) applyToBox(box, moved, (body) => change({ body }));
+            }
+            return;
+          }
+          if (event.key !== 'Shift') leaveBox.current = false;
           if (event.key === 'Enter' && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey && !event.nativeEvent.isComposing) {
             const box = event.currentTarget;
             const next = continueList(box.value, box.selectionStart, box.selectionEnd);
@@ -379,6 +394,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
           }
         }} autoFocus={!hasRecord} className="note-body" value={draft.body} onChange={(event) => change({ body: event.target.value })} />
       </label>
+      {!previewing && <p className="muted small note-list-help" id={`${id}-list-help`}>In a list, Tab moves a line in and Shift+Tab moves it back. Press Escape first to leave the box with Tab.</p>}
 
       {hasRecord && !panel && <section className="note-study-tools" aria-labelledby="note-study-tools-heading" data-testid="note-study-tools">
         <h2 id="note-study-tools-heading">Study this note</h2>
@@ -397,6 +413,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
           sourcePath={`/notes/${encodeURIComponent(id)}`} />}
       </section>}
 
+      {hasRecord && <div className="page-end-actions"><button className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete note</button></div>}
       {confirmDelete && (
         <ConfirmDialog
           title="Delete this note?"

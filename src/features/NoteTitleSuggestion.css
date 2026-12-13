@@ -1,14 +1,15 @@
 .note-title-suggestion {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  min-height: 2.75rem;
   gap: .4rem .75rem;
   margin-top: .4rem;
-  overflow-wrap: anywhere;
 }
+/* One line only: a long suggestion is shortened rather than growing and moving the note. */
+.note-title-suggestion > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .note-title-suggestion .button {
-  max-width: 100%;
+  flex: none;
   min-height: 2.75rem;
-  white-space: normal;
+  white-space: nowrap;
 }

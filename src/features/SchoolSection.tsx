@@ -58,7 +58,7 @@ export function SchoolSection() {
       </label>
       {!allowsAccounts(school.level) && (
         <p className="notice" role="note" data-testid="settings-device-only">
-          {LEVEL_LABEL[school.level]} keeps everything on this device. There's no account, no syncing, and Google and Dropbox stay switched off, because each of those signs in with an outside account. Study Forge never asks your age. Make a <Link to="/settings/account?go=backup">backup</Link> to keep a copy of your work.
+          {LEVEL_LABEL[school.level]} keeps everything on this device. There's no account, no syncing, and Google and Dropbox stay switched off, because each of those signs in with an outside account. Study Forge never asks your age. Make a <Link to="/settings/storage?go=backup">backup</Link> to keep a copy of your work.
         </p>
       )}
 

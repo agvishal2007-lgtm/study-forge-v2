@@ -85,11 +85,6 @@ export function StudyToolsSection() {
         choices={[{ value: 'off', label: "No, only when I ask" }, { value: 'on', label: 'Yes, as soon as I stop recording' }]}
         note="Your device makes the transcript without sending audio to a speech service. Saved text can sync if you sign in. Long recordings can take time and warm up a phone, so this is off unless you ask for it."
       />
-
-      <p className="muted small" data-testid="tools-missing">
-        No study-session length here yet: Study Forge has no timed study session to apply one to, and
-        a setting with nothing behind it would be worse than none. It will appear when there is.
-      </p>
     </section>
   );
 }

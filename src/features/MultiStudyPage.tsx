@@ -16,7 +16,7 @@ import { podcastTimestampResolver } from '../data/podcastTimestamps';
 import { safeReadingSource, savedDeckStudySource, savedFileSource, savedNoteSource, savedQuizStudySource } from '../data/readingCards';
 import { listAllCourses, listMaterials } from '../data/store';
 import { useLive } from '../data/useLive';
-import { showsExamTools, useSchool } from '../data/schoolLevel';
+import { showsExamTools, useSchool, schoolWords } from '../data/schoolLevel';
 import { videoStudyText } from '../data/videoNotes';
 import './MultiStudyPage.css';
 
@@ -217,7 +217,8 @@ function MultiStudyPageBody() {
         : snapshot.length === 1 ? snapshot[0].title + ' · ' + OPTIONS[kind] : 'Combined ' + OPTIONS[kind].toLowerCase()).slice(0, 180);
       const route = await saveMultiStudyDraft(outputTitle, data?.courses.some(item => item.id === course) ? course : null, selectedDraft, minutes);
       if (token === active.current && multiple && isExtraOutput(kind)) setSavedOutputs(before => ({ ...before, [kind]: route }));
-      else if (token === active.current) navigate(kind === 'recall' ? '/review/games?mode=recall&deck=' + encodeURIComponent(route.split('/').at(-1)!) : route);
+      else if (token === active.current) navigate(kind === 'recall' ? '/review/games?mode=recall&deck=' + encodeURIComponent(route.split('/').at(-1)!) : route,
+        kind === 'cards' ? { state: { cardsSaved: selectedDraft.rows.filter(row => row.output === 'cards').length } } : undefined);
     } catch (failure) {
       if (token === active.current) setProblems([failure instanceof Error ? failure.message : 'The result couldn’t be saved.']);
     } finally { if (token === active.current) setBusy(false); }
@@ -238,7 +239,7 @@ function MultiStudyPageBody() {
       <div className="multi-study-tools">
         <label>Find a source<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
         <label>Show materials from<select value={selectionCourse} onChange={event => setSelectionCourse(event.target.value)}>
-          <option value="">All courses and unfiled</option>
+          <option value="">All {schoolWords().courses} and unfiled</option>
           {data?.courses.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
       </div>
@@ -273,12 +274,12 @@ function MultiStudyPageBody() {
     <fieldset className="multi-study-card" disabled={busy}>
       <legend>2. Choose what to make</legend>
       <div className="multi-study-tools">
-        <label>Output<select aria-label="Output" value={output} onChange={event => { if (publicLink.trim() && (output === 'learn' || event.target.value === 'learn')) reset(); else { setProblems([]); setFailedSources([]); } setOutput(event.target.value as Output); }}>
+        <label>What do you want to make?<select aria-label="What do you want to make?" value={output} onChange={event => { if (publicLink.trim() && (output === 'learn' || event.target.value === 'learn')) reset(); else { setProblems([]); setFailedSources([]); } setOutput(event.target.value as Output); }}>
           {Object.entries(OPTIONS).filter(([id]) => id !== 'exam' || examAvailable).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select></label>
         <label>Title (optional)<input value={title} maxLength={180} onChange={event => setTitle(event.target.value)} /></label>
         {output !== 'podcast' && output !== 'learn' && <label>Save under<select aria-label="Save under" value={course} onChange={event => setCourse(event.target.value)}>
-          <option value="">No course</option>
+          <option value="">No {schoolWords().course}</option>
           {data?.courses.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>}
         {output === 'exam' && <label>Time limit<select aria-label="Time limit" value={minutes} onChange={event => setMinutes(Number(event.target.value))}>
@@ -336,7 +337,7 @@ function MultiStudyPageBody() {
         </button>}</> : <p>No usable excerpts matched this output. Try study notes or remove sources with no readable text.</p>}
       </>}
       {additional.map(({ kind, draft: extra }) => <details className="multi-study-picker" key={kind}>
-        <summary>{OPTIONS[kind]} preview · {extra.rows.length} results</summary>
+        <summary>{OPTIONS[kind]} preview · {extra.rows.length} {extra.rows.length === 1 ? 'result' : 'results'}</summary>
         {extra.missing.length > 0 && <ul className="notice">{extra.missing.map((message, i) => <li key={i}>{message}</li>)}</ul>}
         {extra.rows.length > 0 && <ol className="multi-study-result-list">{extra.rows.map((row, i) => <li key={i}><strong>{row.source.title}</strong><p>{row.label}</p></li>)}</ol>}
         {savedOutputs[kind] ? <Link className="button" to={savedOutputs[kind]!}>Open saved {OPTIONS[kind].toLowerCase()}</Link>

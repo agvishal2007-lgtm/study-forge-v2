@@ -238,7 +238,7 @@ test('items sort into the right groups, in plain words', async () => {
   assert.match(await groupText('overdue'), /Late essay[\s\S]*2 days overdue[\s\S]*Morning quiz[\s\S]*Overdue since 9:00 AM today/);
   assert.match(await groupText('today'), /Evening reading[\s\S]*Due today at 8:00 PM/);
   const tomorrow = await groupText('tomorrow');
-  assert.match(tomorrow, /Midterm[\s\S]*Due tomorrow/);
+  assert.match(tomorrow, /Midterm[\s\S]*Tomorrow/);
   assert.match(tomorrow, /Exam, Accounting, High priority, About 6 hours/);
   assert.match(await groupText('week'), /Group project/);
   assert.match(await groupText('later'), /Final paper/);
@@ -259,7 +259,7 @@ test('Today shows what is due soon, most urgent first, and leaves out the rest',
 });
 
 test('marking something done works from Today, is saved, and can be undone', async () => {
-  await page.getByRole('button', { name: 'Mark Late essay done' }).click();
+  await page.getByTestId('overdue').getByRole('button', { name: 'Mark Late essay done' }).click();
   await page.getByTestId('overdue').getByRole('link', { name: 'Late essay' }).waitFor({ state: 'detached' });
   await page.reload();
   await page.getByTestId('overdue').waitFor();

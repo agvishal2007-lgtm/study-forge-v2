@@ -46,8 +46,8 @@ export function TrashKeepSection() {
       </div>
       <p className="muted small" data-testid="retention-effect">{retentionWords(chosen)}</p>
       <p className="muted small">
-        Study Forge has no server doing this while it is closed, so anything past its date is deleted the next
-        time you open Study Forge. Restoring something stops it; putting it back in Trash starts the time again.
+        Anything past its date is deleted the next time you open Study Forge. Restoring something takes it off the
+        clock, and putting it back in Trash starts the time again.
       </p>
       {asking !== null && (
         <ConfirmDialog
