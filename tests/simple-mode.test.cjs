@@ -208,7 +208,7 @@ test('Appearance provides one accessible switch with room to tap and no duplicat
     assert.ok(box.height >= 44 && box.width >= 44, `switch has a full tap target at ${width}px`);
     assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
   }
-  for (const path of ['/', '/learn', '/review', '/manage']) {
+  for (const path of ['/', '/learn', '/review', '/settings/school']) {
     await page.goto(base + '#' + path);
     await page.locator('main h1').first().waitFor();
     assert.equal(await toggle.count(), 0);
@@ -239,14 +239,13 @@ test('an empty phone dashboard visibly changes without losing a course draft', a
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
 });
 
-test('Simple Mode gives Learn & Capture, Review and Manage three starting tools without hiding the rest', async (t) => {
+test('Simple Mode gives Learn & Capture and Review three starting tools without hiding the rest', async (t) => {
   for (const mobile of [false, true]) {
     const { page } = await student(t, mobile);
     await setSimple(page, true);
     for (const [tab, key, primary, extra, disclosure] of [
       ['Learn & Capture', 'learn', 'Go to Notes', 'Open Guided Learn', 'More learning tools'],
       ['Review', 'review', 'Open Flashcards', 'View progress', 'More review tools'],
-      ['Manage', 'manage', 'Open Settings', 'Open Trash', 'More settings and tools'],
     ]) {
       await mainTab(page, tab).click();
       const home = page.getByTestId('workspace-home-' + key);
@@ -267,9 +266,9 @@ test('Simple Mode gives Learn & Capture, Review and Manage three starting tools 
       await other.waitFor({ state: 'hidden' });
       assert.ok(await home.evaluate(node => document.documentElement.scrollWidth <= innerWidth + 1));
     }
-    const home = page.getByTestId('workspace-home-manage');
+    const home = page.getByTestId('workspace-home-review');
     await setSimple(page, false);
-    await home.getByRole('link', { name: 'Open Trash', exact: true }).waitFor();
+    await home.getByRole('link', { name: 'View progress', exact: true }).waitFor();
     assert.equal(await home.locator('summary').count(), 0);
   }
 });

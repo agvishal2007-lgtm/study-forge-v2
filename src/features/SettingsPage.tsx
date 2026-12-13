@@ -26,12 +26,6 @@ function StorageSection() {
   const { data } = useLive(getStorageStatus, [asked]);
   return (
     <>
-      <section aria-labelledby="trash-heading">
-        <h2 id="trash-heading">Trash</h2>
-        <p className="muted">Restore or permanently delete anything you deleted, from any part of Study Forge.</p>
-        <Link className="button" to="/trash">Open Trash</Link>
-      </section>
-
       <TrashKeepSection />
 
       <section aria-labelledby="storage-heading">

@@ -99,7 +99,7 @@ test('mobile Today leaves breathing room before the greeting, not above its cloc
   await page.evaluate(() => { document.documentElement.dataset.buttonAlignment = 'left'; });
   const left = await button.boundingBox();
   assert.ok(left.x < box.x - 5, 'greeting action follows the left setting');
-  for (const route of ['/learn', '/review', '/manage']) {
+  for (const route of ['/learn', '/review']) {
     await page.goto(root + '#' + route);
     const welcome = page.locator('.workspace-home-header');
     const firstCard = page.locator('.workspace-home-card').first();

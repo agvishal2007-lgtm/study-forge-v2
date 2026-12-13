@@ -694,7 +694,7 @@ test('the tour points to Trash in Manage on both desktop and phone', async () =>
   await reach();
   const onPhone = await page.locator('#tour-body').innerText();
   assert.doesNotMatch(onPhone, /menu down the side/, 'a phone is not sent to a menu it does not have');
-  assert.match(onPhone, /Open Trash|account menu/, 'it is told where Trash actually is');
+  assert.match(onPhone, /Tap Manage, then Trash/, 'it is told where Trash actually is');
   assert.equal(await page.getByTestId('nav-trash').isVisible(), true, 'Trash is reachable inside Manage on phone');
   // The highlight sits on something real, and the card stays on screen.
   await page.getByTestId('tour-box').waitFor();

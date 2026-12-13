@@ -3,7 +3,10 @@
   padding: .55rem clamp(1rem, 3.5vw, 3rem) 0;
 }
 .workspace-secondary > .workspace-view-links { margin-block: 0; }
-.workspace-primary .nav-links { overflow-y: scroll; }
+/* Four tabs fit, so a scrollbar appears only in a very short window, and a long name wraps rather
+   than being cut off or scrolling sideways. */
+.workspace-primary .nav-links { overflow: hidden auto; grid-template-columns: minmax(0, 1fr); }
+.shell .workspace-primary .nav-links > a span { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 .workspace-primary .nav-links > a[aria-current='location'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 720; }
 @media (max-width: 720px) {
   /* Use the full safe width, while preserving separate tap targets. */
@@ -30,7 +33,7 @@
     gap: .25rem;
     padding: .45rem 2px .35rem;
   }
-  .workspace-primary .nav-links > a span {
+  .shell .workspace-primary .nav-links > a span {
     min-width: 0;
     max-width: 100%;
     text-align: center;

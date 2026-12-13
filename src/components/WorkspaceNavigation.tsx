@@ -5,11 +5,12 @@ import { ReviewViewLinks, WorkspaceViewLinks } from './WorkspaceViewLinks';
 import './WorkspaceNavigation.css';
 
 type Area = 'plan' | 'learn' | 'review' | 'manage';
+// Manage has no home of its own: its tools are all in the bar above, so it opens Settings.
 const areas = [
   { key: 'plan', label: 'Plan', to: '/', icon: '/planner' },
   { key: 'learn', label: 'Learn & Capture', to: '/learn', icon: '/study' },
   { key: 'review', label: 'Review', to: '/review', icon: '/cards' },
-  { key: 'manage', label: 'Manage', to: '/manage', icon: '/settings' },
+  { key: 'manage', label: 'Manage', to: '/settings', icon: '/settings' },
 ] as const;
 
 const isUnder = (pathname: string, route: string) => pathname === route || pathname.startsWith(`${route}/`);
@@ -28,7 +29,7 @@ function baseAreaFor(pathname: string): Area | undefined {
   if (pathname === '/' || ['/courses', '/classroom', '/library', '/files', '/import-from-files', '/planner', '/calendar', '/schedule'].some(route => isUnder(pathname, route))) return 'plan';
   if (pathname === '/learn' || ['/study', '/notes', '/record'].some(route => isUnder(pathname, route))) return 'learn';
   if (isUnder(pathname, '/review') || ['/cards', '/practice', '/exams', '/test-prep', '/progress'].some(route => isUnder(pathname, route))) return 'review';
-  if (pathname === '/manage' || ['/settings', '/trash', '/bin', '/help', '/academy', '/privacy', '/terms'].some(route => isUnder(pathname, route))) return 'manage';
+  if (['/settings', '/trash', '/bin', '/help', '/academy', '/privacy', '/terms'].some(route => isUnder(pathname, route))) return 'manage';
   return undefined;
 }
 
@@ -89,7 +90,7 @@ export function SecondaryWorkspaceNavigation() {
       { key: 'materials', label: 'Study materials', to: '/study/create' },
     ]} /></div>;
   }
-  const tab = pathname === '/manage' ? 'home' : ['/trash', '/bin'].includes(pathname) ? 'trash'
+  const tab = ['/trash', '/bin'].includes(pathname) ? 'trash'
     : ['/help', '/academy'].some(route => isUnder(pathname, route)) ? 'help'
     : pathname === '/settings/account' && query.get('go') === 'backup' ? 'backups'
     // Only the Connections link itself lights Connections; the Account settings page is Settings.

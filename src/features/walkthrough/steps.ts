@@ -57,9 +57,9 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['.nav-links'],
     title: 'Your sections',
-    body: 'Choose one of four workspaces: Plan, Learn & Capture, Review, or Manage. Each opens its own home, with shortcuts to the tools inside. Tap the main tab again to return to that home.',
+    body: 'Choose one of four workspaces: Plan, Learn & Capture, Review, or Manage. Each shows its tools in a bar at the top. Plan opens Today, Manage opens Settings, and the other two open a home with shortcuts.',
     phone: {
-      body: 'The four tabs at the bottom open Plan, Learn & Capture, Review, and Manage. Each opens its own home and shows its tools. Tap the same tab again to return to its home.',
+      body: 'The four tabs at the bottom open Plan, Learn & Capture, Review, and Manage. Each shows its tools in a bar at the top. Plan opens Today, Manage opens Settings, and the other two open a home with shortcuts.',
     },
   },
   {
@@ -87,7 +87,7 @@ export const TOUR_STEPS: TourStep[] = [
     body: "See what’s scheduled and what’s due. Start studying suggests one next step. For a shorter view, tap Simple Mode in the top bar. It’s the same switch as Settings → Appearance. On a phone, ⋯ More, next to your picture or Log in, holds the to-do list, focus sounds, and light/dark.",
     details: { label: "More about Today", sections: [
       "The work you choose for today never changes its deadline. Today’s schedule shows classes and events that aren’t marked done. Use See full calendar for the rest.",
-      "Signed in, the greeting name follows your account; signed out, it stays on this device. Its clock follows Heading alignment and Text size in Appearance. On Learn & Capture, Review, and Manage, Simple Mode puts common tools first. Open More for the rest. Archiving a class or course and moving it to Trash are at the bottom of its page. The same switch turns it off everywhere.",
+      "Signed in, the greeting name follows your account; signed out, it stays on this device. Its clock follows Heading alignment and Text size in Appearance. On Learn & Capture and Review, Simple Mode puts common tools first. Open More for the rest. Archiving a class or course and moving it to Trash are at the bottom of its page. The same switch turns it off everywhere.",
     ] },
   },
   {
@@ -193,12 +193,12 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'trash',
     route: '/settings',
-    target: ['[data-testid=nav-trash]', '[aria-labelledby=trash-heading]'],
+    target: ['[data-testid=nav-trash]', '[aria-labelledby=keep-heading]'],
     title: 'Nothing is deleted straight away',
-    body: 'Anything you delete anywhere in Study Forge waits in Trash. Open the Manage workspace, then Trash. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
+    body: 'Anything you delete anywhere in Study Forge waits in Trash. Open Manage, then Trash in the bar at the top. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
     phone: {
-      target: ['[data-testid=nav-trash]', '[aria-labelledby=trash-heading]'],
-      body: 'Anything you delete anywhere in Study Forge waits in Trash under Manage. Open Trash inside Manage, or use Open Trash here in Settings. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
+      target: ['[data-testid=nav-trash]', '[aria-labelledby=keep-heading]'],
+      body: 'Anything you delete anywhere in Study Forge waits in Trash. Tap Manage, then Trash in the bar at the top. Restore puts it back where it was, and you can have Trash empty itself after a time you choose.',
     },
   },
   {

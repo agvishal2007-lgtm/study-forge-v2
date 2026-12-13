@@ -216,7 +216,7 @@ export function App() {
                 <Route path="/review" element={<WorkspaceHomePage key="review" workspace="review" />} />
                 <Route path="/review/games" element={<ReviewGamesPage />} />
                 <Route path="/review/matching" element={<MatchDeckPickerPage />} />
-                <Route path="/manage" element={<WorkspaceHomePage key="manage" workspace="manage" />} />
+                <Route path="/manage" element={<Navigate to="/settings" replace />} />
                 <Route path="/courses" element={<CoursesPage />} />
                 <Route path="/courses/new-semester" element={<SemesterPage />} />
                 <Route path="/courses/gpa" element={<GpaCalculatorPage />} />

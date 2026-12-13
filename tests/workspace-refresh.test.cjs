@@ -64,7 +64,6 @@ test('primary tabs return to their homes and keep deep tools easy to reach by ke
   const destinations = [
     ['Learn & Capture', '/learn', 'learn', 'Go to Notes', '/notes', 'Notes'],
     ['Review', '/review', 'review', 'Open Flashcards', '/cards', 'Flashcards'],
-    ['Manage', '/manage', 'manage', 'Open Settings', '/settings', 'Settings'],
   ];
   for (const width of [320,390,1280]) {
     await page.setViewportSize({ width, height: 760 });
@@ -87,6 +86,18 @@ test('primary tabs return to their homes and keep deep tools easy to reach by ke
       await tools(page,area).getByRole('link',{ name:label,exact:true }).and(page.locator('[aria-current="page"]')).waitFor();
       assert.equal(await pageHome.count(),0);
     }
+    // Manage's tools are all in its bar, so it opens Settings instead of a page repeating them.
+    await go('/trash');
+    await mainTab(page,'Manage').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForURL(url => url.hash === '#/settings');
+    await page.getByRole('heading', { name:'Settings',level:1,exact:true }).waitFor();
+    await tools(page,'Manage').getByRole('link',{ name:'Settings',exact:true }).and(page.locator('[aria-current="page"]')).waitFor();
+    for (const name of ['Connections','Backups','Trash','Academy']) assert.equal(await tools(page,'Manage').getByRole('link',{ name,exact:true }).count(),1);
+    assert.equal(await page.locator('.settings-page').locator('a[href="#/trash"], a[href="#/help"]').count(),0,'the page does not repeat the bar');
+    assert.ok(await noOverflow(),'Manage fits at '+width+'px');
+    await go('/manage');
+    await page.waitForURL(url => url.hash === '#/settings');
     await mainTab(page,'Plan').click();
     await page.waitForURL(url => url.hash === '#/');
     await tools(page,'Plan').getByRole('link',{ name:'Today',exact:true }).and(page.locator('[aria-current="page"]')).waitFor();
@@ -94,7 +105,29 @@ test('primary tabs return to their homes and keep deep tools easy to reach by ke
   }
 });
 
-test('all four homes use balanced phone gutters and follow button alignment', async t => {
+test('the side menu shows every name in full, without a sideways scrollbar, at every text size', async () => {
+  // Real scrollbars take up room, as they do with a mouse plugged in. Headless browsers hide them.
+  const visible = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    const context = await visible.newContext({ serviceWorkers: 'block' });
+    await returningStudent(context);
+    const page = await context.newPage();
+    await page.goto(base + '#/settings/school');
+    await mainTab(page, 'Manage').waitFor();
+    for (const text of ['standard', 'larger']) for (const width of [760, 998, 1280]) {
+      await page.setViewportSize({ width, height: 700 });
+      const menu = await page.getByTestId('workspace-primary').evaluate((list, size) => {
+        document.documentElement.dataset.text = size;
+        const edge = list.getBoundingClientRect().right;
+        return { sideways: list.scrollWidth - list.clientWidth, bar: list.offsetWidth - list.clientWidth,
+          cut: [...list.querySelectorAll('a span')].filter(name => name.getBoundingClientRect().right > edge || name.scrollWidth > name.clientWidth).map(name => name.textContent) };
+      }, text);
+      assert.deepEqual(menu, { sideways: 0, bar: 0, cut: [] }, `${text} text at ${width}px`);
+    }
+  } finally { await visible.close(); }
+});
+
+test('the homes use balanced phone gutters and follow button alignment', async t => {
   const layoutContext = await browser.newContext({ serviceWorkers: 'block' });
   t.after(() => layoutContext.close());
   await returningStudent(layoutContext);
@@ -110,7 +143,7 @@ test('all four homes use balanced phone gutters and follow button alignment', as
   try {
     for (const width of [320, 390, 430]) {
       await page.setViewportSize({ width, height: 760 });
-      for (const route of ['/learn', '/review', '/manage', '/']) {
+      for (const route of ['/learn', '/review', '/']) {
         await go(route);
         const isPlan = route === '/';
         const cards = page.locator(isPlan ? '.daily-home-card' : '.workspace-home-card');
@@ -159,10 +192,8 @@ test('the workspace homes read local counts without opening tools or exposing un
     await review.waitFor();
     assert.equal(await review.getByRole('link',{ name:'Open Exam Hall',exact:true }).count(),0);
     await go('/manage');
-    const manage = page.getByTestId('workspace-home-manage');
-    await manage.getByText('No backup date saved on this device').waitFor();
-    assert.equal(await manage.getByRole('link',{ name:'Manage connections',exact:true }).count(),0);
-    await manage.getByRole('link',{ name:'Open backups',exact:true }).click();
+    assert.equal(await tools(page,'Manage').getByRole('link',{ name:'Connections',exact:true }).count(),0);
+    await tools(page,'Manage').getByRole('link',{ name:'Backups',exact:true }).click();
     await page.waitForURL(url => url.hash === '#/settings/account?go=backup');
     await page.getByRole('button',{ name:'Create backup',exact:true }).waitFor();
   } finally {
@@ -181,7 +212,7 @@ test('primary tabs fill the mobile dock with equal widths and keep their labels 
         for (const [index, name] of ['Plan', 'Learn & Capture', 'Review', 'Manage'].entries()) {
           const link = mainTab(page, name);
           await link.click();
-          await page.waitForURL(url => url.hash === ['#/', '#/learn', '#/review', '#/manage'][index]);
+          await page.waitForURL(url => url.hash === ['#/', '#/learn', '#/review', '#/settings'][index]);
           await link.and(page.locator('[aria-current="location"]')).waitFor();
           assert.equal(await link.getAttribute('aria-current'), 'location');
         }
