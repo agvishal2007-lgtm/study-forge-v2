@@ -1,3 +1,4 @@
+import { UpdateMenuItem } from '../../components/UpdateCheck';
 import {
   createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode,
 } from 'react';
@@ -694,7 +695,7 @@ export function WalkthroughButton() {
           items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
         }
       }}>
-      <button ref={button} className="icon-button" aria-label="Help" title="Help: walkthrough or Academy" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
+      <button ref={button} className="icon-button" aria-label="Help" title="Help: walkthrough, Academy or updates" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9.2" />
           <path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 3.9" />
@@ -711,6 +712,7 @@ export function WalkthroughButton() {
             <b>Study Forge Academy</b>
             <span className="muted small">The thorough one: hands-on lessons covering every feature, at your own pace</span>
           </button>
+          <UpdateMenuItem testId="help-update" />
         </div>
       )}
     </div>

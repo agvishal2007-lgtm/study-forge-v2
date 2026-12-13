@@ -426,7 +426,7 @@ export const MODULES: Module[] = [
             { text: 'The note is deleted', correct: false, why: 'Nothing is deleted. Both versions are kept.' },
           ],
         },
-        feedback: 'Right. File contents travel through your own Google Drive if you turn that on in Settings.',
+        feedback: 'Right. File contents travel through your own Google Drive if you turn that on in Settings. If one device looks older than another, tap ? Help → Check for updates on it.',
         tip: 'Before you go offline, open Settings → Install and offline and make a study pack with your saved notes, cards, and files. Check that it says Ready offline on the device you’ll take.',
       },
     ],

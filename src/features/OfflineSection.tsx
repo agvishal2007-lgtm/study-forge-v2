@@ -1,7 +1,8 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { OfflinePacksSection } from './OfflinePacksSection';
-import { checkForUpdate, getOfflineState, installApp, subscribeOffline, useNewVersion } from '../data/offline';
+import { UpdateCheck } from '../components/UpdateCheck';
+import { getOfflineState, installApp, subscribeOffline } from '../data/offline';
 
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -39,7 +40,7 @@ export function OfflineSection() {
       <p>To check, open Study Forge online from its icon. Once this page says it opens without internet, turn on Airplane Mode and make sure Wi-Fi is off. Reopen Study Forge and try a saved note or file.</p>
       <p className="muted">Only files already on this device are available offline. Signing in, syncing, and downloading a cloud-only file need internet.</p>
 
-      {supported && <UpdateCheck />}
+      <UpdateCheck />
 
       <h3>Share to Study Forge on iPhone</h3>
       <p>iPhone web apps don't receive files directly from the Share menu. Use <strong>Share → Save to Files</strong>, then import the file into a class or the Library. Pick <strong>On My iPhone</strong> in Files if you want to keep the copy off iCloud.</p>
@@ -55,34 +56,6 @@ export function OfflineSection() {
       </details>
     </section>
     <OfflinePacksSection appReady={ready} appSupported={supported} />
-    </>
-  );
-}
-
-/** A way to get the newest version without waiting for the offer at the top of the page. */
-function UpdateCheck() {
-  const { updateWaiting } = useSyncExternalStore(subscribeOffline, getOfflineState);
-  const [phase, setPhase] = useState<'idle' | 'checking' | 'current' | 'failed'>('idle');
-  const check = async () => {
-    setPhase('checking');
-    const result = await checkForUpdate();
-    setPhase(result === 'ready' ? 'idle' : result);
-  };
-  return (
-    <>
-      <h3>Updates</h3>
-      <p role="status" data-testid="update-status">
-        {updateWaiting ? 'A new version is ready. Finish any recording first.'
-          : phase === 'checking' ? 'Looking for a new version…'
-          : phase === 'current' ? 'You have the newest version.'
-          : phase === 'failed' ? "Couldn't check. Make sure you're online, then try again."
-          : 'Study Forge looks for new versions by itself. You can also check now.'}
-      </p>
-      <p>
-        {updateWaiting
-          ? <button className="button primary" type="button" onClick={useNewVersion}>Refresh to the new version</button>
-          : <button className="button" type="button" disabled={phase === 'checking'} onClick={() => void check()}>Check for updates</button>}
-      </p>
     </>
   );
 }

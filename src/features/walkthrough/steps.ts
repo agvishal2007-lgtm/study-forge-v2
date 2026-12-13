@@ -212,7 +212,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'finish',
     route: '/',
     title: 'You’re ready',
-    body: 'You’re set. Start on Today, or add your first course. The ? at the top opens this tour again or takes you to Study Forge Academy for practice.',
+    body: 'You’re set. Start on Today, or add your first course. The ? at the top opens this tour again, takes you to Study Forge Academy for practice, or checks for updates.',
     details: { label: 'Make it yours', sections: ['In Settings → Appearance, try Quick looks or change colors yourself. Adjust reading preferences or align headings and buttons separately.'] },
   },
 ];

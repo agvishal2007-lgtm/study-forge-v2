@@ -641,7 +641,7 @@ test('the ? button offers both kinds of help: the quick walkthrough or the Acade
   const help = page.getByRole('button', { name: 'Help', exact: true });
   await help.click();
   const menu = page.getByRole('menu', { name: 'Help' });
-  assert.deepEqual((await menu.getByRole('menuitem').allInnerTexts()).map((t) => t.split('\n')[0]), ['Take the walkthrough', 'Study Forge Academy']);
+  assert.deepEqual((await menu.getByRole('menuitem').allInnerTexts()).map((t) => t.split('\n')[0]), ['Take the walkthrough', 'Study Forge Academy', 'Check for updates']);
   assert.equal(await help.getAttribute('aria-expanded'), 'true');
   await page.keyboard.press('Escape');
   assert.equal(await menu.count(), 0, 'Escape closes it');

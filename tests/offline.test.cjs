@@ -261,6 +261,29 @@ test('Settings can check for a new version, and says so when there is none', asy
   await page.getByRole('button', { name: 'Check for updates' }).waitFor();
 });
 
+test('the Help menu and, on a phone, ⋯ More can check for a new version and refresh to it', async () => {
+  await page.goto(URL_BASE);
+  await page.reload();
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  const inHelp = page.getByTestId('help-update');
+  await inHelp.click();
+  // The menu stays open, so the answer shows right where it was asked.
+  await inHelp.filter({ hasText: 'You have the newest version.' }).waitFor();
+  await page.keyboard.press('Escape');
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByTestId('topbar-more').click();
+  const inMore = page.getByTestId('more-update');
+  fs.appendFileSync(path.join(site, 'sw.js'), '\n// pretend fourth new version\n');
+  await inMore.click();
+  await inMore.filter({ hasText: 'Refresh to the new version' }).waitFor({ timeout: 20000 });
+  const box = await page.getByTestId('topbar-more-menu').boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 360, 'the menu stays on a small phone');
+  await Promise.all([page.waitForEvent('load'), inMore.click()]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('button', { name: 'Help', exact: true }).waitFor();
+});
+
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });
