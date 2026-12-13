@@ -55,7 +55,8 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
     // With no decks yet, the first step is making one, and Matching has nothing to match.
     ...(data?.decks === 0 && data.notes > 0 ? [{ title: 'Make flashcards from your notes', description: 'Pick notes you’ve written and turn them into a deck to review.',
       action: 'Make flashcards', to: '/study/create' }] : []),
-    ...(data?.decks === 0 ? [] : [{ title: 'Play a matching game', description: 'Choose a flashcard deck and pair its prompts with answers.',
+    // Shown only once a deck is confirmed, so the card never appears and then vanishes while loading.
+    ...(!data?.decks ? [] : [{ title: 'Play a matching game', description: 'Choose a flashcard deck and pair its prompts with answers.',
       action: 'Open Matching', to: '/review/matching' }]),
     { title: 'Try another study game', description: 'Type an answer before revealing it, or sort your own examples into groups.',
       action: 'More study games', to: '/review/games' },

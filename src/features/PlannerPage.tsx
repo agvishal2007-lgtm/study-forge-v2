@@ -37,7 +37,10 @@ export function PlannerPage() {
   // The URL remembers the view only. Changing it does not touch any Planner records.
   const changeFilters = (values: Record<'course' | 'show' | 'kind', string> | Partial<Record<'course' | 'show' | 'kind', string>>) => {
     setParams(current => {
-      const updated = new URLSearchParams(current);
+      // Start from the address as it is right now. Two quick choices in a row (a course, then
+      // To do) otherwise built the second from a copy made before the first, and lost it.
+      const now = window.location.hash.split('?')[1];
+      const updated = new URLSearchParams(window.location.hash.startsWith('#/') ? now ?? '' : current);
       Object.entries(values).forEach(([key, value]) => {
         if (value && value !== 'all') updated.set(key, value); else updated.delete(key);
       });
@@ -80,6 +83,8 @@ export function PlannerPage() {
     return !finished || completed !== 'hidden';
   });
   const hasScope = Boolean(courseId) || kind !== 'all';
+  // While any filter is in use, the filters stay showing so the student can see and clear it.
+  const filtering = Boolean(courseId) || kind !== 'all' || show !== 'all';
   const emptyMessage = hasScope ? 'No items match these filters.'
     : show === 'done' ? 'Nothing is ticked off yet.'
     : show === 'todo' ? 'Nothing left to do here.'
@@ -109,10 +114,12 @@ export function PlannerPage() {
       {(school.level === 'high' || school.level === 'college') && <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} initiallyOpen={params.get('syllabus') === '1'} />}
       {/* On a phone, five dropdowns filled the screen before any work showed, so they fold away
           until wanted. They stay open on wider screens, and whenever a filter is in use. */}
-      {data.items.length > 0 && <details className="planner-filters" open={wide || filtersOpen || Boolean(courseId) || kind !== 'all' || show !== 'all'}
-        onToggle={event => { if (!wide) setFiltersOpen((event.currentTarget as HTMLDetailsElement).open); }}>
-      <summary className="button planner-filters-toggle">Filter and sort</summary>
-      <fieldset className="workspace-filters">
+      {data.items.length > 0 && <div className="planner-filters">
+      {/* A plain button, not a details box: React decides when the filters show, so a choice
+          being made can never be folded away underneath the student. */}
+      {!wide && !filtering && <button type="button" className="button planner-filters-toggle" aria-expanded={filtersOpen}
+        aria-controls="planner-filter-fields" onClick={() => setFiltersOpen(open => !open)}>Filter and sort</button>}
+      {(wide || filtersOpen || filtering) && <fieldset className="workspace-filters" id="planner-filter-fields">
         <legend>Filter and sort</legend>
       {data.items.length > 0 && (
         <label className="search">Show
@@ -175,8 +182,8 @@ export function PlannerPage() {
         <span className="muted small" role="status">{shown.length} {shown.length === 1 ? 'item' : 'items'} shown</span>
         <button type="button" className="text-button" onClick={() => changeFilters({ course: '', show: 'all', kind: 'all' })}>Clear filters</button>
       </div>}
-      </fieldset>
-      </details>}
+      </fieldset>}
+      </div>}
       {data.items.length === 0 && <p className="muted planner-empty">Add an assignment, exam, or other deadline to get started. Once you have items, you can change how they’re ordered. Start from a <Link to="/courses">{words.course}</Link> if you would rather.</p>}
       {data.items.length > 0 && shown.length === 0 && (
         <p className="muted planner-empty" data-testid="planner-none">

@@ -14,6 +14,4 @@
 }
 
 /* Filters fold away on a phone; on wider screens the toggle is hidden and they always show. */
-.planner-filters > summary { list-style: none; width: fit-content; margin-block: .5rem; }
-.planner-filters > summary::-webkit-details-marker { display: none; }
-@media (min-width: 641px) { .planner-filters > summary { display: none; } }
+.planner-filters-toggle { width: fit-content; margin-block: .5rem; }

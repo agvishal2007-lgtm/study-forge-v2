@@ -25,7 +25,7 @@ test('the empty Planner describes the chosen filters and offers a way back', asy
   await page.getByRole('button', { name: 'Save item', exact: true }).click();
   await page.getByRole('link', { name: 'Call the library', exact: true }).waitFor();
   // On a phone the filters fold away until asked for.
-  await page.locator('summary', { hasText: 'Filter and sort' }).click();
+  await page.getByRole('button', { name: 'Filter and sort', exact: true }).click();
   await page.getByTestId('kind-filter').selectOption('course');
   const empty = page.getByTestId('planner-none');
   await empty.waitFor();

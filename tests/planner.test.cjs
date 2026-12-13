@@ -420,7 +420,7 @@ test('putting back the last hidden item clears only the obsolete hidden filter',
   await addItem({ name: 'Item to recover' });
   await addItem({ name: 'Other personal work' });
   // On a phone the filters fold away until asked for.
-  await page.locator('summary', { hasText: 'Filter and sort' }).click();
+  await page.getByRole('button', { name: 'Filter and sort', exact: true }).click();
   await page.getByTestId('kind-filter').selectOption('personal');
   await page.getByTestId('planner-row').filter({ hasText: 'Item to recover' }).getByRole('button', { name: 'Take off my list' }).click();
   await page.getByTestId('show-filter').selectOption('hidden');
