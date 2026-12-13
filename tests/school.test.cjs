@@ -150,8 +150,9 @@ test('phone navigation and schedule use the wording selected in School settings'
     await chooseSchool(page, 'college');
     const courseLabel = page.getByTestId('course-label');
     await courseLabel.focus();
-    await page.keyboard.press('End');
-    await page.keyboard.press('Enter');
+    // A Mac's own menus don't answer these keys, so a Mac picks the option directly.
+    if (process.platform === 'darwin') await courseLabel.selectOption('classes');
+    else { await page.keyboard.press('End'); await page.keyboard.press('Enter'); }
     assert.equal(await courseLabel.inputValue(), 'classes');
     await page.getByTestId('college-label').selectOption('university');
     assert.equal(await page.getByTestId('school-level').locator('option:checked').innerText(), 'University');
@@ -188,7 +189,7 @@ test('phone navigation and schedule use the wording selected in School settings'
 
     assert.equal(await page.getByRole('link', { name: 'My Schedule', exact: true }).count(), 0);
     assert.equal(await page.getByTestId('classroom-link').count(), 0);
-    await page.goto(URL_BASE + '#/settings/storage');
+    await page.goto(URL_BASE + '#/settings/account');
     await page.getByTestId('classroom-link').waitFor();
     await page.getByTestId('calendar-settings-link').waitFor();
     await page.goto(URL_BASE + '#/calendar');
