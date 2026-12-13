@@ -21,6 +21,8 @@ const listeners = new Set<() => void>();
 let waiting: ServiceWorker | null = null;
 let installPrompt: InstallPrompt | null = null;
 let chosenRefresh = false;
+let current: ServiceWorkerRegistration | null = null;
+const UPDATE_CHECK_MS = 30 * 60_000;
 
 function set(patch: Partial<OfflineState>) {
   state = { ...state, ...patch };
@@ -57,16 +59,47 @@ export function startOffline() {
   });
   void navigator.serviceWorker.ready.then(() => set({ ready: true }));
   navigator.serviceWorker.register('./sw.js').then((registration) => {
-    if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);
-    registration.addEventListener('updatefound', () => {
-      const worker = registration.installing;
-      worker?.addEventListener('statechange', () => {
-        if (worker.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(worker);
-      });
+    current = registration;
+    const follow = (worker: ServiceWorker | null) => worker?.addEventListener('statechange', () => {
+      if (worker.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(worker);
     });
-    // A site left open for days still hears about new versions.
-    window.addEventListener('focus', () => { void registration.update().catch(() => undefined); });
+    if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);
+    // A page opened or refreshed in the middle of a download was never told about it, because the
+    // announcement had already gone by, so a version already on its way is followed too.
+    follow(registration.installing);
+    registration.addEventListener('updatefound', () => follow(registration.installing));
+    // A site left open for days still hears about new versions, and so does an installed app that
+    // is brought back rather than opened again.
+    const check = () => { void registration.update().catch(() => undefined); };
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    setInterval(check, UPDATE_CHECK_MS);
   }).catch(() => set({ supported: false }));
+}
+
+/** Looks for a new version now, and waits for it to finish downloading if there is one. */
+export async function checkForUpdate(): Promise<'ready' | 'current' | 'failed'> {
+  if (!current) return 'failed';
+  try {
+    await current.update();
+    const worker = current.installing;
+    if (worker) {
+      await new Promise<void>((resolve) => {
+        const settled = () => { if (worker.state !== 'installing') resolve(); };
+        worker.addEventListener('statechange', settled);
+        settled();
+      });
+      if (worker.state === 'redundant') return 'failed';
+    }
+    if (current.waiting) {
+      waiting = current.waiting;
+      set({ updateWaiting: true });
+      return 'ready';
+    }
+    return 'current';
+  } catch {
+    return 'failed';
+  }
 }
 
 export function useNewVersion() {

@@ -2,11 +2,14 @@
 // This only holds the site itself. Students' work lives in the browser's own storage, untouched by this.
 const CACHE = 'study-forge-__VERSION__';
 const FILES = "__FILES__";
+// Files in assets/ get a new name whenever they change. The rest, index.html above all, keep their
+// names, so they're asked for fresh: an old page saved into a new version would ask for files that are gone.
+const fresh = (file) => (file.startsWith('./assets/') ? file : new Request(file, { cache: 'reload' }));
 const READER_CACHE = 'picture-reader-1';
 const INDEX = new URL('./index.html', self.location).href;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map(fresh))));
   // A new version waits until the student chooses to refresh, so nothing changes in the middle of their work.
 });
 

@@ -221,6 +221,46 @@ test('a new version waits for the student, and refreshing keeps their work', asy
   assert.equal(await page.evaluate(() => caches.keys().then((names) => names.filter((name) => name.startsWith('study-forge-')).length)), 1, 'the old copy is cleaned up');
 });
 
+test('a new version already downloading when the page starts is still offered', async () => {
+  // Refreshing while a new version downloads used to mean no offer at all, until another refresh later.
+  const tab = await context.newPage();
+  await tab.addInitScript(() => {
+    const register = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+    navigator.serviceWorker.register = async (...args) => {
+      const registration = await register(...args);
+      // Hand the page its registration only once the download is under way and already announced,
+      // which is what a refresh in the middle of a download gives it.
+      const announced = new Promise((resolve) => registration.addEventListener('updatefound', resolve, { once: true }));
+      await registration.update();
+      await announced;
+      window.__alreadyDownloading = Boolean(registration.installing);
+      return registration;
+    };
+  });
+  fs.appendFileSync(path.join(site, 'sw.js'), '\n// pretend second new version\n');
+  await tab.goto(`${URL_BASE}#/planner`);
+  await tab.getByTestId('update-notice').waitFor({ timeout: 20000 });
+  assert.equal(await tab.evaluate(() => window.__alreadyDownloading), true, 'the download had begun before the page could listen');
+  await tab.getByRole('button', { name: 'Refresh now' }).click();
+  await tab.getByTestId('update-notice').waitFor({ state: 'detached' });
+  await tab.close();
+});
+
+test('Settings can check for a new version, and says so when there is none', async () => {
+  await page.goto(URL_BASE);
+  await page.reload();
+  await nav('Settings');
+  const status = page.getByTestId('update-status');
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await status.filter({ hasText: 'You have the newest version.' }).waitFor();
+  // The page at its own address is replaced along with the worker, so it's asked for fresh.
+  fs.appendFileSync(path.join(site, 'sw.js'), '\n// pretend third new version\n');
+  await page.getByRole('button', { name: 'Check for updates' }).click();
+  await status.filter({ hasText: 'A new version is ready' }).waitFor({ timeout: 20000 });
+  await page.getByRole('button', { name: 'Refresh to the new version' }).click();
+  await page.getByRole('button', { name: 'Check for updates' }).waitFor();
+});
+
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });
