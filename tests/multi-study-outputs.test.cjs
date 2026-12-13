@@ -83,6 +83,21 @@ test('explicit glossary entries test the concept and retain its exact definition
   assert.equal(draft.rows[0].source.sourcePath, '/notes/n1');
 });
 
+test('short definitions become cards, and everyday words are never the one hidden', async () => {
+  const { buildMultiStudyDraft } = await data;
+  const cards = body => buildMultiStudyDraft([{ ...note, body }], 'cards').rows.map(row => row.item);
+  assert.deepEqual(cards('Osmosis\n- Water moves across a semipermeable membrane\n  - Isotonic: balanced\n  - **Hypertonic:** cell shrinks'), [
+    { front: 'Water moves across a semipermeable _____', back: 'membrane' },
+    { front: 'Isotonic', back: 'balanced' },
+    { front: 'Hypertonic', back: 'cell shrinks' },
+  ]);
+  assert.deepEqual(cards('The cell membrane is a phospholipid bilayer that controls what enters and leaves the cell.'), [
+    { front: 'The cell membrane is a phospholipid _____ that controls what enters and leaves the cell.', back: 'bilayer' },
+  ]);
+  // Everyday labels are not terms to study.
+  assert.deepEqual(cards('Exam: Friday\nRoom: 204B hall\nHomework: pages 4 to 9'), []);
+});
+
 test('a glossary list keeps definitions that do not start with an article', async () => {
   const { buildMultiStudyDraft } = await data;
   const glossary = { ...note, body: [

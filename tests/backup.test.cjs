@@ -423,6 +423,42 @@ with zipfile.ZipFile(sys.argv[1], 'w') as z:
   assert.equal(saved.examResults.find(row => row.id === 'generated-result').items[0].source, source);
 });
 
+test('a file that was in Trash comes back in Trash, and never takes a file in use with it', async () => {
+  await open();
+  const crafted = rewriteZip(backupPath, `
+import hashlib
+gone, same = b'A reading I deleted', b'One syllabus, saved twice'
+def record(id, name, data, **more):
+    return {'id': id, 'name': name, 'path': 'Files/' + id + '.txt', 'mimeType': 'text/plain', 'hash': hashlib.sha256(data).hexdigest(), 'size': len(data), 'courseId': None, 'topicId': None, 'createdAt': 1, **more}
+with zipfile.ZipFile(src) as source:
+    manifest = json.loads(source.read('study-forge-backup.json'))
+for key in list(manifest):
+    if isinstance(manifest[key], list): manifest[key] = []
+manifest['materials'] = [
+    record('gone', 'deleted reading.txt', gone, status='trashed', statusAt=1),
+    record('copy', 'syllabus old copy.txt', same, status='trashed', statusAt=1),
+    record('kept', 'syllabus.txt', same, status='active', statusAt=1, pinnedAt=5),
+]
+with zipfile.ZipFile(dst, 'w', zipfile.ZIP_STORED) as z:
+    z.writestr('study-forge-backup.json', json.dumps(manifest))
+    z.writestr('Files/gone.txt', gone)
+    z.writestr('Files/copy.txt', same)
+    z.writestr('Files/kept.txt', same)
+`);
+  await restore(crafted);
+  const saved = await page.evaluate(() => new Promise((resolve) => {
+    const request = indexedDB.open('study-forge');
+    request.onsuccess = () => {
+      const all = request.result.transaction('materials').objectStore('materials').getAll();
+      all.onsuccess = () => { request.result.close(); resolve(all.result); };
+    };
+  }));
+  assert.deepEqual(saved.map((file) => [file.name, file.status]).sort(), [['deleted reading.txt', 'trashed'], ['syllabus.txt', 'active']]);
+  assert.equal(saved.find((file) => file.status === 'active').pinnedAt, 5);
+  // Its time in Trash starts again, so a clean-up can't delete it the moment it's back.
+  assert.ok(Date.now() - saved.find((file) => file.status === 'trashed').statusAt < 10 * 60000);
+});
+
 test('unsafe values in a backup are neutralized', async () => {
   const crafted = rewriteZip(backupPath, `
 manifest = {'format': 'study-forge-backup', 'version': 1, 'createdAt': 5,

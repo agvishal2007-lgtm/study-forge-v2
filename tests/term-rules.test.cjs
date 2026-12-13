@@ -61,6 +61,18 @@ test('credits nobody entered are flagged rather than counted as zero', async () 
   assert.equal(sum.gpa, 3.5);
 });
 
+test('a name is listed once, and a term with a class still going is on now', async () => {
+  const { oneTermPerName, withClassesNow } = await import('../src/data/termRules.ts');
+  const record = (id, over = {}) => ({ id, name: 'Fall 2026', kind: 'semester', start: '', end: '', status: 'past', createdAt: 1, updatedAt: 1, ...over });
+  // The one the student changed last is the one that counts.
+  assert.deepEqual(oneTermPerName([record('a'), record('b', { status: 'archived', updatedAt: 5 }), record('c', { name: 'Spring 2026' })]).map((term) => term.id), ['b', 'c']);
+  const now = new Set(['Fall 2026']);
+  assert.equal(withClassesNow(record('a'), now).status, 'current');
+  assert.equal(withClassesNow(record('a', { name: 'Spring 2026' }), now).status, 'past');
+  assert.equal(withClassesNow(record('a', { status: 'archived' }), now).status, 'archived', 'putting a term away is the student\'s decision');
+  assert.equal(withClassesNow(record('a', { end: '2026-12-20' }), now).status, 'past', 'dates decide for themselves');
+});
+
 test('a failed or withdrawn class is attempted but not earned', async () => {
   const { summarizeTerm, passed } = await rules();
   assert.equal(passed('F'), false);

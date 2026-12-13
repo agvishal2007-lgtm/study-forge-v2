@@ -67,7 +67,8 @@ export function WeekWorkload({ days, today, courses }: { days: WorkloadDay[]; to
         {days.map((day) => (
           <li key={day.date} className="week-day" data-testid="week-day" data-date={day.date}>
             <h3>{dayName(day.date, today)}</h3>
-            {day.deadlines.length === 0 && day.events.length === 0 && <p className="muted small">Nothing planned.</p>}
+            {day.noClasses.map((event) => <p key={event.id} className="small week-no-classes" data-testid="week-no-classes">No classes: <Link to={`/calendar/event/${event.id}`}>{event.title}</Link></p>)}
+            {day.deadlines.length === 0 && day.events.length === 0 && day.noClasses.length === 0 && <p className="muted small">Nothing planned.</p>}
             <ul className="plain-list week-items">
               {day.deadlines.map((item) => (
                 <li key={item.id} data-testid="week-deadline">

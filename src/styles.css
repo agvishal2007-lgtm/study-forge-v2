@@ -717,8 +717,6 @@ input[type='radio']:checked { border-color: var(--accent); background: radial-gr
   .google-row { grid-template-columns: minmax(0, 1fr); }
   .plan-table thead { display: none; }
   .plan-table, .plan-table tbody, .plan-table tr, .plan-table th, .plan-table td { display: block; }
-  .calendar-page .plan-table tr { padding: .6rem .8rem; border-bottom: 1px solid var(--line); }
-  .calendar-page .plan-table th, .calendar-page .plan-table td { border: 0; padding: .1rem 0; }
   /* Action buttons share rows evenly instead of leaving a ragged one on its own. */
   .calendar-actions { gap: .6rem; }
   .calendar-actions .button { flex: 1 1 9rem; padding: .6rem 1rem; min-height: 46px; }
@@ -915,6 +913,11 @@ label input, label select { margin-top: .35rem; }
 .dash-what, .planner-main a, .files a, .lesson-row a, .checkpoints a, .plan-table a, .plan-list a, .search-group a { text-decoration: none; font-weight: 620; color: var(--paper); }
 .dash-what:hover, .planner-main a:hover, .files a:hover, .lesson-row a:hover, .checkpoints a:hover, .plan-table a:hover, .plan-list a:hover, .search-group a:hover { text-decoration: underline; color: var(--accent-text); }
 .dash-simple-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .15rem 1rem; }
+/* These rows have no date column, so the name starts at the left edge however wide the card is. */
+.dash-simple-row > .dash-when { grid-column: 1; grid-row: auto; padding-top: 0; }
+.dash-simple-row > .dash-what { grid-column: 1; grid-row: auto; }
+.dash-simple-row > .dash-next { grid-column: 1; grid-row: auto; }
+.dash-simple-row > .row-actions { grid-column: 2; grid-row: 1 / span 2; }
 [data-testid='today-plan'] .dash-simple-row { grid-template-columns: 9.5rem minmax(0, 1fr) auto; }
 [data-testid='today-plan'] .dash-when { grid-column: auto; grid-row: auto; padding: 0; }
 [data-testid='today-plan'] .dash-what { grid-column: auto; grid-row: auto; }
@@ -939,8 +942,18 @@ label input, label select { margin-top: .35rem; }
   .month-chip { background: var(--spine, var(--muted)); padding: 0; }
   .dashboard { gap: 1.5rem; }
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
-  .calendar-page .plan-table tr { padding: .85rem 1rem; }
-  /* On a phone each row reads as a short card, and only says what's useful. */
+}
+/* Seven columns need real room. Measured by the space the plan actually has, so a phone, a tablet
+   and a small laptop beside the menu each get short cards that only say what's useful, instead of
+   columns a few letters wide. */
+[data-testid='today-view'] { container: today-view / inline-size; }
+.plan-table td[data-label='Priority'], .plan-table td[data-label='Time needed'] { white-space: nowrap; }
+@container today-view (max-width: 56rem) {
+  .plan-table thead { display: none; }
+  .plan-table, .plan-table tbody, .plan-table tr, .plan-table th, .plan-table td { display: block; }
+  .calendar-page .plan-table tr { padding: .85rem 1rem; border-bottom: 1px solid var(--line); }
+  .calendar-page .plan-table tr:last-child { border-bottom: 0; }
+  .calendar-page .plan-table th, .calendar-page .plan-table td { border: 0; padding: .1rem 0; }
   .calendar-page .plan-table td[data-empty='true'] { display: none; }
   .calendar-page .plan-table td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); }
   .calendar-page .plan-table .plan-done-cell { display: flex; align-items: center; gap: .6rem; margin-top: .35rem; }
@@ -2854,6 +2867,9 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
    centered title, instead of the card hugging the left while its heading sits in the middle. */
 .page > .studio, .page > .record-elsewhere { max-inline-size: 48rem; margin-inline: auto; }
 .page > .record-elsewhere > .drop { max-inline-size: none; }
+/* Nor does any other row that starts with its name: Start sits at the right edge at its own size,
+   where the Planner's middle column used to stretch it into a long empty box. */
+.planner-row:has(> :where(.planner-main:first-child):not(:only-child)) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 /* A deck row has no tick box, so its name takes the room and Review / Match sit at the right edge,
    instead of borrowing the Planner's three columns and squeezing the buttons against the name. */
 .planner-row[data-testid='deck-row'] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }

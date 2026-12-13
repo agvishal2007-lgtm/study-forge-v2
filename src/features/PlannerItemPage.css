@@ -187,3 +187,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 12px;
 }
+
+/* As wide as the form below it. */
+.planner-editor > .notice { max-width: 45rem; }
+.planner-draft-back > p { margin-top: 0; }

@@ -2,7 +2,7 @@ import { getDb, notifyChanged } from './db';
 import { DEFAULT_TERM_KIND, getSchool } from './schoolLevel';
 import type { TermKind } from './schoolLevelRules';
 import { normalizedSemesterName } from './scheduleSemester';
-import { statusFor, type Term, type TermStatus } from './termRules';
+import { oneTermPerName, statusFor, type Term, type TermStatus } from './termRules';
 
 export * from './termRules';
 
@@ -18,10 +18,10 @@ const PREFIX = 'term-';
 
 export async function listTerms(): Promise<Term[]> {
   const all = (await (await getDb()).getAll('studyState')) as { id: string; value: unknown }[];
-  return all
+  return oneTermPerName(all
     .filter((record) => record.id.startsWith(PREFIX) && record.value && typeof record.value === 'object')
     .map((record) => record.value as Term)
-    .filter((term) => typeof term.name === 'string' && term.name.trim().length > 0);
+    .filter((term) => typeof term.name === 'string' && term.name.trim().length > 0));
 }
 
 export async function saveTerm(term: Term): Promise<void> {
@@ -126,22 +126,28 @@ export async function deleteTerm(id: string): Promise<void> {
  * Makes sure every term name already written on a course has a record, so a student who has been
  * using Study Forge for a year sees their old terms without entering anything again. Existing
  * records are left exactly as they are.
+ *
+ * Looking and adding are one save, so a page that runs this twice at once can't add a term twice.
  */
-export async function termsForCourses(courseTerms: string[]): Promise<Term[]> {
-  const existing = await listTerms();
-  const known = new Set(existing.map((term) => term.name));
-  const missing = [...new Set(courseTerms.map((name) => name.trim()).filter(Boolean))].filter((name) => !known.has(name));
-  if (missing.length === 0) return existing;
-  const made: Term[] = [];
+export async function termsForCourses(courses: readonly { term: string; status: string }[]): Promise<void> {
+  const names = new Set(courses.map((course) => course.term.trim()).filter(Boolean));
+  if (names.size === 0) return;
+  const stillTaking = new Set(courses.filter((course) => course.status === 'active').map((course) => course.term.trim()));
+  const tx = (await getDb()).transaction('studyState', 'readwrite');
+  const known = new Set((await tx.store.getAll())
+    .filter((row) => row.id.startsWith(PREFIX))
+    .map((row) => (row.value as Term | undefined)?.name?.trim()));
+  const now = Date.now();
+  const missing = [...names].filter((name) => !known.has(name));
   for (const name of missing) {
-    // Anything carried over from before is treated as finished unless the student says otherwise;
-    // guessing that an old term is still running would put stale classes on their dashboard.
-    const term = await createTerm(name);
-    const settled: Term = { ...term, status: 'past' };
-    await saveTerm(settled);
-    made.push(settled);
+    const id = PREFIX + crypto.randomUUID();
+    // With no class still going in it, a term carried over from before is treated as finished.
+    const term: Term = { id, name, kind: getSchool().termKind ?? DEFAULT_TERM_KIND.college, start: '', end: '',
+      status: stillTaking.has(name) ? 'current' : 'past', createdAt: now, updatedAt: now };
+    await tx.store.put({ id, value: term, updatedAt: now });
   }
-  return [...existing, ...made];
+  await tx.done;
+  if (missing.length > 0) notifyChanged();
 }
 
 export const liveStatus = (term: Term, today: string) => statusFor(term, today);

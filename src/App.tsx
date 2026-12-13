@@ -10,6 +10,7 @@ import { AgreementPage } from './features/AgreementPage';
 import { agreedNow, subscribeAgreement } from './data/agreement';
 import { RecorderProvider, RecordingBar } from './components/Recorder';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { PageScroll } from './components/PageScroll';
 import { CalendarOffer } from './components/CalendarOffer';
 import { OfflineNotices } from './components/OfflineNotices';
 import { SaveProvider, SavePanel } from './components/SaveQueue';
@@ -204,6 +205,7 @@ export function App() {
         <CalendarOffer />
         <DueReminders />
         <main id="content" tabIndex={-1}>
+          <PageScroll />
           {updateBlocked && <p className="notice" role="alert">Study Forge was updated. Close its other tabs, then reload this one. Your files are safe.</p>}
           <RecordingBar />
           <SecondaryWorkspaceNavigation />

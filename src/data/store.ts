@@ -200,7 +200,7 @@ export async function storeMaterial(
   target: { courseId: string | null; topicId: string | null },
   signal: AbortSignal,
   onProgress: (bytesSaved: number) => void,
-  restored?: { id: string; createdAt: number },
+  restored?: { id: string; createdAt: number } & Partial<Pick<Material, 'status' | 'statusAt' | 'pinnedAt' | 'shelf'>>,
 ): Promise<Material> {
   const material: Material = {
     id: restored?.id ?? crypto.randomUUID(),
@@ -213,8 +213,10 @@ export async function storeMaterial(
     kind: 'upload',
     url: '',
     category: 'other',
-    status: 'active',
-    statusAt: Date.now(),
+    status: restored?.status ?? 'active',
+    statusAt: restored?.statusAt ?? Date.now(),
+    ...(restored?.pinnedAt ? { pinnedAt: restored.pinnedAt } : {}),
+    ...(restored?.shelf ? { shelf: restored.shelf } : {}),
     createdAt: restored?.createdAt ?? Date.now(),
   };
   // The file and its record count as one save, so cleanup can't run between them.

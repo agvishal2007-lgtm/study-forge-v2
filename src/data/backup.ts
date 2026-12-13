@@ -366,6 +366,8 @@ function cleanMaterial(raw: unknown): BackupManifest['materials'][number] | null
     courseId: raw.courseId, topicId: raw.topicId,
     kind, url: kind === 'link' ? (raw.url as string) : '', category,
     status, statusAt: isTime(raw.statusAt) ? raw.statusAt : raw.createdAt, createdAt: raw.createdAt,
+    ...(isTime(raw.pinnedAt) ? { pinnedAt: raw.pinnedAt } : {}),
+    ...(isText(raw.shelf) && raw.shelf ? { shelf: raw.shelf } : {}),
   };
 }
 
@@ -770,6 +772,9 @@ export async function restoreBackup(
   await tx.done;
   notifyChanged();
 
+  // Something restored into Trash gets its full time there again, so a clean-up doesn't delete it
+  // the moment it's back.
+  const statusTime = (material: Material) => (material.status === 'trashed' ? Date.now() : material.statusAt);
   const courseOrNull = (id: string | null) => (id && knownCourses.has(id) ? id : null);
   const topicOrNull = (id: string | null, courseId: string | null) => (courseId && id && knownTopics.has(id) ? id : null);
 
@@ -777,7 +782,9 @@ export async function restoreBackup(
   const fileIds = new Map<string, string>();
   const total = manifest.materials.reduce((sum, material) => sum + material.size, 0);
   let done = 0;
-  for (const material of manifest.materials) {
+  // Trash goes last. Two files with the same contents are kept as one, and it must be the one in use.
+  const inUseFirst = [...manifest.materials].sort((a, b) => Number(a.status === 'trashed') - Number(b.status === 'trashed'));
+  for (const material of inUseFirst) {
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
     const finished = done + material.size;
     if (material.kind === 'link') {
@@ -789,7 +796,7 @@ export async function restoreBackup(
       } else {
         const courseId = courseOrNull(material.courseId);
         const { path: _path, ...record } = material;
-        await db.put('materials', { ...record, courseId, topicId: topicOrNull(material.topicId, courseId) });
+        await db.put('materials', { ...record, statusAt: statusTime(material), courseId, topicId: topicOrNull(material.topicId, courseId) });
         fileIds.set(material.id, material.id);
         report.filesAdded += 1;
       }
@@ -820,7 +827,8 @@ export async function restoreBackup(
         { courseId, topicId: topicOrNull(material.topicId, courseId) },
         signal,
         (bytes) => onProgress(done + bytes, total),
-        { id, createdAt: material.createdAt },
+        // Where it was: kept, put away, or in Trash, with its pin and shelf.
+        { id, createdAt: material.createdAt, status: material.status, statusAt: statusTime(material), pinnedAt: material.pinnedAt, shelf: material.shelf },
       );
       fileIds.set(material.id, saved.id);
       report.filesAdded += 1;

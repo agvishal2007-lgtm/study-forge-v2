@@ -56,6 +56,10 @@ test('terms a student already had appear without anything being entered again', 
   const term = page.getByTestId('year-term').first();
   await term.waitFor();
   assert.match(await term.innerText(), /Financial Accounting/);
+  // Listed once, and on now, because the class in it is still going.
+  await page.waitForTimeout(500);
+  assert.equal(await page.getByTestId('year-term').count(), 1);
+  assert.match(await term.innerText(), /Fall 2026\s+Now/);
 });
 
 test('credits and a grade are entered here, and add up only from what was entered', async () => {

@@ -70,11 +70,29 @@ export const studySource = (value: unknown): string => savedStudySource(value) |
 
 const stop = new Set(['according', 'another', 'because', 'between', 'different', 'following', 'including', 'sometimes', 'therefore', 'through', 'without', 'whatever']);
 
+/**
+ * Everyday words that tell a student nothing when they're the one hidden: "water _____ the cell".
+ * A sentence hides the last word that isn't one of these, which is nearly always the subject's own.
+ */
+const everyday = new Set(`across actually almost already always anyone anything around become becomes before begins behind better
+  bigger bottom brings called causes center certain change changed changes chapter common comes complete completely contains
+  during either enough enters entire especially every everyone everything example examples exactly finally follows further generally
+  getting greater happen happens higher however important increase increases inside instead itself keeps larger largely later
+  leaves leaving little longer lowest making mainly matter matters members middle moment moving mostly myself nearly needed
+  neither nothing number numbers occurs office often onto opposite others outside overall people perhaps person places
+  possible probably produce produces quickly rather reading really reason reasons receive remain remains remember requires
+  result results second section several should similar simple simply single slowly smaller someone something somewhere still
+  stronger thing things though thought together toward towards trying turning turns typically under understand unless until
+  usually various weaker whether within would yourself`.split(/\s+/));
+
 /** "Term: definition" (or a spaced dash) with a term of one to four words. */
 function glossaryEntry(line: string): [string, string, string] | null {
-  const match = /^(?:[-*•]\s+)?(\p{L}[\p{L}\p{M}’'-]*(?:[ \t]+\p{L}[\p{L}\p{M}’'-]*){0,3})(?::|[ \t]+[-–—])[ \t]+(.{9,396})$/u.exec(line);
-  return match ? [match[0], match[1], match[2]] : null;
+  const match = /^(?:(?:[-*•]|\d+[.)])\s+)?(\p{L}[\p{L}\p{M}’'-]*(?:[ \t]+\p{L}[\p{L}\p{M}’'-]*){0,3})(?::|[ \t]+[-–—])[ \t]+(.{2,396})$/u.exec(line.replace(/\*\*/g, ''));
+  return match && /\p{L}{2}/u.test(match[2]) ? [match[0], match[1], match[2]] : null;
 }
+
+/** After one of these comes a verb: "controls what _____". */
+const beforeVerb = /(?:^|\s)(?:what|which|that|who|can|could|may|might|must|not|should|will)\s$/iu;
 
 /** A reading draft never asks a model for a fact. Answers are copied from the selection. */
 export function parseReadingCards(raw: string): PasteResult<PastedCard> {
@@ -96,18 +114,19 @@ export function parseReadingCards(raw: string): PasteResult<PastedCard> {
     const definition = entry && (inGlossary || /^(?:a|an|the)\s/iu.test(entry[2])) ? entry : null;
     if (definition) {
       const [, term, answer] = definition;
-      if (/^(?:note|tip|summary|example|warning|assignment|agenda|reminder|room|place|time|due)$/iu.test(term)) { skipped.push(line); continue; }
+      if (/^(?:note|tip|summary|example|warning|assignment|agenda|reminder|room|place|time|date|due|meeting|class|lecture|exam|quiz|homework|week|page|pages|chapter|professor|teacher|email|office hours|(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/iu.test(term)) { skipped.push(line); continue; }
       if (items.length >= 24 || seen.has(line)) { skipped.push(line); continue; }
       seen.add(line);
       items.push({ front: term, back: answer });
       continue;
     }
-    for (const sentence of line.split(/(?<=[.!?])\s+/)) {
+    // List marks and bold marks belong to the note, not to the card.
+    for (const sentence of line.replace(/^(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*/g, '').split(/(?<=[.!?])\s+/)) {
       if (items.length >= 24 || sentence.length < 26 || sentence.length > 400) { skipped.push(sentence); continue; }
       const words = [...sentence.matchAll(/\p{L}{6,}/gu)];
       const word = [...words].reverse().find((entry) => {
         const key = entry[0].toLowerCase();
-        return !stop.has(key) && words.filter((other) => other[0].toLowerCase() === key).length === 1;
+        return !stop.has(key) && !everyday.has(key) && !beforeVerb.test(sentence.slice(0, entry.index)) && words.filter((other) => other[0].toLowerCase() === key).length === 1;
       });
       if (!word || word.index === undefined || seen.has(sentence)) { skipped.push(sentence); continue; }
       seen.add(sentence);

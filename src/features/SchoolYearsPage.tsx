@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listAllCourses, updateCourse } from '../data/store';
-import { listTerms, orderTerms, setTermStatus, summarizeAll, summarizeTerm, statusFor, termsForCourses, TERM_STATUS_LABEL, type CourseRecord, type Term } from '../data/terms';
+import { listTerms, orderTerms, setTermStatus, summarizeAll, summarizeTerm, statusFor, termsForCourses, withClassesNow, TERM_STATUS_LABEL, type CourseRecord, type Term } from '../data/terms';
 import { localNow } from '../data/plannerRules';
 import { useLive } from '../data/useLive';
 import { useSchool, useSchoolWords, showsGpa } from '../data/schoolLevel';
@@ -29,8 +29,9 @@ export function SchoolYearsPage() {
     const courses = await listAllCourses();
     // Terms already written on courses get a record, so a student who has been here a while sees
     // their old terms without typing anything in again.
-    await termsForCourses(courses.map((course) => course.term));
-    return { courses: courses.map(recordOf), terms: await listTerms() };
+    await termsForCourses(courses);
+    const now = new Set(courses.filter((course) => course.status === 'active').map((course) => course.term.trim()));
+    return { courses: courses.map(recordOf), terms: (await listTerms()).map((term) => withClassesNow(term, now)) };
   });
 
   if (error) return <div className="page"><h1>School years</h1><p className="error" role="alert">This couldn't be loaded. {error.message}</p></div>;
@@ -84,7 +85,7 @@ export function SchoolYearsPage() {
       )}
 
       {terms.map((term: Term) => {
-        const inTerm = data.courses.filter((course) => course.term === term.name);
+        const inTerm = data.courses.filter((course) => course.term.trim() === term.name.trim());
         const sum = summarizeTerm(inTerm);
         const where = statusFor(term, today);
         return (

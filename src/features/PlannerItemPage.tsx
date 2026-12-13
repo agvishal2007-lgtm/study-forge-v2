@@ -1,5 +1,6 @@
 import { useSchoolWords } from '../data/schoolLevel';
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { dropPlannerDraft, keepPlannerDraft, otherNewDraft, readPlannerDraft, type PlannerDraft } from '../data/plannerDraft';
 import './PlannerItemPage.css';
 import { LinkedFiles } from '../components/RelatedWork';
 import { AssignmentSteps } from '../components/AssignmentSteps';
@@ -21,7 +22,16 @@ import { PLANNER_PRIORITIES, PLANNER_STATUSES, PLANNER_TYPES, type PlannerItem, 
 import { useLive } from '../data/useLive';
 import { listGradeCategories } from '../data/grades';
 
+/** Each Add button's form, and each saved item, is its own form with its own unfinished text. */
 export function PlannerItemPage() {
+  const { id = '' } = useParams();
+  const { search } = useLocation();
+  const form = id === 'new' ? `new${search}` : id;
+  const [starts, setStarts] = useState(0);
+  return <PlannerItemForm key={`${form} ${starts}`} form={form} onStartOver={() => setStarts(starts + 1)} />;
+}
+
+function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () => void }) {
   const words = useSchoolWords();
   const { id = '' } = useParams();
   const [params] = useSearchParams();
@@ -39,6 +49,8 @@ export function PlannerItemPage() {
   const newId = useRef(crypto.randomUUID());
   const dirty = useRef(false);
   const [hasDraft, setHasDraft] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const [otherDraft] = useState(() => (isNew ? otherNewDraft(form) : null));
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const problemsRef = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(isNew);
@@ -109,6 +121,48 @@ export function PlannerItemPage() {
     return () => { active = false; };
   }, [lectureNoteId]);
 
+  const fillFrom = (draft: PlannerDraft) => {
+    dirty.current = true;
+    setHasDraft(true);
+    setRestored(true);
+    setTitle(draft.title);
+    setCourseId(draft.courseId);
+    setType(draft.type as PlannerType);
+    setDueDate(draft.dueDate);
+    setDueTime(draft.dueTime);
+    setStatus(draft.status as PlannerStatus);
+    setPriority(draft.priority as PlannerPriority);
+    setEstimate(draft.estimate);
+    setPoints(draft.points);
+    setEarned(draft.earned);
+    setCategoryId(draft.categoryId);
+    setDetails(draft.details);
+    setGoogleWork(draft.googleWork);
+    setSection(draft.section);
+    setGoalTarget(draft.goalTarget);
+    setGoalUnit(draft.goalUnit);
+    setGoalDone(draft.goalDone);
+    if (importing) setReviewing(true);
+  };
+
+  // Once, for a new item: whatever was typed here before the student left comes back.
+  useLayoutEffect(() => {
+    const kept = isNew ? readPlannerDraft(form) : null;
+    if (kept) fillFrom(kept);
+  }, []);
+
+  useEffect(() => {
+    if (!hasDraft || !dirty.current) return;
+    keepPlannerDraft(form, { title, courseId, type, dueDate, dueTime, status, priority, estimate, points, earned, categoryId, details, googleWork, section, goalTarget, goalUnit, goalDone });
+  }, [form, hasDraft, title, courseId, type, dueDate, dueTime, status, priority, estimate, points, earned, categoryId, details, googleWork, section, goalTarget, goalUnit, goalDone]);
+
+  /** Nothing typed here is wanted any more: it was saved, or the student chose to let it go. */
+  const letGo = () => {
+    dirty.current = false;
+    setHasDraft(false);
+    dropPlannerDraft(form);
+  };
+
   useEffect(() => {
     if (isNew) return;
     let active = true;
@@ -136,6 +190,8 @@ export function PlannerItemPage() {
         setGoalUnit(item.goal?.unit ?? '');
         setGoalDone(item.goal && item.goal.done > 0 ? String(item.goal.done) : '');
         setCreatedAt(item.createdAt);
+        const kept = readPlannerDraft(form);
+        if (kept) fillFrom(kept);
       }
       setLoaded(true);
     });
@@ -212,8 +268,7 @@ export function PlannerItemPage() {
         goal: target === null ? undefined : { target, unit: goalUnit.trim(), done: recorded ?? 0 },
         createdAt,
       });
-      dirty.current = false;
-      setHasDraft(false);
+      letGo();
       if (stillHere.current) {
         if (setupFromCourse && type === 'Assignment') { setSaving(false); navigate('/planner/' + newId.current, { replace: true, state: { createdAssignmentId: newId.current } }); }
         // Say it was saved, with the way back to its course, instead of landing silently on the Planner.
@@ -230,7 +285,7 @@ export function PlannerItemPage() {
           <p className="muted small planner-editor-draft" role="status">{saving ? 'Saving…' : hasDraft ? 'Unsaved changes' : ''}</p>
           <div className="session-actions">
             <button className="button primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save item'}</button>
-            <Link className="button quiet" to={cancelTo} onClick={(event) => { if (saving) event.preventDefault(); }}>Cancel</Link>
+            <Link className="button quiet" to={cancelTo} onClick={(event) => { if (saving) event.preventDefault(); else letGo(); }}>Cancel</Link>
           </div>
           {isNew && type === 'Assignment' && <p className="muted small">After saving, you can attach instructions or a rubric and add steps.</p>}
         </div>
@@ -243,8 +298,13 @@ export function PlannerItemPage() {
         <h1 ref={importHeading} tabIndex={-1}>{importing ? (reviewing ? 'Review assignment' : 'Import assignment') : isNew ? (setupFromCourse ? 'Add assignment' : 'Add item') : 'Edit item'}</h1>
       </header>
       {justCreatedAssignment && !hasDraft && <p className="notice" role="status">Assignment saved. You can attach instructions or a rubric, add steps, or return to {linkedCourse?.name ?? "Planner"}.</p>}
+      {restored && hasDraft && <div className="notice planner-draft-back" role="status" data-testid="draft-back">
+        <p>You left before saving, so what you typed is still here.</p>
+        <button type="button" className="text-button" onClick={() => { letGo(); onStartOver(); }}>{isNew ? 'Start over' : 'Go back to the saved version'}</button>
+      </div>}
+      {otherDraft && !hasDraft && <p className="notice" data-testid="other-draft">You have an unfinished item{otherDraft.title && `, “${otherDraft.title}”`}. <Link to={otherDraft.to}>Finish it</Link></p>}
       {importing && !reviewing && <>
-        <AssignmentImportDraft cancel={<Link className="button quiet" to={cancelTo}>Cancel</Link>} onPreview={(draft) => {
+        <AssignmentImportDraft cancel={<Link className="button quiet" to={cancelTo} onClick={letGo}>Cancel</Link>} onPreview={(draft) => {
           dirty.current = true;
           setHasDraft(true);
           setTitle(draft.title);
@@ -365,8 +425,7 @@ export function PlannerItemPage() {
         confirmLabel="Discard changes"
         onCancel={() => setLeaveTo(null)}
         onConfirm={() => {
-          dirty.current = false;
-          setHasDraft(false);
+          letGo();
           const destination = leaveTo;
           setLeaveTo(null);
           navigate(destination);
@@ -381,7 +440,7 @@ export function PlannerItemPage() {
             setConfirmDelete(false);
             try {
               await deletePlannerItem(id);
-              dirty.current = false;
+              letGo();
               if (stillHere.current) navigate('/planner', { replace: true });
             } catch (error) {
               setProblems([`It wasn't deleted. ${(error as Error).message}`]);

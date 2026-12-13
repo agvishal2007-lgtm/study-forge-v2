@@ -1,4 +1,4 @@
-import { addDays, compareEvents, dayNumber } from './calendarRules.ts';
+import { addDays, compareEvents, dayNumber, noClassesOn } from './calendarRules.ts';
 import { isDone } from './plannerRules.ts';
 import type { CalendarEvent, PlannerItem } from './types';
 
@@ -14,6 +14,8 @@ export interface WorkloadDay {
   /** Classes, appointments, events and study blocks that day. A study block reserved for one of
    *  the deadlines above is listed with that deadline instead, so nothing is counted twice. */
   events: CalendarEvent[];
+  /** Why there are no classes that day, such as a break. Never counted as something to attend. */
+  noClasses: CalendarEvent[];
   /** Study blocks reserved for a deadline, by the deadline's id. */
   reserved: Map<string, CalendarEvent[]>;
   /** Hours the student estimated for that day's deadlines. Items with no estimate add nothing. */
@@ -57,6 +59,7 @@ export function weekWorkload(ranked: PlannerItem[], events: CalendarEvent[], tod
       date,
       deadlines,
       events: others,
+      noClasses: noClassesOn(events, date),
       reserved,
       estimatedHours: deadlines.reduce((sum, item) => sum + (item.estimateHours ?? 0), 0),
       unestimated: deadlines.filter((item) => item.estimateHours === null || item.estimateHours === undefined).length,

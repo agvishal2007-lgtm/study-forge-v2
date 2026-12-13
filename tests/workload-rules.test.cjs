@@ -31,6 +31,7 @@ test('the week has seven days, keeps the given order, and counts each deadline o
   assert.equal(friday.plannedStudyMinutes, 90);
   assert.equal(days[1].deadlines.length, 0, 'finished work is not on the plan');
   assert.equal(days[3].events.length, 0, 'a no-classes marker is not an event to attend');
+  assert.deepEqual(days[3].noClasses.map((entry) => entry.id), ['off'], 'but the day still says why it is free');
   assert.equal(days.flatMap((day) => day.deadlines).length, 2, 'nothing beyond seven days, nothing twice');
 });
 

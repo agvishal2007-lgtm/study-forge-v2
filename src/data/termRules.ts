@@ -55,6 +55,29 @@ export function statusFor(term: Pick<Term, 'start' | 'end' | 'status'>, today: s
   return term.status;
 }
 
+/**
+ * One record per name. Two can exist when two devices, or two looks at the same page, each made
+ * one before seeing the other's; the one changed last carries whatever the student did with it.
+ */
+export function oneTermPerName(terms: Term[]): Term[] {
+  const kept = new Map<string, Term>();
+  for (const term of terms) {
+    const name = term.name.trim();
+    const other = kept.get(name);
+    if (!other || term.updatedAt > other.updatedAt) kept.set(name, term);
+  }
+  return [...kept.values()];
+}
+
+/**
+ * "Finished" on a term with no dates was only ever Study Forge's guess, so a class the student is
+ * still taking settles it: that term is on now. Dates, and putting a term away, are never overruled.
+ */
+export function withClassesNow(term: Term, namesWithActiveClasses: ReadonlySet<string>): Term {
+  if (term.status !== 'past' || term.start || term.end || !namesWithActiveClasses.has(term.name.trim())) return term;
+  return { ...term, status: 'current' };
+}
+
 /** Terms in the order a student thinks of them: what's on now, then what's coming, then back in time. */
 export function orderTerms(terms: Term[], today: string): Term[] {
   const rank: Record<TermStatus, number> = { current: 0, upcoming: 1, past: 2, archived: 3 };
