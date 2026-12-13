@@ -23,7 +23,11 @@ test('sign-in problems read in plain words, and closing the window stays quiet',
   assert.match(microsoft, /Microsoft sign-in didn't finish/);
   assert.doesNotMatch(microsoft, /password/i, 'no password was typed, so it never blames one');
   assert.match(say('auth/email-already-in-use'), /already exists/);
-  assert.match(say('auth/account-exists-with-different-credential'), /different way/);
+  // The email already has an account: signing in the old way connects the new one.
+  assert.match(say('auth/account-exists-with-different-credential'), /Sign in the way you used before/);
+  assert.match(describeAuthFailure({ code: 'auth/account-exists-with-different-credential' }, 'Yahoo'), /Yahoo will be connected/);
+  assert.match(say('auth/credential-already-in-use'), /different Study Forge account/);
+  assert.match(say('study-forge/last-sign-in-way'), /only way to sign in/);
   assert.match(say('auth/too-many-requests'), /Too many tries/);
   assert.match(say('auth/operation-not-allowed'), /isn't turned on/);
   assert.match(say('auth/admin-restricted-operation'), /school blocked/);
