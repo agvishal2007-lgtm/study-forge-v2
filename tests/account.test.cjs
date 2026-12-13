@@ -133,7 +133,7 @@ test('the sign-in button waits until sign-in can open immediately', async () => 
   await entry.close();
 });
 
-test('two panels scroll separately, each with its own scrollbar', async () => {
+test('two panels scroll separately, each with its own scrollbar when it needs one', async () => {
   const entry = await chromium.launchPersistentContext(path.join(work, 'layout'), { viewport: { width: 1000, height: 220 }, ignoreDefaultArgs: ['--hide-scrollbars'] });
   await returningStudent(entry);
   const page = entry.pages()[0] ?? (await entry.newPage());
@@ -150,7 +150,7 @@ test('two panels scroll separately, each with its own scrollbar', async () => {
     };
   });
   const start = await read();
-  assert.equal(start.leftBar, 'scroll');
+  assert.equal(start.leftBar, 'auto');
   assert.equal(start.rightBar, 'scroll');
   assert.ok(start.leftWidth > 0 && start.rightWidth > 0, 'both scrollbars take up real space');
   assert.equal(start.leftFits, false);
@@ -164,6 +164,11 @@ test('two panels scroll separately, each with its own scrollbar', async () => {
   assert.ok(now.left > 0);
   assert.equal(now.right, 0, 'scrolling the buttons leaves the section alone');
   await page.setViewportSize({ width: 1000, height: 800 });
+  // With room for every tab, a scrollbar would only squeeze the names.
+  now = await read();
+  assert.equal(now.leftFits, true);
+  assert.equal(now.leftWidth, 0, 'no scrollbar when there is nothing to scroll');
+  assert.ok(now.rightWidth > 0, 'the section keeps its scrollbar');
   await page.screenshot({ path: path.join(shots, 'layout-two-panels.png') });
   assert.equal(await page.locator('.nav-links').getByRole('link', { name: 'Settings' }).count(), 0, 'Settings left the sidebar');
   await entry.close();

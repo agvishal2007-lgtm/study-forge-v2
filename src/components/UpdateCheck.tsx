@@ -6,9 +6,9 @@ import { checkForUpdate, getOfflineState, subscribeOffline, useNewVersion } from
  * only home. The menu stays open while it looks, so the answer shows where it was asked.
  */
 export function UpdateMenuItem() {
-  const { supported, updateWaiting } = useSyncExternalStore(subscribeOffline, getOfflineState);
+  const { checksUpdates, updateWaiting } = useSyncExternalStore(subscribeOffline, getOfflineState);
   const [phase, setPhase] = useState<'idle' | 'checking' | 'current' | 'failed'>('idle');
-  if (!supported) return null;
+  if (!checksUpdates) return null;
   const act = async () => {
     if (updateWaiting) { useNewVersion(); return; }
     if (phase === 'checking') return;

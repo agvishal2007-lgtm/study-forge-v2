@@ -272,6 +272,48 @@ test('the Help menu checks for a new version and refreshes to it, and is the onl
   await help.waitFor();
 });
 
+test('a browser that blocks the offline worker still hears about a new version and can refresh to it', async () => {
+  const browser = await chromium.launch();
+  const index = path.join(site, 'index.html');
+  const published = fs.readFileSync(index, 'utf8');
+  try {
+    const blocked = await browser.newContext();
+    await returningStudent(blocked);
+    // What a private window or an app's built-in browser does.
+    await blocked.addInitScript(() => {
+      ServiceWorkerContainer.prototype.register = () => Promise.reject(new TypeError('blocked'));
+    });
+    const tab = await blocked.newPage();
+    const errors = [];
+    tab.on('pageerror', (error) => errors.push(error.message));
+    await tab.goto(URL_BASE);
+    const help = tab.getByRole('button', { name: 'Help', exact: true });
+    const check = tab.getByTestId('help-update');
+    await help.click();
+    await check.click();
+    await check.filter({ hasText: 'You have the newest version.' }).waitFor();
+    // The next version's main file has a new name.
+    const name = published.match(/assets\/(index-[^"]+)\.js/)[1];
+    fs.copyFileSync(path.join(site, 'assets', `${name}.js`), path.join(site, 'assets', `${name}-next.js`));
+    fs.writeFileSync(index, published.replace(`${name}.js`, `${name}-next.js`));
+    await check.click();
+    await check.filter({ hasText: 'Refresh to the new version' }).waitFor();
+    await tab.getByRole('button', { name: 'Refresh now', exact: true }).waitFor();
+    await Promise.all([tab.waitForEvent('load'), check.click()]);
+    assert.equal(await tab.locator(`script[src*="${name}-next.js"]`).count(), 1, 'it is on the new version');
+    await help.click();
+    await check.filter({ hasText: 'Check for updates' }).waitFor();
+    // No internet is said plainly, rather than claiming this is the newest.
+    await blocked.setOffline(true);
+    await check.click();
+    await check.filter({ hasText: "Couldn't check." }).waitFor();
+    assert.deepEqual(errors, []);
+  } finally {
+    fs.writeFileSync(index, published);
+    await browser.close();
+  }
+});
+
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });

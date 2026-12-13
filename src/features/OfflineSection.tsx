@@ -6,7 +6,7 @@ import { getOfflineState, installApp, subscribeOffline } from '../data/offline';
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export function OfflineSection() {
-  const { supported, ready, canInstall, installed } = useSyncExternalStore(subscribeOffline, getOfflineState);
+  const { supported, checksUpdates, ready, canInstall, installed } = useSyncExternalStore(subscribeOffline, getOfflineState);
   return (
     <>
     <section aria-labelledby="offline-heading" data-tour="offline" className="phone-install-guide">
@@ -37,7 +37,7 @@ export function OfflineSection() {
         {supported && ready && 'Study Forge is saved on this device, so it opens without internet.'}
       </p>
       <p>To check, open Study Forge online from its icon. Once this page says it opens without internet, turn on Airplane Mode and make sure Wi-Fi is off. Reopen Study Forge and try a saved note or file.</p>
-      {supported && <p>Study Forge looks for new versions by itself. To check now, tap <strong>? → Check for updates</strong> at the top.</p>}
+      {checksUpdates && <p>Study Forge looks for new versions by itself. To check now, tap <strong>? → Check for updates</strong> at the top.</p>}
       <p className="muted">Only files already on this device are available offline. Signing in, syncing, and downloading a cloud-only file need internet.</p>
 
       <h3>Share to Study Forge on iPhone</h3>
