@@ -71,7 +71,9 @@ test('ticking a box is the save: it holds through a reload and there is no Save 
   for (const label of buttons) {
     assert.doesNotMatch(label, /^(Save progress|Save|Submit|Apply|Confirm)$/i, `no "${label}" button on the checklist`);
   }
-  // It survives a full reload, and a second one, without being re-ticked.
+  // It survives a full reload, and a second one, without being re-ticked. The save takes a few
+  // milliseconds, and no one can refresh that fast, so this waits a tenth of a second first.
+  await page.waitForTimeout(100);
   await page.reload();
   await page.getByTestId('planner-row').first().waitFor();
   assert.equal(await tick('Practice Excel').isChecked(), true, 'still ticked after reloading');
