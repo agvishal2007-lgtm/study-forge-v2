@@ -18,6 +18,7 @@ const pageErrors = [];
 let tokenBehavior = 'ok';
 let workBehavior = 'ok';
 let lastScope = '';
+let googleBlocked = false;
 
 const COURSES = [
   { id: 'g1', name: 'Algebra 2', section: 'B', courseState: 'ACTIVE' },
@@ -42,7 +43,11 @@ before(async () => {
   browser = await chromium.launch();
   context = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'America/New_York' });
   await context.exposeFunction('__tokenAsked', (scope) => { lastScope = scope; return tokenBehavior; });
-  await context.route('https://accounts.google.com/gsi/client', (route) => route.fulfill({
+  // Google's code arrives late on purpose: on a slow connection a tap must wait for it, not fail.
+  await context.route('https://accounts.google.com/gsi/client', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    if (googleBlocked) return route.abort();
+    return route.fulfill({
     contentType: 'text/javascript',
     body: `window.google = { accounts: { oauth2: {
       revoke(token, done) { window.__revoked = token; done && done(); },
@@ -52,7 +57,7 @@ before(async () => {
         else config.callback({ access_token: 'fake-token', expires_in: 3600 });
       } }; },
     } } };`,
-  }));
+  }); });
   await context.route('https://classroom.googleapis.com/v1/**', (route) => {
     const url = new URL(route.request().url());
     const headers = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
@@ -205,6 +210,28 @@ test('a refused account is told it is the school, not them', async () => {
   } finally {
     tokenBehavior = 'ok';
   }
+});
+
+test('after a reload, getting the latest asks Google again instead of leaving a dead end', async () => {
+  tokenBehavior = 'ok';
+  workBehavior = 'ok';
+  await page.goto(`${URL_BASE}#/classroom`);
+  await page.reload();
+  await page.locator('[data-testid="classroom-connect"], [data-testid="classroom-look"]').first().click();
+  await page.getByTestId('classroom-plan').waitFor();
+  await page.reload();
+  lastScope = '';
+  await page.getByTestId('classroom-look').click();
+  await page.getByTestId('classroom-plan').waitFor();
+  assert.match(lastScope, /classroom\.courses\.readonly/);
+});
+
+test('when Google cannot be reached, it says so in plain words', async () => {
+  googleBlocked = true;
+  await page.reload();
+  await page.getByTestId('classroom-look').click();
+  await page.getByRole('alert').filter({ hasText: "Google couldn't be reached" }).waitFor();
+  googleBlocked = false;
 });
 
 test('no uncaught errors happened during the whole run', () => {

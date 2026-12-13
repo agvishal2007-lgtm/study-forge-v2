@@ -104,6 +104,11 @@ function askDrive(hint?: string): Promise<void> {
     keepAccess({ token: 'test-drive-token', expiresAt: Date.now() + 3600_000 });
     return Promise.resolve();
   }
+  if (!page.google?.accounts?.oauth2) {
+    // Google's code never arrived (offline, or blocked). Try loading it again for the next tap.
+    void prepareDrive().catch(() => undefined);
+    return Promise.reject(new DriveError("Google couldn't be reached. Check your internet connection and try again.", 'offline'));
+  }
   return new Promise((resolve, reject) => {
     const client = page.google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_DRIVE_CLIENT_ID,

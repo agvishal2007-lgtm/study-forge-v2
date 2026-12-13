@@ -59,6 +59,11 @@ export function askClassroom(hint?: string): Promise<void> {
     return Promise.reject(new ClassroomError('Study Forge is set to this device only, so Google Classroom is switched off.'));
   }
   if (hasClassroomAccess()) return Promise.resolve();
+  if (!page.google?.accounts?.oauth2) {
+    // Google's code never arrived (offline, or blocked). Try loading it again for the next tap.
+    void prepareClassroom().catch(() => undefined);
+    return Promise.reject(new ClassroomError("Google couldn't be reached. Check your internet connection and try again."));
+  }
   return new Promise((resolve, reject) => {
     const client = page.google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_DRIVE_CLIENT_ID,

@@ -34,7 +34,13 @@ export function ClassroomPage() {
   const { data } = useLive(async () => ({ connection: await getClassroomConnection() }));
 
   // Google's code is loaded ahead of the tap, because a window opened late gets blocked.
-  useEffect(() => { void prepareClassroom().catch(() => undefined); }, []);
+  // The buttons wait for it. If Google can't be reached they still work, and say so in plain words.
+  const [googleSettled, setGoogleSettled] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void prepareClassroom().catch(() => undefined).then(() => { if (active) setGoogleSettled(true); });
+    return () => { active = false; };
+  }, []);
 
   const offLimits = !allowsAccounts(school.level);
 
@@ -56,7 +62,7 @@ export function ClassroomPage() {
         await saveClassroomConnection({
           email: getActiveAccount()?.email ?? '',
           connectedAt: Date.now(),
-          lastImportAt: 0,
+          lastImportAt: data?.connection?.lastImportAt ?? 0,
         });
         await look();
       })
@@ -140,7 +146,7 @@ export function ClassroomPage() {
 
       {!data?.connection && !hasClassroomAccess() ? (
         <p className="row-actions">
-          <button className="button primary" type="button" onClick={connect} data-testid="classroom-connect">
+          <button className="button primary" type="button" onClick={connect} disabled={!googleSettled} data-testid="classroom-connect">
             Connect Google Classroom
           </button>
         </p>
@@ -151,7 +157,8 @@ export function ClassroomPage() {
             {data?.connection?.lastImportAt ? ' Brought in once already.' : ''}
           </p>
           <p className="row-actions">
-            <button className="button primary" type="button" onClick={() => void look()} data-testid="classroom-look">
+            {/* Google's permission is gone after an hour or a reload, so it's asked for again when needed. */}
+            <button className="button primary" type="button" onClick={() => { if (hasClassroomAccess()) void look(); else connect(); }} disabled={!googleSettled} data-testid="classroom-look">
               Get the latest from Classroom
             </button>
             <button

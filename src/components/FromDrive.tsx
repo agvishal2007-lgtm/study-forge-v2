@@ -7,10 +7,12 @@ import type { Material } from '../data/types';
 export function FromDrive({ material, email }: { material: Material; email?: string }) {
   const [received, setReceived] = useState<number | null>(null);
   const [failure, setFailure] = useState('');
+  const [googleSettled, setGoogleSettled] = useState(false);
   const stopper = useRef<AbortController | null>(null);
   useEffect(() => {
-    void prepareDrive().catch(() => undefined);
-    return () => stopper.current?.abort();
+    let active = true;
+    void prepareDrive().catch(() => undefined).then(() => { if (active) setGoogleSettled(true); });
+    return () => { active = false; stopper.current?.abort(); };
   }, []);
 
   if (!material.driveFileId) {
@@ -38,7 +40,7 @@ export function FromDrive({ material, email }: { material: Material; email?: str
     <div className="notice" data-testid="file-in-drive">
       <p>This file was added on another device. It's in your Google Drive, ready to bring here.</p>
       {received === null ? (
-        <button className="button" onClick={() => void get()}>Get it from Google Drive ({formatBytes(material.size)})</button>
+        <button className="button" disabled={!googleSettled} onClick={() => void get()}>Get it from Google Drive ({formatBytes(material.size)})</button>
       ) : (
         <>
           <p className="muted" role="status">Getting {material.name}: {formatBytes(received)} of {formatBytes(material.size)}. It's checked before it's saved.</p>

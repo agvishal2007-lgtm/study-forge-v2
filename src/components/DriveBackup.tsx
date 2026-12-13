@@ -17,13 +17,17 @@ export function DriveBackup({ email }: { email: string }) {
   const [on, setOn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  // Google's code has loaded, or couldn't be reached: either way a tap now gets a proper answer.
+  const [googleSettled, setGoogleSettled] = useState(false);
 
   useEffect(() => {
     void isDriveBackupOn().then((value) => {
       setOn(value);
       if (value) void backUpFiles();
     });
-    void prepareDrive().catch(() => undefined);
+    let active = true;
+    void prepareDrive().catch(() => undefined).then(() => { if (active) setGoogleSettled(true); });
+    return () => { active = false; };
   }, []);
 
   const act = async (work: () => Promise<void>, nowOn: boolean) => {
@@ -46,7 +50,7 @@ export function DriveBackup({ email }: { email: string }) {
       {!on ? (
         <>
           <p>Files and recordings can sync through your own Google Drive, into a folder called Study Forge. Study Forge can only see the files it puts there, never the rest of your Drive. It uses your Drive space, not ours.</p>
-          <button className="button" disabled={busy} onClick={() => void act(() => turnOnDriveBackup(email), true)}>Sync files with my Google Drive</button>
+          <button className="button" disabled={busy || !googleSettled} onClick={() => void act(() => turnOnDriveBackup(email), true)}>Sync files with my Google Drive</button>
         </>
       ) : (
         <>
@@ -62,7 +66,7 @@ export function DriveBackup({ email }: { email: string }) {
           )}
           {drive.message && drive.phase !== 'idle' && <p className="muted">{drive.message}</p>}
           <div className="row-actions">
-            {drive.phase === 'needs-permission' && <button className="button" disabled={busy} onClick={() => void act(() => reconnectDrive(email), true)}>Give Google Drive permission</button>}
+            {drive.phase === 'needs-permission' && <button className="button" disabled={busy || !googleSettled} onClick={() => void act(() => reconnectDrive(email), true)}>Give Google Drive permission</button>}
             <button className="text-button" disabled={busy} onClick={() => void act(turnOffDriveBackup, false)}>Stop syncing files from this device</button>
           </div>
           <p className="muted">A file counts as synced only after Google Drive confirms it arrived intact. Stopping keeps the copies already in your Drive.</p>
