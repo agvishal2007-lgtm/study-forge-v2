@@ -1,7 +1,10 @@
 .daily-home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-block: 1.2rem; }
 @media (min-width: 1080px) {
-  .daily-home { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: stretch; }
-  /* Side by side, both cards are the same height, so the schedule doesn't stop halfway down. */
+  .daily-home { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
+  /* The schedule is usually short beside a long work list: rather than a tall empty box, it keeps
+     its own height and stays in view while the work list scrolls past. */
+  .daily-home > .daily-home-card:first-child { position: sticky; top: 1rem; }
+  /* Each card keeps its own buttons at its end. */
   .daily-home-card { display: flex; flex-direction: column; }
   .daily-home-card .daily-home-actions { margin-top: auto; }
 }
@@ -29,3 +32,16 @@
   .daily-home-card .section-head h2 { text-align: var(--sf-heading-align); }
   .daily-home-card .section-head > .button { justify-self: var(--sf-action-items); max-inline-size: 100%; }
 }
+
+/* Every work row lines up the same way: the title takes the room, and the day picker (same width on
+   every row) sits beside Done, instead of some rows putting the picker on its own line. */
+.daily-home-work-item > div:first-child { flex: 1 1 13rem; min-width: 0; }
+.daily-home-work-item .daily-home-controls { flex-wrap: nowrap; align-items: center; }
+.daily-home-work-item .daily-home-controls select { inline-size: 10.5rem; max-inline-size: 100%; }
+@media (max-width: 420px) {
+  /* On a narrow phone (or with larger text) the picker shrinks first, and Done may drop under it,
+     so nothing ever pushes the page sideways. */
+  .daily-home-work-item .daily-home-controls { inline-size: 100%; flex-wrap: wrap; }
+  .daily-home-work-item .daily-home-controls select { flex: 1 1 7rem; inline-size: auto; min-inline-size: 0; }
+}
+

@@ -41,7 +41,7 @@ export function DriveBackup({ email }: { email: string }) {
 
   if (on === null) return null;
   return (
-    <section aria-labelledby="drive-heading" data-testid="drive-backup">
+    <section aria-labelledby="drive-heading" data-testid="drive-backup" className="dash-card">
       <h3 id="drive-heading">Files and recordings on your other devices</h3>
       {!on ? (
         <>

@@ -106,6 +106,8 @@
   /* The underline runs the full width of the section, not halfway. */
   justify-self: stretch;
   width: 100%;
+  /* A general rule keeps lines of reading text short; this is a heading rule, not reading text. */
+  max-width: none;
   padding-block-end: .4rem;
   border-bottom: 1px solid var(--line-strong);
 }
@@ -167,3 +169,11 @@
 }
 
 .today-first-actions { margin-block-end: .8rem; }
+
+/*
+ * Two cards side by side should share a row; a card left alone on the last row of a two-column
+ * grid spans the row instead of leaving half the width empty beside it.
+ */
+.today-dashboard .dash-grid { display: flex; flex-wrap: wrap; }
+.today-dashboard .dash-grid > * { flex: 1 1 min(100%, 27rem); min-width: 0; max-width: none; }
+.today-dashboard .dash-grid > .dash-wide { flex-basis: 100%; }

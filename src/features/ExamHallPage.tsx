@@ -1,4 +1,4 @@
-import { ReviewViewLinks } from '../components/WorkspaceViewLinks';
+import { ReviewCreateLink, ReviewViewLinks } from '../components/WorkspaceViewLinks';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { listCardProgress, listCards, listDecks } from '../data/flashcards';
@@ -67,12 +67,13 @@ export function ExamHallPage() {
   return (
     <div className="page dashboard">
       {/* The tab strip sits above the title, as on every other workspace page. */}
-      <ReviewViewLinks active="exams" courseId={courseId} />
+      <ReviewViewLinks active="exams" courseId={courseId} showCreate={false} />
       <header className="workspace-page-head">
         <div><span className="workspace-eyebrow">Review</span><h1>Exam Hall</h1>
         <p className="muted">Everything for getting ready: mock exams, quick review, and what's left to do.</p>
         </div>
       </header>
+      <ReviewCreateLink active="exams" courseId={courseId} />
       {inProgress && <p className="notice" data-testid="exam-in-progress">You have a mock exam in progress. <Link to="/exams/run">Go back to it</Link></p>}
       <label className="search exam-course">Course
         <select aria-label="Course" value={courseId} onChange={(event) => setCourseId(event.target.value)}>

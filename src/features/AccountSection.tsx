@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { forgetLook } from '../data/personalLook';
 import { Link } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { LEVEL_LABEL, isDeviceOnly, useSchool } from '../data/schoolLevel';
@@ -12,6 +13,12 @@ import { SignInWays } from '../components/SignInWays';
 import { deleteOnlineCopy, deleteWholeAccount, getSyncState, loadBackend, signOutOfAccount, subscribeSync, syncNow, type SyncPhase } from '../data/sync';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+/** "1 course and 1 note": only what there is, so a list never reads "0 files, 0 lessons". */
+const listOf = (counts: [number, string][]) => {
+  const parts = counts.filter(([count]) => count > 0).map(([count, word]) => plural(count, word));
+  if (parts.length === 0) return 'nothing yet';
+  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+};
 
 const PHASE_TEXT: Record<SyncPhase, string> = {
   off: 'Connecting…',
@@ -65,7 +72,7 @@ export function AccountSection() {
 
   if (!account) {
     return (
-      <section aria-labelledby="account-heading" data-tour="sync-files">
+      <section aria-labelledby="account-heading" data-tour="sync-files" className="account-stack">
         <h2 id="account-heading">Account</h2>
         <p>{isDeviceOnly()
           ? `Study Forge is set to ${LEVEL_LABEL[school.level]}, so everything stays on this device. There's no account and nothing is sent anywhere.`
@@ -82,7 +89,7 @@ export function AccountSection() {
 
   const trouble = sync.phase === 'offline' || sync.phase === 'quota' || sync.phase === 'denied' || sync.phase === 'error';
   return (
-    <section aria-labelledby="account-heading" data-tour="sync-files">
+    <section aria-labelledby="account-heading" data-tour="sync-files" className="account-stack">
       <h2 id="account-heading">Account</h2>
       {looksLikeEmail(account.email) && <section aria-labelledby="account-sign-in" className="dash-card">
         <h3 id="account-sign-in">Sign-in details</h3>
@@ -91,6 +98,8 @@ export function AccountSection() {
         <div className="session-actions"><Link className="button" to="/forgot-password" state={{ fromAccount: true }}>Reset password</Link></div>
       </section>}
       <SignInWays email={account.email} />
+      <section aria-labelledby="account-sync" className="dash-card">
+      <h3 id="account-sync">Syncing</h3>
       <p className={trouble ? 'notice' : 'muted'} role="status" data-testid="sync-status" data-phase={sync.phase}>
         {PHASE_TEXT[sync.phase]}{sync.phase === 'synced' && sync.lastSyncedAt ? ` on ${formatDate(sync.lastSyncedAt)}.` : ''}
       </p>
@@ -108,17 +117,15 @@ export function AccountSection() {
       <p className="muted">Courses, notes, lessons, progress, file names and settings follow you automatically. Files and recordings themselves sync through your Google Drive, below.</p>
       <div className="row-actions">
         <button className="button" disabled={busy} onClick={() => void syncNow()}>Save online now</button>
-        <button className="text-button danger-text" disabled={busy} onClick={() => setConfirm('remove-device')}>Remove my work from this device</button>
-        <button className="text-button danger-text" disabled={busy} onClick={() => setConfirm('delete-online')}>Delete my online copy</button>
-        <button className="text-button danger-text" disabled={busy} onClick={() => setConfirm('delete-account')}>Delete my account</button>
       </div>
+      </section>
       {failure && <p className="error" role="alert">{failure}</p>}
       <DriveBackup email={account.email} />
       {notice && <p className="notice" role="status">{notice}</p>}
 
       {guest && !report && (
         <div className="notice" data-testid="guest-offer">
-          <p>This device also has work from before you signed in: {plural(guest.courses, 'course')}, {plural(guest.files, 'file')}, {plural(guest.notes, 'note')}, and {plural(guest.lessons, 'lesson')}. It isn't in your account yet.</p>
+          <p>This device also has work from before you signed in: {listOf([[guest.courses, 'course'], [guest.files, 'file'], [guest.notes, 'note'], [guest.lessons, 'lesson']])}. It isn't in your account yet.</p>
           <p className="muted">Only add it if it's yours. On a shared computer, it could be someone else's.</p>
           <div className="row-actions">
             <button className="button" disabled={busy} onClick={() => void copyGuest()}>Add it to my account</button>
@@ -128,13 +135,24 @@ export function AccountSection() {
       )}
       {report && (
         <div className="notice" role="status" data-testid="guest-report">
-          <p>Added {plural(report.coursesAdded, 'course')}, {plural(report.filesAdded, 'file')}, {plural(report.notesAdded, 'note')}, and {plural(report.lessonsAdded, 'lesson')} to your account.</p>
+          <p>Added {listOf([[report.coursesAdded, 'course'], [report.filesAdded, 'file'], [report.notesAdded, 'note'], [report.lessonsAdded, 'lesson']])} to your account.</p>
           {report.damaged.length > 0 && <p className="error">{plural(report.damaged.length, 'file')} couldn't be copied: {report.damaged.join(', ')}. The originals weren't changed.</p>}
           {report.stoppedEarly && <p className="error">{report.stoppedEarly}</p>}
           <p>The original copy is still in this browser's no-account space.</p>
           <button className="text-button danger-text" onClick={() => setConfirm('remove-guest')}>Delete the original copy</button>
         </div>
       )}
+
+      {/* Kept apart and last, so removing or deleting is never mistaken for an everyday button. */}
+      <section aria-labelledby="account-remove" className="dash-card account-danger">
+        <h3 id="account-remove">Remove or delete</h3>
+        <p className="muted small">Each of these asks first. Your Google, Microsoft or Yahoo account itself is never touched.</p>
+        <div className="row-actions">
+          <button className="text-button danger-text" disabled={busy} onClick={() => setConfirm('remove-device')}>Remove my work from this device</button>
+          <button className="text-button danger-text" disabled={busy} onClick={() => setConfirm('delete-online')}>Delete my online copy</button>
+          <button className="text-button danger-text" disabled={busy} onClick={() => setConfirm('delete-account')}>Delete my account</button>
+        </div>
+      </section>
 
       {confirm === 'remove-device' && (
         <ConfirmDialog
@@ -197,9 +215,11 @@ export function AccountSection() {
             setBusy(true);
             setFailure('');
             try {
+              const leaving = account.uid;
               await deleteWholeAccount();
               await signOutOfAccount().catch(() => undefined);
               switchAccount(null);
+              forgetLook(leaving);
             } catch (error) {
               // A closed sign-in window or a stale sign-in stops it before anything is deleted.
               const reason = describeAuthFailure(error);

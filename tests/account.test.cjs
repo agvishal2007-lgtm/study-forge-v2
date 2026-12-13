@@ -213,7 +213,7 @@ test('signing in starts a separate space, and copying earlier work is the studen
   const page = await device('laptop', ALICE);
   await signIn(page);
   await page.getByRole('button', { name: /Account menu for alice@tcnj.edu/ }).waitFor();
-  await page.getByTestId('guest-offer').getByText('1 course, 0 files, 1 note').waitFor();
+  await page.getByTestId('guest-offer').getByText('1 course and 1 note').waitFor();
   await page.screenshot({ path: path.join(shots, 'account-signed-in.png') });
   // The profile picture replaced Sign in, and the menu opens, closes, and leads to Settings.
   assert.equal(await signInButton(page).count(), 0);
@@ -234,7 +234,7 @@ test('signing in starts a separate space, and copying earlier work is the studen
   assert.equal(await page.getByRole('link', { name: 'Guest note' }).count(), 0, 'not added without asking');
   await nav(page, 'Settings');
   await page.getByRole('button', { name: 'Add it to my account' }).click();
-  await page.getByTestId('guest-report').getByText('Added 1 course, 0 files, 1 note').waitFor();
+  await page.getByTestId('guest-report').getByText('Added 1 course and 1 note').waitFor();
   await nav(page, 'Notes');
   await page.getByRole('link', { name: 'Guest note' }).waitFor();
   await saved(page);

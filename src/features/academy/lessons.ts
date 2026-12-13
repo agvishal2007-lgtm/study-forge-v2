@@ -730,7 +730,7 @@ const ACCOUNT_MORE: Lesson[] = [
       ['Only to run Study Forge: no ads, tracking cookies or analytics, and it’s never sold', 'That’s what the Privacy Policy promises.'],
       ['Showing you ads', 'There are no ads.'],
       ['Selling it to schools', 'Your information is never sold.']),
-    feedback: 'Right. Delete my online copy, in Settings, removes what’s saved online.',
+    feedback: 'Right. In Settings → Account, under Remove or delete, Delete my online copy removes what’s saved online, and Delete my account removes the account itself too.',
   },
   {
     id: 'undo',
@@ -860,6 +860,17 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
         'You want a new account with an email address. Which tab do you open?', 'You are making a new account, not returning to an old one.'),
       feedback: 'Right. Use Log In or Forgot your password? if you already have an account. When signed in, Settings → Account shows your sign-in email and lets you request a reset link, not reveal your old password.',
       tip: 'Elementary and Middle school workspaces are device-only and do not offer sign-in.',
+    },
+    {
+      id: 'backup-sign-in',
+      title: 'Add a backup way to sign in',
+      intro: 'Settings → Account → Ways to sign in lists every way into your account: Google, Microsoft, Yahoo, or an email and password. Each one opens the same account and the same synced work.',
+      activity: ask('You sign in with Google. If Google ever stops working for you, how do you still get in?',
+        ['Add a password (or Microsoft or Yahoo) under Ways to sign in now, while you can', 'Any way listed there opens this same account.'],
+        ['Make a second account with my email', 'A second account would be empty and separate from your work.'],
+        ['Use my Google password on Study Forge', 'A Study Forge password is its own, never your Google one.']),
+      feedback: 'Right. Add one more way while you’re signed in. A way can be removed later, but never the last one, so you can’t lock yourself out.',
+      tip: 'Signed in with one way and an old account already uses another? Sign in the old way once and Study Forge connects the new way for you.',
     },
     {
       id: 'classroom-connection',

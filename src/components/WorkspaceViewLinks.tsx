@@ -47,7 +47,6 @@ export function CalendarViewLinks({ active }: { active: CalendarView | 'schedule
 
 export function ReviewViewLinks({ active, courseId, showCreate = true }: { active: 'home' | 'cards' | 'practice' | 'exams' | 'progress' | 'games'; courseId: string; showCreate?: boolean }) {
   const examAvailable = showsExamTools(useSchool().level);
-  const output = active === 'cards' ? 'cards' : active === 'practice' ? 'quiz' : 'exam';
   return <>
     <WorkspaceViewLinks label="Review tools" active={active} links={[
       { key: 'cards', label: 'Flashcards', to: scopedPath('/cards', courseId) },
@@ -56,10 +55,16 @@ export function ReviewViewLinks({ active, courseId, showCreate = true }: { activ
       { key: 'games', label: 'Games', to: scopedPath('/review/games', courseId) },
       { key: 'progress', label: 'Progress', to: '/progress' },
     ]} />
-    {showCreate && active !== 'progress' && active !== 'home' && active !== 'games' && <div className="row-actions review-source-actions">
-      <Link className="button" to={scopedPath(`/study/create?output=${output}`, courseId === 'none' ? '' : courseId)}>
-        Create from study materials
-      </Link>
-    </div>}
+    {showCreate && active !== 'progress' && active !== 'home' && active !== 'games' && <ReviewCreateLink active={active} courseId={courseId} />}
   </>;
+}
+
+/** "Create from study materials" for a Review page, placed under its title rather than above it. */
+export function ReviewCreateLink({ active, courseId }: { active: 'cards' | 'practice' | 'exams' | 'home' | 'progress' | 'games'; courseId: string }) {
+  const output = active === 'cards' ? 'cards' : active === 'practice' ? 'quiz' : 'exam';
+  return <div className="row-actions review-source-actions">
+    <Link className="button" to={scopedPath(`/study/create?output=${output}`, courseId === 'none' ? '' : courseId)}>
+      Create from study materials
+    </Link>
+  </div>;
 }

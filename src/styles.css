@@ -1482,7 +1482,7 @@ code.note-math { font-family: ui-monospace, monospace; }
 .settings-page [aria-labelledby="appearance-heading"] .segmented { display: flex; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; justify-content: center; }
 .settings-page [aria-labelledby="appearance-heading"] .segmented + p, .settings-page [aria-labelledby="appearance-heading"] .pref-row > p { text-align: center; }
 .settings-page .row-actions, .settings-page section > .button { justify-content: center; }
-.settings-page [aria-labelledby="backup-heading"] .row-actions, .settings-page [aria-labelledby="backup-heading"] > p { text-align: center; justify-content: center; }
+.settings-page [aria-labelledby="backup-heading"] .row-actions { justify-content: center; }
 
 /* On a phone, a group of choices fills its row evenly, with no empty space left inside the bubble. */
 @media (max-width: 720px) {
@@ -2430,8 +2430,6 @@ input[type='checkbox'] {
 /* "What this counts" folds away. */
 .dash-counts summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: .5rem; }
 .dash-counts summary::-webkit-details-marker { display: none; }
-.dash-counts summary::after { content: '+'; font-size: 1.3rem; color: var(--muted); }
-.dash-counts[open] summary::after { content: '−'; }
 .dash-counts[open] summary { margin-bottom: .5rem; }
 
 /* On a phone, small links in cards get a full-size tap area. */
@@ -2662,8 +2660,10 @@ input[type='checkbox'] {
 .planner-filter-status { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
 .planner-filter-status .text-button { min-height: 44px; }
 @media (max-width: 600px) {
-  .page .settings-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .35rem; overflow: visible; margin-inline: 0; padding-inline: 0; }
+  .page .settings-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; overflow: visible; margin-inline: 0; padding-inline: 0; }
   .page .settings-nav a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+  /* An odd one out at the end spans the row instead of sitting alone at the left. */
+  .page .settings-nav a:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 /* Keep all three month buttons available when phone text is enlarged. */
@@ -2796,3 +2796,76 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
 .sign-in-way-list { display: grid; gap: .35rem; margin: .5rem 0; }
 .sign-in-way { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-height: 44px; padding: .35rem .75rem; border: 1px solid var(--line); border-radius: 10px; }
 .sign-in-way > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Settings → Account: each group (sign-in, ways in, syncing, Drive, remove or delete) gets room to breathe. */
+.account-stack { display: flex; flex-direction: column; gap: 1rem; }
+.account-stack > * { margin-block: 0; }
+.account-stack > .dash-card > h3:first-child { margin-top: 0; }
+.account-stack .dash-card .row-actions { margin-top: .75rem; }
+.account-danger { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger, #c0392b) 35%, var(--line)); }
+
+
+/*
+ * One look for every fold-away section: a small arrow before the title that turns when it opens.
+ * Before, some showed the browser's ▶, some a + after the title and some nothing at all. The few
+ * with a look of their own (adding a link, a topic's options, pasting a reading list, course
+ * management) keep it.
+ */
+#content details > summary:not(:is(.link-adder, .topic-options, .course-management, .reading-import .bulk-paste) > summary) {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: .55rem;
+}
+#content details > summary:not(:is(.link-adder, .topic-options, .course-management, .reading-import .bulk-paste) > summary)::-webkit-details-marker { display: none; }
+#content details > summary:not(:is(.link-adder, .topic-options, .course-management, .reading-import .bulk-paste) > summary)::before {
+  content: ''; flex: none; inline-size: .45em; block-size: .45em; margin-inline: .1em .15em;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform .15s ease; opacity: .75;
+}
+#content details[open] > summary:not(:is(.link-adder, .topic-options, .course-management, .reading-import .bulk-paste) > summary)::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { #content details > summary::before { transition: none; } }
+/* The two Notes page fold-aways are the same kind of box, so they look the same. */
+.study-notes-picker, [data-testid='new-video-lecture-note'] {
+  background: var(--raised); border: 1px solid var(--line); border-radius: 14px; box-shadow: none;
+  padding: .3rem 1rem; margin-block: .75rem;
+}
+
+/*
+ * Settings reads one way throughout: explanations start at the left edge like every other
+ * section, and a section's buttons sit centered under them, a lone button as much as a row.
+ * Dropdowns stop at a readable width instead of stretching across a wide screen.
+ */
+@media (min-width: 721px) { .settings-nav { justify-content: center; } }
+.settings-page section > .button, .settings-page section > a.button { display: flex; width: fit-content; margin-inline: auto; }
+.settings-page select { max-inline-size: 32rem; }
+/* On a phone, a row of three or more tool buttons becomes one neat column of equal buttons,
+   instead of wrapping into rows of one, two and one. */
+@media (max-width: 600px) {
+  .page nav.workspace-tools:has(> .button:nth-child(3)) { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .page nav.workspace-tools:has(> .button:nth-child(3)) > .button { width: 100%; justify-content: center; text-align: center; }
+}
+/* On a wide screen, Settings reads as one centered column: text, choices and buttons line up
+   under each other instead of the text hugging the left while the buttons center on the page. */
+@media (min-width: 1000px) {
+  .settings-page .settings-category { max-inline-size: 56rem; margin-inline: auto; }
+}
+/* Library: the upload box and the empty note under it are the page's width, like the list they
+   introduce, rather than two different part-widths that end at odd places. */
+.page > .drop, .page > .workspace-empty { max-inline-size: none; }
+/* Record: the setup card and "Recorded somewhere else?" share one centered column under the
+   centered title, instead of the card hugging the left while its heading sits in the middle. */
+.page > .studio, .page > .record-elsewhere { max-inline-size: 48rem; margin-inline: auto; }
+.page > .record-elsewhere > .drop { max-inline-size: none; }
+/* A deck row has no tick box, so its name takes the room and Review / Match sit at the right edge,
+   instead of borrowing the Planner's three columns and squeezing the buttons against the name. */
+.planner-row[data-testid='deck-row'] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+@media (max-width: 560px) {
+  .planner-row[data-testid='deck-row'] { grid-template-columns: minmax(0, 1fr); }
+  .planner-row[data-testid='deck-row'] .planner-actions { grid-column: 1; }
+}
+/* A row of buttons isn't reading text, so the reading-width cap doesn't apply: it centers on the
+   page like every other action row (Practice's "Combine practice sets" sat off to the left). */
+.page > p.session-actions, .page > .session-actions { max-inline-size: none; }
+/* Academy: with seven groups the last one sat alone at the left. It moves to the middle of its row. */
+@media (min-width: 1300px) {
+  .academy-modules { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .academy-modules > :last-child:nth-child(3n+1) { grid-column: 2; }
+}

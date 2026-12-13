@@ -81,3 +81,8 @@ export function settleLeftoverLook(signedIn: boolean): boolean {
     return false;
   }
 }
+
+/** Forgets a deleted account's saved look, so nothing of that account is left on this computer. */
+export function forgetLook(uid: string): void {
+  try { localStorage.removeItem(stashName(uid)); } catch { /* nothing kept */ }
+}

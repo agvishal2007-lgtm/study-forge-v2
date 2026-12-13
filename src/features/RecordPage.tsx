@@ -362,7 +362,7 @@ function RecordSetup({ initialCourse, initialTopic }: { initialCourse: string; i
       <Interrupted />
 
       {!running && (
-        <section aria-labelledby="other-recorder">
+        <section aria-labelledby="other-recorder" className="record-elsewhere">
           <h2 id="other-recorder">Recorded somewhere else?</h2>
           <p className="muted">Add audio or video from your phone's recorder app or anywhere else.</p>
           <AddFiles courseId={filedCourseId} topicId={filedTopicId} />

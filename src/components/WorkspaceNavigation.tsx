@@ -92,7 +92,8 @@ export function SecondaryWorkspaceNavigation() {
   const tab = pathname === '/manage' ? 'home' : ['/trash', '/bin'].includes(pathname) ? 'trash'
     : ['/help', '/academy'].some(route => isUnder(pathname, route)) ? 'help'
     : pathname === '/settings/account' && query.get('go') === 'backup' ? 'backups'
-    : pathname === '/settings/account' ? 'connections' : 'settings';
+    // Only the Connections link itself lights Connections; the Account settings page is Settings.
+    : pathname === '/settings/account' && query.get('go') === 'school-connections' ? 'connections' : 'settings';
   return <div className="workspace-secondary">
     <WorkspaceViewLinks label="Manage tools" active={tab} links={[
       { key: 'settings', label: 'Settings', to: '/settings' },

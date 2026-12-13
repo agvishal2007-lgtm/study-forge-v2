@@ -9,8 +9,11 @@
   font-weight: 700;
 }
 
+/* The two buttons share a row and the hint sits under them, so neither button is left alone. */
 .planner-import-tools > p {
   margin: 0;
+  flex-basis: 100%;
+  text-align: center;
 }
 
 /* Filters fold away on a phone; on wider screens the toggle is hidden and they always show. */

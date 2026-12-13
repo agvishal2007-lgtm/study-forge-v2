@@ -117,6 +117,10 @@ export function createFirebaseBackend(app: FirebaseApp, auth: Auth, db: Firestor
       const { currentUser } = auth;
       if (!currentUser) return false;
       await reload(currentUser).catch(() => undefined);
+      // Google only signs someone in after checking the address is theirs, so a password added to
+      // a Google sign-in with the same email needs no second check.
+      const sameEmail = (entry: { email: string | null }) => (entry.email ?? '').toLowerCase() === (currentUser.email ?? '').toLowerCase();
+      if (currentUser.providerData.some((entry) => entry.providerId === 'google.com' && sameEmail(entry))) return false;
       return !currentUser.emailVerified && currentUser.providerData.some((entry) => entry.providerId === 'password');
     },
     async sendEmailConfirmation() {
