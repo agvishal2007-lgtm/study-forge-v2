@@ -90,3 +90,6 @@
   .simple-mode-switch input[type='checkbox'] { opacity: 1; inline-size: 44px; }
   .simple-mode-track { visibility: hidden; }
 }
+
+/* The help sits under its label with the same alignment, not as centered lines under a left label. */
+.simple-mode-setting .simple-mode-help { text-align: start; margin-top: .35rem; max-width: 40rem; }

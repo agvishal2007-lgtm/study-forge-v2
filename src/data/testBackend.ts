@@ -1,4 +1,4 @@
-import { BackendError, type AccountBackend, type AccountUser } from './accountBackend';
+import { BackendError, type AccountBackend, type AccountUser, type SignInWay, type WaitingConnection } from './accountBackend';
 
 /** Only included in the test build. It talks to tests/fakeAccountServer.cjs in place of Firebase. */
 const STORED = 'test-signed-in-user';
@@ -29,7 +29,16 @@ async function authCall(path: string, body: unknown): Promise<AccountUser> {
   return answer;
 }
 
-const storedUser = (): (AccountUser & { password?: boolean }) | null => JSON.parse(localStorage.getItem(STORED) ?? 'null');
+const storedUser = (): (AccountUser & { password?: boolean; ways?: SignInWay[] }) | null => JSON.parse(localStorage.getItem(STORED) ?? 'null');
+const testWindow = window as unknown as { __testSignIn?: AccountUser | string; __testSignInEmail?: string; __testLink?: string };
+/** The fake keeps each account's ways in on the stored user, which is all the tests need. */
+const waysNow = (): SignInWay[] => { const user = storedUser(); return user ? user.ways ?? [user.password ? 'password' : 'google'] : []; };
+const saveWays = (ways: SignInWay[]) => { const user = storedUser(); if (user) localStorage.setItem(STORED, JSON.stringify({ ...user, ways })); return ways; };
+let waiting: WaitingConnection | null = null;
+const connectWaiting = (email: string) => {
+  if (waiting && waiting.email.toLowerCase() === email.toLowerCase()) saveWays([...new Set([...waysNow(), waiting.provider])]);
+  waiting = null;
+};
 
 export const backend: AccountBackend = {
   providers: ['google', 'microsoft', 'yahoo'],
@@ -41,6 +50,7 @@ export const backend: AccountBackend = {
   async signInWithEmail(email, password) {
     const user = await authCall('/signIn', { email, password });
     localStorage.setItem(STORED, JSON.stringify({ ...user, password: true }));
+    connectWaiting(email);
     return user;
   },
   async sendPasswordReset(email) {
@@ -59,8 +69,11 @@ export const backend: AccountBackend = {
     const stored = localStorage.getItem(STORED);
     setTimeout(() => listener(stored ? JSON.parse(stored) : null), 0);
   },
-  async signIn() {
-    const user = (window as unknown as { __testSignIn?: AccountUser | string }).__testSignIn;
+  async signIn(provider = 'google') {
+    const user = testWindow.__testSignIn;
+    if (typeof user === 'string' && user.includes('account-exists-with-different-credential') && testWindow.__testSignInEmail) {
+      waiting = { email: testWindow.__testSignInEmail, provider };
+    }
     if (typeof user === 'string' || !user) throw Object.assign(new Error('closed'), { code: user ?? 'auth/popup-closed-by-user' });
     localStorage.setItem(STORED, JSON.stringify(user));
     return user;
@@ -68,6 +81,22 @@ export const backend: AccountBackend = {
   async signOut() {
     localStorage.removeItem(STORED);
   },
+  async signInWays() { return waysNow(); },
+  async addSignInWay(provider) {
+    if (testWindow.__testLink) throw Object.assign(new Error('refused'), { code: testWindow.__testLink });
+    return saveWays([...new Set([...waysNow(), provider])]);
+  },
+  async addPassword(password) {
+    if (password.length < 8) throw Object.assign(new Error('weak'), { code: 'auth/weak-password' });
+    return saveWays([...new Set([...waysNow(), 'password' as const])]);
+  },
+  async removeSignInWay(way) {
+    const ways = waysNow();
+    if (ways.length <= 1) throw Object.assign(new Error('Last way in.'), { code: 'study-forge/last-sign-in-way' });
+    return saveWays(ways.filter((entry) => entry !== way));
+  },
+  waitingConnection: () => waiting,
+  forgetWaitingConnection() { waiting = null; },
   pull: (uid, since) => call('/pull', { uid, since }),
   push: (uid, items) => call('/push', { uid, items }),
   watchChanges(uid, since, onChange) {

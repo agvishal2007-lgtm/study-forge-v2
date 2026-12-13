@@ -153,7 +153,7 @@ export function SearchPage() {
       </header>
       <div className="search-controls" role="search" aria-label="Find saved Study Forge items">
         <label className="search" data-tour="search-box">Search everything
-          <input id="study-forge-search-input" ref={input} type="search" value={query} onChange={(event) => updateSearch(event.target.value)} placeholder="Accruals, chapter 3, midterm…" />
+          <input id="study-forge-search-input" ref={input} type="search" value={query} onChange={(event) => updateSearch(event.target.value)} placeholder="Notes, files, deadlines, chapter 3…" />
         </label>
         <label className="search-scope">Search in
           <select ref={scopePicker} value={scope} onChange={event => updateSearch(query, event.target.value as SearchGroup | 'All')}>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AddFiles } from '../components/AddFiles';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { GradesSection } from './GradesSection';
@@ -34,6 +34,8 @@ export function CourseDetailPage() {
   const { rotation } = school;
   const simple = useDisplayPrefs().workspaceView === 'simple';
   const [topicName, setTopicName] = useState('');
+  const [topicAdded, setTopicAdded] = useState('');
+  const justCreated = Boolean((useLocation().state as { justCreated?: boolean } | null)?.justCreated);
   const [topicHeading, setTopicHeading] = useState('');
   const [editingCourse, setEditingCourse] = useState(false);
   const [failure, setFailure] = useState('');
@@ -63,6 +65,8 @@ export function CourseDetailPage() {
 
   const attempt = async (action: () => Promise<void>) => {
     setFailure('');
+    // The "Added …" note is only about the last thing done; any other change clears it.
+    setTopicAdded('');
     try {
       await action();
     } catch (problem) {
@@ -117,12 +121,11 @@ export function CourseDetailPage() {
         </div>
         <div className="head-actions">
           <button className="button" onClick={() => setEditingCourse(!editingCourse)}>{editingCourse ? 'Close' : `Edit ${words.course}`}</button>
-          {simple && ready ? <details className="course-management">
-            <summary className="button">More {words.course} options</summary>
-            <div className="head-actions course-management-actions">{lifecycleActions}</div>
-          </details> : lifecycleActions}
         </div>
       </header>
+      {justCreated && <p className="notice" role="status" data-testid="course-created">
+        {words.Course} created. Next, add a topic, an assignment, or your first files below.
+      </p>}
       <nav className="course-shortcuts" aria-label={`In this ${words.course}`}>
         {destinations.map(item => <button type="button" key={item.id} onClick={() => jump(item.id)}>
           <strong>{item.title}</strong><span aria-hidden="true">{item.detail}</span>
@@ -226,7 +229,7 @@ export function CourseDetailPage() {
       <section aria-labelledby="course-files">
         <h2 id="course-files">Files</h2>
         <AddFiles courseId={course.id} />
-        {course.status === 'active' && <p><Link className="button" to={`/planner?course=${course.id}&syllabus=1`}>Upload Syllabus</Link></p>}
+        {course.status === 'active' && (school.level === 'high' || school.level === 'college') && <p><Link className="button" to={`/planner?course=${course.id}&syllabus=1`}>Upload Syllabus</Link></p>}
         <details className="link-adder">
           <summary>Save a link</summary>
           <SaveLinkForm courseId={course.id} />
@@ -268,13 +271,20 @@ export function CourseDetailPage() {
           onSubmit={(event) => {
             event.preventDefault();
             if (!topicName.trim()) return;
-            void attempt(async () => { await createTopic(course.id, topicName, topicHeading); setTopicName(''); });
+            void attempt(async () => {
+              const name = topicName.trim();
+              await createTopic(course.id, topicName, topicHeading);
+              setTopicName('');
+              // Say it worked: the new topic is added further down, often below the screen's edge.
+              setTopicAdded(name);
+            });
           }}
         >
-          <label>New topic<input value={topicName} onChange={(event) => setTopicName(event.target.value)} placeholder="The accounting equation" /></label>
+          <label>New topic<input value={topicName} onChange={(event) => setTopicName(event.target.value)} placeholder="Week 1 basics" /></label>
           <label>Under heading<input value={topicHeading} onChange={(event) => setTopicHeading(event.target.value)} placeholder="Chapter 1" list="course-headings" /></label>
           <button className="button" type="submit">Add topic</button>
         </form>
+        {topicAdded && <p className="muted small" role="status" data-testid="topic-added">Added “{topicAdded}” below. Add files or a note to it there.</p>}
         <datalist id="course-headings">
           {[...new Set(topics.map((topic) => topic.heading).filter(Boolean))].map((heading) => <option key={heading} value={heading} />)}
         </datalist>
@@ -314,6 +324,14 @@ export function CourseDetailPage() {
           </ul>
         </section>
       )}
+
+      {/* Archive and Move to Trash sit at the end, not first thing on a brand-new course. */}
+      <section className="course-lifecycle" aria-label={`${words.Course} options`}>
+        {simple && ready ? <details className="course-management">
+          <summary className="button">More {words.course} options</summary>
+          <div className="head-actions course-management-actions">{lifecycleActions}</div>
+        </details> : <div className="head-actions">{lifecycleActions}</div>}
+      </section>
     </div>
   );
 }
@@ -334,13 +352,17 @@ function TopicCard({ topic, index, last, course, materials, placeOf, notes, atte
     <article className="topic">
       <header>
         <h4>{topic.name}</h4>
-        <span className="head-actions">
+        {/* Eight buttons on every topic was too many: arranging, renaming and removing sit under Options. */}
+        <details className="topic-options">
+          <summary className="text-button" aria-label={`Options for topic ${topic.name}`}>Options</summary>
+          <span className="head-actions">
           <button className="text-button" disabled={index === 0} onClick={() => void attempt(() => moveTopic(topic.id, 'up'))} aria-label={`Move topic ${topic.name} up`}>Up</button>
           <button className="text-button" disabled={last} onClick={() => void attempt(() => moveTopic(topic.id, 'down'))} aria-label={`Move topic ${topic.name} down`}>Down</button>
           <button className="text-button" onClick={() => setEditing(!editing)} aria-label={`Rename topic ${topic.name}`}>{editing ? 'Close' : 'Rename'}</button>
           <button className="text-button" onClick={() => void attempt(() => setTopicStatus(topic.id, 'archived'))} aria-label={`Archive topic ${topic.name}`}>Archive</button>
           <button className="text-button danger-text" onClick={() => void attempt(() => setTopicStatus(topic.id, 'trashed'))} aria-label={`Move topic ${topic.name} to Trash`}>Move to Trash</button>
-        </span>
+          </span>
+        </details>
       </header>
       {editing && (
         <form

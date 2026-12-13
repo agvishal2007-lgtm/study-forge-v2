@@ -191,6 +191,13 @@ label input, label select { margin-top: .25rem; font-weight: 400; }
 .course-head .muted { margin-top: .75rem; }
 .topic { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .topic header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: baseline; }
+/* A topic's name reads as its heading, not smaller than its own buttons. */
+.topic header h4 { font-size: var(--fs-lg, 1.15rem); margin: 0; }
+.topic-options { position: relative; }
+.topic-options > summary { list-style: none; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; }
+.topic-options > summary::-webkit-details-marker { display: none; }
+.topic-options[open] > .head-actions { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: flex-end; }
+.course-lifecycle { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; }
 
 /* Viewer */
 .viewer-head h1 { font-size: var(--fs-h1-sm); }
@@ -437,7 +444,6 @@ main::-webkit-scrollbar-thumb, .nav-links::-webkit-scrollbar-thumb { border-radi
   .tour-card[data-trying='true'] #tour-title,
   .tour-card[data-trying='true'] #tour-body,
   .tour-card[data-trying='true'] .tour-count,
-  .tour-card[data-trying='true'] .meter,
   .tour-card[data-trying='true'] .tour-actions .button { display: none; }
   .tour-card[data-trying='true'] { padding: .75rem .9rem; }
   .tour-card[data-trying='true'] .tour-try { margin-top: 0 !important; }
@@ -492,7 +498,9 @@ input[type='radio']:checked { border-color: var(--accent); background: radial-gr
 .rating-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
 .rating-row .button { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding-left: .35rem; padding-right: .35rem; }
 .rating-row small { font-weight: 400; font-size: var(--fs-xs); }
-@media (max-width: 420px) { .rating-row { grid-template-columns: repeat(2, 1fr); } }
+/* Four across on phones too, so Good and Easy never wrap below the screen's edge. */
+@media (max-width: 420px) { .rating-row { gap: .35rem; } .rating-row .button { padding-left: .2rem; padding-right: .2rem; min-width: 0; } }
+@media (max-width: 330px) { .rating-row { grid-template-columns: repeat(2, 1fr); } }
 
 /* Dashboard */
 .dashboard { display: flex; flex-direction: column; gap: 1.25rem; }
@@ -1369,7 +1377,11 @@ html[data-motion="reduce"] .sync-badge .sync-dot { animation: none; }
 /* Prompt 8: Today's Plan. */
 .start-studying { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 1rem 0; }
 .start-button { font-size: var(--fs-md); min-height: 48px; }
-.week-days { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.week-days { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+/* Seven days in rows of three left the last day alone. Today gets the full first row, and the
+   other six fill two or three even columns. */
+@media (min-width: 640px) { .week-days { grid-template-columns: repeat(2, minmax(0, 1fr)); } .week-days > .week-day:first-child { grid-column: 1 / -1; } }
+@media (min-width: 1100px) { .week-days { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .week-day { border: 1px solid var(--line); border-radius: 12px; padding: .6rem .75rem; min-width: 0; }
 .week-day h3 { margin: 0 0 .35rem; font-size: var(--fs-h3); }
 .week-items li { padding: .3rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
@@ -1644,7 +1656,8 @@ main :where(*) { scroll-margin-top: 14px; }
 .legal-page h2 { margin-top: 1.6rem; }
 .settings-legal { text-align: center; margin-top: 1.5rem; }
 .home-foot a + a { margin-left: .75rem; }
-.agreement-page .agree-list { display: grid; gap: 1rem; margin: 1.25rem 0; }
+.agreement-page .agree-list { display: grid; gap: 1rem; margin: 1.25rem 0; padding-inline: 0; max-inline-size: none; width: 100%; }
+/* The two boxes span the page evenly: the list's usual left indent pushed them off-center. */
 .agree-row { display: grid; gap: .5rem; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: 14px; }
 .agree-row .button { justify-self: start; }
 .agree-check { display: flex; gap: .6rem; align-items: center; min-height: 44px; font-weight: 600; }
@@ -1896,7 +1909,9 @@ body.tour-active .topbar { padding-top: 14px; padding-bottom: 12px; padding-righ
 /* Readable either way: a finished task is never faded into illegibility. */
 .step-title.done-visible, .step-title.done-hidden, .step-title.done-struck { color: inherit; }
 .planner-row[data-done='true'] .planner-main > a { color: inherit; }
-@media (max-width: 560px) {
+/* Up to small laptops the actions go under the title, so a title isn't squeezed into a narrow
+   column beside the status menu and Take off my list. */
+@media (max-width: 1000px) {
   .planner-row { grid-template-columns: auto 1fr; }
   .planner-row .planner-actions { grid-column: 2; }
 }
@@ -2089,6 +2104,15 @@ body.tour-active .topbar { padding-top: 14px; padding-bottom: 12px; padding-righ
 @media (max-width: 440px) {
   .wide-label { display: none; }
   .narrow-label { display: inline; }
+}
+/* Tablets and small laptops: the bar's icons and "Log In / Sign Up" didn't fit one row on an iPad,
+   so the button reads "Log in" and the sync badge shows just its icon until there's room. */
+@media (min-width: 601px) and (max-width: 1099px) {
+  .topbar .wide-label { display: none; }
+  .topbar .narrow-label { display: inline; }
+  .topbar .sync-badge-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topbar .sync-badge { padding: .25rem; min-width: 36px; justify-content: center; }
+  .shell .topbar { column-gap: .4rem; }
 }
 .tool-setting { border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .75rem; margin-bottom: .7rem; }
 .tool-setting legend { padding: 0 .35rem; font-size: var(--fs-sm); }
@@ -2602,7 +2626,8 @@ input[type='checkbox'] {
 
 /* Shared tools: keep cross-site entry points familiar, with room for visible labels on desktop. */
 .topbar-search > span, .topbar-search > kbd { display: none; }
-@media (min-width: 950px) {
+/* Labels only where the whole bar fits on one row: below this, iPads wrapped Log In / Sign Up onto a second row. */
+@media (min-width: 1200px) {
   .topbar .topbar-search { width: auto; gap: .45rem; padding: 0 .65rem; margin-inline-end: auto; border-radius: 10px; text-decoration: none; }
   .topbar-search > span, .topbar-search > kbd { display: inline; }
   .topbar-search > kbd { font: 550 var(--fs-2xs)/1 var(--body); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 5px; padding: .25rem .35rem; }
@@ -2614,11 +2639,17 @@ input[type='checkbox'] {
 .quick-tools-group h3 { margin: 0 0 .4rem; font-size: var(--fs-sm); font-weight: 700; }
 .quick-tools-group .add-kinds { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 .quick-tools-group .add-kind { min-height: 48px; height: 100%; overflow-wrap: anywhere; }
-.quick-tools-dialog .dialog-actions { position: sticky; bottom: 0; background: var(--raised); padding-top: .45rem; border-top: 1px solid var(--line); }
+.quick-tools-dialog .dialog-actions { position: sticky; bottom: calc(-1 * clamp(.75rem, 3vw, 1.5rem)); margin-inline: calc(-1 * clamp(.75rem, 3vw, 1.5rem)); padding: .6rem clamp(.75rem, 3vw, 1.5rem) clamp(.75rem, 3vw, 1.5rem); background: var(--raised); border-top: 1px solid var(--line); }
+/* The Done bar is part of the dialog's edge, full width, so it no longer floats over the last cards. */
 .course-management { min-width: 0; }
 .course-management summary { display: list-item; list-style-position: inside; }
 .course-management-actions { margin-block: .5rem 0; gap: .5rem; }
-.course-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.8rem), 1fr)); gap: .5rem; margin: 1rem 0 .65rem; }
+.course-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 1rem 0 .65rem; }
+/* Two across on a phone with an odd last card widened, four then all seven across on bigger
+   screens, so no card (like Grades) sits alone on its row. */
+.course-shortcuts > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 720px) { .course-shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); } .course-shortcuts > button:last-child:nth-child(odd) { grid-column: auto; } }
+@media (min-width: 1200px) { .course-shortcuts { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 .course-shortcuts button { min-width: 0; min-height: 56px; padding: .5rem .65rem; display: grid; align-content: center; text-align: start; gap: .15rem; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 10px; color: var(--paper); font: inherit; line-height: 1.22; overflow-wrap: anywhere; cursor: pointer; }
 .course-shortcuts button:hover { background: var(--accent-soft); border-color: var(--accent); }
 .course-shortcuts span { color: var(--muted); font-size: var(--fs-xs); }
@@ -2654,6 +2685,8 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
 @media (min-width: 360px) and (max-width: 600px) {
   html:not([data-text='larger']) .quick-tools-group .add-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html:not([data-text='larger']) .quick-tools-group .add-kind { padding: .65rem .7rem; }
+  /* An odd last choice, like Calendar event, takes the whole row instead of sitting alone. */
+  html:not([data-text='larger']) .quick-tools-group .add-kinds > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 .nav-links > a .nav-short-label { display: none; }
@@ -2686,7 +2719,7 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
  */
 .simple-mode-button > span { display: none; }
 .topbar .simple-mode-button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text, var(--accent)); }
-@media (min-width: 950px) {
+@media (min-width: 1200px) {
   .topbar .simple-mode-button { width: auto; gap: .45rem; padding: 0 .75rem; border-radius: 10px; }
   .simple-mode-button > span { display: inline; font: 550 var(--fs-sm)/1 var(--body); }
 }
@@ -2729,3 +2762,37 @@ html.save-panel-open main { scroll-padding-bottom: calc(var(--save-panel-h, 0px)
   .page.note-editor .note-toolbar::-webkit-scrollbar { display: none; }
   .page.note-editor .note-toolbar > * { flex: none; }
 }
+
+/* Flashcards "All done": everything centered under the centered title. */
+.review-done { text-align: center; }
+.review-done .session-actions { justify-content: center; }
+
+/* Note editor: Delete note sits at the far end of the row, away from Done. */
+.note-delete { margin-inline-start: auto; }
+/* Flashcard ratings: Good is still the highlighted choice, but the same shape as the other three. */
+.shell .page .rating-row .button { border-radius: 12px; }
+.deck-study-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: .5rem; }
+.deck-study-actions > .button { width: 100%; justify-content: center; text-align: center; }
+.shell .page .deck-study-actions > .button { border-radius: 12px; }
+/* The two Notes page expanders read the same: same weight and size, so one doesn't look like a heading. */
+.study-notes-picker > summary, [data-testid='new-video-lecture-note'] > summary { font-weight: 650; font-size: var(--fs-md, 1rem); cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+/*
+ * Courses on a phone: the shelf's thick bottom edge looked like a stray scrollbar, and one card
+ * took half the width with empty space beside it. Cards share the row evenly, two across, and the
+ * shelf edge is a thin line. Shorter cards close the gap between the code and the file count.
+ */
+@media (max-width: 600px) {
+  .course-group .shelf { flex-wrap: wrap; overflow: visible; border-bottom: 1px solid var(--line); min-height: 0; padding-bottom: .5rem; }
+  .course-group .shelf-card { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .course-group .shelf-card:only-child { flex-basis: 100%; }
+  .course-group .shelf .book { width: 100%; height: auto; min-height: 120px; }
+}
+/* Tablets: the sidebar's workspace names stay on one line ("Learn & Capture" wrapped at ~760px). */
+@media (min-width: 721px) {
+  .shell .nav-links > a { white-space: nowrap; }
+  .shell .nav-links > a span { overflow: hidden; text-overflow: ellipsis; }
+}
+/* Ways to sign in: each way on its own row, with Remove at the end. */
+.sign-in-way-list { display: grid; gap: .35rem; margin: .5rem 0; }
+.sign-in-way { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-height: 44px; padding: .35rem .75rem; border: 1px solid var(--line); border-radius: 10px; }
+.sign-in-way > span { min-width: 0; overflow-wrap: anywhere; }

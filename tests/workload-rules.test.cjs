@@ -61,7 +61,7 @@ test('Start studying resumes first, then what is overdue or due, then lessons', 
   assert.equal(startStudying({ ...base, review: { url: '/cards/review', left: 3, savedAt: 999_000 } }).label, 'Resume flashcards');
   assert.notEqual(startStudying({ ...base, review: { url: '/cards/review', left: 3, savedAt: -50_000_000 } }).label, 'Resume flashcards', 'a stale review starts fresh');
   const overdue = { id: 'p1', title: 'Essay', isTest: false, group: 'overdue' };
-  assert.deepEqual(startStudying({ ...base, cardsDue: 4, topWork: overdue }), { to: '/planner/p1', label: 'Start Essay', reason: 'It is overdue, and first in your order.' });
+  assert.deepEqual(startStudying({ ...base, cardsDue: 4, topWork: overdue }), { to: '/planner/p1', label: 'Work on Essay', reason: 'It is overdue, and first in your order.' });
   assert.equal(startStudying({ ...base, cardsDue: 4, topWork: { ...overdue, group: 'week' } }).to, '/cards/review');
   assert.equal(startStudying({ ...base, topWork: { id: 'e', title: 'Exam 1', isTest: true, group: 'week' }, hasPracticeQuestions: true }).to, '/practice');
   assert.equal(startStudying({ ...base, nextCheckpoint: { id: 'c1', title: 'Debits' } }).to, '/study/checkpoints/c1');

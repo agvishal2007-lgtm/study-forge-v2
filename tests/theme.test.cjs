@@ -278,7 +278,7 @@ test('heading and button alignments are independent, persist, and work on a narr
   await start.waitFor();
   assert.equal(await style('[data-testid=start-studying]', 'justifyContent'), 'center');
   const container = await start.boundingBox();
-  const button = await start.getByRole('link', { name: /^Start studying:/ }).boundingBox();
+  const button = await start.getByRole('link', { name: /^(Start studying|Work on|Study for):/ }).boundingBox();
   assert.ok(Math.abs(button.x + button.width / 2 - container.x - container.width / 2) <= 2);
   assert.equal(await style('.today-hero h1', 'textAlign'), 'center');
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);

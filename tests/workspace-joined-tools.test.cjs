@@ -201,6 +201,8 @@ test('Planner filters and Calendar’s selected day remain in place on reload', 
   await page.getByLabel('Name', { exact: true }).fill('Chemistry outline');
   await page.getByRole('button', { name: 'Save item' }).click();
   await page.getByRole('heading', { name: 'Planner', level: 1 }).waitFor();
+  // On a phone the filters fold away until asked for.
+  await page.locator('summary', { hasText: 'Filter and sort' }).click();
   await page.getByRole('combobox', { name: 'Course', exact: true }).selectOption('bio');
   await page.getByTestId('show-filter').selectOption('todo');
   await page.reload();

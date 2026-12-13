@@ -2,6 +2,9 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import './DailyGreeting.css';
 
 const NAME_KEY = 'study-forge-today-greeting-name';
+// Same names as in settingsSync: a signed-in student's greeting name follows them to other devices.
+const GREETING_CHANGED = 'study-forge-greeting-changed';
+const SETTING_CHANGED = 'study-forge-setting-changed';
 const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 const encouragement = [
   'One small step is enough to get started.',
@@ -57,11 +60,14 @@ export function DailyGreeting() {
       timer = setTimeout(tick, 60_000 - at.getTime() % 60_000);
     };
     tick();
+    const arrived = () => setName(loadName());
+    window.addEventListener(GREETING_CHANGED, arrived);
     const visible = () => { if (document.visibilityState === 'visible') tick(); };
     window.addEventListener('focus', tick);
     document.addEventListener('visibilitychange', visible);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener(GREETING_CHANGED, arrived);
       window.removeEventListener('focus', tick);
       document.removeEventListener('visibilitychange', visible);
     };
@@ -82,8 +88,9 @@ export function DailyGreeting() {
       else localStorage.removeItem(NAME_KEY);
     } catch { stored = false; }
     setName(next);
+    if (stored) window.dispatchEvent(new CustomEvent(SETTING_CHANGED, { detail: 'greeting' }));
     setMessage(stored
-      ? (next ? 'Greeting name saved on this device.' : 'Greeting name cleared.')
+      ? (next ? 'Greeting name saved.' : 'Greeting name cleared.')
       : (next ? 'The name will be used only while this page stays open. Browser storage is unavailable.'
         : 'The name is hidden for now. This browser didn’t let Study Forge clear stored data.'));
     closeEditor();

@@ -57,7 +57,7 @@ export function NewCourseForm({ simple = false }: { simple?: boolean } = {}) {
           const course = await createCourse(name, showCode ? code : '', showTerm && !(yearIsSplit && allYear) ? term : '', { allYear: yearIsSplit && allYear });
           savedCourseId = course.id;
           if (showsTemplates(school.level) && picked.template) await applyTemplate(course.id, picked.template);
-          if (stillHere.current) navigate(`/courses/${course.id}`);
+          if (stillHere.current) navigate(`/courses/${course.id}`, { state: { justCreated: true } });
         } catch (failure) {
           if (stillHere.current) {
             setCreatedId(savedCourseId);

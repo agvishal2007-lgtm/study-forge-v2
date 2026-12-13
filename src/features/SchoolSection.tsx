@@ -43,14 +43,14 @@ export function SchoolSection() {
           {TERM_KINDS.map((kind) => <option key={kind} value={kind}>{TERM_KIND_LABEL[kind]}</option>)}
         </select>
       </label>
-      <label>Call the tab and folders
+      <label>Do you call them courses or classes?
         <select value={school.courseLabel} onChange={(event) => setSchool({ courseLabel: event.target.value as CourseLabel })} data-testid="course-label">
           <option value="default">Use my school’s default</option>
           <option value="courses">Courses</option>
           <option value="classes">Classes</option>
         </select>
       </label>
-      <label>Call higher education
+      <label>Do you say college or university?
         <select value={school.collegeLabel} onChange={(event) => setSchool({ collegeLabel: event.target.value as CollegeLabel })} data-testid="college-label">
           <option value="college">College</option>
           <option value="university">University</option>

@@ -30,3 +30,8 @@
 .multi-study-picker { min-width: 0; margin-block: .65rem; padding-inline: .65rem; border: 1px solid var(--line); border-radius: 10px; }
 .multi-study-picker > summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 650; }
 .multi-study-picker[open] { padding-block-end: .55rem; }
+
+/* The save button under a preview lines up with the page's other actions, not hard left. */
+.multi-study-card > .button, .multi-study-card > a.button { display: flex; width: fit-content; margin-inline: auto; margin-top: .75rem; }
+:root[data-button-alignment='left'] .multi-study-card > :is(.button, a.button) { margin-inline: 0 auto; }
+:root[data-button-alignment='right'] .multi-study-card > :is(.button, a.button) { margin-inline: auto 0; }

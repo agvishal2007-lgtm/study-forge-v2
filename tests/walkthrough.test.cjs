@@ -177,7 +177,7 @@ test('every step opens the real screen and puts a box around the real section', 
   for (const [index, [id, hash, selector]] of EXPECTED.entries()) {
     await next();
     assert.equal(await card().getAttribute('data-step'), id);
-    assert.match(await count(), new RegExp(`${Math.round(((index + 1) / TOTAL) * 100)}% complete`));
+    assert.match(await count(), new RegExp(`${Math.round(((index + 1) / (TOTAL - 1)) * 100)}% complete`));
     assert.equal(new URL(page.url()).hash || '#/', hash, `${id} is on the right screen`);
     if (id === 'calendar') {
       assert.ok((await page.locator('#tour-body').innerText()).split(/\s+/).length < 55, 'the primary step fits a first-time scan');
@@ -231,7 +231,7 @@ test('Back returns to the earlier section', async () => {
   await atStep(numberOf(BEFORE_SEARCH));
   assert.equal(await card().getAttribute('data-step'), BEFORE_SEARCH);
   await page.locator('[data-testid=tour-card]').getByRole('button', { name: 'Back' }).waitFor();
-  assert.match(await count(), new RegExp(`${Math.round((STEP_IDS.indexOf(BEFORE_SEARCH) / TOTAL) * 100)}% complete`));
+  assert.match(await count(), new RegExp(`${Math.round((STEP_IDS.indexOf(BEFORE_SEARCH) / (TOTAL - 1)) * 100)}% complete`));
 });
 
 test('a reload closes it, and the button picks up at the same step, on the right screen', async () => {
@@ -718,7 +718,7 @@ test('the walkthrough keeps its saved step order and introduces the new workspac
     return source.slice(at, next < 0 ? source.length : next);
   };
   assert.ok(block('account').includes('Log In / Sign Up'));
-  assert.match(block('library'), /Save to Files.*Study Reader/);
+  assert.match(block('library'), /Save to Files[\s\S]*Study Reader/);
   assert.match(block('planner'), /Import assignment.*Upload Syllabus.*Review a draft.*Writing Helper/s);
   assert.match(block('study'), /Create from study materials.*up to ten/);
   assert.match(block('finish'), /align headings and buttons separately/);

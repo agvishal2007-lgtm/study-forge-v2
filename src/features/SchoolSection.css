@@ -19,3 +19,7 @@ label.rotation-choice {
   .rotation-switch input[type='checkbox'] { opacity: 1; width: 44px; }
   .rotation-switch-track { visibility: hidden; }
 }
+
+/* Each question gets room: the next question's label no longer sits right under the dropdown above. */
+[data-testid='school-section'] > label { display: grid; gap: .35rem; margin-block: 0 1.1rem; }
+[data-testid='school-section'] > label > select { margin-top: 0; }

@@ -109,6 +109,9 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
   const fail = (error: unknown, provider?: string) => {
     const message = describeAuthFailure(error, provider);
+    // The email already has an account: fill it in, so signing in the old way connects this one.
+    const waiting = backend?.waitingConnection();
+    if (waiting && String((error as { code?: string }).code ?? '').includes('account-exists')) setEmail(waiting.email);
     setProblems(message ? [message] : []);
     setBusy(false);
   };
@@ -304,7 +307,7 @@ export function PrivacyContent() {
       <h2>Without an account</h2>
       <p>Your courses, notes, files and everything else you make stay in your browser on your device. Study Forge doesn't upload any of it. Opening any page does still reach GitHub Pages, which hosts the site, and a host like that normally sees technical details such as your IP address and which browser you use. Screens that offer Google or Dropbox load a small piece of those companies' code when you use them.</p>
       <h2>Elementary and Middle school</h2>
-      <p>Choosing Elementary school or Middle school keeps Study Forge on that one device. Account sign-in, syncing, Google Calendar, Google Classroom, Google Drive and Dropbox are all switched off, so none of your work leaves the device. Study Forge never asks anyone's age, and school level isn't a statement of age — a 13-year-old can be in 8th grade. Because no age is collected or checked, this is a smaller-footprint way to use Study Forge rather than a verified parental-consent arrangement: it hasn't had an independent children's privacy review, so please don't assume it is certified for children's use. Visiting the site still reaches its host, as above.</p>
+      <p>Choosing Elementary school or Middle school in Settings → School keeps Study Forge on that one device. Account sign-in, syncing, Google Calendar, Google Classroom, Google Drive and Dropbox are all switched off, so none of your work leaves the device. Study Forge never asks anyone's age, and school level isn't a statement of age — a 13-year-old can be in 8th grade. Because no age is collected or checked, this is a smaller-footprint way to use Study Forge rather than a verified parental-consent arrangement: it hasn't had an independent children's privacy review, so please don't assume it is certified for children's use. Visiting the site still reaches its host, as above.</p>
       <h2>With an account</h2>
       <ul className="plain-list">
         <li>Your email address, plus your name and picture if you sign in with Google, Microsoft or Yahoo, are used to sign you in.</li>

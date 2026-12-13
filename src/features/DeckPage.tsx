@@ -135,7 +135,6 @@ export function DeckPage() {
             setDeckTopic(deck.topicId ?? '');
             setEditingDeck(true);
           }}>Edit deck</button>
-          <button className="text-button danger-text" onClick={() => setRemoveDeck(true)}>Delete deck</button>
         </div>
       </header>
       {source && <p>{savedStudySource(source) ? <Link to={source}>{savedStudySourceLabel(source)}</Link> : <a href={source} target="_blank" rel="noopener noreferrer">Open reading source</a>}</p>}
@@ -165,7 +164,8 @@ export function DeckPage() {
           </div>
         </form>
       )}
-      <div className="session-actions">
+      {/* Study buttons sit in an even grid, all the same size, instead of a row of mixed widths. */}
+      <div className="session-actions deck-study-actions">
         {due > 0 && <Link className="button primary" to={`/cards/review?deck=${deck.id}`}>Review {due} due</Link>}
         {cards.length > 0 && <Link className="button" to={`/cards/review?deck=${deck.id}&mode=practice`}>Practice all</Link>}
         {cards.length > 0 && <Link className="button" to={`/study/learn?deck=${encodeURIComponent(deck.id)}`}>Learn this deck</Link>}
@@ -182,8 +182,8 @@ export function DeckPage() {
         <h2 id="add-card-heading">Add a card</h2>
         <p><Link to={`/cards/import?deck=${deck.id}`}>Make outline or fill-in-the-blank cards</Link></p>
         <form className="card-form" onSubmit={(event) => void add(event)}>
-          <label>Front<textarea aria-label="Front" ref={frontBox} value={front} onChange={(event) => { setFront(event.target.value); setFailure(''); }} placeholder="What's the accounting equation?" /></label>
-          <label>Back<textarea aria-label="Back" value={back} onChange={(event) => { setBack(event.target.value); setFailure(''); }} placeholder="Assets = Liabilities + Equity" /></label>
+          <label>Front<textarea aria-label="Front" ref={frontBox} value={front} onChange={(event) => { setFront(event.target.value); setFailure(''); }} placeholder="A question, term or idea" /></label>
+          <label>Back<textarea aria-label="Back" value={back} onChange={(event) => { setBack(event.target.value); setFailure(''); }} placeholder="The answer you want to remember" /></label>
           {failure && <p className="error" role="alert">{failure}</p>}
           <div className="session-actions"><button className="button primary" type="submit">Add card</button></div>
         </form>
@@ -238,6 +238,8 @@ export function DeckPage() {
           <p>This permanently removes the card and its review history.</p>
         </ConfirmDialog>
       )}
+      {/* Delete sits at the end of the deck, not at the top beside Edit deck. */}
+      <p className="session-actions deck-delete"><button className="text-button danger-text" onClick={() => setRemoveDeck(true)}>Delete deck</button></p>
       {removeDeck && (
         <ConfirmDialog
           title={`Delete ${deck.name}?`}

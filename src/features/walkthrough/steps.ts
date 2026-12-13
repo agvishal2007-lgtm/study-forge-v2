@@ -50,7 +50,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'welcome',
     route: '/',
     title: 'Welcome to Study Forge',
-    body: 'Your one place for courses, files, lectures, notes and studying. This short tour shows you around. Close it anytime with the X, and it remembers where you were. On the setup screen, Back to Study Forge returns to the welcome page without accepting the terms.',
+    body: 'Your one place for courses, files, lectures, notes and studying. This short tour shows you around. Close it anytime with the X, and it remembers where you were.',
   },
   {
     id: 'sections',
@@ -59,7 +59,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Your sections',
     body: 'Choose one of four workspaces: Plan, Learn & Capture, Review, or Manage. Each opens its own home, with shortcuts to the tools inside. Tap the main tab again to return to that home.',
     phone: {
-      body: 'The four tabs at the bottom open Plan, Learn & Capture, Review, and Manage. Each opens its own home and shows its tools. Tap the same tab again to return to its home. On a phone, the four tabs share the width evenly, and shortcut cards fill the content area.',
+      body: 'The four tabs at the bottom open Plan, Learn & Capture, Review, and Manage. Each opens its own home and shows its tools. Tap the same tab again to return to its home.',
     },
   },
   {
@@ -74,9 +74,9 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-tour=account]', '.topbar'],
     title: 'Your account',
-    body: 'Open Log In / Sign Up here to choose Log In or Sign Up. Sign in with email, Google, Microsoft, or Yahoo. Accounts are optional: notes and progress can sync, while files and recordings need Google Drive sync. Settings → Account shows your sign-in email and lets you request a password reset link.',
+    body: 'Open Log In / Sign Up here (it says Log in on a phone or tablet) to choose Log In or Sign Up. Sign in with email, Google, Microsoft, or Yahoo. Accounts are optional: notes and progress can sync, while files and recordings need Google Drive sync. Settings → Account shows your sign-in email and lets you request a password reset link.',
     phone: {
-      body: 'Tap Log In / Sign Up, then pick a tab and use email or a supported provider. You can go back without an account. Find your sign-in email and Reset password in Settings → Account. Files and recordings need Google Drive sync to follow you.',
+      body: 'Tap Log in, then pick a tab and use email or a supported provider. You can go back without an account. Find your sign-in email and Reset password in Settings → Account. Files and recordings need Google Drive sync to follow you.',
     },
   },
   {
@@ -84,10 +84,10 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/',
     target: ['[data-testid=start-studying]', '#content .page h1'],
     title: 'Today',
-    body: "See what’s scheduled and what’s due. Start studying suggests one next step. For a shorter view, tap Simple Mode in the top bar. It’s the same switch as Settings → Appearance. On a phone, ⋯ More holds the to-do list, focus sounds, and light/dark.",
+    body: "See what’s scheduled and what’s due. Start studying suggests one next step. For a shorter view, tap Simple Mode in the top bar. It’s the same switch as Settings → Appearance. On a phone, ⋯ More, next to your picture or Log in, holds the to-do list, focus sounds, and light/dark.",
     details: { label: "More about Today", sections: [
-      "The work you choose for today never changes its deadline. Today’s plan includes classes and events that aren’t marked done. Use See calendar in Next 7 days for the full calendar.",
-      "The greeting name stays on this device. Its clock follows Heading alignment and Text size in Appearance. On Learn & Capture, Review, and Manage, Simple Mode puts common tools first. Open More for the rest. In an active class or course, look under More options for archiving and Trash. The same switch turns it off everywhere.",
+      "The work you choose for today never changes its deadline. Today’s schedule shows classes and events that aren’t marked done. Use See full calendar for the rest.",
+      "Signed in, the greeting name follows your account; signed out, it stays on this device. Its clock follows Heading alignment and Text size in Appearance. On Learn & Capture, Review, and Manage, Simple Mode puts common tools first. Open More for the rest. Archiving a class or course and moving it to Trash are at the bottom of its page. The same switch turns it off everywhere.",
     ] },
   },
   {
@@ -95,7 +95,8 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/courses',
     target: ['[data-tour="add-course"]'],
     title: 'Courses',
-    body: 'Tap Add a course to open the form. With courses already saved, the form opens below the cards. To reorder cards in the same group, drag by the handle or tap it for Move earlier and Move later. Start blank or from a template such as Lecture, Lab, Writing, or Math. Inside a course, see the next meeting and deadline, and reopen your latest note or audio/video. Topics hold files and notes together. Edit course can say what kind of thing it is, which sets the word for its parts — Chapters, Modules, Sections. For optional Google Classroom or Google Calendar setup, use Settings → Account → School connections.',
+    body: 'Tap Add a course to open the form. Start blank or from a template such as Lecture, Lab, Writing, or Math. Inside a course, topics hold files and notes together.',
+    details: { label: 'More about courses', sections: ['With courses already saved, the form opens below the cards. To reorder cards in the same group, drag by the handle or tap it for Move earlier and Move later. Inside a course, see the next meeting and deadline, and reopen your latest note or audio/video. Edit course can say what kind of thing it is, which sets the word for its parts — Chapters, Modules, Sections. For optional Google Classroom or Google Calendar setup, use Settings → Account → School connections.'] },
     action: {
       isDone: hasAny('courses'),
       instruction: 'Try it: add one of your real classes, then press Create course.',
@@ -107,7 +108,8 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/library',
     target: ['[data-tour="add-files"]'],
     title: 'Add your files',
-    body: 'Add files from your device or Google Drive. On iPhone or iPad, web apps can’t receive files directly from Share. Use Share → Save to Files first, then Add files here or in your class. Select up to ten files and choose Study selected files to use them together. Study Reader can highlight a passage and take you back to the original.',
+    body: 'Add files from your device or Google Drive. On iPhone or iPad, web apps can’t receive files directly from Share. Use Share → Save to Files first, then Add files here or in your class.',
+    details: { label: 'More about files', sections: ['Select up to ten files and choose Study selected files to use them together. Study Reader can highlight a passage and take you back to the original.'] },
   },
   {
     id: 'planner',
@@ -127,15 +129,16 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/study',
     target: ['[data-tour="study-intro"]'],
     title: 'Study',
-    body: 'In Study, choose Create lesson from my materials. In Guided Learn, read each idea, check it with choices when available, then recall it. It uses your selected notes or cards, not the web. Or choose Create from study materials, search in Choose sources, and select up to ten sources and make notes, flashcards, practice questions, or a short podcast. In the podcast player, ask about the sources or download the audio.',
+    body: 'Turn your own notes or cards into a guided lesson: read each idea, check it, then recall it. It uses only what you choose, not the web.',
+    details: { label: 'More about Study', sections: ['In Study, choose Create lesson from my materials. Or choose Create from study materials, search in Choose sources, and select up to ten sources to make notes, flashcards, practice questions, or a short podcast. In the podcast player, ask about the sources or download the audio.'] },
   },
   {
     id: 'flashcards',
     route: '/cards',
     target: ['[data-tour="new-deck"]'],
     title: 'Flashcards',
-    body: 'Open Review for Flashcards, Practice, and Exam Hall where available. Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Make decks of cards and test yourself, or choose Open Matching and pick a flashcard deck for an untimed game. More study games includes Typed Recall and Category Sort. Use Combine flashcard decks to copy saved decks into one without changing the originals. Exam Hall turns your practice questions into timed mock exams.',
-    details: { label: 'Make stronger cards from notes', sections: ['Write clear definitions such as “Estuary: A coastal area where fresh and salt water mix.” A list of “Term: definition” lines works too. Study Forge can put each term on the front and your definition on the back. Preview the cards before saving.'] },
+    body: 'Make a deck of cards and test yourself. Study Forge brings each card back when it’s due. Review also has Practice, study games, and Exam Hall where available.',
+    details: { label: 'More about flashcards', sections: ['Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Choose Open Matching and pick a deck for an untimed game; More study games includes Typed Recall and Category Sort. Combine flashcard decks copies saved decks into one without changing the originals. Exam Hall turns your practice questions into timed mock exams.', 'Write clear definitions such as “Estuary: A coastal area where fresh and salt water mix.” A list of “Term: definition” lines works too. Study Forge can put each term on the front and your definition on the back. Preview the cards before saving.'] },
   },
   {
     id: 'practice',
@@ -163,7 +166,8 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/notes',
     target: ['[data-tour="new-note"]'],
     title: 'Notes',
-    body: 'Notes save as you type. Use Note templates for Cornell notes, worked examples, and more. Quick lecture uses a title like Lecture 3. In a course, Make topic notes pulls excerpts on one topic from selected class notes. The new note is named for the topic, and the originals stay intact. Use Combine notes to keep several saved notes together in a new copy. The buttons above a note add headings, lists that continue when you press Enter, checklists, and equations picked from a menu. Calculator opens a scientific or TI-84-style graphing calculator; it’s a study tool, not an exam calculator.',
+    body: 'Notes save as you type. Use Note templates for Cornell notes, worked examples, and more. The buttons above a note add headings, lists, checklists, and equations.',
+    details: { label: 'More about notes', sections: ['Quick lecture uses a title like Lecture 3. In a course, Make topic notes pulls excerpts on one topic from selected class notes. The new note is named for the topic, and the originals stay intact. Use Combine notes to keep several saved notes together in a new copy. Calculator opens a scientific or TI-84-style graphing calculator; it’s a study tool, not an exam calculator.'] },
     action: {
       isDone: hasAny('notes'),
       instruction: 'Try it: press New note and type anything. It saves by itself.',
@@ -176,7 +180,8 @@ export const TOUR_STEPS: TourStep[] = [
     route: '/record',
     target: ['[data-tour="record-source"]', '#content .page h1'],
     title: 'Record lectures',
-    body: 'From a course, Record a lecture preselects that course and suggests the next title. Choose In person for the room or Virtual for your screen and lecture audio. Mark a moment without stopping the recording. If you already have transcript text, paste it into the recording’s Transcript setup. Later, draft full notes or build on yours. In Transcript tools → Export format, download the full text or choose Print / Save as PDF.',
+    body: 'Choose In person for the room or Virtual for your screen and lecture audio. Mark a moment without stopping the recording, then turn it into notes later.',
+    details: { label: 'More about recordings', sections: ['From a course, Record a lecture preselects that course and suggests the next title. If you already have transcript text, paste it into the recording’s Transcript setup. Later, draft full notes or build on yours. In Transcript tools → Export format, download the full text or choose Print / Save as PDF.'] },
   },
   {
     id: 'backup',
@@ -207,6 +212,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'finish',
     route: '/',
     title: 'You’re ready',
-    body: 'In Settings → Appearance, try Quick looks or change colors yourself. Adjust reading preferences or align headings and buttons separately. The ? at the top opens this tour again or takes you to Study Forge Academy for practice.',
+    body: 'You’re set. Start on Today, or add your first course. The ? at the top opens this tour again or takes you to Study Forge Academy for practice.',
+    details: { label: 'Make it yours', sections: ['In Settings → Appearance, try Quick looks or change colors yourself. Adjust reading preferences or align headings and buttons separately.'] },
   },
 ];

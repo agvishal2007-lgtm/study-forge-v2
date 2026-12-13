@@ -86,3 +86,7 @@
   .search-workspace .search-result { padding: .45rem .65rem .55rem; }
   .search-workspace .search-group-jumps .button { padding-inline: .65rem; }
 }
+/* Title and intro follow Heading alignment like every other page, and the page sits centered. */
+.search-workspace { margin-inline: auto; }
+.search-workspace > * { margin-inline: auto; }
+.search-workspace .search-intro { text-align: var(--sf-heading-align, center); }

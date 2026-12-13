@@ -630,6 +630,76 @@ test('Microsoft uses the same sign-in path as Google', async () => {
   await close('social');
 });
 
+test('one account can have backup ways in: add a password and Yahoo, remove Google, never the last way', async () => {
+  const page = await device('ways', { uid: 'ways-uid', email: 'wes@gmail.com' });
+  await signInButton(page).click();
+  await googleButton(page).click();
+  await page.getByRole('button', { name: /Account menu for wes@gmail.com/ }).waitFor();
+  await page.goto(URL_BASE + '#/settings/account');
+  const ways = page.getByTestId('sign-in-ways');
+  await ways.getByText('Google', { exact: true }).waitFor();
+  // With only one way in, it can't be removed.
+  assert.equal(await ways.getByRole('button', { name: /^Remove / }).count(), 0);
+  await ways.getByText('can’t be removed until you add another').waitFor();
+  // A backup password, which must be Study Forge's own and typed twice.
+  await ways.getByRole('button', { name: 'Add a password' }).click();
+  const form = page.getByTestId('add-password');
+  await form.getByText('not the one for your email account').waitFor();
+  await form.getByLabel('New password').fill('short');
+  await form.getByLabel('Type it again').fill('short');
+  await form.getByRole('button', { name: 'Save password' }).click();
+  await ways.getByRole('alert').getByText('at least 8 characters').waitFor();
+  await form.getByLabel('New password').fill('a long new password');
+  await form.getByLabel('Type it again').fill('a long new password');
+  await form.getByRole('button', { name: 'Save password' }).click();
+  await ways.getByRole('status').getByText('also sign in with wes@gmail.com').waitFor();
+  await ways.getByText('Email and password', { exact: true }).waitFor();
+  await ways.getByRole('button', { name: 'Add Yahoo' }).click();
+  await ways.getByRole('status').getByText('Yahoo is connected').waitFor();
+  // Taking Google away leaves the other two, and the work isn't touched.
+  await ways.getByRole('button', { name: 'Remove Google sign-in' }).click();
+  await ways.getByRole('status').getByText('Your work wasn’t changed').waitFor();
+  assert.equal(await ways.getByText('Google', { exact: true }).count(), 0);
+  await ways.getByRole('button', { name: 'Add Google' }).waitFor();
+  await ways.getByRole('button', { name: 'Remove Yahoo sign-in' }).click();
+  await ways.getByRole('status').getByText('Yahoo sign-in was removed').waitFor();
+  assert.equal(await ways.getByRole('button', { name: /^Remove / }).count(), 0, 'the last way in stays');
+  // A sign-in that belongs to someone else's account is refused in plain words.
+  await page.evaluate(() => { window.__testLink = 'auth/credential-already-in-use'; });
+  await ways.getByRole('button', { name: 'Add Microsoft' }).click();
+  await ways.getByRole('alert').getByText('belongs to a different Study Forge account').waitFor();
+  await close('ways');
+});
+
+test('a sign-in to an email that already has an account connects after signing in the old way', async () => {
+  const page = await device('connect', null);
+  await signInButton(page).click();
+  await page.getByRole('link', { name: 'Sign Up', exact: true }).click();
+  await page.getByLabel('Type the password again').waitFor();
+  await page.getByLabel('Email').fill('mom@yahoo.com');
+  await page.getByLabel('Password', { exact: true }).fill('her own password');
+  await page.getByLabel('Type the password again').fill('her own password');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('button', { name: /Account menu for mom@yahoo.com/ }).waitFor();
+  await signOutButton(page);
+  await signInButton(page).waitFor();
+  // Yahoo finds the email already has a password account.
+  await page.evaluate(() => { window.__testSignIn = 'auth/account-exists-with-different-credential'; window.__testSignInEmail = 'mom@yahoo.com'; });
+  await signInButton(page).click();
+  await page.getByRole('button', { name: 'Continue with Yahoo' }).click();
+  const problems = page.getByTestId('auth-problems');
+  await problems.getByText('Yahoo will be connected to it').waitFor();
+  assert.equal(await page.getByLabel('Email').inputValue(), 'mom@yahoo.com', 'the email is filled in');
+  await page.getByLabel('Password', { exact: true }).fill('her own password');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: /Account menu for mom@yahoo.com/ }).waitFor();
+  await page.goto(URL_BASE + '#/settings/account');
+  const ways = page.getByTestId('sign-in-ways');
+  await ways.getByText('Yahoo', { exact: true }).waitFor();
+  await ways.getByText('Email and password', { exact: true }).waitFor();
+  await close('connect');
+});
+
 test('a failed Microsoft sign-in never blames an email or password, and trying again works', async () => {
   const page = await device('retry', 'auth/invalid-credential');
   await signInButton(page).click();

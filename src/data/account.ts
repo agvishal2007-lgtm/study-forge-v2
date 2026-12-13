@@ -3,6 +3,8 @@
  * device, so a second student on a shared computer can't open the first student's work.
  * Using Study Forge without signing in has its own space too.
  */
+import { handOverLook } from './personalLook';
+
 const KEY = 'study-forge-account';
 
 export interface ActiveAccount {
@@ -25,6 +27,8 @@ export function getActiveAccount(): ActiveAccount | null {
 
 /** Switching accounts reloads the page, so no screen can keep showing the previous account's data. */
 export function switchAccount(account: ActiveAccount | null): void {
+  // Each person keeps their own look: signing out never leaves it for the next person.
+  handOverLook(getActiveAccount()?.uid ?? null, account?.uid ?? null);
   if (account) localStorage.setItem(KEY, JSON.stringify(account));
   else localStorage.removeItem(KEY);
   location.reload();

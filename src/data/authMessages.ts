@@ -12,7 +12,11 @@ export function describeAuthFailure(error: unknown, provider?: string): string {
   if (code.includes('operation-not-allowed')) return "This way of signing in isn't turned on yet. Tell whoever runs this site, or use another way.";
   if (code.includes('web-storage') || code.includes('storage')) return 'Your browser is blocking the site data that sign-in needs. Allow site data for this site, or use another browser.';
   if (code.includes('admin') || code.includes('access-denied')) return 'Your school blocked this sign-in. You can still use Study Forge without an account, or try a personal account.';
-  if (code.includes('account-exists-with-different-credential')) return 'You already have an account with this email, using a different way of signing in. Use that way instead.';
+  if (code.includes('account-exists-with-different-credential')) return `You already have a Study Forge account with this email. Sign in the way you used before, and ${provider ?? 'this way'} will be connected to it, so both work from now on.`;
+  if (code.includes('credential-already-in-use')) return 'That sign-in already belongs to a different Study Forge account, so it can’t be added here. Sign in with it to open that account instead.';
+  if (code.includes('provider-already-linked')) return 'That way of signing in is already connected to this account.';
+  if (code.includes('requires-recent-login')) return 'For your safety, sign out and sign back in, then try this again.';
+  if (code.includes('last-sign-in-way')) return 'This is your only way to sign in, so it can’t be removed. Add another way first.';
   if (code.includes('email-already-in-use')) return 'An account with this email already exists. Sign in instead, or reset your password if you forgot it.';
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found') || code.includes('invalid-login')) return "That email and password don't match. Check them and try again, or reset your password.";
   if (code.includes('invalid-email')) return "That doesn't look like an email address. Check it and try again.";

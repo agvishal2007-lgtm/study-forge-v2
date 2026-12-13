@@ -109,7 +109,7 @@ export function startStudying(input: StartInputs): StartChoice {
     return { to: input.review.url, label: 'Resume flashcards', reason: `${input.review.left} ${input.review.left === 1 ? 'card is' : 'cards are'} left in the review you started.` };
   }
   if (input.topWork && input.topWork.group === 'overdue') {
-    return { to: `/planner/${input.topWork.id}`, label: `Start ${input.topWork.title}`, reason: 'It is overdue, and first in your order.' };
+    return { to: `/planner/${input.topWork.id}`, label: `${input.topWork.isTest ? 'Study for' : 'Work on'} ${input.topWork.title}`, reason: 'It is overdue, and first in your order.' };
   }
   if (input.cardsDue > 0) {
     return { to: '/cards/review', label: `Review ${input.cardsDue} ${input.cardsDue === 1 ? 'flashcard' : 'flashcards'}`, reason: 'They are due today, and a short review keeps them from piling up.' };
@@ -121,7 +121,7 @@ export function startStudying(input: StartInputs): StartChoice {
       return { to: matchedPractice, label: `Practice for ${input.topWork.title}`,
         reason: 'It is first in your order, and you have saved practice questions in the same course.' };
     }
-    return { to: `/planner/${input.topWork.id}`, label: `Start ${input.topWork.title}`, reason: 'It is first in your order of what is due this week.' };
+    return { to: `/planner/${input.topWork.id}`, label: `${input.topWork.isTest ? 'Study for' : 'Work on'} ${input.topWork.title}`, reason: 'It is first in your order of what is due this week.' };
   }
   if (input.nextCheckpoint) {
     return { to: `/study/checkpoints/${input.nextCheckpoint.id}`, label: `Study ${input.nextCheckpoint.title}`, reason: 'Nothing is due, so this is the next lesson step.' };

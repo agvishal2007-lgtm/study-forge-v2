@@ -26,8 +26,10 @@ test('Matching opens just the deck picker and plays existing cards without copyi
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   await page.goto(base + '#/review');
-  await page.getByRole('link', { name:'Open Matching', exact:true }).click();
-  await page.waitForURL('**/#/review/matching');
+  // With no decks yet, Review leads to making cards instead of an empty game.
+  await page.getByRole('link', { name:'More study games', exact:true }).waitFor();
+  assert.equal(await page.getByRole('link', { name:'Open Matching', exact:true }).count(), 0);
+  await page.goto(base + '#/review/matching');
   await page.getByText(/No flashcard decks yet/).waitFor();
   await page.getByRole('link', {name:'Open Flashcards',exact:true}).click();
   await page.getByLabel('New deck').fill('One pair only');

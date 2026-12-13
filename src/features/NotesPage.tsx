@@ -33,6 +33,10 @@ export function NotesPage() {
       {data && data.notes.length > 0 && (
         <label className="workspace-search">Search your notes<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       )}
+      {data && (shown.length > 0
+        ? <NoteList notes={shown} courses={data.courses} />
+        : <p className="workspace-empty">{data.notes.length ? 'No notes match that search.' : 'No notes yet. Your notes will appear here.'}</p>)}
+      {/* Your notes come first; the writing and study tools follow them. */}
       <StudyNotesSourcePicker notes={data?.notes ?? []} courses={data?.courses ?? []} />
       <NewVideoLectureNote courses={data?.courses ?? []} />
       <nav className="workspace-tools" aria-label="Writing and study tools">
@@ -42,9 +46,6 @@ export function NotesPage() {
         <Link className="button" to="/notes/citations">Citation generator</Link>
         <Link className="button" to="/cards/import">Make flashcards from an outline</Link>
       </nav>
-      {data && (shown.length > 0
-        ? <NoteList notes={shown} courses={data.courses} />
-        : <p className="workspace-empty">{data.notes.length ? 'No notes match that search.' : 'No notes yet. Your notes will appear here.'}</p>)}
     </div>
   );
 }

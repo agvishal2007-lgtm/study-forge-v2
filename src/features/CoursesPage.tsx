@@ -60,13 +60,14 @@ export function CoursesPage() {
       {groups.map((group) => (
         <section key={group.term || 'no-term'} className="course-group" aria-label={group.term === ALL_YEAR ? `${words.Courses} that run all year` : group.term || `${words.Courses} with no ${words.term}`}>
           {(showTerms || group.term === ALL_YEAR) && <h2>{groupName(group.term)}</h2>}
+          <Shelf courses={group.courses} materials={data?.materials ?? []} onReorder={reorderCourse} />
+          {/* Archiving a whole term is an end-of-term job, so it sits quietly under the courses. */}
           {school.level === 'college' && group.term && group.term !== ALL_YEAR && <div className="session-actions">
-            <button type="button" className="button" disabled={archiving} onClick={() => {
+            <button type="button" className="text-button" disabled={archiving} onClick={() => {
               setArchiveError(''); setArchiveNotice('');
               setReviewArchive({ name: group.term, courses: group.courses });
             }}>Archive {group.term}</button>
           </div>}
-          <Shelf courses={group.courses} materials={data?.materials ?? []} onReorder={reorderCourse} />
         </section>
       ))}
 

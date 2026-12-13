@@ -89,7 +89,7 @@ function QuestionForm({ setId, question, onDone }: { setId: string; question?: P
       )}
       <label>Explanation (optional)<textarea aria-label="Explanation" value={explanation} onChange={(event) => setExplanation(event.target.value)} /></label>
       <div className="form-row">
-        <label>Topic (optional)<input value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="Accruals" /></label>
+        <label>Topic (optional)<input value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="Week 1 basics" /></label>
         <label>Source (optional)<input value={source} onChange={(event) => setSource(event.target.value)} placeholder="Chapter 3, page 40" /></label>
       </div>
       {problems.length > 0 && (

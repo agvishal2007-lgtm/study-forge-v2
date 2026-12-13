@@ -216,7 +216,8 @@ export function PlannerItemPage() {
       setHasDraft(false);
       if (stillHere.current) {
         if (setupFromCourse && type === 'Assignment') { setSaving(false); navigate('/planner/' + newId.current, { replace: true, state: { createdAssignmentId: newId.current } }); }
-        else navigate('/planner', { replace: true });
+        // Say it was saved, with the way back to its course, instead of landing silently on the Planner.
+        else navigate('/planner', { replace: true, state: { saved: title.trim(), courseId: courseId || null } });
       }
     } catch (error) {
       setProblems([`This wasn't saved, but your text is still here. ${(error as Error).message}`]);

@@ -443,7 +443,8 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
 
   const isFirst = step === 0;
   const isLast = step === TOUR_STEPS.length - 1;
-  const percent = Math.round((step / TOUR_STEPS.length) * 100);
+  // The first step is 0% and the last is 100%, so finishing the tour reads as finished.
+  const percent = Math.round((step / (TOUR_STEPS.length - 1)) * 100);
   const waiting = !!definition.target && !box && !notFound && actionDone !== true;
   // If the part to try isn't on screen, it can't be done, so nobody gets stuck here.
   const nextLocked = (trying && !notFound) || actionDone === null;

@@ -304,7 +304,7 @@ export function CalendarPage() {
     <div className="page calendar-page">
       <header className="workspace-page-head calendar-head">
         <div><span className="workspace-eyebrow">Plan</span><h1>Study Forge Calendar</h1>
-          <p className="muted">Plan Calendar shows when you’ll work. Deadline Calendar shows when work is due.</p>
+          <p className="muted">Your classes, plans and due dates in one place. Pick a view from the tabs below.</p>
         </div>
         <div className="calendar-actions" data-tour="calendar-add">
           <Link className="button primary" to={scopedPath(`/calendar/event/new?date=${selected}`, courseFilter)}>Add to calendar</Link>

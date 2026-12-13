@@ -16,12 +16,22 @@ const dayName = (date: string, today: string) => {
 
 const hours = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)} ${value === 1 ? 'hour' : 'hours'}`;
 
+/*
+ * An assignment is something to work on, and an exam something to study for; everything else
+ * (cards, practice, a lesson) is studying. "Start studying: Lab report" read as if writing a lab
+ * report were studying.
+ */
+export const startLabel = (label: string) => {
+  const work = /^(Work on|Study for) (.+)$/u.exec(label);
+  return work ? `${work[1]}: ${work[2]}` : `Start studying: ${label.replace(/^Start /, '')}`;
+};
+
 /** One big button that starts the most useful thing, with the reason beside it. */
 export function StartStudying({ choice }: { choice: StartChoice }) {
   return (
     <section className="dash-card start-studying" aria-labelledby="start-heading" data-testid="start-studying">
       <h2 id="start-heading" className="sr-only">Start studying</h2>
-      <Link className="button primary start-button" to={choice.to}>Start studying: {choice.label.replace(/^Start /, '')}</Link>
+      <Link className="button primary start-button" to={choice.to}>{startLabel(choice.label)}</Link>
       <p className="muted" data-testid="start-reason">{choice.reason}</p>
     </section>
   );

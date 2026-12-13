@@ -13,7 +13,18 @@ const areas = [
 ] as const;
 
 const isUnder = (pathname: string, route: string) => pathname === route || pathname.startsWith(`${route}/`);
+/*
+ * Making study materials is shared by Learn & Capture and Review. Opened from Review, it stays in
+ * Review instead of quietly switching the student to another workspace.
+ */
+let lastArea: Area | undefined;
 function areaFor(pathname: string): Area | undefined {
+  const area = baseAreaFor(pathname);
+  if (isUnder(pathname, '/study/create') && lastArea === 'review') return 'review';
+  lastArea = area;
+  return area;
+}
+function baseAreaFor(pathname: string): Area | undefined {
   if (pathname === '/' || ['/courses', '/classroom', '/library', '/files', '/import-from-files', '/planner', '/calendar', '/schedule'].some(route => isUnder(pathname, route))) return 'plan';
   if (pathname === '/learn' || ['/study', '/notes', '/record'].some(route => isUnder(pathname, route))) return 'learn';
   if (isUnder(pathname, '/review') || ['/cards', '/practice', '/exams', '/test-prep', '/progress'].some(route => isUnder(pathname, route))) return 'review';

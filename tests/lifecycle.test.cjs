@@ -50,6 +50,7 @@ test('a course and a topic can be made', async () => {
 });
 
 test('archiving a topic puts it away and keeps it, and it comes back', async () => {
+  await page.getByLabel('Options for topic Cells').click();
   await page.getByRole('button', { name: 'Archive topic Cells' }).click();
   await page.getByTestId('archived-topics').waitFor();
   assert.equal(await page.getByRole('heading', { name: 'Cells', level: 4 }).count(), 0, 'it left the working list');
@@ -59,6 +60,7 @@ test('archiving a topic puts it away and keeps it, and it comes back', async () 
 });
 
 test('a topic in the bin can be restored', async () => {
+  if (!(await page.getByRole('button', { name: 'Move topic Cells to Trash' }).isVisible())) await page.getByLabel('Options for topic Cells').click();
   await page.getByRole('button', { name: 'Move topic Cells to Trash' }).click();
   // The offer to undo names what was binned, so the check is against the page itself.
   await page.waitForFunction(() => !document.getElementById('content').innerText.includes('Cells'));

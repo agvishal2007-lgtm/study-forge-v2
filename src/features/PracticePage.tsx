@@ -88,6 +88,8 @@ export function PracticePage() {
 
   return (
     <div className="page">
+      {/* The tab strip sits above the title, as on every other workspace page. */}
+      <ReviewViewLinks active="practice" courseId={courseId} />
       <header className="workspace-page-head">
         <div><span className="workspace-eyebrow">Review</span><h1>Practice</h1>
           <p className="muted">Try questions without your notes, then revisit what you missed.</p>
@@ -96,7 +98,6 @@ export function PracticePage() {
         </div>
         {unfinished && <Link className="button primary" to={unfinished.url} data-testid="resume-practice">Pick up where you left off</Link>}
       </header>
-      <ReviewViewLinks active="practice" courseId={courseId} />
       <p className="session-actions"><Link className="button" to={scopedPath("/practice/combine", courseId)}>Combine practice sets</Link></p>
       {(sets.length > 0 || courseId) && (
         <label className="search">Show

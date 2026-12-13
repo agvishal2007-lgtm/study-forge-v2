@@ -22,8 +22,10 @@ function readPlan(): Record<string, string> {
   } catch { return {}; }
 }
 
-export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed }: {
+export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [] }: {
   now: Day; classes: HomeClass[]; events: CalendarEvent[]; work: PlannerItem[]; courses: Course[]; materials: Material[]; schoolIsClosed: boolean;
+  /** Names of today's "No classes" calendar entries, so the notice says why. */
+  closures?: string[];
 }) {
   const [planned, setPlanned] = useState(readPlan);
   const [error, setError] = useState('');
@@ -81,6 +83,8 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
       <div>
         <Link className="daily-home-title" to={'/planner/' + encodeURIComponent(item.id)}>{item.title}</Link>
         <small className="muted">{[item.courseId && courseNames.get(item.courseId), item.type, item.dueDate ? describeDue(item, now) : 'No deadline'].filter(Boolean).join(' · ')}</small>
+        {/* Saved Google work and attached files open right from the row. */}
+        {resumeLinks(item)}
       </div>
       <div className="daily-home-controls">
         <label htmlFor={key} className="daily-home-sr">Work day for {item.title}</label>
@@ -106,7 +110,7 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
   return <section className="daily-home" aria-label="Daily homepage" data-testid="daily-home" data-full-dashboard>
     <section className="dash-card daily-home-card" aria-labelledby="daily-home-schedule">
       <div className="section-head"><h2 id="daily-home-schedule">Today’s schedule</h2><Link className="button" to="/calendar">See full calendar</Link></div>
-      {schoolIsClosed && <p className="notice">No classes today. Other calendar plans are still shown below.</p>}
+      {schoolIsClosed && <p className="notice" data-testid="no-classes-today">{closures.length ? `No classes today: ${closures.join(', ')}.` : 'No classes today.'} Other calendar plans are still shown below.</p>}
       {agenda.length ? <ul className="plain-list daily-home-list">{agenda.map(item => <li key={item.key} className="daily-home-row">
         <div><small className="muted">{item.startTime ? describeTime(item) : item.kind === 'Class' ? 'No time entered' : 'All day'}</small>
           <Link className="daily-home-title" to={item.to}>{item.title}</Link>
@@ -114,16 +118,11 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
         {item.key === next?.key && <span className="daily-home-next">Up next</span>}
       </li>)}</ul> : <p className="muted">No {schoolIsClosed ? 'other ' : ''}plans on the calendar today.</p>}
       <p className="daily-home-actions"><Link className="button" to="/calendar/my-schedule">My Schedule</Link></p>
-      {lookAhead.length > 0 && <div className="daily-home-work-group"><h3>Coming up</h3>
-        <ul className="plain-list">{lookAhead.map(item => <li className="daily-home-row" key={item.id}>
-          <div><Link className="daily-home-title" to={'/planner/' + encodeURIComponent(item.id)}>{item.title}</Link><small className="muted">{describeDue(item, now)}</small></div>
-          {resumeLinks(item)}
-        </li>)}</ul>
-      </div>}
+      {/* What's coming up is in Upcoming deadlines below, so it isn't listed here too. */}
     </section>
     <section className="dash-card daily-home-card" aria-labelledby="daily-home-work">
       <div className="section-head"><h2 id="daily-home-work">Work to do</h2><Link className="button" to="/planner/new">Add work</Link></div>
-      <p className="muted small">Work days are saved on this device. They never change your actual deadlines.</p>
+      <p className="muted small">Pick a day to work on each task. Your due dates don’t change.</p>
       {error && <p className="error" role="alert">{error}</p>}
       {suggestion && <div className="daily-home-suggestion" aria-label="Suggested work">
         <h3>Suggested next step</h3>
@@ -136,7 +135,8 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
       {workGroup('Work on today', chosen, 'Choose a task below to work on today.')}
       {carry.length > 0 && workGroup('Planned earlier', carry, '')}
       {later.length > 0 && workGroup('Planned for later', later, '')}
-      {candidates.length > 0 && <details className="daily-home-work-group">
+      {/* Open while nothing is picked for today, since the line above points here. */}
+      {candidates.length > 0 && <details className="daily-home-work-group" open={chosen.length === 0}>
         <summary>Choose work to plan</summary>
         <ul className="plain-list">{candidates.slice(0, 12).map(item => task(item, 'choose'))}</ul>
         {candidates.length > 12 && <p className="muted small">Showing 12 items. See the Planner for the full list.</p>}

@@ -4,6 +4,9 @@ import { useDisplayPrefs } from '../data/displayPrefs';
 import { getDb } from '../data/db';
 import { allowsAccounts, showsExamTools, useSchool } from '../data/schoolLevel';
 import { useLive } from '../data/useLive';
+import { listCardProgress, listCards } from '../data/flashcards';
+import { isDue } from '../data/flashcardRules';
+import { localNow } from '../data/plannerRules';
 import './WorkspaceHomePage.css';
 
 type Workspace = 'learn' | 'review' | 'manage';
@@ -25,8 +28,11 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
     if (workspace === 'learn') return { lessons: await (await getDb()).count('lessons') };
     if (workspace === 'review') {
       const db = await getDb();
-      const [decks, sets] = await Promise.all([db.count('decks'), db.count('practiceSets')]);
-      return { decks, sets };
+      const [decks, sets, cards, progress, notes] = await Promise.all([db.count('decks'), db.count('practiceSets'), listCards(), listCardProgress(), db.count('notes')]);
+      // The same count Today shows, so Review never says "1 saved deck" while cards are waiting.
+      const today = localNow().date;
+      const due = cards.filter((card) => isDue(progress.get(card.id), today)).length;
+      return { decks, sets, due, notes };
     }
     return { lastBackup: await getLastBackupAt() };
   }, [workspace]);
@@ -42,10 +48,15 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
     { title: 'Learn from notes or cards', description: 'Study from your existing materials, then recall what you learned. No new deck needed.',
       action: 'Open Guided Learn', to: '/study/learn' },
   ] : workspace === 'review' ? [
-    { title: 'Review your cards', description: 'Revisit one deck or combine existing decks to study together.',
-      action: 'Open Flashcards', to: '/cards', detail: data?.decks === undefined ? undefined : data.decks ? plural(data.decks, 'saved deck') : 'No saved decks yet' },
-    { title: 'Play a matching game', description: 'Choose a flashcard deck and pair its prompts with answers.',
-      action: 'Open Matching', to: '/review/matching' },
+    data?.due ? { title: 'Review your cards', description: plural(data.due, 'card is', 'cards are') + ' due today. A short review keeps them from piling up.',
+      action: 'Review ' + plural(data.due, 'due card'), to: '/cards/review', detail: data.decks ? plural(data.decks, 'saved deck') : undefined }
+    : { title: 'Review your cards', description: 'Revisit one deck or combine existing decks to study together.',
+      action: 'Open Flashcards', to: '/cards', detail: data?.decks === undefined ? undefined : data.decks ? plural(data.decks, 'saved deck') + ' · nothing due today' : 'No saved decks yet' },
+    // With no decks yet, the first step is making one, and Matching has nothing to match.
+    ...(data?.decks === 0 && data.notes > 0 ? [{ title: 'Make flashcards from your notes', description: 'Pick notes you’ve written and turn them into a deck to review.',
+      action: 'Make flashcards', to: '/study/create' }] : []),
+    ...(data?.decks === 0 ? [] : [{ title: 'Play a matching game', description: 'Choose a flashcard deck and pair its prompts with answers.',
+      action: 'Open Matching', to: '/review/matching' }]),
     { title: 'Try another study game', description: 'Type an answer before revealing it, or sort your own examples into groups.',
       action: 'More study games', to: '/review/games' },
     { title: 'Answer practice questions', description: 'Try questions without your notes and go back to what you missed.',
@@ -71,10 +82,11 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
   ];
 
   const essentials = workspace === 'learn' ? ['/notes', '/record', '/study/create']
-    : workspace === 'review' ? ['/cards', '/practice', '/review/matching']
+    // In order of preference: with no decks yet, Matching drops out and making cards or another game fills its place.
+    : workspace === 'review' ? ['/cards', '/cards/review', '/practice', '/review/matching', '/study/create', '/review/games']
     : ['/settings', '/help', '/settings/account?go=backup'];
-  const primary = simple ? essentials.flatMap(to => shortcuts.filter(shortcut => shortcut.to === to)) : shortcuts;
-  const more = simple ? shortcuts.filter(shortcut => !essentials.includes(shortcut.to)) : [];
+  const primary = simple ? essentials.flatMap(to => shortcuts.filter(shortcut => shortcut.to === to)).slice(0, 3) : shortcuts;
+  const more = simple ? shortcuts.filter(shortcut => !primary.includes(shortcut)) : [];
   const renderCards = (items: Shortcut[]) => <ul className="workspace-home-grid" role="list">
     {items.map(shortcut => <li className="workspace-home-card" key={shortcut.to}>
       <h2>{shortcut.title}</h2>

@@ -8,6 +8,7 @@ import { restoreBackup, type RestoreReport } from '../data/backup';
 import { formatDate } from '../data/format';
 import { looksLikeEmail } from '../data/authMessages';
 import { DriveBackup } from '../components/DriveBackup';
+import { SignInWays } from '../components/SignInWays';
 import { deleteOnlineCopy, getSyncState, loadBackend, signOutOfAccount, subscribeSync, syncNow, type SyncPhase } from '../data/sync';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -89,6 +90,7 @@ export function AccountSection() {
         <p className="muted small">Study Forge can’t show your current password. If you sign in with a password, you can get a reset link at this email. If you use Google, Microsoft, or Yahoo, manage your password with that provider.</p>
         <div className="session-actions"><Link className="button" to="/forgot-password" state={{ fromAccount: true }}>Reset password</Link></div>
       </section>}
+      <SignInWays email={account.email} />
       <p className={trouble ? 'notice' : 'muted'} role="status" data-testid="sync-status" data-phase={sync.phase}>
         {PHASE_TEXT[sync.phase]}{sync.phase === 'synced' && sync.lastSyncedAt ? ` on ${formatDate(sync.lastSyncedAt)}.` : ''}
       </p>

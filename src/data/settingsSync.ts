@@ -29,6 +29,11 @@ type School = Pick<SchoolChoice, 'level' | 'termKind' | 'termKindChosen' | 'cour
 interface Sounds { layers: SavedMix['layers'] }
 /** How long Trash keeps things. An account-level choice, so it follows the student. */
 interface Trash { retention: Retention }
+/** The name Today greets the student by. It belongs to the student, so it follows them. */
+interface Greeting { name: string }
+export const GREETING_KEY = 'study-forge-today-greeting-name';
+export const GREETING_CHANGED = 'study-forge-greeting-changed';
+const greetingNow = (): Greeting => { try { return { name: localStorage.getItem(GREETING_KEY) ?? '' }; } catch { return { name: '' }; } };
 
 // The city only matters, and only syncs, once Sunrise/Sunset is chosen.
 const appearanceNow = (): Appearance => ({ dateOrder: getDateOrder(), clock: getClockStyle(), theme: getThemeChoice(), themeOverride: getThemeOverride(), themePlace: getThemeChoice() === 'sun' ? getThemePlace() : null, ...getDisplayPrefs() });
@@ -43,7 +48,7 @@ const schoolNow = (): School => {
 };
 
 /** Saves a setting only when it really changed, so two devices never bounce the same value back and forth. */
-async function record(id: 'appearance' | 'priorities' | 'school' | 'sounds' | 'trash', value: unknown) {
+async function record(id: 'appearance' | 'priorities' | 'school' | 'sounds' | 'trash' | 'greeting', value: unknown) {
   const db = await getDb();
   const before = await db.get('settings', id);
   if (before && JSON.stringify(before.value) === JSON.stringify(value)) return;
@@ -60,6 +65,7 @@ export function watchSettings(): () => void {
     if (which === 'priorities') void record('priorities', prioritiesNow()).catch(() => undefined);
     else if (which === 'trash') void record('trash', trashNow()).catch(() => undefined);
     else if (which === 'school') void record('school', schoolNow()).catch(() => undefined);
+    else if (which === 'greeting') void record('greeting', greetingNow()).catch(() => undefined);
     else void record('appearance', appearanceNow()).catch(() => undefined);
   };
   /*
@@ -90,12 +96,13 @@ export async function recordCurrentSettings(): Promise<void> {
   if (!(await db.get('settings', 'school')) && allowsAccounts(getSchool().level)) await record('school', schoolNow());
   if (!(await db.get('settings', 'sounds')) && soundsNow().layers.length > 0) await record('sounds', soundsNow());
   if (!(await db.get('settings', 'trash')) && retentionChosen()) await record('trash', trashNow());
+  if (!(await db.get('settings', 'greeting')) && greetingNow().name) await record('greeting', greetingNow());
 }
 
 /** Puts back settings that arrived from another device. */
 export async function applySyncedSettings(): Promise<void> {
   const db = await getDb();
-  const [appearance, priorities, school, sounds, trash] = await Promise.all([db.get('settings', 'appearance'), db.get('settings', 'priorities'), db.get('settings', 'school'), db.get('settings', 'sounds'), db.get('settings', 'trash')]);
+  const [appearance, priorities, school, sounds, trash, greeting] = await Promise.all([db.get('settings', 'appearance'), db.get('settings', 'priorities'), db.get('settings', 'school'), db.get('settings', 'sounds'), db.get('settings', 'trash'), db.get('settings', 'greeting')]);
   applying = true;
   try {
     if (appearance) {
@@ -154,6 +161,15 @@ export async function applySyncedSettings(): Promise<void> {
       // student's work is deleted, so anything unrecognised is ignored and the choice here stands.
       const value = (trash.value as Partial<Trash>).retention;
       if (isRetention(value) && value !== getRetention()) setRetention(value, false);
+    }
+    if (greeting) {
+      const name = (greeting.value as Partial<Greeting>).name;
+      if (typeof name === 'string' && name.length <= 60 && name !== greetingNow().name) {
+        try {
+          if (name) localStorage.setItem(GREETING_KEY, name); else localStorage.removeItem(GREETING_KEY);
+          window.dispatchEvent(new Event(GREETING_CHANGED));
+        } catch { /* storage unavailable */ }
+      }
     }
   } finally {
     applying = false;

@@ -16,6 +16,8 @@ import { getLastBackupAt } from '../data/backup';
 import { daySummary, nextStep } from '../data/dashboard';
 import { listCardProgress, listCards, listDecks } from '../data/flashcards';
 import { isDue, isWeak } from '../data/flashcardRules';
+import { getDb } from '../data/db';
+import { getActiveAccount } from '../data/account';
 import { listCheckpoints, listLessons, listProgress } from '../data/guided';
 import { howLongAgo, recommendNext, whereYouLeftOff } from '../data/mastery';
 import { withoutLegacySamples } from '../data/legacySampleLesson';
@@ -23,8 +25,8 @@ import { listNotes } from '../data/notes';
 import { listAllTopics, listPracticeAttempts, listPracticeQuestions, listPracticeSets } from '../data/practice';
 import { accuracyOf, latestAnswers, mistakesIn, weakTopics } from '../data/practiceRules';
 import { topicLabeler } from './PracticePage';
-import { listCalendarEvents, setEventCompleted } from '../data/calendar';
-import { classClosures, describeTime, noClassesOn, todaysPlan, weekdayOf } from '../data/calendarRules';
+import { listCalendarEvents } from '../data/calendar';
+import { classClosures, noClassesOn, weekdayOf } from '../data/calendarRules';
 import { dayOf, streaksFrom } from '../data/progressRules';
 import { listStudyDays } from '../data/studyLog';
 import { PRIORITY_MODE_LABEL, rankWork } from '../data/priorityRules';
@@ -105,12 +107,13 @@ export function TodayPage() {
   }, []);
   const { data, error } = useLive(async () => {
     const [courses, materials, storage, unfinished, notes, lastBackup] = await Promise.all([listCourses(), listMaterials(), getStorageStatus(), listUnfinished(), listNotes(), getLastBackupAt()]);
+    const driveFilesOn = Boolean(await (await getDb()).get('meta', 'driveBackupOn'));
     const [lessons, checkpoints, progress, plannerItems, gradeCategories] = await Promise.all([listLessons(), listCheckpoints(), listProgress(), listPlannerItems(), listAllGradeCategories()]);
     const [decks, cards, cardProgress] = await Promise.all([listDecks(), listCards(), listCardProgress()]);
     const [practiceSets, practiceQuestions, practiceAttempts, topics] = await Promise.all([listPracticeSets(), listPracticeQuestions(), listPracticeAttempts(), listAllTopics()]);
     const [calendarEvents, studyDays, examResults, studyTime, focusSessions] = await Promise.all([listCalendarEvents(), listStudyDays(), listExamResults(), listStudyTime(), listFocusSessions()]);
     const [practiceSession, reviewSession, savedIds, timetable, specialDays] = await Promise.all([loadPracticeSession(), loadReviewSession(), savedQuestionIds(), getTimetable(), listSpecialDays()]);
-    return { focusSessions, timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, calendarEvents, studyDays, examResults, studyTime, practiceSets, practiceQuestions, practiceAttempts, topics, courses, materials, storage, unfinished, notes, lastBackup, plannerItems, decks, cards, cardProgress, progress, next: recommendNext(import.meta.env.VITE_STUDY_FIXTURES === '1' || import.meta.env.VITE_ACCOUNT_BACKEND === 'test' ? lessons : withoutLegacySamples(lessons, checkpoints), checkpoints, progress) };
+    return { driveFilesOn, focusSessions, timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, calendarEvents, studyDays, examResults, studyTime, practiceSets, practiceQuestions, practiceAttempts, topics, courses, materials, storage, unfinished, notes, lastBackup, plannerItems, decks, cards, cardProgress, progress, next: recommendNext(import.meta.env.VITE_STUDY_FIXTURES === '1' || import.meta.env.VITE_ACCOUNT_BACKEND === 'test' ? lessons : withoutLegacySamples(lessons, checkpoints), checkpoints, progress) };
   }, [askedToKeep]);
 
   // Read with the other hooks, above the early exits: a hook after one of those would be read
@@ -124,7 +127,7 @@ export function TodayPage() {
 
   if (error) return <div className="page"><h1>Today</h1><p className="error" role="alert">Your {words.courses} couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
-  const { focusSessions, timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, courses, materials, storage, unfinished, notes, lastBackup, next, plannerItems, decks, cards, cardProgress, progress, practiceSets, practiceQuestions, practiceAttempts, topics, calendarEvents, studyDays, examResults, studyTime } = data;
+  const { driveFilesOn, focusSessions, timetable, specialDays, savedIds, practiceSession, reviewSession, gradeCategories, courses, materials, storage, unfinished, notes, lastBackup, next, plannerItems, decks, cards, cardProgress, progress, practiceSets, practiceQuestions, practiceAttempts, topics, calendarEvents, studyDays, examResults, studyTime } = data;
 
   /*
    * Where they left off in whatever is being suggested. Study Forge already brought them back to
@@ -135,7 +138,14 @@ export function TodayPage() {
   const leftOff = next && nextRecord ? whereYouLeftOff(next.checkpoint, nextRecord) : '';
   const ago = nextRecord ? howLongAgo(nextRecord.lastStudiedAt, Date.now()) : '';
   const nextLeftOff = leftOff ? (ago ? `${leftOff} · ${ago}` : leftOff) : '';
-  const backupDue = (materials.length > 0 || notes.length > 0) && (lastBackup === null || Date.now() - lastBackup > BACKUP_REMINDER_MS);
+  /*
+   * Signed in, courses, notes and the rest are already saved to the account, so only files can be
+   * at risk, and not even those once Google Drive sync is on. A synced student was told they had
+   * never backed up, which wasn't true.
+   */
+  const signedIn = Boolean(getActiveAccount());
+  const onlyHere = signedIn ? (driveFilesOn ? 0 : materials.length) : materials.length + notes.length;
+  const backupDue = onlyHere > 0 && (lastBackup === null || Date.now() - lastBackup > BACKUP_REMINDER_MS);
 
   if (courses.length === 0 && materials.length === 0 && unfinished.length === 0 && notes.length === 0 && plannerItems.length === 0 && cards.length === 0 && decks.length === 0 && practiceSets.length === 0 && calendarEvents.length === 0) {
     return (
@@ -144,7 +154,6 @@ export function TodayPage() {
           <p className="today-kicker">Get set up</p>
           <h1>{compactWelcome ? 'Choose one thing to start' : `Start with one ${firstCourseNoun}`}</h1>
           <p>{compactWelcome ? 'Your setup form stays out of the way until you need it.' : 'Keep your files, notes, and recordings together in one place. You can add the rest later.'}</p>
-          <DailyGreeting />
         </div>
         {compactWelcome && <div className="session-actions today-first-actions">
           <button type="button" className="button primary" aria-controls="today-first-course" aria-expanded={showFirstCourse}
@@ -160,6 +169,8 @@ export function TodayPage() {
             <button className="button quiet" onClick={start}>New here? Take the walkthrough</button>
           </div>
         </div>
+        {/* The clock and greeting come after setup, so the first form isn't pushed off a phone screen. */}
+        <DailyGreeting />
       </div>
     );
   }
@@ -184,7 +195,6 @@ export function TodayPage() {
   const practiceAccuracy = accuracyOf([...latestAnswers(practiceAttempts).values()]);
   const practiceMistakes = mistakesIn(practiceQuestions, practiceAttempts);
   const weak = weakTopics(practiceQuestions, practiceAttempts, topicLabeler(practiceSets, topics));
-  const plan = todaysPlan(calendarEvents, now.date);
   const noClasses = noClassesOn(calendarEvents, now.date);
   const studied = new Set<string>([
     ...studyDays.map((entry) => entry.date),
@@ -322,7 +332,9 @@ export function TodayPage() {
           )}
           {backupDue && (
             <p className="notice" data-testid="backup-reminder">
-              {lastBackup === null ? "You haven't backed up yet." : "It's been a while since your last backup."} Unless you sync them through Google Drive, your files are only on this device. <Link to="/settings/account?go=backup">Create a backup</Link>
+              {signedIn
+                ? <>Your notes and courses are saved to your account, but your files are only on this device. <Link to="/settings/account?go=backup">Turn on Google Drive sync or make a backup</Link></>
+                : <>{lastBackup === null ? "You haven't backed up yet." : "It's been a while since your last backup."} Without an account, your work is only on this device. <Link to="/settings/account?go=backup">Create a backup</Link></>}
             </p>
           )}
           {materials.length > 0 && storage.persisted === false && (
@@ -335,7 +347,7 @@ export function TodayPage() {
         </div>
       )}
 
-      <DailyHomePlan now={now} events={calendarEvents} work={sorted} courses={courses} materials={materials} schoolIsClosed={schoolIsClosed}
+      <DailyHomePlan now={now} events={calendarEvents} work={sorted} courses={courses} materials={materials} schoolIsClosed={schoolIsClosed} closures={noClasses.map((event) => event.title)}
         classes={todaySlots.length ? todaySlots.map((slot, index) => ({
           key: `slot-${index}-${slot.courseId}`, title: named(slot.courseId), courseId: slot.courseId,
           startTime: slot.time?.start ?? '', endTime: slot.time?.end ?? '',
@@ -399,28 +411,7 @@ export function TodayPage() {
       <section className="today-group" data-full-dashboard aria-label="Plan and deadlines">
         <p className="today-kicker" aria-hidden="true">Plan and deadlines</p>
         <div className="dash-grid">
-          <section className="dash-card" aria-labelledby="plan-heading" data-testid="today-plan">
-            <div className="section-head">
-              <h2 id="plan-heading">Today's plan</h2>
-              <Link className="button" to="/calendar">See calendar</Link>
-            </div>
-            <p className="dash-note">Today’s classes and events that aren’t marked done.</p>
-            {special?.effect !== 'no-classes' && noClasses.map((event) => <p key={event.id} className="notice">No classes today: {event.title}</p>)}
-            {plan.length > 0
-              ? (
-                <ul className="dash-rows">
-                  {plan.slice(0, SHOWN_ROWS).map((event) => (
-                    <li key={event.id} className="dash-simple-row">
-                      <span className="dash-when">{describeTime(event)}</span>
-                      <Link className="dash-what" to={`/calendar/event/${event.id}`}>{event.title}</Link>
-                      <button className="button dash-done" aria-label={`Mark ${event.title} completed`} onClick={() => { void setEventCompleted(event.id, true); }}>Done</button>
-                    </li>
-                  ))}
-                </ul>
-              )
-              : <p className="muted">{calendarEvents.length > 0 ? 'Nothing on today’s plan is waiting to be marked done.' : <>Nothing here yet. <Link to="/calendar/my-schedule">Open My Schedule</Link>.</>}</p>}
-          </section>
-
+          {/* Today's classes and events are in Today's schedule above, so they aren't listed twice. */}
           <section className="dash-card" aria-labelledby="due-heading" data-testid="due-soon">
             <div className="section-head">
               <h2 id="due-heading">Upcoming deadlines</h2>

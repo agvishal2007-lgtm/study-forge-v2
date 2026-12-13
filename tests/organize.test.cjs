@@ -157,6 +157,7 @@ test('topics sit under headings the student names', async () => {
 });
 
 test('a topic moves up and down within its heading', async () => {
+  await page.getByLabel('Options for topic Journals').click();
   await page.getByRole('button', { name: 'Move topic Journals up' }).click();
   await page.waitForFunction(() => {
     const group = document.querySelector('[data-testid="group-Chapter 1"]');
@@ -167,6 +168,7 @@ test('a topic moves up and down within its heading', async () => {
 });
 
 test('a topic can be renamed and moved to another heading', async () => {
+  if (!(await page.getByRole('button', { name: 'Rename topic Ledgers' }).isVisible())) await page.getByLabel('Options for topic Ledgers').click();
   await page.getByRole('button', { name: 'Rename topic Ledgers' }).click();
   await page.getByLabel('Topic name').fill('The ledger');
   await page.locator('form').filter({ has: page.getByLabel('Topic name') }).getByLabel('Under heading').fill('Chapter 2');

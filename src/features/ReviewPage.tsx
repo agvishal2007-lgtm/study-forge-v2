@@ -13,6 +13,18 @@ import { CARD_RATINGS, type CardProgress, type CardRating, type Flashcard } from
 
 type Mode = 'due' | 'practice' | 'weak';
 
+/*
+ * The days until a card comes back. On a new card Hard and Good both say 1 day, which looked like
+ * no difference; the real difference is the step after, so that's shown when the days match.
+ */
+function ratingHint(current: Parameters<typeof outcome>[0], rating: CardRating): string {
+  const now = outcome(current, rating);
+  const other = rating === 'Hard' ? outcome(current, 'Good') : rating === 'Good' ? outcome(current, 'Hard') : null;
+  if (!other || other.days !== now.days) return describeInterval(now.days);
+  const after = outcome({ stage: now.stage }, 'Good').days;
+  return `${describeInterval(now.days)}, then ${describeInterval(after)}`;
+}
+
 export function ReviewPage() {
   const { search } = useLocation();
   return <ReviewSession key={search} />;
@@ -43,6 +55,7 @@ function ReviewSession() {
   queueNow.current = queue;
   tallyNow.current = tally;
   const reveal = useRef<HTMLButtonElement>(null);
+  const ratings = useRef<HTMLDivElement>(null);
 
   // The list is set once at the start, so a card can't jump away mid-session.
   useEffect(() => {
@@ -117,6 +130,8 @@ function ReviewSession() {
 
   useEffect(() => {
     if (!revealed) reveal.current?.focus({ preventScroll: true });
+    // On a phone the rating buttons can land below the screen's edge, so bring all four into view.
+    else ratings.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [revealed, card]);
 
   useEffect(() => {
@@ -139,7 +154,7 @@ function ReviewSession() {
 
   if (!card) {
     return (
-      <div className="page review-page">
+      <div className="page review-page review-done">
         <h1>{reviewed > 0 ? 'All done' : 'Nothing to review'}</h1>
         {reviewed > 0
           ? (
@@ -149,7 +164,12 @@ function ReviewSession() {
             </>
           )
           : <p className="muted">Nothing is due right now. Come back later, or practice any time from a deck.</p>}
-        <p><Link className="button primary" to={back}>{deckId ? 'Back to deck' : 'Back to Flashcards'}</Link></p>
+        {/* A next step, not only the way back: home to Today, or a game with the same cards. */}
+        <p className="session-actions">
+          <Link className="button primary" to={back}>{deckId ? 'Back to deck' : 'Back to Flashcards'}</Link>
+          <Link className="button" to="/">Back to Today</Link>
+          {deckId && reviewed > 0 && <Link className="button" to="/review/matching">Play Matching</Link>}
+        </p>
       </div>
     );
   }
@@ -190,11 +210,11 @@ ${sides.hidden}` : sides.shown} /></div>
         : (
           <>
             <p className="muted">How well did you remember it?</p>
-            <div className="rating-row" role="group" aria-label="How well did you remember it?">
+            <div ref={ratings} className="rating-row" role="group" aria-label="How well did you remember it?">
               {CARD_RATINGS.map((rating, index) => (
                 <button key={rating} className={rating === 'Good' ? 'button primary' : 'button'} onClick={() => void rate(rating)}>
                   <span>{rating}</span>
-                  {saves && <small>{describeInterval(outcome(progress.get(card.id), rating).days)}</small>}
+                  {saves && <small>{ratingHint(progress.get(card.id), rating)}</small>}
                   <span className="sr-only"> (press {index + 1})</span>
                 </button>
               ))}

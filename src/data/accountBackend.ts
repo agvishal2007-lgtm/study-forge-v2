@@ -6,6 +6,13 @@ export interface AccountUser {
 }
 
 export type LoginProvider = 'google' | 'microsoft' | 'yahoo';
+/** A way into an account: one of the sign-in buttons, or an email and password. */
+export type SignInWay = 'password' | LoginProvider;
+/** A sign-in that was refused because its email already has an account, kept until it can be connected. */
+export interface WaitingConnection {
+  email: string;
+  provider: LoginProvider;
+}
 
 export type SyncCollection = 'courses' | 'topics' | 'notes' | 'lessons' | 'checkpoints' | 'checkpointProgress' | 'plannerItems' | 'decks' | 'cards' | 'cardProgress' | 'practiceSets' | 'practiceQuestions' | 'practiceAttempts' | 'examResults' | 'calendarEvents' | 'studyDays' | 'studyTime' | 'resourceLinks' | 'gradeCategories' | 'materials' | 'transcripts' | 'settings' | 'studyState';
 
@@ -50,6 +57,20 @@ export interface AccountBackend {
   /** True when this account uses a password and its email hasn't been confirmed yet. */
   needsEmailConfirmation(): Promise<boolean>;
   sendEmailConfirmation(): Promise<void>;
+  /** The ways the signed-in student can get into this same account. */
+  signInWays(): Promise<SignInWay[]>;
+  /** Connects another sign-in button to this account, so either way opens the same work. */
+  addSignInWay(provider: LoginProvider): Promise<SignInWay[]>;
+  /** Adds an email and password as a backup way in. The password is Study Forge's own. */
+  addPassword(password: string): Promise<SignInWay[]>;
+  /** Removes one way in. Refused when it is the last one, so nobody is locked out. */
+  removeSignInWay(way: SignInWay): Promise<SignInWay[]>;
+  /**
+   * When a button sign-in finds the email already has an account, the refused sign-in waits
+   * here. The next successful sign-in to that email connects it, so it works from then on.
+   */
+  waitingConnection(): WaitingConnection | null;
+  forgetWaitingConnection(): void;
   signOut(): Promise<void>;
   pull(uid: string, since: number): Promise<PullResult>;
   /** Writes what it can and returns the items refused because another device got there first. */

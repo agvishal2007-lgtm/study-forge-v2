@@ -10,8 +10,12 @@ import './features/PersonalAppearance.css';
 import './features/FormEdgeFixes.css';
 import { App } from './App';
 import { getActiveAccount } from './data/account';
+import { settleLeftoverLook } from './data/personalLook';
 import { startOffline } from './data/offline';
 import { cleanUpInterruptedSaves } from './data/store';
+
+// A computer used before each person kept their own look: clear the last student's look once.
+if (settleLeftoverLook(Boolean(getActiveAccount()))) location.reload();
 
 startOffline();
 void cleanUpInterruptedSaves().catch(() => undefined);

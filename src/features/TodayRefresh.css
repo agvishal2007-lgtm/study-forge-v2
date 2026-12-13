@@ -103,6 +103,9 @@
 }
 
 .today-dashboard .today-group > .today-kicker {
+  /* The underline runs the full width of the section, not halfway. */
+  justify-self: stretch;
+  width: 100%;
   padding-block-end: .4rem;
   border-bottom: 1px solid var(--line-strong);
 }

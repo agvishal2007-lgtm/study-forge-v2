@@ -62,7 +62,7 @@ async function student(t, mobile = false) {
     };
   }));
   await page.goto(base + '#/');
-  const start = page.getByRole('link', { name: /^Start studying:/ });
+  const start = page.getByRole('link', { name: /^(Start studying|Work on|Study for):/ });
   await start.waitFor();
   return { page, start };
 }
@@ -279,7 +279,8 @@ test('a narrow Simple Mode course keeps learning actions visible and puts archiv
   await setSimple(page, true);
   await page.goto(base + '#/courses/science');
   await page.getByRole('heading', { name: 'Science', exact: true }).waitFor();
-  const head = page.locator('.course-head');
+  // Archive and Trash now sit at the bottom of the course page.
+  const head = page.locator('.course-lifecycle');
   const options = head.getByText('More course options', { exact: true });
   const trash = head.getByRole('button', { name: 'Move to Trash', exact: true });
   await options.waitFor();
@@ -343,7 +344,8 @@ test('⋯ More holds the to-do list, sounds and light/dark on every phone', asyn
   const menu = page.getByTestId('topbar-more-menu');
   await menu.waitFor();
   const box = await menu.boundingBox();
-  assert.ok(box.x >= 0 && box.x + box.width <= 441, 'the menu stays on screen');
+  // The loop ends at 600px wide; the menu must fit inside that screen.
+  assert.ok(box.x >= 0 && box.x + box.width <= page.viewportSize().width + 1, 'the menu stays on screen');
   // To-do list.
   await page.getByTestId('more-todo').click();
   await page.getByTestId('todo-panel').waitFor();

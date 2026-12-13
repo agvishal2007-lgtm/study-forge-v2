@@ -43,7 +43,6 @@ test('home shows class times and rooms alongside deadlines and separately planne
   const page = await home(t,1280);
   const dashboard = page.getByTestId('daily-home');
   const schedule = dashboard.getByRole('region',{name:'Today’s schedule'});
-  await page.getByTestId('today-plan').getByText('Today’s classes and events that aren’t marked done.', { exact: true }).waitFor();
   const work = dashboard.getByRole('region',{name:'Work to do'});
   const [a,b] = await Promise.all([schedule.boundingBox(),work.boundingBox()]);
   assert.ok(b.x>a.x+a.width && Math.abs(a.y-b.y)<2);
@@ -52,9 +51,9 @@ test('home shows class times and rooms alongside deadlines and separately planne
   await next.getByText('Class · Room 204',{exact:true}).waitFor();
   await work.getByRole('heading',{name:'Suggested next step'}).waitFor();
   await work.getByText('Finish the last three problems',{exact:true}).waitFor();
-  const savedDraft = schedule.getByRole('link',{name:'Open saved work for History paper (new tab)',exact:true});
+  const savedDraft = dashboard.getByRole('link',{name:'Open saved work for History paper (new tab)',exact:true}).first();
   assert.match(await savedDraft.getAttribute('href'), /^https:\/\/docs\.google\.com\/document\/d\/example-test-doc\//);
-  await work.getByText('Choose work to plan',{exact:true}).click();
+  // The list opens on its own while nothing is planned for today.
   await work.getByLabel('Work day for History paper').selectOption('2026-12-08');
   await work.getByRole('button',{name:'Complete History paper'}).waitFor();
   await work.getByLabel('Work day for History paper').selectOption('2026-12-09');
@@ -258,7 +257,7 @@ test('a course and calendar alone create no sample or practice, and Today sugges
   assert.equal(await page.getByTestId('prep-link').count(),0);
   await records('chem');
   await page.goto(root + '#/');
-  await page.getByRole('link',{name:'Start studying: Biology exam',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Study for: Biology exam',exact:true}).waitFor();
   await records('bio');
   await page.reload();
   const action=page.getByRole('link',{name:'Start studying: Practice for Biology exam',exact:true});

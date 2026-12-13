@@ -150,6 +150,8 @@ test('set up a realistic study library, including a recording', async () => {
   await nav('Notes');
   await page.getByRole('button', { name: 'New note' }).click();
   await page.getByLabel('Title').fill('Loose note');
+  // With one course, a new note starts in it; this one is moved out to stay loose.
+  await page.locator('.filing').getByLabel('Course').selectOption('');
   await page.locator('textarea.note-body').fill('Not in any course');
   await page.getByTestId('save-status').getByText('Saved').waitFor();
   await nav('Today');

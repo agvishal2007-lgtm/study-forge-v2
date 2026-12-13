@@ -33,3 +33,6 @@
 .daily-greeting-editor input { min-inline-size: 0; width: 100%; font-size: max(16px, 1em); }
 .daily-greeting .daily-greeting-confirmation { flex-basis: 100%; margin: 0; }
 .daily-greeting-confirmation:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+/* The empty status line is pulled out of the flow; anchoring it here keeps it inside the scrolling
+   page, so it can't make the whole window scroll on a phone. */
+.daily-greeting { position: relative; }

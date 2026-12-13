@@ -61,6 +61,9 @@ function MultiStudyPageBody() {
   const [pasted, setPasted] = useState('');
   const [minutes, setMinutes] = useState(30);
   const [snapshot, setSnapshot] = useState<Source[] | null>(null);
+  const previewBox = useRef<HTMLElement>(null);
+  // The preview appears below the form, often past the screen's edge, so bring it into view.
+  useEffect(() => { if (snapshot) previewBox.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [snapshot]);
   const [problems, setProblems] = useState<string[]>([]);
   const [failedSources, setFailedSources] = useState<string[]>([]);
   const pasteDetails = useRef<HTMLDetailsElement>(null);
@@ -229,7 +232,7 @@ function MultiStudyPageBody() {
     {error && <p className="error" role="alert">Your Library couldn’t be read. Try opening this page again.</p>}
     <fieldset className="multi-study-card" disabled={busy}>
       <legend>1. Choose study sources</legend>
-      <p className="muted small">Mix class notes, PDFs, Word, Excel, slides, and saved recording transcripts. You can also reuse a flashcard deck or practice set. A recording needs a transcript first. Saved web pages can be used by pasting the passage you want, with its link.</p>
+      <p className="muted small">Pick notes, files, lecture transcripts, decks or practice sets. A recording needs its transcript first.</p>
       <details className="multi-study-picker" data-testid="study-source-picker">
       <summary>Choose sources <span className="muted small">· {selected.length} selected</span></summary>
       <div className="multi-study-tools">
@@ -315,7 +318,7 @@ function MultiStudyPageBody() {
         <p className="muted small">This only changes this selection. Your original files and notes stay saved.</p>
       </div>}
     </div>}
-    {snapshot && <section aria-labelledby="mixed-preview" className="multi-study-card">
+    {snapshot && <section ref={previewBox} aria-labelledby="mixed-preview" className="multi-study-card">
       <h2 id="mixed-preview">{OPTIONS[output]} preview</h2>
       <p className="muted small">Review the preview first. It uses excerpts from your material, not an invented explanation.</p>
       <StudyQuoteCheck sources={snapshot} />

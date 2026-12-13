@@ -1,7 +1,7 @@
 import './PlannerPage.css';
-import { useSchoolWords } from '../data/schoolLevel';
+import { useSchool, useSchoolWords } from '../data/schoolLevel';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { PlannerList } from '../components/PlannerList';
 import { listPlannerItems } from '../data/planner';
 import { GROUP_LABEL, groupBySection, groupItems, isDone, localNow } from '../data/plannerRules';
@@ -17,6 +17,17 @@ import { savedMode, saveMode, savedPinned, savePinned, savedWeights, saveWeights
 
 export function PlannerPage() {
   const words = useSchoolWords();
+  const school = useSchool();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Wider than a phone, the filters are always showing; only a phone folds them away.
+  const [wide, setWide] = useState(() => typeof window === 'undefined' || !window.matchMedia('(max-width: 640px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 640px)');
+    const update = () => setWide(!query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  const justSaved = (useLocation().state ?? null) as { saved?: string; courseId?: string | null } | null;
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const courseId = params.get('course') ?? '';
@@ -86,13 +97,22 @@ export function PlannerPage() {
           <button className="button primary" onClick={() => navigate(scopedPath('/planner/new', courseId === 'none' ? '' : courseId))}>Add item</button>
         </span>
       </header>
+      {justSaved?.saved && <p className="notice planner-saved" role="status" data-testid="planner-saved">
+        Saved “{justSaved.saved}”.{justSaved.courseId && data.courses.some(course => course.id === justSaved.courseId) && <> <Link to={`/courses/${encodeURIComponent(justSaved.courseId)}`}>Back to {data.courses.find(course => course.id === justSaved.courseId)!.name}</Link></>}
+      </p>}
       <nav className="workspace-tools planner-import-tools" aria-label="Planner tools">
         <Link className="button planner-import-link" aria-describedby="planner-import-hint" to={scopedPath('/planner/new?import=1', courseId === 'none' ? '' : courseId)}>Import assignment</Link>
         <p id="planner-import-hint" className="muted small">Start with a link or paste the instructions.</p>
         <Link className="button" to="/planner/rubric-review">Review a draft</Link>
       </nav>
-      <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} initiallyOpen={params.get('syllabus') === '1'} />
-      {data.items.length > 0 && <fieldset className="workspace-filters">
+      {/* Syllabi come with high school and college classes, not elementary or middle school. */}
+      {(school.level === 'high' || school.level === 'college') && <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} initiallyOpen={params.get('syllabus') === '1'} />}
+      {/* On a phone, five dropdowns filled the screen before any work showed, so they fold away
+          until wanted. They stay open on wider screens, and whenever a filter is in use. */}
+      {data.items.length > 0 && <details className="planner-filters" open={wide || filtersOpen || Boolean(courseId) || kind !== 'all' || show !== 'all'}
+        onToggle={event => { if (!wide) setFiltersOpen((event.currentTarget as HTMLDetailsElement).open); }}>
+      <summary className="button planner-filters-toggle">Filter and sort</summary>
+      <fieldset className="workspace-filters">
         <legend>Filter and sort</legend>
       {data.items.length > 0 && (
         <label className="search">Show
@@ -155,7 +175,8 @@ export function PlannerPage() {
         <span className="muted small" role="status">{shown.length} {shown.length === 1 ? 'item' : 'items'} shown</span>
         <button type="button" className="text-button" onClick={() => changeFilters({ course: '', show: 'all', kind: 'all' })}>Clear filters</button>
       </div>}
-      </fieldset>}
+      </fieldset>
+      </details>}
       {data.items.length === 0 && <p className="muted planner-empty">Add an assignment, exam, or other deadline to get started. Once you have items, you can change how they’re ordered. Start from a <Link to="/courses">{words.course}</Link> if you would rather.</p>}
       {data.items.length > 0 && shown.length === 0 && (
         <p className="muted planner-empty" data-testid="planner-none">

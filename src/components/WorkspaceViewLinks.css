@@ -13,6 +13,12 @@
 .workspace-view-link[aria-current='page'] {
   color: var(--on-accent); background: var(--accent); border-color: var(--accent); box-shadow: var(--shadow-sm);
 }
-@media (max-width: 580px) {
-  .workspace-view-link { flex: 0 1 auto; padding-inline: .65rem; font-size: var(--fs-sm); }
+/*
+ * Up to tablet width the tabs stay on one row and share it evenly. Wrapping left one tab, like
+ * Library or Academy, alone on a second row. If they ever don't fit, the row scrolls sideways.
+ */
+@media (max-width: 900px) {
+  .workspace-view-links { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
+  .workspace-view-links::-webkit-scrollbar { display: none; }
+  .workspace-view-link { flex: 1 0 auto; padding-inline: .55rem; font-size: var(--fs-sm); white-space: nowrap; }
 }

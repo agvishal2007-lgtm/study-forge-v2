@@ -166,10 +166,18 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
           }
         } catch { /* Missing context does not stop the student from writing a note. */ }
       }
+      // A student with exactly one course almost always means that one, so a new note starts there.
+      let onlyCourse: string | null = null;
+      if (!note && !start.courseId && !start.materialId) {
+        try {
+          const inUse = (await listCourses()).filter((course) => course.status === 'active');
+          if (inUse.length === 1) onlyCourse = inUse[0].id;
+        } catch { /* leave it unfiled */ }
+      }
       if (!active) return;
       const loaded: Draft = note
         ? { title: note.title, body: note.body, courseId: note.courseId, topicId: note.topicId, materialId: note.materialId, page: note.page ?? null }
-        : { title: defaultTitle, body: noteTemplateBody(template), ...start };
+        : { title: defaultTitle, body: noteTemplateBody(template), ...start, ...(onlyCourse ? { courseId: onlyCourse } : {}) };
       version.current = note?.updatedAt ?? null;
       latest.current = loaded;
       setDraft(loaded);
@@ -276,12 +284,13 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
         </div>
         <div className="row-actions">
           <span className="muted" role="status" data-testid="save-status">{status === 'blank' && template ? 'Not saved yet. Saves as you type.' : STATUS_TEXT[status]}</span>
-          {hasRecord && <button className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete note</button>}
           {onClose && (status === 'blank'
             ? <button className="button" type="button" onClick={onClose} data-testid="note-cancel">Cancel</button>
             : <button className="button" type="button" data-testid="note-done" onClick={() => {
               void flush().then(() => { if (!dirty.current) onClose(); });
             }}>Done</button>)}
+          {/* Delete sits apart at the far end, not right beside Done. */}
+          {hasRecord && <button className="text-button danger-text note-delete" onClick={() => setConfirmDelete(true)}>Delete note</button>}
         </div>
       </header>
 

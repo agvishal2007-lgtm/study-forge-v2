@@ -535,7 +535,7 @@ test('the course filter narrows every view', async () => {
 
 test('calendar items show on Today and in search, once per series', async () => {
   await page.goto(URL_BASE);
-  await page.getByTestId('today-plan').waitFor();
+  await page.getByTestId('daily-home').getByRole('region', { name: 'Today’s schedule' }).waitFor();
   await page.goto(`${URL_BASE}#/search?q=Office%20hours`);
   const group = page.getByTestId('search-Calendar');
   await group.waitFor();

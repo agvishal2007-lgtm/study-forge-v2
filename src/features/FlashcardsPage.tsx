@@ -54,13 +54,14 @@ export function FlashcardsPage() {
 
   return (
     <div className="page">
+      {/* The tab strip sits above the title, as on every other workspace page. */}
+      <ReviewViewLinks active="cards" courseId={courseId} />
       <header className="workspace-page-head">
         <div><span className="workspace-eyebrow">Review</span><h1>Flashcards</h1>
           <p className="muted">Review cards that are due or build a deck from your material.</p>
           {scopedCourse && <p className="muted small">Showing decks for <Link to={`/courses/${encodeURIComponent(scopedCourse.id)}`}>{scopedCourse.name}</Link>.</p>}</div>
         {allDue > 0 && <Link className="button primary" to={scopedPath("/cards/review", courseId)} data-testid="review-all">Review {plural(allDue, 'card')} due</Link>}
       </header>
-      <ReviewViewLinks active="cards" courseId={courseId} />
       {(data.decks.length > 0 || courseId) && (
         <label className="search">Show
           <select aria-label="Show" value={courseId} onChange={(event) => setCourseId(event.target.value)}>

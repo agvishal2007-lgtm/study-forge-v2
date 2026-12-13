@@ -65,7 +65,7 @@ export const MODULES: Module[] = [
         intro: 'Today is your homepage. See classes and plans next to your work on a computer, or one below the other on a phone. Start studying suggests one next step and explains why.',
         demo: { screen: screen('Today', ['Start studying', 'Also worth doing', 'Next 7 days']), highlight: 'Start studying', caption: 'Start studying sits at the top of Today. Use See calendar in Next 7 days to open the full calendar.' },
         activity: { type: 'find', screen: screen('Today', ['Next 7 days', 'Start studying', 'Your last 7 days', 'Also worth doing']), target: 'Start studying', prompt: 'Tap the button that picks your next study task.', hint: 'It’s the one that starts studying for you.' },
-        feedback: 'That’s it. Today also suggests saved assignment steps. Coming up links you to the assignment and its working document or materials when you’ve saved them.',
+        feedback: 'That’s it. Today also suggests saved assignment steps, and Work to do links you to the assignment and its working document or materials when you’ve saved them.',
       },
       {
         id: 'navigation',
@@ -346,7 +346,7 @@ export const MODULES: Module[] = [
       {
         id: 'course-names',
         title: 'Courses that came in as codes',
-        intro: 'Canvas and most school calendars send only a code, like ACC 211, so an imported course can arrive with that as its name. Courses offers to name those for you.',
+        intro: 'Canvas and most school calendars send only a code, like ACC 211, so an imported course can arrive with that as its name. Open the course and choose Edit course to give it a real name.',
         activity: {
           type: 'choice',
           question: 'You rename "ACC 211" to "Managerial Accounting", then get the latest from your calendar again next week. What happens to the name?',
@@ -356,7 +356,7 @@ export const MODULES: Module[] = [
             { text: 'A second course called "ACC 211" appears', correct: false, why: 'No. The code matches the course you already have, so nothing is added twice.' },
           ],
         },
-        feedback: 'The code is kept separately, and it is the code that later updates match on. So the name you give stays, and you will not be asked again.',
+        feedback: 'The code is kept separately, and it is the code that later updates match on. So the name you give stays.',
         tip: 'Study Forge never guesses a course name from a code: the same code means different classes at different schools.',
       },
       {
@@ -444,7 +444,7 @@ const find = (page: string, buttons: string[], target: string, prompt: string, h
 // Honest limits for the first lessons, shown when each is finished.
 const TIPS: Record<string, string> = {
   today: 'Due today is the actual deadline. Work today only changes your plan. Events stay listed until marked done, even after their scheduled time.',
-  'create-course': 'In Simple Mode, open More options to archive an active class or move it to Trash. Archiving keeps your work; items in Trash can be restored while they’re still there.',
+  'create-course': 'Archive and Move to Trash are at the bottom of a class or course page (in Simple Mode, under More options there). Archiving keeps your work; items in Trash can be restored while they’re still there.',
   flashcards: 'Write your own cards or preview cards from a source. A line like “Estuary: A coastal area…”, or a list of “Term: definition” lines, uses each term as the question and keeps your exact definition.',
   'notes-lists': 'Notes are plain text with simple marks, not a word processor, and nothing in a note can run as code.',
   'record-lecture': 'Ask permission before recording where your class requires it. Audio is saved every 5 seconds, so a crash loses only a few seconds.',
@@ -719,7 +719,7 @@ const ACCOUNT_MORE: Lesson[] = [
     id: 'appearance',
     title: 'Make the workspace yours',
     intro: 'Switch Light and Dark at the top (on a phone, it’s under ⋯ More). Open Settings → Appearance to choose an accent, background, contrast, and reading font, line spacing, and width.',
-    activity: find('Today', ['Start studying'], 'Light / dark', 'It’s late and the screen is too bright. Tap the quickest way to switch to dark.', 'It’s the sun or moon at the top.'),
+    activity: find('Today', ['Start studying'], 'Light / dark', 'It’s late and the screen is too bright. Tap the quickest way to switch to dark.', 'It’s the sun or moon at the top. On a phone, it’s under ⋯ More, next to your picture or Log in.'),
     feedback: 'Right. Match Device and Sunrise/Sunset are also available. Quick looks include dark Navy & violet and Red & pine, light Paper & amber, and Classic teal that follows your device. Adjust the mode, accent, or background separately afterward.',
   },
   {
@@ -855,7 +855,7 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'account-entrance',
       title: 'Sign in or keep using this device',
-      intro: 'Open Log In / Sign Up and choose an available provider or email. Back to Study Forge exits sign-in or setup without accepting the terms.',
+      intro: 'Open Log In / Sign Up (it says Log in on a phone or tablet) and choose an available provider or email. Back to Study Forge exits sign-in or setup without accepting the terms.',
       activity: find('Study Forge sign-in', ['Log In', 'Sign Up', 'Continue with Google', 'Forgot your password?'], 'Sign Up',
         'You want a new account with an email address. Which tab do you open?', 'You are making a new account, not returning to an old one.'),
       feedback: 'Right. Use Log In or Forgot your password? if you already have an account. When signed in, Settings → Account shows your sign-in email and lets you request a reset link, not reveal your old password.',

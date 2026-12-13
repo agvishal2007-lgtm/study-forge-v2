@@ -28,7 +28,7 @@ export function TermsContent() {
 
       <h2>Who can use it</h2>
       <p>You must be old enough to agree to these terms where you live, or have a parent or guardian’s permission. Children under 13 can’t create a Study Forge account. If your school or another organization gave you an account, its rules apply to you too.</p>
-      <p>If you choose Elementary school or Middle school, Study Forge keeps everything on that device: there’s no account, no syncing, and the Google and Dropbox connections stay switched off. Study Forge never asks anyone’s age, so it can’t check one. That means this is a smaller-footprint way to use Study Forge, not a verified parental-consent system, and a parent or guardian shouldn’t take it as one. Visiting any page still reaches the service that hosts the site.</p>
+      <p>If you set your school to Elementary school or Middle school (in Settings → School), Study Forge keeps everything on that device: there’s no account, no syncing, and the Google and Dropbox connections stay switched off. Study Forge never asks anyone’s age, so it can’t check one. That means this is a smaller-footprint way to use Study Forge, not a verified parental-consent system, and a parent or guardian shouldn’t take it as one. Visiting any page still reaches the service that hosts the site.</p>
 
       <h2>Your account</h2>
       <ul>

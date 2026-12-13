@@ -1,14 +1,17 @@
 import type { FirebaseApp } from 'firebase/app';
-import type { Auth } from 'firebase/auth';
+import type { Auth, AuthCredential, User } from 'firebase/auth';
 import {
   collection, doc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, startAfter, Timestamp, where, writeBatch,
   type Firestore,
 } from 'firebase/firestore/lite';
 import {
-  createUserWithEmailAndPassword, GoogleAuthProvider, OAuthProvider, onAuthStateChanged, reload, sendEmailVerification,
-  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
+  createUserWithEmailAndPassword, EmailAuthProvider, GoogleAuthProvider, linkWithCredential, linkWithPopup, OAuthProvider,
+  onAuthStateChanged, reload, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, unlink,
 } from 'firebase/auth';
-import { BackendError, itemKey, type AccountBackend, type AccountUser, type LoginProvider, type PullResult, type PushItem, type RemoteItem } from './accountBackend.ts';
+import {
+  BackendError, itemKey, type AccountBackend, type AccountUser, type LoginProvider, type PullResult, type PushItem, type RemoteItem,
+  type SignInWay, type WaitingConnection,
+} from './accountBackend.ts';
 
 const PAGE = 300;
 /** Server times can land slightly out of order, so each check looks back a little. */
@@ -43,6 +46,16 @@ function providerFor(provider: LoginProvider) {
   return google;
 }
 
+/** Firebase's name for each way in, and back. */
+const PROVIDER_ID: Record<SignInWay, string> = { password: 'password', google: 'google.com', microsoft: 'microsoft.com', yahoo: 'yahoo.com' };
+const waysOf = (user: User): SignInWay[] => (Object.keys(PROVIDER_ID) as SignInWay[])
+  .filter((way) => user.providerData.some((entry) => entry.providerId === PROVIDER_ID[way]));
+
+function credentialFrom(provider: LoginProvider, error: unknown): AuthCredential | null {
+  const failure = error as Parameters<typeof GoogleAuthProvider.credentialFromError>[0];
+  return provider === 'google' ? GoogleAuthProvider.credentialFromError(failure) : OAuthProvider.credentialFromError(failure);
+}
+
 export function createFirebaseBackend(app: FirebaseApp, auth: Auth, db: Firestore, providers: LoginProvider[] = ['google']): AccountBackend {
   const toUser = (user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; providerData?: { providerId: string }[] }): AccountUser => ({
     uid: user.uid,
@@ -50,14 +63,41 @@ export function createFirebaseBackend(app: FirebaseApp, auth: Auth, db: Firestor
     photoURL: user.photoURL ?? undefined,
     usesGoogle: user.providerData?.some((entry) => entry.providerId === 'google.com') ?? false,
   });
+  // A refused button sign-in, kept only in memory for this visit, never saved anywhere.
+  let waiting: (WaitingConnection & { credential: AuthCredential }) | null = null;
+  /** After any successful sign-in to the same email, connect the sign-in that was refused. */
+  const connectWaiting = async (user: User) => {
+    const pending = waiting;
+    if (!pending || (user.email ?? '').toLowerCase() !== pending.email.toLowerCase()) return user;
+    waiting = null;
+    try {
+      const { user: linked } = await linkWithCredential(user, pending.credential);
+      return linked;
+    } catch {
+      // Signing in still worked; the student can connect it later in Settings.
+      return user;
+    }
+  };
+  const current = () => {
+    if (!auth.currentUser) throw Object.assign(new Error('Not signed in.'), { code: 'auth/no-current-user' });
+    return auth.currentUser;
+  };
   return {
     providers,
     watchUser(listener) {
       onAuthStateChanged(auth, (user) => listener(user ? toUser(user) : null));
     },
     async signIn(provider = 'google') {
-      const { user } = await signInWithPopup(auth, providerFor(provider));
-      return toUser(user);
+      try {
+        const { user } = await signInWithPopup(auth, providerFor(provider));
+        return toUser(await connectWaiting(user));
+      } catch (error) {
+        const code = String((error as { code?: string }).code ?? '');
+        const email = (error as { customData?: { email?: string } }).customData?.email;
+        const credential = code.includes('account-exists-with-different-credential') ? credentialFrom(provider, error) : null;
+        if (credential && email) waiting = { email, provider, credential };
+        throw error;
+      }
     },
     async signUpWithEmail(email, password) {
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
@@ -67,7 +107,7 @@ export function createFirebaseBackend(app: FirebaseApp, auth: Auth, db: Firestor
     },
     async signInWithEmail(email, password) {
       const { user } = await signInWithEmailAndPassword(auth, email, password);
-      return toUser(user);
+      return toUser(await connectWaiting(user));
     },
     async sendPasswordReset(email) {
       await sendPasswordResetEmail(auth, email);
@@ -84,6 +124,31 @@ export function createFirebaseBackend(app: FirebaseApp, auth: Auth, db: Firestor
     async signOut() {
       await signOut(auth);
     },
+    async signInWays() {
+      const user = auth.currentUser;
+      if (!user) return [];
+      await reload(user).catch(() => undefined);
+      return waysOf(user);
+    },
+    async addSignInWay(provider) {
+      const { user } = await linkWithPopup(current(), providerFor(provider));
+      return waysOf(user);
+    },
+    async addPassword(password) {
+      const user = current();
+      if (!user.email) throw Object.assign(new Error('No email.'), { code: 'auth/missing-email' });
+      const { user: linked } = await linkWithCredential(user, EmailAuthProvider.credential(user.email, password));
+      return waysOf(linked);
+    },
+    async removeSignInWay(way) {
+      const user = current();
+      const ways = waysOf(user);
+      if (ways.length <= 1) throw Object.assign(new Error('Last way in.'), { code: 'study-forge/last-sign-in-way' });
+      const left = await unlink(user, PROVIDER_ID[way]);
+      return waysOf(left);
+    },
+    waitingConnection: () => waiting && { email: waiting.email, provider: waiting.provider },
+    forgetWaitingConnection() { waiting = null; },
     async pull(uid, since): Promise<PullResult> {
       try {
         const items: RemoteItem[] = [];
