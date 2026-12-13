@@ -246,42 +246,30 @@ test('a new version already downloading when the page starts is still offered', 
   await tab.close();
 });
 
-test('Settings can check for a new version, and says so when there is none', async () => {
+test('the Help menu checks for a new version and refreshes to it, and is the only place that does', async () => {
   await page.goto(URL_BASE);
   await page.reload();
-  await nav('Settings');
-  const status = page.getByTestId('update-status');
-  await page.getByRole('button', { name: 'Check for updates' }).click();
-  await status.filter({ hasText: 'You have the newest version.' }).waitFor();
-  // The page at its own address is replaced along with the worker, so it's asked for fresh.
-  fs.appendFileSync(path.join(site, 'sw.js'), '\n// pretend third new version\n');
-  await page.getByRole('button', { name: 'Check for updates' }).click();
-  await status.filter({ hasText: 'A new version is ready' }).waitFor({ timeout: 20000 });
-  await page.getByRole('button', { name: 'Refresh to the new version' }).click();
-  await page.getByRole('button', { name: 'Check for updates' }).waitFor();
-});
-
-test('the Help menu and, on a phone, ⋯ More can check for a new version and refresh to it', async () => {
-  await page.goto(URL_BASE);
-  await page.reload();
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
-  const inHelp = page.getByTestId('help-update');
-  await inHelp.click();
+  const help = page.getByRole('button', { name: 'Help', exact: true });
+  const check = page.getByTestId('help-update');
+  await help.click();
+  await check.click();
   // The menu stays open, so the answer shows right where it was asked.
-  await inHelp.filter({ hasText: 'You have the newest version.' }).waitFor();
+  await check.filter({ hasText: 'You have the newest version.' }).waitFor();
   await page.keyboard.press('Escape');
 
   await page.setViewportSize({ width: 360, height: 740 });
   await page.getByTestId('topbar-more').click();
-  const inMore = page.getByTestId('more-update');
-  fs.appendFileSync(path.join(site, 'sw.js'), '\n// pretend fourth new version\n');
-  await inMore.click();
-  await inMore.filter({ hasText: 'Refresh to the new version' }).waitFor({ timeout: 20000 });
-  const box = await page.getByTestId('topbar-more-menu').boundingBox();
+  assert.equal(await page.getByTestId('topbar-more-menu').getByText('Check for updates').count(), 0, 'not repeated in ⋯ More');
+  await page.keyboard.press('Escape');
+  fs.appendFileSync(path.join(site, 'sw.js'), '\n// pretend third new version\n');
+  await help.click();
+  await check.click();
+  await check.filter({ hasText: 'Refresh to the new version' }).waitFor({ timeout: 20000 });
+  const box = await page.getByTestId('help-menu').boundingBox();
   assert.ok(box.x >= 0 && box.x + box.width <= 360, 'the menu stays on a small phone');
-  await Promise.all([page.waitForEvent('load'), inMore.click()]);
+  await Promise.all([page.waitForEvent('load'), check.click()]);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByRole('button', { name: 'Help', exact: true }).waitFor();
+  await help.waitFor();
 });
 
 test('no uncaught errors happened during the whole run', () => {

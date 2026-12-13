@@ -1693,7 +1693,6 @@ main :where(*) { scroll-margin-top: 14px; }
 .help-menu [role=menuitem] { display: grid; gap: .15rem; text-align: left; padding: .6rem .75rem; min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--paper); font: inherit; cursor: pointer; }
 .help-menu [role=menuitem]:hover, .help-menu [role=menuitem]:focus-visible { background: var(--accent-soft); outline: none; }
 .help-menu { max-width: calc(100vw - 2rem); }
-.update-row { display: grid; gap: .15rem; text-align: left; min-width: 0; }
 
 /* Course templates */
 .template-picker { display: grid; gap: .4rem; flex-basis: 100%; }

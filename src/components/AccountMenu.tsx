@@ -4,7 +4,6 @@ import { SmartAdd } from './SmartAdd';
 import { SOUNDS, anyPlaying, isPlaying, masterVolume, playSound, savedMix, setMasterVolume, soundInfo, stopAll, stopSound, subscribeFocus } from '../data/focusSounds';
 import { setTodoPanelOpen, subscribeTodoPanel, todoPanelOpen } from './TodoPanel';
 import { SyncBadge } from './SyncBadge';
-import { UpdateMenuItem } from './UpdateCheck';
 import { WalkthroughButton } from '../features/walkthrough/Walkthrough';
 import { getActiveAccount, switchAccount } from '../data/account';
 import { toggleLook, useIsDark } from '../data/theme';
@@ -197,7 +196,7 @@ function SoundChoices({ onLeave }: { onLeave: () => void }) {
 /**
  * ⋯ More, for phones, where the bar is kept short. It holds the to-do list, light/dark and
  * focus sounds — the same three that stay on the bar on tablets and computers — so each is still two
- * taps away, and a check for a new version, which is in the ? menu at every size too. CSS decides when it shows; nothing here measures the screen.
+ * taps away. CSS decides when it shows; nothing here measures the screen.
  */
 function MoreButton() {
   const [open, setOpen] = useState(false);
@@ -239,7 +238,7 @@ function MoreButton() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="More tools"
-        title="More tools: to-do list, focus sounds, light and dark, updates"
+        title="More tools: to-do list, focus sounds, light and dark"
         onClick={() => setOpen((now) => !now)}
       >
         {icon(<><circle cx="5" cy="12" r="1.3" fill="currentColor" /><circle cx="12" cy="12" r="1.3" fill="currentColor" /><circle cx="19" cy="12" r="1.3" fill="currentColor" /></>)}
@@ -268,8 +267,6 @@ function MoreButton() {
               <SoundChoices onLeave={() => setOpen(false)} />
             </div>
           )}
-          <UpdateMenuItem className="more-item" testId="more-update"
-            icon={icon(<><path d="M20 11a8 8 0 1 0-2.3 6.2" /><path d="M20 4.5V11h-6.5" /></>)} />
         </div>
       )}
     </div>

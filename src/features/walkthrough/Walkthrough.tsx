@@ -712,7 +712,7 @@ export function WalkthroughButton() {
             <b>Study Forge Academy</b>
             <span className="muted small">The thorough one: hands-on lessons covering every feature, at your own pace</span>
           </button>
-          <UpdateMenuItem testId="help-update" />
+          <UpdateMenuItem />
         </div>
       )}
     </div>

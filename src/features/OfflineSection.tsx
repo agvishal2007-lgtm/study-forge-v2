@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { OfflinePacksSection } from './OfflinePacksSection';
-import { UpdateCheck } from '../components/UpdateCheck';
 import { getOfflineState, installApp, subscribeOffline } from '../data/offline';
 
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -38,9 +37,8 @@ export function OfflineSection() {
         {supported && ready && 'Study Forge is saved on this device, so it opens without internet.'}
       </p>
       <p>To check, open Study Forge online from its icon. Once this page says it opens without internet, turn on Airplane Mode and make sure Wi-Fi is off. Reopen Study Forge and try a saved note or file.</p>
+      {supported && <p>Study Forge looks for new versions by itself. To check now, tap <strong>? → Check for updates</strong> at the top.</p>}
       <p className="muted">Only files already on this device are available offline. Signing in, syncing, and downloading a cloud-only file need internet.</p>
-
-      <UpdateCheck />
 
       <h3>Share to Study Forge on iPhone</h3>
       <p>iPhone web apps don't receive files directly from the Share menu. Use <strong>Share → Save to Files</strong>, then import the file into a class or the Library. Pick <strong>On My iPhone</strong> in Files if you want to keep the copy off iCloud.</p>
