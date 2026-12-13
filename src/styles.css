@@ -121,7 +121,9 @@ main:focus { outline: none; }
 /* Two panels: the section buttons and the section each have their own draggable scrollbar. */
 /* Any notices stack above the section, which takes the space that's left. */
 .workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-main { flex: 1 1 0; overflow-y: scroll; min-width: 0; min-height: 0; }
+/* Positioned, so the labels kept only for screen readers stay inside it. Without that they counted
+   as part of the window, which then had empty space to slide the whole app up into. */
+main { position: relative; flex: 1 1 0; overflow-y: scroll; min-width: 0; min-height: 0; }
 .nav-links { overflow-y: scroll; }
 main::-webkit-scrollbar, .nav-links::-webkit-scrollbar { width: 14px; }
 main::-webkit-scrollbar-track, .nav-links::-webkit-scrollbar-track { background: var(--scroll-track); }

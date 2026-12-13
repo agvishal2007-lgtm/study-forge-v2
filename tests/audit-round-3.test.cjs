@@ -144,3 +144,15 @@ test('Next 7 days says which day has no classes', async (t) => {
   assert.match(await off.innerText(), /No classes: Reading day/);
   assert.doesNotMatch(await off.innerText(), /Nothing planned/);
 });
+
+for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  test(`the app can't slide up inside its own window at ${viewport.width} wide`, async (t) => {
+    const page = await student(t, viewport);
+    for (const route of ['/', '/planner', '/courses/bio', '/exams', '/calendar']) {
+      await page.goto(base + '#' + route);
+      await page.getByRole('heading', { level: 1 }).first().waitFor();
+      await page.waitForTimeout(500);
+      assert.equal(await page.evaluate(() => { window.scrollTo(0, 500); return window.scrollY; }), 0, `${route} has nothing below the window`);
+    }
+  });
+}
