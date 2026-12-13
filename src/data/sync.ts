@@ -3,6 +3,7 @@ import { BackendError, itemKey, type AccountBackend, type PushItem, type RemoteI
 import { CURRENT_DB, getActiveAccount, switchAccount, updateAccountDetails } from './account';
 import { getDb, notifyChanged, subscribe } from './db';
 import type { Checkpoint, CheckpointProgress, Note } from './types';
+import { hasLookHere } from './personalLook';
 import { applySyncedSettings, recordCurrentSettings, watchSettings } from './settingsSync';
 
 /**
@@ -272,6 +273,12 @@ export async function syncNow(): Promise<void> {
       watchFrom(cursor);
       // A setting chosen on another device takes effect here straight away.
       if (items.some((item) => item.collection === 'settings')) await applySyncedSettings();
+      /*
+       * Only now, with the online copy in hand, does this device add settings the account doesn't
+       * have yet. Doing it before the first download stamped a new browser's plain look as the
+       * newest choice, which then replaced the student's own colors on every device.
+       */
+      await recordCurrentSettings().catch(() => undefined);
       if (changed > 0) notifyChanged();
       const changes = await collectChanges();
       tooLarge = changes.tooLarge;
@@ -339,7 +346,8 @@ export async function startSync(): Promise<void> {
   });
   // Settings live in this browser; these keep the synced copy in step with them.
   watchSettings();
-  await recordCurrentSettings().catch(() => undefined);
+  // Signed in again where no look is kept for this account: its saved one is already on this device.
+  if (!hasLookHere()) await applySyncedSettings().catch(() => undefined);
   const check = () => {
     if (Date.now() - lastFocusCheck < FOCUS_CHECK_MS) return;
     lastFocusCheck = Date.now();

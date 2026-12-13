@@ -86,3 +86,11 @@ export function settleLeftoverLook(signedIn: boolean): boolean {
 export function forgetLook(uid: string): void {
   try { localStorage.removeItem(stashName(uid)); } catch { /* nothing kept */ }
 }
+
+// Who they are and what they listen to isn't the look, so these don't count as having chosen one.
+const NOT_LOOK = new Set(['study-forge-today-greeting-name', 'study-forge-focus-mix']);
+
+/** Whether any look has been chosen in this browser for whoever is using it now. */
+export function hasLookHere(): boolean {
+  try { return Object.keys(currentChoices()).some((key) => EXACT.has(key) && !NOT_LOOK.has(key)); } catch { return true; }
+}

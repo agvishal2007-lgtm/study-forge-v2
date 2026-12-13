@@ -882,6 +882,29 @@ test('class and university wording follows the same account between laptop and p
   }
 });
 
+test('signing in on a brand new browser brings the saved look, and never replaces it with the plain one', async () => {
+  // A new browser used to record its plain look as the newest choice before downloading anything,
+  // which wiped the student's own colors there and then on every other device.
+  const laptop = await device('laptop');
+  const look = (page) => page.evaluate(() => ({ theme: document.documentElement.dataset.theme, accent: localStorage.getItem('study-forge-accent'), tone: localStorage.getItem('study-forge-canvas-tone') }));
+  await laptop.goto(`${URL_BASE}#/settings/appearance`);
+  await laptop.getByRole('button', { name: /^Red & black/ }).click();
+  await saved(laptop);
+  const chosen = await look(laptop);
+  assert.equal(chosen.accent, 'red');
+  assert.equal(chosen.tone, 'neutral');
+
+  const fresh = await device('new-browser', ALICE);
+  await signIn(fresh);
+  await saved(fresh);
+  assert.deepEqual(await look(fresh), chosen, 'the new browser takes the saved look');
+  const online = fake.state.items('alice-uid').find((item) => item.collection === 'settings' && item.id === 'appearance');
+  assert.equal(JSON.parse(online.json).value.accent, 'red', 'the online copy still holds the chosen look');
+  await saved(laptop);
+  assert.deepEqual(await look(laptop), chosen, 'and the first device keeps it');
+  await close('new-browser');
+});
+
 test('a study setting chosen on the laptop reaches the phone, whichever setting it is', async () => {
   /*
    * This is the bug this test exists for: the receiving side had a hand-written list of six
