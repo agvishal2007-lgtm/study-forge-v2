@@ -70,7 +70,13 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet Pillow img2pdf
-      - run: npm test
+      # A failing test is named on the run's own page, so it can be read without opening the full log.
+      - name: Run npm test
+        shell: bash
+        run: npm test 2>&1 | tee test-output.txt
+      - name: Name the tests that failed
+        if: failure()
+        run: node scripts/name-failed-tests.mjs test-output.txt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
