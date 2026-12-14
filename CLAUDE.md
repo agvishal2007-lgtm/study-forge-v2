@@ -6,3 +6,8 @@
 - Run build/tests once per batch of changes, then check the affected flow once.
 - When the session gets long, tell me and give a copy-ready handoff (done, in progress, open errors, next step, model/effort).
 - Commit or push only when I ask.
+- Default to small checks: screenshot only the pages you changed, at one size, and run only the related tests.
+- Still catch mistakes: if a change touches shared styles or code used by many pages, also check other pages it could affect (including log-in, Planner and a phone size).
+- Before anything is published, run the full test set once. Say what you did not check.
+- Do a full audit (every page, every size, all tests) only when I say "full audit".
+- If a request will use a lot of usage, tell me first and offer a cheaper way.
