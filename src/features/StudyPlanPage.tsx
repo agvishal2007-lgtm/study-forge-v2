@@ -5,24 +5,18 @@ import { CalendarViewLinks } from '../components/WorkspaceViewLinks';
 import { listCalendarEvents, removeCalendarEvents, saveCalendarEvents } from '../data/calendar';
 import { addDays, describeTime, formatTime } from '../data/calendarRules';
 import { formatDay } from '../data/dateFormat';
-import { classesOnDate, isSchoolDay } from '../data/dayClasses';
-import { getActiveAccount } from '../data/account';
 import { listPlannerItems } from '../data/planner';
 import { isDone, localNow } from '../data/plannerRules';
 import { useSchool, useSchoolWords } from '../data/schoolLevel';
 import { listSpecialDays } from '../data/specialDays';
 import { listCourses } from '../data/store';
-import { buildStudyPlan, cleanStudyTimes, DAILY_CHOICES, LEISURE_CHOICES, MEAL_CHOICES, PLAN_DAYS, REST_CHOICES, SESSION_CHOICES, travelMinutes, type PlanSession, type StudyTimes } from '../data/studyPlanRules';
+import { DAILY_CHOICES, LEISURE_CHOICES, MEAL_CHOICES, PLAN_DAYS, REST_CHOICES, SESSION_CHOICES, type PlanSession, type StudyTimes } from '../data/studyPlanRules';
+import { planFor, savedSkipped, savedStudyTimes, skippedKey, timesKey } from '../data/studyPlanFor';
 import { formatDuration } from '../data/studyTimeRules';
 import { getTimetable } from '../data/timetable';
 import { useLive } from '../data/useLive';
 
-// Kept per account and school level, so a new level starts from hours that suit it.
-const who = () => getActiveAccount()?.uid ?? 'guest';
-const timesKey = (level: string) => `study-forge-study-times:${who()}:${level}`;
-const skippedKey = () => `study-forge-plan-skipped:${who()}`;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const read = (key: string): unknown => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
 const keep = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* It lasts until the page closes. */ } };
 const lengthWords = (minutes: number) => formatDuration(minutes * 60);
 
@@ -35,12 +29,9 @@ export function StudyPlanPage() {
   const [today] = useState(localNow);
   const [week, setWeek] = useState(0);
   const [chosen, setChosen] = useState<{ level: string; times: StudyTimes } | null>(null);
-  const saved = useMemo(() => cleanStudyTimes(read(timesKey(level)), level), [level]);
+  const saved = useMemo(() => savedStudyTimes(level), [level]);
   const times = chosen?.level === level ? chosen.times : saved;
-  const [skipped, setSkipped] = useState<string[]>(() => {
-    const saved = read(skippedKey());
-    return Array.isArray(saved) ? saved.filter((entry): entry is string => typeof entry === 'string' && entry.slice(-10) >= today.date) : [];
-  });
+  const [skipped, setSkipped] = useState<string[]>(() => savedSkipped(today.date));
   const [added, setAdded] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
@@ -51,15 +42,7 @@ export function StudyPlanPage() {
   const days = useMemo(() => Array.from({ length: PLAN_DAYS }, (_, index) => addDays(today.date, index)), [today.date]);
   const made = useMemo(() => {
     if (!data) return null;
-    const classes = new Map(days.map((day) => [day, classesOnDate(day, { ...data, school })]));
-    const others = data.events.filter((event) => event.kind !== 'Class' && event.kind !== 'No classes');
-    const plan = buildStudyPlan({
-      items: data.items, times, now: today, skipped, level,
-      schoolDays: days.filter((date) => isSchoolDay(date, { ...data, school })),
-      busy: [...days.flatMap((date) => (classes.get(date) ?? []).map((entry) => ({ ...entry, date, rest: true, travel: travelMinutes({ ...entry, kind: 'Class' }, level) }))),
-        ...others.filter((event) => !event.completed).map((event) => ({ ...event, travel: travelMinutes(event, level) }))],
-      reserved: data.events.filter((event) => event.kind === 'Study block' && (event.completed || event.date >= today.date)),
-    });
+    const { classes, others, plan } = planFor({ ...data, school, times, now: today, skipped });
     const rows = new Map(days.map((date) => [date, [
       ...(classes.get(date) ?? []).map((entry): Row => ({ key: entry.key, title: entry.title, label: 'Class', startTime: entry.startTime, endTime: entry.endTime, to: entry.to, place: entry.location })),
       ...others.filter((event) => event.date === date && !event.completed).map((event): Row => ({ key: event.id, title: event.title, label: event.kind, startTime: event.startTime, endTime: event.endTime, to: `/calendar/event/${encodeURIComponent(event.id)}`, place: event.location })),

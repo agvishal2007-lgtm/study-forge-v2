@@ -183,3 +183,9 @@
 .today-dashboard .dash-grid { display: flex; flex-wrap: wrap; }
 .today-dashboard .dash-grid > * { flex: 1 1 min(100%, 27rem); min-width: 0; max-width: none; }
 .today-dashboard .dash-grid > .dash-wide { flex-basis: 100%; }
+
+/* Everything past the schedule and the work list waits behind one line. */
+.today-dashboard .today-more > summary { cursor: pointer; min-height: 48px; align-content: center; padding-inline: 1rem; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--raised); font-weight: 700; text-align: center; }
+.today-dashboard .today-more > summary:hover { background: var(--raised-hover); }
+.today-dashboard .today-more[open] > summary { margin-block-end: 1.2rem; }
+.today-dashboard .today-more > .today-group + .today-group { margin-block-start: clamp(1.2rem, 2.8vw, 2.2rem); }

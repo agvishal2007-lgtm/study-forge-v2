@@ -94,7 +94,7 @@ export function PlannerPage() {
   const sections = groupBySection(shown);
   const bySection = grouping === 'section';
   return (
-    <div className="page">
+    <div className="page planner-page">
       <header className="workspace-page-head">
         <div><span className="workspace-eyebrow">Plan</span><h1>Planner</h1>
           <p className="muted">Keep assignments, exams, and deadlines together.</p></div>

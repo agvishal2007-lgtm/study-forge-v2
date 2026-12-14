@@ -65,7 +65,7 @@ export const MODULES: Module[] = [
         intro: 'Today is your homepage: your schedule, and one list of work with late things first, then today, then this week. Start studying suggests one next step and says why.',
         demo: { screen: screen('Today', ['Start studying', 'Also worth doing', 'Next 7 days']), highlight: 'Start studying', caption: 'Start studying sits at the top of Today. Open Next 7 days, day by day to see the whole week.' },
         activity: { type: 'find', screen: screen('Today', ['Next 7 days', 'Start studying', 'Your last 7 days', 'Also worth doing']), target: 'Start studying', prompt: 'Tap the button that picks your next study task.', hint: 'It’s the one that starts studying for you.' },
-        feedback: 'That’s it. Today also suggests saved assignment steps, and Work to do links you to the assignment and its working document or materials when you’ve saved them.',
+        feedback: 'That’s it. Today also suggests saved assignment steps, and Work to do links you to the assignment and its working document or materials when you’ve saved them. Flashcards, progress and recent work are under More at the bottom.',
       },
       {
         id: 'navigation',

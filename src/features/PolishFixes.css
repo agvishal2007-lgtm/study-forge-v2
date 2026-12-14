@@ -272,3 +272,13 @@ html:root:not([data-link-look='underlined']) :is(a, .text-button):not(.struck, .
   .course-group .shelf-card { min-width: 0; }
   .course-group .shelf .book { width: 100%; }
 }
+
+/* On a phone, Planner, Calendar and Study plan get to the content sooner: the tab already names the page. */
+@media (max-width: 480px) {
+  #content :is(.planner-page, .calendar-page, .study-plan) .workspace-page-head :is(.workspace-eyebrow, p.muted) { display: none; }
+  #content .planner-page .planner-import-tools { margin-block: .5rem; }
+  #content .planner-page .planner-import-tools > .button { flex: 1 1 0; }
+  #content .planner-page .planner-import-tools > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #content .page.calendar-page nav.workspace-tools:has(> .button:nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #content .page.calendar-page nav.workspace-tools:has(> .button:nth-child(3)) > .button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

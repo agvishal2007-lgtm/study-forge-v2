@@ -23,6 +23,12 @@
   .workspace-view-link { flex: 1 0 auto; padding-inline: .55rem; font-size: var(--fs-sm); white-space: nowrap; }
 }
 
+/* On a phone the tabs sit closer and smaller, so all of them are on screen. */
+@media (max-width: 480px) {
+  .workspace-view-links:not([aria-label='Calendar views']) { gap: .1rem; padding-inline: .2rem; }
+  .workspace-view-links:not([aria-label='Calendar views']) > .workspace-view-link { flex: 1 1 auto; padding-inline: .25rem; font-size: var(--fs-xs); }
+}
+
 /* Calendar has five, which never fit on one narrow row: three, then two, filling both rows evenly. */
 @media (max-width: 900px) {
   .workspace-view-links[aria-label='Calendar views'] { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }

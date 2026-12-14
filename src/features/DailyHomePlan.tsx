@@ -23,7 +23,7 @@ function readPlan(): Record<string, string> {
 
 const WEEK_ROWS = 8;
 
-export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [], week = [], orderNote, study }: {
+export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [], week = [], orderNote, suggested = [] }: {
   now: Day; classes: HomeClass[]; events: CalendarEvent[]; work: PlannerItem[]; courses: Course[]; materials: Material[]; schoolIsClosed: boolean;
   /** Names of today's "No classes" calendar entries, so the notice says why. */
   closures?: string[];
@@ -31,8 +31,8 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
   week?: PlannerItem[];
   /** How that order was chosen, when there's more than one thing in it. */
   orderNote?: ReactNode;
-  /** Cards about studying, shown under the schedule on a wide screen. */
-  study?: ReactNode;
+  /** Today's study plan times still ahead. Suggestions only: nothing is on the calendar. */
+  suggested?: { key: string; title: string; startTime: string; endTime: string }[];
 }) {
   const [planned, setPlanned] = useState(readPlan);
   const [error, setError] = useState('');
@@ -48,7 +48,9 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
   const classRows: AgendaItem[] = schoolIsClosed ? [] : classes.filter(slot => !calendar.some(event =>
     event.kind === 'Class' && event.courseId === slot.courseId && event.startTime === slot.startTime))
     .map(slot => ({ ...slot, kind: 'Class', place: '', to: '/courses/' + encodeURIComponent(slot.courseId) }));
-  const agenda = [...calendar, ...classRows].sort((a, b) => a.startTime.localeCompare(b.startTime) || a.title.localeCompare(b.title));
+  const ideas: AgendaItem[] = suggested.map(session => ({ key: 'idea-' + session.key, title: session.title, courseId: null,
+    startTime: session.startTime, endTime: session.endTime, place: '', kind: 'Suggested study time', to: '' }));
+  const agenda = [...calendar, ...classRows, ...ideas].sort((a, b) => a.startTime.localeCompare(b.startTime) || a.title.localeCompare(b.title));
   const next = agenda.find(item => item.startTime && item.startTime >= now.time);
   const open = work.filter(item => !item.hiddenFromList && !isDone(item));
   const pastDue = open.filter(item => item.dueDate && groupOf(item, now) === 'overdue');
@@ -115,18 +117,19 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
       {items.length ? <ul className="plain-list">{items.map(item => task(item))}</ul> : <p className="muted small">{empty}</p>}
     </div>;
   }
-  const clashes = clashesInDay(agenda);
+  const clashes = clashesInDay([...calendar, ...classRows]);
   return <section className="daily-home" aria-label="Daily homepage" data-testid="daily-home" data-full-dashboard>
     <section className="dash-card daily-home-card" aria-labelledby="daily-home-schedule">
       <div className="section-head"><h2 id="daily-home-schedule">Today’s schedule</h2><Link className="button" to="/calendar">See full calendar</Link></div>
       {schoolIsClosed && <p className="notice" data-testid="no-classes-today">{closures.length ? `No classes today: ${closures.join(', ')}.` : 'No classes today.'} Other calendar plans are still shown below.</p>}
-      {agenda.length ? <ul className="plain-list daily-home-list">{agenda.map(item => <li key={item.key} className="daily-home-row">
+      {agenda.length ? <ul className="plain-list daily-home-list">{agenda.map(item => <li key={item.key} className={item.kind === 'Suggested study time' ? 'daily-home-row daily-home-idea' : 'daily-home-row'}>
         <div><small className="muted">{item.startTime ? describeTime(item) : item.kind === 'Class' ? 'No time entered' : 'All day'}</small>
-          <Link className="daily-home-title" to={item.to}>{item.title}</Link>
+          {item.kind === 'Suggested study time' ? <span className="daily-home-title">{item.title}</span> : <Link className="daily-home-title" to={item.to}>{item.title}</Link>}
           <small className="muted">{[item.kind, item.place].filter(Boolean).join(' · ')}</small>
           {clashes.has(item.key) && <small className="plan-flag" data-testid="today-clash">Same time as {clashes.get(item.key)}</small>}</div>
         {item.key === next?.key && <span className="daily-home-next">Up next</span>}
       </li>)}</ul> : <p className="muted">No {schoolIsClosed ? 'other ' : ''}plans on the calendar today.</p>}
+      {ideas.length > 0 && <p className="muted small">Suggested times come from your study plan. They aren’t on your calendar.</p>}
       <p className="daily-home-actions"><Link className="button" to="/calendar/study-plan">View study plan</Link><Link className="button" to="/calendar/my-schedule">My Schedule</Link></p>
     </section>
     <section className="dash-card daily-home-card" aria-labelledby="daily-home-work">
@@ -154,6 +157,5 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
       </details>}
       <p className="daily-home-actions"><Link className="button" to="/planner">See all work</Link></p>
     </section>
-    {study && <div className="daily-home-study">{study}</div>}
   </section>;
 }
