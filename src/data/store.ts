@@ -75,7 +75,10 @@ export async function deleteCourse(id: string): Promise<void> {
     if (result.courseId === id) await tx.objectStore('examResults').put({ ...result, courseId: null, updatedAt: Math.max(Date.now(), result.updatedAt + 1) });
   }
   for (const event of await tx.objectStore('calendarEvents').getAll()) {
-    if (event.courseId === id) await tx.objectStore('calendarEvents').put({ ...event, courseId: null, updatedAt: Math.max(Date.now(), event.updatedAt + 1) });
+    if (event.courseId !== id) continue;
+    // Class times belong to the course and go with it. Anything else the student planned stays.
+    if (event.source === 'schedule' && event.kind === 'Class') await tx.objectStore('calendarEvents').delete(event.id);
+    else await tx.objectStore('calendarEvents').put({ ...event, courseId: null, updatedAt: Math.max(Date.now(), event.updatedAt + 1) });
   }
   for (const lesson of await tx.objectStore('lessons').getAll()) {
     if (lesson.courseId === id) await tx.objectStore('lessons').put({ ...lesson, courseId: null });

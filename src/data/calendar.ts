@@ -23,7 +23,14 @@ function deadlineNotes(item: GoogleItem): string {
 import { cleanMeetingUrl, withMeetingLink } from './scheduleLinks';
 import type { CalendarEvent, CalendarKind, Course, PlannerItem } from './types';
 
-export const listCalendarEvents = async (): Promise<CalendarEvent[]> => (await getDb()).getAll('calendarEvents');
+/** A course in Trash takes its classes off every screen; restoring it brings them back.
+    Events copied from Google are the student's own appointments, so those always stay. */
+export const listCalendarEvents = async (): Promise<CalendarEvent[]> => {
+  const db = await getDb();
+  const [events, courses] = await Promise.all([db.getAll('calendarEvents'), db.getAll('courses')]);
+  const trashed = new Set(courses.filter((course) => course.status === 'trashed').map((course) => course.id));
+  return events.filter((event) => event.source === 'google' || !event.courseId || !trashed.has(event.courseId));
+};
 export const getCalendarEvent = async (id: string) => (await getDb()).get('calendarEvents', id);
 
 const later = (previous?: number) => Math.max(Date.now(), (previous ?? 0) + 1);
