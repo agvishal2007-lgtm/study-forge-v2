@@ -176,3 +176,10 @@ input:is([type='checkbox'], [type='radio'], [type='range']), progress { accent-c
 }
 /* This line is centered, so it sits under the middle of the shelf. */
 #content .page > p.course-order-hint { max-width: none; }
+/* New to campus?: each class and its building, with Directions at the far end. */
+.campus-school { display: block; margin-block: .75rem; }
+.campus-school > input { display: block; inline-size: min(100%, 28rem); margin-block-start: .35rem; }
+.campus-places { max-width: none; }
+.campus-places > li { max-width: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block: .6rem; }
+.campus-places > li > div { min-width: 0; overflow-wrap: anywhere; }
+.campus-places .directions-link { flex: none; min-height: 44px; align-content: center; }

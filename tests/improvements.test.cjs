@@ -156,3 +156,44 @@ for (const width of [390, 1280]) {
     await page.waitForFunction(() => document.querySelector('.live-note-layer').scrollTop === document.querySelector('textarea.note-body').scrollTop);
   });
 }
+
+test('a kept page whose files are gone gets the current one by itself, and says so when it can’t', async (t) => {
+  for (const updated of [true, false]) {
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    t.after(() => context.close());
+    await returningStudent(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    let visits = 0;
+    await page.route(root, async (route) => {
+      const answer = await route.fetch();
+      const old = (await answer.text()).replace(/assets\/index-[^"]+\.js/, 'assets/index-GONE.js');
+      visits++;
+      await route.fulfill(visits === 1 || !updated ? { response: answer, body: old } : { response: answer });
+    });
+    await page.route('**/assets/index-GONE.js', (route) => route.fulfill({ status: 404, body: '' }));
+    await page.goto(root);
+    if (updated) await page.getByRole('heading', { name: /Start with one/ }).waitFor();
+    else {
+      await page.getByText('Study Forge couldn’t open.', { exact: false }).waitFor();
+      await page.getByRole('button', { name: 'Try again' }).waitFor();
+      assert.equal(visits, 2, 'it looks once and never reloads in a loop');
+    }
+  }
+});
+
+test('every Calendar tab is in view on narrow screens, in two even rows', async (t) => {
+  const page = await student(t);
+  for (const width of [320, 390, 800]) {
+    await page.setViewportSize({ width, height: 818 });
+    await page.goto(root + '#/calendar');
+    const views = page.getByRole('navigation', { name: 'Calendar views' });
+    await views.getByRole('link', { name: 'Study plan' }).waitFor();
+    const at = await views.evaluate((bar) => {
+      const edge = bar.getBoundingClientRect();
+      const tabs = [...bar.querySelectorAll('a')].map((tab) => tab.getBoundingClientRect());
+      return { inside: tabs.every((tab) => tab.left >= edge.left && tab.right <= edge.right + 1), rows: new Set(tabs.map((tab) => Math.round(tab.top))).size, fits: bar.scrollWidth <= bar.clientWidth + 1 };
+    });
+    assert.deepEqual(at, { inside: true, rows: 2, fits: true }, width + ' wide');
+  }
+});

@@ -19,7 +19,6 @@
 .study-plan .study-plan-day li[data-kind='Due'] { border-inline-start-style: double; border-inline-start-color: var(--paper); }
 .study-plan-time { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 .study-plan .study-plan-day li a { min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
-.study-plan .directions-link { grid-column: 1; min-height: 44px; align-content: center; font-size: var(--fs-sm); }
 .study-plan-ask { margin: .5rem 0 0; font-weight: 650; }
 .study-plan-kind { grid-column: 1; font-size: var(--fs-sm); color: var(--muted); }
 .study-plan-kind:empty { display: none; }

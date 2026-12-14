@@ -22,3 +22,10 @@
   .workspace-view-links::-webkit-scrollbar { display: none; }
   .workspace-view-link { flex: 1 0 auto; padding-inline: .55rem; font-size: var(--fs-sm); white-space: nowrap; }
 }
+
+/* Calendar has five, which never fit on one narrow row: three, then two, filling both rows evenly. */
+@media (max-width: 900px) {
+  .workspace-view-links[aria-label='Calendar views'] { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
+  .workspace-view-links[aria-label='Calendar views'] > .workspace-view-link { grid-column: span 2; white-space: normal; text-align: center; }
+  .workspace-view-links[aria-label='Calendar views'] > .workspace-view-link:nth-child(n + 4) { grid-column: span 3; }
+}

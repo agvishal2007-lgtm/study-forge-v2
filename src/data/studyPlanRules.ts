@@ -92,11 +92,13 @@ export function cleanStudyTimes(value: unknown, level: SchoolLevel): StudyTimes 
   };
 }
 
-const NOT_A_PLACE = /\b(online|virtual|remote|zoom|teams|meet|webex|tba|tbd|arranged|asynchronous)\b|https?:/iu;
+const ONLINE = /\b(online|virtual|remote|zoom|teams|meet|webex|asynchronous)\b|https?:/iu;
+/** A room that isn't known yet. The class still meets somewhere, so it still takes time to get there. */
+const NOT_YET_KNOWN = /\b(tba|tbd|arranged|announced|determined)\b/iu;
 /** "Science Hall 204" is the building "Science Hall". Empty for an online class or no place. */
 export function buildingOf(place: string): string {
   const text = place.trim().replace(/\s+/gu, ' ');
-  if (!text || NOT_A_PLACE.test(text) || /^(?:room|rm\.?|#)?\s*[a-z]{0,2}\d+[a-z]?$/iu.test(text)) return '';
+  if (!text || ONLINE.test(text) || NOT_YET_KNOWN.test(text) || /^(?:room|rm\.?|#)?\s*[a-z]{0,2}\d+[a-z]?$/iu.test(text)) return '';
   return text.replace(/[,\s]+(?:(?:room|rm\.?|#)\s*)?[a-z]{0,2}\d+[a-z]?$/iu, '').replace(/[,\s]+(?:room|rm\.?)$/iu, '').trim() || text;
 }
 /**
@@ -104,7 +106,7 @@ export function buildingOf(place: string): string {
  * is an estimate by kind of place, since a real route lookup would cost money for every student.
  */
 export function travelMinutes(entry: { location?: string; online?: boolean; kind?: string }, level: SchoolLevel): number {
-  if (entry.online || (entry.location && NOT_A_PLACE.test(entry.location))) return 0;
+  if (entry.online || (entry.location && ONLINE.test(entry.location))) return 0;
   if (entry.kind === 'Class') return level === 'college' ? 15 : 5;
   return entry.location ? 25 : 0;
 }

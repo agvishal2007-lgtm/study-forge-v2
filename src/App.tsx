@@ -74,6 +74,7 @@ const MultiStudyPage = lazy(() => import('./features/MultiStudyPage').then(modul
 const StudyImportPage = lazy(() => import('./features/StudyImportPage').then((module) => ({ default: module.StudyImportPage })));
 const FocusTimerPage = lazy(() => import('./features/FocusTimerPage').then((module) => ({ default: module.FocusTimerPage })));
 const StudyReferencePage = lazy(() => import('./features/StudyReferencePage').then((module) => ({ default: module.StudyReferencePage })));
+const CampusPage = lazy(() => import('./features/CampusPage').then((module) => ({ default: module.CampusPage })));
 const CalendarSyncPage = lazy(() => import('./features/CalendarSyncPage').then((module) => ({ default: module.CalendarSyncPage })));
 const StudyPlanPage = lazy(() => import('./features/StudyPlanPage').then((module) => ({ default: module.StudyPlanPage })));
 const GpaCalculatorPage = lazy(() => import('./features/GpaCalculatorPage').then((module) => ({ default: module.GpaCalculatorPage })));
@@ -234,6 +235,7 @@ export function App() {
                 <Route path="/import-from-files" element={<PhoneImportPage />} />
                 <Route path="/files/:id" element={<ViewerPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
+                <Route path="/calendar/campus" element={<CampusPage />} />
                 <Route path="/calendar/sync" element={<CalendarSyncPage />} />
                 <Route path="/calendar/study-plan" element={<StudyPlanPage />} />
                 <Route path="/calendar/print-study-plan" element={<Navigate to="/calendar/study-plan" replace />} />

@@ -46,6 +46,36 @@
         root.density = pick('study-forge-density', ['comfortable', 'compact'], 'comfortable');
       })();
     </script>
+    <script>
+      // Browsers can keep this page for ten minutes. If an update came out in that time, the kept page
+      // asks for files that are gone, and nothing opens. Get the current page and start again, once.
+      (function () {
+        var handled = false;
+        window.addEventListener('error', function (event) {
+          var script = event.target;
+          if (handled || !script || script.tagName !== 'SCRIPT' || script.type !== 'module') return;
+          handled = true;
+          var name = script.src.split('/').pop();
+          var sayTrouble = function () {
+            var words = document.querySelector('.first-load p');
+            if (!words) return;
+            words.textContent = 'Study Forge couldn’t open. Check your internet, then try again.';
+            var again = document.createElement('button');
+            again.type = 'button';
+            again.textContent = 'Try again';
+            again.onclick = function () { location.reload(); };
+            words.parentNode.appendChild(again);
+          };
+          fetch(location.pathname + location.search, { cache: 'reload' }).then(function (answer) {
+            if (!answer.ok) throw new Error();
+            return answer.text();
+          }).then(function (page) {
+            // Only a page that names different files is worth starting again for, so this can't loop.
+            if (page.indexOf(name) >= 0) sayTrouble(); else location.reload();
+          }).catch(sayTrouble);
+        }, true);
+      })();
+    </script>
     <!--
       What a student sees before they ever open Study Forge: in a search result, and in the link
       preview when one of them pastes it into a group chat. The claims here are kept to things the
@@ -77,6 +107,7 @@
       /* Shown only until the app itself has downloaded, which can take a while on slow internet. */
       .first-load { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #f2f6f8; color: #162130; font: 600 18px/1.4 system-ui, sans-serif; animation: first-load .3s .4s both; }
       .first-load p { margin: 0; }
+      .first-load button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: #0b6b6f; color: #fff; font: inherit; font-size: 16px; cursor: pointer; }
       .first-load small { font-weight: 400; opacity: .8; }
       [data-theme='dark'] .first-load { background: #111b25; color: #eef4f8; }
       @keyframes first-load { from { opacity: 0; } }

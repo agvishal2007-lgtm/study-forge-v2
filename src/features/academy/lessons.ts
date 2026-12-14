@@ -301,7 +301,7 @@ export const MODULES: Module[] = [
           ],
         },
         feedback: 'Walking, meals, rest and time off are already counted, so they don’t show as tasks. Add this plan to my calendar puts the sessions on your Study Forge calendar, and you can undo it.',
-        tip: 'Give work a time estimate in Planner and the plan fits you better. New to campus? Turn on directions on the same page.',
+        tip: 'Give work a time estimate in Planner and the plan fits you better.',
       },
       {
         id: 'reminders',

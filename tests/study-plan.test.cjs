@@ -91,6 +91,8 @@ test('a place becomes a building, and online classes have no walk', () => {
   assert.equal(plan.buildingOf('Biology Building, Room 101A'), 'Biology Building');
   assert.equal(plan.buildingOf('Room 12'), '');
   assert.equal(plan.buildingOf('Online'), '');
+  assert.equal(plan.buildingOf('To be announced'), '');
+  assert.equal(plan.travelMinutes({ kind: 'Class', location: 'To be announced' }, 'college'), 15);
   assert.equal(plan.travelMinutes({ kind: 'Class', location: 'Zoom' }, 'college'), 0);
   assert.equal(plan.travelMinutes({ kind: 'Class', location: 'Science Hall 204' }, 'college'), 15);
   assert.match(plan.directionsTo('Science Hall 204', 'State College'), /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=Science\+Hall%2C\+State\+College&travelmode=walking$/);
@@ -150,18 +152,38 @@ test('Calendar has a Study plan of its own that makes itself, and adding it can 
   await page.getByRole('button', { name: 'Add this plan to my calendar' }).waitFor();
 });
 
-test('directions show only after a student says they’re new to campus', async (t) => {
+test('New to campus? is its own college page, goes by the college entered, and is never in Study plan', async (t) => {
   const page = await student(t, '2026-12-14T13:00:00Z', 390);
   await page.goto(root + '#/calendar/study-plan');
-  const sheet = page.getByRole('region', { name: 'Your study plan, day by day' });
-  await sheet.getByRole('link', { name: 'Biology', exact: true }).waitFor();
-  assert.equal(await page.locator('.directions-link').count(), 0);
-  await page.locator('summary', { hasText: 'New to campus?' }).click();
+  await page.getByRole('region', { name: 'Your study plan, day by day' }).getByRole('link', { name: 'Biology', exact: true }).waitFor();
+  assert.equal(await page.getByText('New to campus?').count(), 0);
+  await page.goto(root + '#/calendar');
+  await page.getByRole('link', { name: 'New to campus?' }).click();
+  await page.getByRole('heading', { name: 'New to campus?', level: 1 }).waitFor();
   await page.getByLabel('Show directions to my').check();
-  await page.getByLabel(/^Your college/).fill('State College');
-  const link = sheet.getByRole('link', { name: 'Directions to Biology, opens Google Maps' });
-  assert.match(await link.getAttribute('href'), /destination=Science\+Hall%2C\+State\+College/);
+  await page.getByText(/so directions go to the right campus/).waitFor();
+  assert.equal(await page.locator('.directions-link').count(), 0, 'no link before the college is known');
+  const link = page.getByRole('link', { name: 'Directions to Biology, opens Google Maps' });
+  for (const [typed, sent] of [['State College', 'State+College'], ['Lakeside University', 'Lakeside+University']]) {
+    await page.getByLabel(/^Name of your/).fill(typed);
+    await link.waitFor();
+    assert.ok((await link.getAttribute('href')).includes('destination=Science+Hall%2C+' + sent));
+  }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.goto(root + '#/calendar/study-plan');
+  await page.getByRole('region', { name: 'Your study plan, day by day' }).getByRole('link', { name: 'Biology', exact: true }).waitFor();
+  assert.equal(await page.locator('.directions-link').count(), 0);
+  // Grades 1 to 12 have rooms inside one building, so the page isn't there for them at all.
+  for (const level of ['high', 'middle', 'elementary']) {
+    await page.goto(root + '#/settings/school');
+    await page.getByTestId('school-level').selectOption(level);
+    await page.goto(root + '#/calendar');
+    await page.getByRole('navigation', { name: 'Calendar tools' }).waitFor();
+    assert.equal(await page.getByText('New to campus?').count(), 0, level);
+    await page.goto(root + '#/calendar/campus');
+    await page.waitForURL(/#\/calendar$/);
+    assert.equal(await page.locator('.directions-link').count(), 0, level);
+  }
 });
 
 test('the time to leave shows on any page, and Got it puts it away', async (t) => {

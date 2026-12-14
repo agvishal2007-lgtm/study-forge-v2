@@ -38,7 +38,10 @@ export const NO_SIDEBAR = 720;
 
 /** Exam Hall isn't part of elementary school, so its step isn't either. */
 export const tourStepsFor = (level: SchoolLevel, full = true): TourStep[] =>
-  TOUR_STEPS.filter((step) => (step.id !== 'exams' || showsExamTools(level)) && (full || SHORT_TOUR.includes(step.id)));
+  TOUR_STEPS.filter((step) => (step.id !== 'exams' || showsExamTools(level)) && (full || SHORT_TOUR.includes(step.id)))
+    // Campus directions are only for college, so younger students never read about them.
+    .map((step) => (level === 'college' || !step.details ? step
+      : { ...step, details: { ...step.details, sections: step.details.sections.filter((words) => !words.startsWith('New to campus?')) } }));
 
 /** The short tour. Everything else is said the first time its page opens. */
 const SHORT_TOUR = ['welcome', 'sections', 'add', 'courses', 'finish'];
@@ -190,7 +193,8 @@ const TOUR_STEPS: TourStep[] = [
       "Use My Schedule to view, edit, and print your schedule. College meetings use weekdays; school timetables can use periods, blocks, or a daily routine. Turn on A/B rotation in Settings → School, then set the cycle in My Schedule.",
       "The import preview is separate from the paste box. Check course names, weekdays, times, rooms, and the dates classes start and end. Confirm the term if it was detected; no dates or bell times should be guessed. A room marked “To be announced” stays visible. You can archive a completed term from Courses.",
       "Saving creates or updates courses and meetings in Study Forge. Instructor contacts and Grades are ready in each course. Incoming calendar assignments use an existing course and its color when the course code matches.",
-      "Study plan makes itself from your classes, events and what’s due. Take out a session, change when you can study, or add the plan to your calendar. New to campus? Turn on directions there.",
+      "Study plan makes itself from your classes, events and what’s due. Take out a session, change when you can study, or add the plan to your calendar.",
+      "New to campus? is a button on the Calendar page for college students. Enter your college and it gives walking directions to each class building.",
       "While Study Forge is open, it says when to leave for class. Change or turn that off in Settings, under Reminders.",
       "Sync to another calendar, on the Calendar page, sends a copy to Google, Apple, Outlook or any other calendar.",
       "Google Calendar is optional. Choose Sync to another calendar → Google Calendar to send a one-time copy, not a subscription. Missing end times can be exported as start-only markers. Use Manage meeting links for individual online dates, or set a course-wide link only when every meeting is online. Connect Google before saving changes to meeting links you already exported.",

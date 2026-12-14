@@ -11,13 +11,14 @@ export function PageTip() {
   const { pathname } = useLocation();
   const { activeStep } = useWalkthrough();
   const step = pageTipFor(pathname, useSchool().level);
+  const id = step?.id;
   const [shown, setShown] = useState<string | null>(null);
   useEffect(() => {
-    if (!step || activeStep || !tipWaiting(step.id)) { setShown(null); return; }
-    setShown(step.id);
+    if (!id || activeStep || !tipWaiting(id)) { setShown(null); return; }
+    setShown(id);
     // Seen once it has been on the screen, so it's not there again next time.
-    markTipSeen(step.id);
-  }, [step, activeStep]);
+    markTipSeen(id);
+  }, [id, activeStep]);
   if (!step || shown !== step.id || activeStep) return null;
   const lesson = lessonForPage(pathname);
   return <aside className="page-tip notice" aria-label={`About ${step.title}`} data-testid="page-tip">

@@ -1,14 +1,12 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import './StudyPlanPage.css';
-import { DirectionsLink } from '../components/DirectionsLink';
 import { CalendarViewLinks } from '../components/WorkspaceViewLinks';
 import { listCalendarEvents, removeCalendarEvents, saveCalendarEvents } from '../data/calendar';
 import { addDays, describeTime, formatTime } from '../data/calendarRules';
 import { formatDay } from '../data/dateFormat';
 import { classesOnDate, isSchoolDay } from '../data/dayClasses';
 import { getActiveAccount } from '../data/account';
-import { saveCampus, useCampus } from '../data/campusDirections';
 import { listPlannerItems } from '../data/planner';
 import { isDone, localNow } from '../data/plannerRules';
 import { useSchool, useSchoolWords } from '../data/schoolLevel';
@@ -166,7 +164,6 @@ export function StudyPlanPage() {
           </div>
           {skipped.length > 0 && <p><button className="text-button" type="button" onClick={() => { setSkipped([]); keep(skippedKey(), []); }}>Bring back sessions I took out</button></p>}
         </details>
-        {level === 'college' && <CampusHelp />}
         <OwnBlock first={today.date} onFailure={setFailure} />
 
         <div className="study-plan-weeks study-plan-controls" role="group" aria-label="Which week">
@@ -184,7 +181,6 @@ export function StudyPlanPage() {
                   <span className="study-plan-time">{row.label === 'Due' ? row.startTime ? `Due ${formatTime(row.startTime)}` : 'Due' : describeTime(row)}</span>
                   <Link to={row.to}>{row.title}</Link>
                   <span className="study-plan-kind">{[row.label === 'Suggested' ? 'Study time' : row.label === 'Due' ? '' : row.label, row.place].filter(Boolean).join(' · ')}</span>
-                  {row.place && <DirectionsLink place={row.place} title={row.title} />}
                   {row.session && <button type="button" className="text-button study-plan-controls" aria-label={`Take out ${row.title}, ${describeTime(row)}`} onClick={() => skip(row.session!)}>Take out</button>}
                 </li>)}</ul> : <p className="muted small">Nothing planned.</p>}
               </section>;
@@ -193,24 +189,6 @@ export function StudyPlanPage() {
         </section>
       </>}
     </div>
-  );
-}
-
-/** For a student who's new to campus. Off until asked for, and a tap on a link opens Google Maps. */
-function CampusHelp() {
-  const campus = useCampus();
-  const words = useSchoolWords();
-  const { collegeLabel } = useSchool();
-  return (
-    <details className="study-plan-settings study-plan-controls">
-      <summary>New to campus?</summary>
-      <label className="check"><input type="checkbox" checked={campus.on} onChange={(event) => saveCampus({ ...campus, on: event.target.checked })} />
-        <span>Show directions to my {words.courses === 'classes' ? 'classes' : 'class buildings'}</span></label>
-      {campus.on && <>
-        <label>Your {collegeLabel}<input value={campus.school} maxLength={120} autoComplete="organization" onChange={(event) => saveCampus({ ...campus, school: event.target.value })} /></label>
-        <p className="muted small">A Directions link now shows beside each class that has a place. It opens Google Maps with the walk from where you are. Google only sees the building and your {collegeLabel} when you tap it.</p>
-      </>}
-    </details>
   );
 }
 

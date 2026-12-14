@@ -236,7 +236,8 @@ function JoinChip({ event }: { event: CalendarEvent }) {
 const placeOf = (event: CalendarEvent) => (event.details ? event.details.place || (event.details.meeting ? 'Online' : '') : event.location);
 
 export function CalendarPage() {
-  const googleAllowed = allowsAccounts(useSchool().level);
+  const { level } = useSchool();
+  const googleAllowed = allowsAccounts(level);
   const words = useSchoolWords();
   const [params, setParams] = useSearchParams();
   const today = localNow().date;
@@ -321,6 +322,7 @@ export function CalendarPage() {
       <nav className="workspace-tools" aria-label="Calendar tools">
         {(connected || googleAllowed) && <Link className="button" to="/calendar/google">{connected ? 'Google Calendar' : 'Connect Google Calendar'}</Link>}
         <Link className="button" to="/calendar/sync">Sync to another calendar</Link>
+        {level === 'college' && <Link className="button" to="/calendar/campus">New to campus?</Link>}
       </nav>
       {updateNote && <p className="notice" role="status" data-testid="calendar-update-note">{updateNote}</p>}
       <div className="calendar-tools">

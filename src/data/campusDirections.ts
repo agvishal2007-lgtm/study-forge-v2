@@ -32,6 +32,7 @@ export function saveCampus(value: Campus) {
 export function useCampus(): Campus {
   return useSyncExternalStore((listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }, current, () => OFF);
 }
-/** The Google Maps address for a place, or null when directions are off or it isn't a real place. */
+/** The Google Maps address for a place, or null when directions are off or it isn't a real place.
+ * It waits for the student's college, so a common building name can't open another campus. */
 export const campusDirections = (campus: Campus, place: string): string | null =>
-  campus.on && buildingOf(place) ? directionsTo(place, campus.school) : null;
+  campus.on && campus.school.trim() && buildingOf(place) ? directionsTo(place, campus.school) : null;
