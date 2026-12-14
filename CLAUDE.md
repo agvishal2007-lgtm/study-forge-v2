@@ -11,3 +11,4 @@
 - Before anything is published, run the full test set once. Say what you did not check.
 - Do a full audit (every page, every size, all tests) only when I say "full audit".
 - If a request will use a lot of usage, tell me first and offer a cheaper way.
+- Every handoff: above the copy block, say in plain words which model and effort to pick, with a short reason; repeat it inside the block. Pick it for the next task, not from habit.
