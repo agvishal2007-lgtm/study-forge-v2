@@ -245,7 +245,7 @@ export function CourseDetailPage() {
         {assignments.length
           ? <ul className="plain-list">{assignments.slice(0, 8).map(item => <li key={item.id}><Link to={`/planner/${encodeURIComponent(item.id)}`}>{item.title}</Link></li>)}</ul>
           : planner && <p className="muted">No assignments yet.</p>}
-        <p><Link to={`/planner?course=${course.id}`}>All assignments and exams</Link></p>
+        <p><Link className="button" to={`/planner?course=${course.id}`}>All assignments and exams</Link></p>
       </section>
 
       <CourseContacts key={course.id} course={course} />

@@ -200,7 +200,7 @@ function ReviewSession() {
           <h1>{saves ? 'Review' : mode === 'weak' ? 'Practice weak cards' : 'Practice'}</h1>
           <p className="muted" data-testid="review-left">{queue.length} left{oneDeck ? ` in ${deckName}` : `. This card is from ${deckName}`}{saves ? '' : ". This doesn't change your schedule."}</p>
         </div>
-        <Link to={back}>Stop for now</Link>
+        <Link className="button" to={back}>Stop for now</Link>
       </header>
       {saves && examIn.has(card.deckId) && <p className="muted small" data-testid="review-exam">There’s an exam {examIn.get(card.deckId) === 1 ? 'tomorrow' : `in ${examIn.get(card.deckId)} days`}, so these cards come back before it.</p>}
       {removed > 0 && <p className="notice">Picked up where you left off. {removed} {removed === 1 ? 'card was' : 'cards were'} deleted since, so {removed === 1 ? 'it is' : 'they are'} skipped.</p>}

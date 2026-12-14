@@ -87,7 +87,7 @@ function RecallGame({ initialDeck, course }: { initialDeck: string; course: stri
     finally { setWorking(false); }
   }
   return <>
-    <p>Type what you remember, reveal the saved answer, then check it yourself. This won’t change your flashcard schedule or grades.</p>
+    <p className="page-lead">Type what you remember, reveal the saved answer, then check it yourself. This won’t change your flashcard schedule or grades.</p>
     {cards ? <RecallRound cards={cards} onExit={() => setCards(undefined)} /> : <section aria-label="Choose a recall deck" className="review-game-panel">
       {decks.error && <p role="alert">Decks couldn’t be loaded.</p>}
       {available?.length === 0 && <p>{course ? 'No decks match this filter.' : 'No decks yet. Make one from your notes or readings first.'}</p>}
@@ -179,7 +179,7 @@ export default function ReviewGamesPage() {
   const initialDeck = params.get('deck') ?? '';
   const course = params.get('course') ?? '';
   return <div className="page review-game">
-    <p><Link to="/review">Back to Review</Link></p>
+    <p><Link className="button quiet back-link" to="/review">Back to Review</Link></p>
     <header className="workspace-page-head"><div>
       <span className="workspace-eyebrow">Free review games</span>
       <h1>{mode === 'sort' ? 'Category sort' : 'Typed recall'}</h1>

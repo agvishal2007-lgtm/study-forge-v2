@@ -254,7 +254,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
     <p className="muted">This note may be in Trash or saved on another device.</p>
     <div className="session-actions"><Link className="button primary" to="/notes">Back to Notes</Link><Link className="button" to="/trash">Check Trash</Link></div>
   </div>;
-  if (!draft) return <div className={panel ? 'note-panel' : 'page'}><h1>This note couldn't be opened</h1><p className="error" role="alert">{failure}</p><Link to="/notes">Go to Notes</Link></div>;
+  if (!draft) return <div className={panel ? 'note-panel' : 'page'}><h1>This note couldn't be opened</h1><p className="error" role="alert">{failure}</p><Link className="button" to="/notes">Go to Notes</Link></div>;
 
   const openTool = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -308,7 +308,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
         change({ body: `${(latest.current?.body ?? draft.body).trimEnd()}\n${line}` })} />}
       {internalSource && <p className="muted small"><Link to={internalSource}>{savedStudySourceLabel(internalSource)}</Link></p>}
       {reverseSource && <p className="muted small"><Link to={`/${reverseSource[1] === 'deck' ? 'cards' : 'practice'}/${reverseSource[2]}`}>{reverseSource[1] === 'deck' ? 'Open source deck' : 'Open source practice set'}</Link></p>}
-      {readingSource && <p className="muted small"><a href={readingSource} target="_blank" rel="noopener noreferrer">Open reading source</a></p>}
+      {readingSource && <p className="muted small"><a className="button" href={readingSource} target="_blank" rel="noopener noreferrer">Open reading source</a></p>}
 
       {status === 'failed' && (
         <div className="error-box" role="alert">
@@ -402,7 +402,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
       {hasRecord && !panel && <section className="note-study-tools" aria-labelledby="note-study-tools-heading" data-testid="note-study-tools">
         <h2 id="note-study-tools-heading">Study this note</h2>
         <div className="session-actions">
-          <Link to={`/planner/rubric-review?note=${encodeURIComponent(id)}`} onClick={openTool}>Check my writing</Link>
+          <Link className="button" to={`/planner/rubric-review?note=${encodeURIComponent(id)}`} onClick={openTool}>Check my writing</Link>
           <Link className="button primary" to={`/study/create?note=${encodeURIComponent(id)}`} onClick={openTool}>Make study materials</Link>
           <Link className="button" to={`/study/create?output=learn&note=${encodeURIComponent(id)}`} onClick={openTool}>Learn this note</Link>
           <Link className="button" to={studySourceQuery} onClick={openTool}>Use note outline</Link>

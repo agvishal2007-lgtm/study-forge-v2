@@ -27,7 +27,7 @@ export function ExamResultPage() {
   }, [id]);
   const result = data?.result;
   if (loading && !result) return <p className="page muted">Loading…</p>;
-  if (!result) return <div className="page"><h1>This exam isn't here</h1><Link to="/exams">Go to Exam Hall</Link></div>;
+  if (!result) return <div className="page"><h1>This exam isn't here</h1><Link className="button" to="/exams">Go to Exam Hall</Link></div>;
   const score = examScore(result.items);
   const pending = pendingChecks(result.items);
   const missedIds = retryMisses(result.items, data.available);
@@ -43,7 +43,7 @@ export function ExamResultPage() {
 
   return (
     <div className="page review-page">
-      <p><Link to="/exams">Back to Exam Hall</Link></p>
+      <p><Link className="button quiet back-link" to="/exams">Back to Exam Hall</Link></p>
       <header className="course-head">
         <div>
           <h1>{result.name}</h1>

@@ -120,7 +120,8 @@ test('the tiles and lists match what was saved', async () => {
   }
   await nav('Today');
   await page.getByTestId('day-summary').waitFor();
-  assert.equal(await page.getByTestId('day-summary').innerText(), 'You have 1 overdue item, 2 items due in the next 7 days, and 3 flashcards to review. Start with Late essay.');
+  assert.equal(await page.getByTestId('day-summary').innerText(), 'You have 1 overdue item, 2 items due in the next 7 days, and 3 flashcards to review.');
+  assert.match(await page.getByTestId('start-studying').innerText(), /Late essay/, 'the button names what to start');
   assert.equal(await tile('due'), '2');
   assert.equal(await tile('overdue'), '1');
   assert.equal(await tile('cards'), '3');

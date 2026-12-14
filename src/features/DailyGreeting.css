@@ -2,27 +2,28 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: .65rem 1rem;
-  padding: .6rem 1rem .85rem;
+  justify-content: var(--sf-action-align);
+  gap: .4rem 1rem;
+  padding: .85rem 1rem 1rem;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--raised);
 }
-.today-dashboard .daily-greeting, .today-welcome .daily-greeting { margin-block: var(--sf-home-section-gap) 1rem; }
-.daily-greeting-copy { flex: 1 1 14rem; min-inline-size: 0; }
+.today-dashboard .daily-greeting, .today-welcome .daily-greeting { margin-block: .85rem .9rem; }
+/* The clock, the greeting and the line under it share one side: the middle, unless the student picks another. */
+.daily-greeting-copy { flex: 1 1 100%; min-inline-size: 0; text-align: var(--sf-heading-align); }
 :is(.today-dashboard, .today-welcome) .daily-greeting .daily-greeting-time {
   flex: 0 0 100%;
   max-inline-size: none;
   margin: 0;
-  font-size: var(--fs-lg);
-  line-height: 1.25;
-  font-weight: 650;
+  font-size: clamp(1.5rem, 1.3rem + .9vw, 1.95rem);
+  line-height: 1.15;
+  font-weight: 700;
   text-align: var(--sf-heading-align);
   font-variant-numeric: tabular-nums;
 }
-.daily-greeting .daily-greeting-heading { margin: .16rem 0 .28rem; overflow-wrap: anywhere; font-size: var(--fs-h2); }
-.daily-greeting .daily-greeting-message { margin: 0; }
+.daily-greeting .daily-greeting-heading { margin: 0 0 .25rem; overflow-wrap: anywhere; font-size: clamp(1.5rem, 1.3rem + .9vw, 1.95rem); line-height: 1.2; text-align: inherit; }
+.daily-greeting .daily-greeting-copy > .daily-greeting-message { margin: 0; max-inline-size: none; inline-size: 100%; }
 .daily-greeting-preference { display: flex; flex-wrap: wrap; gap: .25rem; justify-content: var(--sf-action-align); max-inline-size: 100%; }
 @media (max-width: 480px) {
   .daily-greeting-preference { flex-basis: 100%; }

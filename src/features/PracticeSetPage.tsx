@@ -131,7 +131,7 @@ export function PracticeSetPage() {
   if (error) return <div className="page"><h1>Practice</h1><p className="error" role="alert">This set couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const { set, questions, attempts, courses } = data;
-  if (!set) return <div className="page"><h1>This set doesn't exist</h1><Link to="/practice">Go to Practice</Link></div>;
+  if (!set) return <div className="page"><h1>This set doesn't exist</h1><Link className="button" to="/practice">Go to Practice</Link></div>;
   const course = courses.find((entry) => entry.id === set.courseId);
   const latest = latestAnswers(attempts);
   const sources = [...new Set(questions.map((question) => savedStudySource(question.source)).filter(Boolean))];
@@ -139,7 +139,7 @@ export function PracticeSetPage() {
 
   return (
     <div className="page">
-      <p><Link to="/practice">Back to Practice</Link></p>
+      <p><Link className="button quiet back-link" to="/practice">Back to Practice</Link></p>
       <header className="course-head">
         <h1>{set.name}</h1>
         <div className="session-actions">

@@ -183,3 +183,92 @@ input:is([type='checkbox'], [type='radio'], [type='range']), progress { accent-c
 .campus-places > li { max-width: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block: .6rem; }
 .campus-places > li > div { min-width: 0; overflow-wrap: anywhere; }
 .campus-places .directions-link { flex: none; min-height: 44px; align-content: center; }
+
+/*
+ * Links: bold and in the student's color, with no line under them, unless Settings → Appearance → Links says so.
+ * Being bold is what sets a link apart from the words around it for someone who can't tell the colors apart.
+ */
+html:root:not([data-link-look='underlined']) :is(a, .text-button):not(.struck, .done-struck) { text-decoration: none; }
+:root:not([data-link-look='underlined']) #content :is(p, small, dd, .section-head, .dash-card li, .plain-list li, .workspace-recent li) > a:not([class]), :root:not([data-link-look='underlined']) :is(.auth-card, .auth-links) a:not([class]), .text-button.inline-action { font-weight: 650; }
+
+/* "Back to…" is a small button with an arrow, at the edge above the title. */
+.button.back-link { inline-size: fit-content; padding-inline: .7rem .95rem; gap: .4rem; display: inline-flex; align-items: center; font-size: var(--fs-sm); }
+.button.back-link::before { content: ''; flex: none; inline-size: .45rem; block-size: .45rem; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+#content .page > .button.back-link:first-child { margin-block-end: .75rem; }
+#content .page > p:has(> .button.back-link) { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; justify-content: flex-start; }
+
+/* Pages start a little higher, and a section sits near the thing it belongs to. */
+:root:not([data-density='compact']) #content > .page { padding-block-start: clamp(1.25rem, 2.5vw, 1.75rem); }
+#content .page:not(.settings-page, .dashboard):where(:not(.auth-card *)) > section { margin-block-start: 2rem; }
+#content .page > :is(.workspace-page-head, h1, h1 + p) + section { margin-block-start: 1.1rem; }
+#content .page > .workspace-recent { margin-block: 0 var(--sf-home-section-gap); }
+
+/* The line that says what a page is for sits under its title, the same way the title does. */
+#content .page > h1 + p:not(.row-actions, .session-actions, .error),
+#content .page > header:not(.planner-editor-head) > h1 + p,
+#content .page p.page-lead,
+.auth-card h1 + p.muted {
+  margin-inline: var(--sf-heading-start, auto) var(--sf-heading-end, auto); max-inline-size: 68ch;
+  text-align: var(--sf-heading-align, center); text-wrap: pretty;
+}
+
+/* Reminders on Today: the words on one side, the button on the other. */
+.today-dashboard .today-alerts .notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.today-dashboard .today-alerts .notice > span { flex: 1 1 16rem; }
+.today-dashboard .today-alerts .notice > .button { font-size: var(--fs-sm); }
+
+/* Course names keep whole words. Where the table doesn't fit, each course is a small block instead. */
+[data-testid='course-progress'] { container-type: inline-size; }
+[data-testid='course-progress'] .plan-table :is(th, td) { overflow-wrap: break-word; }
+@container (max-width: 47rem) {
+  [data-testid='course-progress'] .plan-table thead { display: none; }
+  [data-testid='course-progress'] .plan-table { display: block; box-shadow: none; border-radius: 0; }
+  [data-testid='course-progress'] .plan-table tbody { display: block; }
+  [data-testid='course-progress'] .plan-table tr { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; padding-block: .75rem; border-block-start: 1px solid var(--line); }
+  [data-testid='course-progress'] .plan-table tr:first-child { border-block-start: 0; }
+  [data-testid='course-progress'] .plan-table tr > * { display: block; padding: 0; border: 0; }
+  [data-testid='course-progress'] .plan-table tr > th { flex: 1 0 100%; }
+  [data-testid='course-progress'] .plan-table td { font-size: var(--fs-sm); }
+  [data-testid='course-progress'] .plan-table td::before { content: attr(data-label) ': '; color: var(--muted); }
+  [data-testid='course-progress'] .plan-table td[data-empty='true'] { display: none; }
+  [data-testid='course-progress'] .plan-table tr:not(:has(td:not([data-empty='true'])))::after { content: 'Nothing yet'; color: var(--muted); font-size: var(--fs-sm); }
+}
+.dash-note + :is(.activity, .dash-defs) { margin-block-start: .75rem; }
+
+/* Two fields side by side start at the same height. */
+#content form label + label, #content .confidence label + label { margin-block-start: 0; }
+#content .combine-study-form fieldset > label + label { margin-block-start: .6rem; }
+.combine-study-form { margin-inline: auto; }
+
+/* Today: suggestions and the next lesson each take a full row, with their buttons at the far end. */
+.today-dashboard .dash-grid > :is(.study-suggestions, .next-up) { flex-basis: 100%; }
+.today-dashboard .suggestion-list { max-inline-size: none; gap: .75rem; }
+.today-dashboard .suggestion-row { max-inline-size: none; flex-wrap: nowrap; }
+.today-dashboard .suggestion-row > :first-child { min-inline-size: 0; }
+.today-dashboard .suggestion-row > .text-button { flex: none; font-size: var(--fs-sm); color: var(--paper); }
+@media (max-width: 640px) { .daily-home-study .section-head { justify-content: var(--sf-action-align); } .daily-home-study .dash-note { text-align: var(--sf-heading-align); max-inline-size: none; } }
+
+/* The last setting on a row of its own fills the row. */
+.settings-index { display: flex; flex-wrap: wrap; }
+.settings-index > li { flex: 1 1 min(100%, 20rem); }
+
+/* A row of boxes leaves no gap at its end, and each course in New semester has the same two lines. */
+.course-start-steps { display: flex; flex-wrap: wrap; }
+.course-start-steps > li { flex: 1 1 min(100%, 16rem); }
+.semester-course > div:first-child { flex: 1 1 100%; }
+/* Small buttons beside full ones match them. */
+#content :is(.row-actions, .session-actions, .practice-session-bar) > .text-button:not(.danger, .danger-text, .inline-action) { color: var(--paper); font-weight: 620; padding-inline: 1.1rem; }
+#content .search-workspace .search-shortcuts { justify-content: var(--sf-action-align); gap: .5rem; }
+#content .search-workspace .search-shortcuts .button { padding-inline: 1.1rem; }
+/* Two lone buttons in a row of their own sit side by side. */
+#content .page > .session-actions:has(+ .session-actions) { margin-block-end: .5rem; }
+
+/* A long paragraph is easier to read from the left edge. */
+#content .page > h1 + p:is([data-testid='prep-honesty'], [data-testid='classroom-honesty']) { text-align: start; max-inline-size: 72ch; margin-inline: 0; }
+
+/* Between phone and big screens, the books line up in even columns instead of uneven rows. */
+@media (min-width: 601px) and (max-width: 1099px) {
+  .course-group .shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+  .course-group .shelf-card { min-width: 0; }
+  .course-group .shelf .book { width: 100%; }
+}

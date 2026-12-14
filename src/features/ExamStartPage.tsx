@@ -48,6 +48,6 @@ export function ExamStartPage() {
     // This runs once for each visit to this address.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  if (problem) return <div className="page"><h1>Exam Hall</h1><p className="error" role="alert">{problem}</p><p><Link to="/exams">Back to Exam Hall</Link></p></div>;
+  if (problem) return <div className="page"><h1>Exam Hall</h1><p className="error" role="alert">{problem}</p><p><Link className="button quiet back-link" to="/exams">Back to Exam Hall</Link></p></div>;
   return <p className="page muted">Setting up your exam…</p>;
 }

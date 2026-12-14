@@ -23,7 +23,7 @@ function readPlan(): Record<string, string> {
 
 const WEEK_ROWS = 8;
 
-export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [], week = [], orderNote }: {
+export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [], week = [], orderNote, study }: {
   now: Day; classes: HomeClass[]; events: CalendarEvent[]; work: PlannerItem[]; courses: Course[]; materials: Material[]; schoolIsClosed: boolean;
   /** Names of today's "No classes" calendar entries, so the notice says why. */
   closures?: string[];
@@ -31,6 +31,8 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
   week?: PlannerItem[];
   /** How that order was chosen, when there's more than one thing in it. */
   orderNote?: ReactNode;
+  /** Cards about studying, shown under the schedule on a wide screen. */
+  study?: ReactNode;
 }) {
   const [planned, setPlanned] = useState(readPlan);
   const [error, setError] = useState('');
@@ -152,5 +154,6 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
       </details>}
       <p className="daily-home-actions"><Link className="button" to="/planner">See all work</Link></p>
     </section>
+    {study && <div className="daily-home-study">{study}</div>}
   </section>;
 }

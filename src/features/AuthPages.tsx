@@ -24,7 +24,7 @@ export function AuthShell({ children, backTo = '/' }: { children: ReactNode; bac
           Study Forge
         </Link>
         <div className="auth-card">{children}</div>
-        <p className="auth-back"><Link to={backTo}>Back to Study Forge</Link></p>
+        <p className="auth-back"><Link className="button quiet back-link" to={backTo}>Back to Study Forge</Link></p>
       </main>
     </div>
   );
@@ -248,7 +248,7 @@ export function ForgotPasswordPage() {
         {problem && <p className="error" role="alert">{problem}</p>}
         <div className="session-actions"><button className="button primary" type="submit" disabled={!backend || busy}>Send reset link</button></div>
       </form>
-      {returnToAccount ? <p><Link to="/settings/account">Back to Account settings</Link></p> : <ul className="auth-links">
+      {returnToAccount ? <p><Link className="button quiet back-link" to="/settings/account">Back to Account settings</Link></p> : <ul className="auth-links">
         <li><Link to="/login">Back to log in</Link></li>
         <li><Link to="/account-recovery">Forgot which email you used?</Link></li>
       </ul>}

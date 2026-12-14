@@ -73,7 +73,7 @@ export function CalendarEventPage() {
     return () => { active = false; };
   }, [id, isNew]);
 
-  if (missing) return <div className="page"><h1>This item doesn't exist</h1><Link to="/calendar">Go to Calendar</Link></div>;
+  if (missing) return <div className="page"><h1>This item doesn't exist</h1><Link className="button" to="/calendar">Go to Calendar</Link></div>;
   if (!loaded) return <p className="page muted">Loading…</p>;
 
   const fromGoogle = original?.source === 'google';
@@ -213,7 +213,7 @@ export function CalendarEventPage() {
         )}
         <div className="session-actions">
           <button className="button primary" type="submit" disabled={saving}>Save</button>
-          <Link to="/calendar">Cancel</Link>
+          <Link className="button" to="/calendar">Cancel</Link>
           {!isNew && <button type="button" className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete</button>}
         </div>
       </form>

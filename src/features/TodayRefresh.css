@@ -22,13 +22,16 @@
 .today-dashboard .today-hero .dash-lead {
   font-size: var(--fs-md);
   line-height: 1.5;
-  margin-top: .55rem;
+  margin: .75rem var(--sf-heading-end) 0 var(--sf-heading-start);
+  max-inline-size: 60ch;
+  text-align: var(--sf-heading-align);
+  text-wrap: pretty;
 }
 
 .today-dashboard .today-hero .start-studying {
   width: auto;
   container-type: normal;
-  margin-top: .95rem;
+  margin-block: 0;
   padding: 0;
   background: transparent;
   box-shadow: none;
@@ -38,7 +41,8 @@
 .today-dashboard .today-hero .start-button {
   max-width: 100%;
   overflow-wrap: anywhere;
-  text-align: start;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .today-dashboard .today-hero .start-studying p {
@@ -159,11 +163,13 @@
 .today-dashboard .today-hero h1 { width: fit-content; max-width: 100%; }
 
 .today-dashboard .today-study-card { display: flex; flex-direction: column; }
-.today-study-card .today-study-card-actions { margin-block-start: auto; padding-block-start: .65rem; }
+/* What to press comes first, right under the title, with the list below it. */
+.today-study-card .today-study-card-actions { margin-block: .35rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.today-study-card.next-up .today-study-card-actions { margin-block-start: auto; padding-block-start: .65rem; }
 .today-study-card-actions > .button {
-  inline-size: min(100%, 14rem);
+  flex: 1 1 10.5rem;
+  max-inline-size: min(100%, 14rem);
   min-block-size: 44px;
-  max-inline-size: 100%;
   text-align: center;
   white-space: normal;
 }

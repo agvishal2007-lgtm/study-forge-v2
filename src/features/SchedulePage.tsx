@@ -361,9 +361,9 @@ export function SchedulePage() {
 
   return (
     <div className="page schedule-page">
+      <Link className="button quiet back-link" to="/calendar/my-schedule">Back to My Schedule</Link>
       <h1>Add class schedule</h1>
       <p className="muted">Import your schedule or enter {college ? 'course meetings' : 'classes'} by hand. Review the dates before saving.</p>
-      <div className="row-actions"><Link className="button" to="/calendar/my-schedule">Back to My Schedule</Link></div>
       {scheduleLoadError && <p className="error" role="alert">Couldn’t load your classes or calendar. {scheduleLoadError.message}</p>}
       {report && (
         <div className="notice" role="status" data-testid="schedule-saved">

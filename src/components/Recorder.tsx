@@ -471,7 +471,7 @@ export function RecordingBar() {
       <span className="recording-bar-text">
         {phase === 'recording' ? 'Recording' : 'Paused'} {formatDuration(elapsed)}, {name}, {formatBytes(bytes)} saved
       </span>
-      <Link to="/record">Go to recording</Link>
+      <Link className="button" to="/record">Go to recording</Link>
     </div>
   );
 }

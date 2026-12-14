@@ -59,7 +59,7 @@ export function RubricDraftReviewPage() {
   };
 
   return <div className="page rubric-draft-page">
-    <Link to={note ? `/notes/${encodeURIComponent(note.id)}` : picked ? `/planner/${encodeURIComponent(picked.item.id)}` : '/planner'}>{note ? 'Back to note' : picked ? 'Back to assignment' : 'Back to Planner'}</Link>
+    <Link className="button quiet back-link" to={note ? `/notes/${encodeURIComponent(note.id)}` : picked ? `/planner/${encodeURIComponent(picked.item.id)}` : '/planner'}>{note ? 'Back to note' : picked ? 'Back to assignment' : 'Back to Planner'}</Link>
     <h1>Check my writing</h1>
     <p>Get suggestions on grammar, flow and evidence. Pick a saved rubric too if you have one. This stays in this tab and never edits the original, uploads your draft, or saves a grade.</p>
     {note && <p className="muted">Checking “{noteLabel(note)}”. <Link to={`/notes/${encodeURIComponent(note.id)}/writing-tools`}>Track its claims, sources and revisions</Link></p>}

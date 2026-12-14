@@ -124,7 +124,7 @@ export function ExamHallPage() {
         <section className="dash-card" aria-labelledby="mock-heading" data-tour="exam-start">
           <h2 id="mock-heading">Take a mock exam</h2>
           <p className="dash-note">Questions come from your practice sets. Answers stay hidden until you finish.</p>
-          <p><Link to={`/exams/import${courseId ? `?course=${courseId}` : ''}`}>Import a practice test</Link></p>
+          <p><Link className="button" to={`/exams/import${courseId ? `?course=${courseId}` : ''}`}>Import a practice test</Link></p>
           {inScope.length === 0
             ? <p className="muted">No questions yet. <Link to="/practice">Write some in Practice</Link> first.</p>
             : (
@@ -164,7 +164,7 @@ export function ExamHallPage() {
         </section>
 
         <section className="dash-card" aria-labelledby="upcoming-heading" data-testid="upcoming-exams">
-          <div className="section-head"><h2 id="upcoming-heading">Upcoming exams</h2><Link to="/planner">Planner</Link></div>
+          <div className="section-head"><h2 id="upcoming-heading">Upcoming exams</h2><Link className="button" to="/planner">Planner</Link></div>
           {upcoming.length > 0
             ? (
               <ul className="dash-rows">

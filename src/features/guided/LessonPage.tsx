@@ -38,7 +38,7 @@ export function LessonPage() {
   if (error) return <div className="page"><p className="error" role="alert">This lesson couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const { lesson, checkpoints, progress, courses } = data;
-  if (!lesson) return <div className="page"><h1>This lesson doesn't exist</h1><Link to="/study">Go to Study</Link></div>;
+  if (!lesson) return <div className="page"><h1>This lesson doesn't exist</h1><Link className="button" to="/study">Go to Study</Link></div>;
 
   const count = countLesson(checkpoints, progress);
   const attempt = async (work: () => Promise<void>) => {
@@ -130,7 +130,7 @@ export function LessonPage() {
         </ul>
         <div className="session-actions">
           <button className="button primary" onClick={() => navigate(`/study/lessons/${lesson.id}/checkpoints/${crypto.randomUUID()}/edit`)}>Add checkpoint</button>
-          <Link to="/study">Back to Study</Link>
+          <Link className="button quiet back-link" to="/study">Back to Study</Link>
         </div>
       </section>
       <div className="page-end-actions"><button className="text-button danger-text" onClick={() => setConfirm({ kind: 'lesson' })}>Delete lesson</button></div>

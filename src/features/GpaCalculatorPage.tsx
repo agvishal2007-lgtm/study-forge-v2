@@ -18,7 +18,7 @@ export function GpaCalculatorPage() {
     setRows((current) => current.map((entry) => entry.id === id ? { ...entry, ...next } : entry));
   return (
     <div className="page">
-      <Link to="/courses/years">Back to School years</Link>
+      <Link className="button quiet back-link" to="/courses/years">Back to School years</Link>
       <h1>GPA calculator</h1>
       <p className="muted">Estimate a credit-weighted GPA on Study Forge’s 4.0 scale. Use your school’s grade scale and policies when comparing with an official GPA.</p>
       {error && <p className="muted">Saved courses couldn’t be loaded. You can still enter grades and credits manually.</p>}

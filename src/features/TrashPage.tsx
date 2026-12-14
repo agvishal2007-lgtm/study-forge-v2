@@ -77,7 +77,7 @@ export function TrashPage() {
             <div className="page-end-actions"><button type="button" className="button danger" onClick={() => setDoomed('all')}>Empty Trash</button></div>
           </>
         )}
-      <p className="muted small"><Link to="/">Back to Today</Link></p>
+      <p className="muted small"><Link className="button quiet back-link" to="/">Back to Today</Link></p>
 
       {doomed && (
         <ConfirmDialog

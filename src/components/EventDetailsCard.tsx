@@ -82,7 +82,7 @@ export function EventDetailsCard({ event, details }: { event: CalendarEvent; det
         </div>
       )}
 
-      {details.googleUrl && <p><a href={details.googleUrl} target="_blank" rel="noopener noreferrer">Open in Google Calendar</a></p>}
+      {details.googleUrl && <p><a className="button" href={details.googleUrl} target="_blank" rel="noopener noreferrer">Open in Google Calendar</a></p>}
     </section>
   );
 }

@@ -22,6 +22,8 @@ export type Alignment = 'left' | 'center' | 'right';
 export type ReadingSpacing = 'standard' | 'roomy' | 'double';
 export type ReadingWidth = 'focused' | 'full';
 export type Density = 'comfortable' | 'compact';
+/** Whether links carry a line under them. Off unless the student asks for it. */
+export type LinkLook = 'plain' | 'underlined';
 /**
  * How a task that's been ticked off looks. Three choices and no more: it stays readable (the
  * default), it stays but is crossed out, or it leaves the active list. Whichever is chosen, the
@@ -78,6 +80,7 @@ export interface DisplayPrefs {
   text: TextSize;
   motion: Motion;
   density: Density;
+  linkLook: LinkLook;
   completed: CompletedLook;
   grouping: Grouping;
   autoWork: AutoWork;
@@ -102,7 +105,7 @@ const KEYS = {
   buttonAlignment: 'study-forge-button-alignment',
   readingSpacing: 'study-forge-reading-spacing',
   readingWidth: 'study-forge-reading-width',
-  text: 'study-forge-text', motion: 'study-forge-motion', density: 'study-forge-density',
+  text: 'study-forge-text', motion: 'study-forge-motion', density: 'study-forge-density', linkLook: 'study-forge-link-look',
   completed: 'study-forge-completed', grouping: 'study-forge-grouping', autoWork: 'study-forge-auto-work',
   cardOrder: 'study-forge-card-order', cardSide: 'study-forge-card-side',
   practiceOrder: 'study-forge-practice-order', explanations: 'study-forge-explanations',
@@ -118,7 +121,7 @@ const DEFAULTS: DisplayPrefs = {
   accent: 'teal',
   workspaceView: 'full',
   headingAlignment: 'center', buttonAlignment: 'center', readingSpacing: 'standard', readingWidth: 'full',
-  text: 'standard', motion: 'device', density: 'comfortable', completed: 'visible', grouping: 'due',
+  text: 'standard', motion: 'device', density: 'comfortable', linkLook: 'plain', completed: 'visible', grouping: 'due',
   autoWork: 'on',
   // Defaults chosen to be what the app already did, so nobody's habits change by an upgrade.
   cardOrder: 'created', cardSide: 'front', practiceOrder: 'created', explanations: 'each',
@@ -143,6 +146,7 @@ const ALLOWED = {
   text: ['standard', 'large', 'larger'],
   motion: ['device', 'reduce'],
   density: ['comfortable', 'compact'],
+  linkLook: ['plain', 'underlined'],
   completed: ['visible', 'struck', 'hidden'],
   grouping: ['due', 'section'],
   autoWork: ['on', 'off'],
@@ -176,7 +180,7 @@ function read(): DisplayPrefs {
     workspaceView: pick('workspaceView'),
     headingAlignment: pick('headingAlignment'), buttonAlignment: pick('buttonAlignment'),
     readingSpacing: pick('readingSpacing'), readingWidth: pick('readingWidth'),
-    text: pick('text'), motion: pick('motion'), density: pick('density'), completed: pick('completed'),
+    text: pick('text'), motion: pick('motion'), density: pick('density'), linkLook: pick('linkLook'), completed: pick('completed'),
     grouping: pick('grouping'), autoWork: pick('autoWork'), cardOrder: pick('cardOrder'),
     cardSide: pick('cardSide'), practiceOrder: pick('practiceOrder'), explanations: pick('explanations'),
     noteStart: pick('noteStart'), autoTranscript: pick('autoTranscript'),
@@ -199,6 +203,7 @@ export function applyDisplayPrefs(prefs: DisplayPrefs = current) {
   root.text = prefs.text;
   root.motion = prefs.motion;
   root.density = prefs.density;
+  root.linkLook = prefs.linkLook;
   root.completed = prefs.completed;
 }
 

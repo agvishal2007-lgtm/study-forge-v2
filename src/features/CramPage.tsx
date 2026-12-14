@@ -39,14 +39,14 @@ export function CramPage() {
   const { label, summary } = CRAM_MODES[mode];
   return (
     <div className="page review-page">
-      <p><Link to="/exams">Back to Exam Hall</Link></p>
+      <p><Link className="button quiet back-link" to="/exams">Back to Exam Hall</Link></p>
       <h1>{label}</h1>
       <p className="muted">{summary}</p>
       {data.steps.length === 0
         ? <p className="notice" data-testid="cram-empty">{mode === 'weak' ? 'No weak topics or mistakes right now. Answer more practice questions to find them.' : 'There\'s nothing saved for this yet. Add practice questions, flashcards, or notes, and your plan will build from them.'}</p>
         : (
           <>
-            <p data-testid="cram-total">About {data.minutes} minutes. Times are rough estimates.</p>
+            <p className="page-lead" data-testid="cram-total">About {data.minutes} minutes. Times are rough estimates.</p>
             <ol className="planner-list cram-steps" data-testid="cram-plan">
               {data.steps.map((step) => (
                 <li key={step.title} className="planner-row">

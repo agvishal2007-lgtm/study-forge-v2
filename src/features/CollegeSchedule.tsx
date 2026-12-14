@@ -44,7 +44,7 @@ export function CollegeSchedule() {
     <div className="page timetable-screen">
       <h1>My Schedule</h1>
       <CalendarViewLinks active="schedule" />
-      <p className="muted">Your saved course meetings by day, time, and location.</p>
+      <p className="muted page-lead">Your saved course meetings by day, time, and location.</p>
       <ScheduleActions canPrint={dates.length > 0} />
       <section aria-labelledby="schedule-week-heading">
         <h2 id="schedule-week-heading">Week of {formatDay(start, format)}</h2>
@@ -73,7 +73,7 @@ export function CollegeSchedule() {
             </section>;
           })}
       </section>
-      {data?.legacy && <p><Link to="/schedule/saved-timetable">Open my previously saved timetable</Link></p>}
+      {data?.legacy && <p><Link className="button" to="/schedule/saved-timetable">Open my previously saved timetable</Link></p>}
     </div>
     {dates.length > 0 && <article className="timetable-print" data-testid="schedule-print">
       <h1>My Schedule</h1>

@@ -76,7 +76,7 @@ export function StudyPage() {
           <option value="none">Unfiled lessons</option>
         </select>
       </label>}
-      {scopedCourse && <p className="muted small"><Link to={`/courses/${encodeURIComponent(scopedCourse.id)}`}>Back to {scopedCourse.name}</Link></p>}
+      {scopedCourse && <p><Link className="button quiet back-link" to={`/courses/${encodeURIComponent(scopedCourse.id)}`}>Back to {scopedCourse.name}</Link></p>}
       {scope && shownLessons.length === 0 && <p className="workspace-empty">No saved lessons in this selection yet. Learn from your material or show all lessons.</p>}
       {failure && <p className="error" role="alert">{failure}</p>}
 

@@ -151,7 +151,10 @@ export function ProgressPage() {
                     {courseRows.map((row) => (
                       <tr key={row.course.id}>
                         <th scope="row"><Link to={`/courses/${row.course.id}`}>{row.course.name}</Link></th>
-                        <td>{row.lessons}</td><td>{row.cards}</td><td>{row.practice}</td><td>{row.work}</td><td>{row.exam}</td><td>{row.time}</td>
+                        {/* Beside another window or on a phone, each number carries its own name and dashes drop out. */}
+                        {[['Lessons', row.lessons], ['Flashcards', row.cards], ['Practice accuracy', row.practice], ['Planner', row.work], ['Latest mock exam', row.exam], ['Study time', row.time]].map(([label, value]) => (
+                          <td key={label} data-label={label} data-empty={value === '—' ? 'true' : undefined}>{value}</td>
+                        ))}
                       </tr>
                     ))}
                   </tbody>

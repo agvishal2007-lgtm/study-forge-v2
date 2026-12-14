@@ -22,7 +22,7 @@ export default function MatchDeckPickerPage() {
   const playable = Boolean(deck && count !== undefined && count >= MIN_MATCH_PAIRS);
 
   return <div className="page review-game">
-    <p><Link to="/review">Back to Review</Link></p>
+    <p><Link className="button quiet back-link" to="/review">Back to Review</Link></p>
     <header className="workspace-page-head"><div>
       <span className="workspace-eyebrow">Review</span>
       <h1>Matching game</h1>
@@ -50,7 +50,7 @@ export default function MatchDeckPickerPage() {
             {deck && count !== undefined && !playable && <Link className="button" to={'/cards/' + encodeURIComponent(deckId)}>Open this deck</Link>}
           </div>
         </form>}
-      <div className="session-actions"><Link className="button" to={scopedPath("/cards", course)}>Open Flashcards</Link>{course && <Link className="button" to="/review/matching">Show all decks</Link>}</div>
+      <div className="session-actions match-deck-other"><Link className="button" to={scopedPath("/cards", course)}>Open Flashcards</Link>{course && <Link className="button" to="/review/matching">Show all decks</Link>}</div>
     </section>
   </div>;
 }

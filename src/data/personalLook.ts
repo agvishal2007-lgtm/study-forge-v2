@@ -23,7 +23,7 @@ const EXACT = new Set([
   'study-forge-today-shortcuts', 'study-forge-start-page', 'study-forge-reading-font', 'study-forge-interface-contrast',
   'study-forge-canvas-tone', 'study-forge-accent', 'study-forge-workspace-view', 'study-forge-heading-alignment',
   'study-forge-button-alignment', 'study-forge-reading-spacing', 'study-forge-reading-width', 'study-forge-text',
-  'study-forge-motion', 'study-forge-density', 'study-forge-completed', 'study-forge-grouping', 'study-forge-auto-work',
+  'study-forge-motion', 'study-forge-density', 'study-forge-link-look', 'study-forge-completed', 'study-forge-grouping', 'study-forge-auto-work',
   'study-forge-card-order', 'study-forge-card-side', 'study-forge-practice-order', 'study-forge-explanations',
   'study-forge-note-start', 'study-forge-auto-transcript', 'study-forge-live-transcript',
 ]);

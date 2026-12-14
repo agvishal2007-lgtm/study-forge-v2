@@ -167,7 +167,7 @@ export function WeekLookBack({ look, cardsToday }: { look: WeekLook; cardsToday:
     <section className="dash-card dash-wide" aria-labelledby="look-heading" data-testid="week-look">
       <div className="section-head">
         <h2 id="look-heading">Your last 7 days</h2>
-        <Link to="/progress">See progress</Link>
+        <Link className="button" to="/progress">See progress</Link>
       </div>
       <Bar label="Deadlines from the last 7 days" done={look.dueDone} total={look.dueTotal} unit="done" testId="bar-deadlines" empty="No deadlines in the last 7 days" />
       <Bar label="Flashcards today" done={cardsToday.reviewed} total={cardsToday.reviewed + cardsToday.due} unit="cards reviewed" testId="bar-cards" />

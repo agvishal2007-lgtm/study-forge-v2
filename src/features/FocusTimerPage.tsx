@@ -34,7 +34,7 @@ export function FocusTimerPage() {
 
   return (
     <div className="page">
-      <Link to="/study">Back to Study</Link>
+      <Link className="button quiet back-link" to="/study">Back to Study</Link>
       <h1>Focus timer</h1>
       <p className="muted">Set one task, run a focus block, then take a break. Confirm completed focus blocks to count them toward your study streak.</p>
       {failure && <p className="error" role="alert">{failure}</p>}

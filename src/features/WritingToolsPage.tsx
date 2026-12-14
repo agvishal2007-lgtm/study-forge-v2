@@ -99,11 +99,11 @@ export function WritingToolsPage() {
   }, [id]);
   if (error) return <p className="page error" role="alert">{error.message}</p>;
   if (!data) return <p className="page muted">Loading…</p>;
-  if (!data.note) return <div className="page"><h1>Open a saved draft</h1><Link to="/notes">Go to Notes</Link></div>;
+  if (!data.note) return <div className="page"><h1>Open a saved draft</h1><Link className="button" to="/notes">Go to Notes</Link></div>;
   const suggestions = wordChoices(plainNote(data.note.body), query);
   return (
     <div className="page">
-      <Link to={`/notes/${id}`}>Back to draft</Link>
+      <Link className="button quiet back-link" to={`/notes/${id}`}>Back to draft</Link>
       <h1>Claims, sources and revisions</h1>
       <p className="muted">{noteLabel(data.note)}</p>
       <p><Link className="button" to={`/planner/rubric-review?note=${encodeURIComponent(id)}`}>Check my writing</Link></p>

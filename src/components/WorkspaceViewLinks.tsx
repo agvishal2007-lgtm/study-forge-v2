@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { scopedPath } from '../data/courseScope';
@@ -77,11 +78,12 @@ export function ReviewViewLinks({ active, courseId, showCreate = true }: { activ
 }
 
 /** "Create from study materials" for a Review page, placed under its title rather than above it. */
-export function ReviewCreateLink({ active, courseId }: { active: 'cards' | 'practice' | 'exams' | 'home' | 'progress' | 'games'; courseId: string }) {
+export function ReviewCreateLink({ active, courseId, children }: { children?: ReactNode; active: 'cards' | 'practice' | 'exams' | 'home' | 'progress' | 'games'; courseId: string }) {
   const output = active === 'cards' ? 'cards' : active === 'practice' ? 'quiz' : 'exam';
   return <div className="row-actions review-source-actions">
     <Link className="button" to={scopedPath(`/study/create?output=${output}`, courseId === 'none' ? '' : courseId)}>
       Create from study materials
     </Link>
+    {children}
   </div>;
 }

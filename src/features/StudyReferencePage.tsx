@@ -32,7 +32,7 @@ export function StudyReferencePage() {
   const term = query.trim().toLowerCase();
   const shown = sheets.map((sheet) => ({ ...sheet, rows: sheet.rows.filter((item) => [sheet.title, ...item].join(' ').toLowerCase().includes(term)) })).filter((sheet) => sheet.rows.length);
   return <div className="page">
-    <Link to="/study">Back to Study</Link>
+    <Link className="button quiet back-link" to="/study">Back to Study</Link>
     <h1>Unit and formula sheets</h1>
     <label className="search">Find a formula or unit<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Slope, liters, percent…" /></label>
     {shown.length === 0 && <p className="muted">No matching entries.</p>}

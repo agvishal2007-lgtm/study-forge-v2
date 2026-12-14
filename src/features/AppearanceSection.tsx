@@ -254,6 +254,12 @@ export function AppearanceSection() {
         options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]}
         hint="Compact fits more on the screen. Buttons stay large enough to tap."
       />
+      <Choices
+        name="linkLook"
+        label="Links"
+        options={[{ value: 'plain', label: 'No underline' }, { value: 'underlined', label: 'Underlined' }]}
+        hint="Links are bold and in your accent color. Underlines can make them easier to spot."
+      />
     </section>
   );
 }

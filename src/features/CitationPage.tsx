@@ -87,7 +87,7 @@ export function CitationPage() {
 
   return (
     <div className="page planner-form">
-      <p><Link to="/notes">Back to Notes</Link>{assignment && <> · <Link to={`/planner/${encodeURIComponent(assignment.id)}`}>Back to assignment</Link></>}</p>
+      <p><Link className="button quiet back-link" to="/notes">Back to Notes</Link>{assignment && <> · <Link to={`/planner/${encodeURIComponent(assignment.id)}`}>Back to assignment</Link></>}</p>
       <h1>Citation generator</h1>
       <p className="muted">Format a book or web page for your reference list. Copy the details from the source so the citation reflects what you used.</p>
       {error && <p className="error" role="alert">Saved citation lists couldn’t be loaded. {error.message}</p>}

@@ -347,7 +347,7 @@ export function PracticeSessionPage() {
           <p className="muted" data-testid="practice-left">{left} left. {PRACTICE_KIND_LABEL[question.kind]}{question.topic ? `, ${question.topic}` : ''}.</p>
         </div>
         <div className="row-actions">
-          <Link to={back}>Stop for now</Link>
+          <Link className="button" to={back}>Stop for now</Link>
           <button className="text-button" onClick={() => void change({ endedEarly: true }, true)}>Finish now</button>
           <button
             className="text-button"

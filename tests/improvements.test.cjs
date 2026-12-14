@@ -197,3 +197,41 @@ test('every Calendar tab is in view on narrow screens, in two even rows', async 
     assert.deepEqual(at, { inside: true, rows: 2, fits: true }, width + ' wide');
   }
 });
+
+test('Today leads with a centered greeting, then the button, with flashcards to review close by', async (t) => {
+  const page = await student(t);
+  await page.evaluate(() => localStorage.setItem('study-forge-today-greeting-name', 'Sam'));
+  for (const width of [390, 800, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(root + '#/courses');
+    await page.goto(root);
+    await page.locator('.daily-greeting-heading').waitFor();
+    const at = await page.evaluate(() => {
+      const textOf = (selector) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(selector)); const box = range.getBoundingClientRect(); return { middle: box.x + box.width / 2, top: box.top, size: parseFloat(getComputedStyle(document.querySelector(selector)).fontSize) }; };
+      const hero = document.querySelector('.today-hero').getBoundingClientRect();
+      return { middle: hero.x + hero.width / 2, time: textOf('.daily-greeting-time'), hello: textOf('.daily-greeting-heading'), words: textOf('.daily-greeting-message'),
+        button: document.querySelector('.start-button').getBoundingClientRect().top, summary: document.querySelector('[data-testid="day-summary"]').getBoundingClientRect().top,
+        wide: document.documentElement.scrollWidth <= innerWidth };
+    });
+    for (const line of ['time', 'hello', 'words']) assert.ok(Math.abs(at[line].middle - at.middle) <= 3, `${line} is centered at ${width}`);
+    assert.ok(at.hello.size >= 24 && at.time.size >= 24, 'the greeting and the clock are large');
+    assert.ok(at.button > at.words.top && at.button < at.summary, 'the button comes right after the greeting');
+    assert.ok(at.wide, 'nothing runs off the side at ' + width);
+  }
+});
+
+test('links have no underline, and Settings can bring it back', async (t) => {
+  const page = await student(t);
+  const line = (locator) => locator.evaluate((link) => getComputedStyle(link).textDecorationLine);
+  const policy = () => page.locator('.settings-legal a').first();
+  await page.goto(root + '#/settings/appearance');
+  await policy().waitFor();
+  assert.equal(await line(policy()), 'none');
+  await policy().hover();
+  assert.equal(await line(policy()), 'none', 'not even when pointed at');
+  await page.getByRole('radiogroup', { name: 'Links', exact: true }).locator('label.segment').filter({ hasText: /^Underlined$/ }).click();
+  assert.equal(await line(policy()), 'underline');
+  await page.reload();
+  await policy().waitFor();
+  assert.equal(await line(policy()), 'underline', 'the choice is remembered');
+});

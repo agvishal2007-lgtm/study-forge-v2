@@ -48,7 +48,7 @@ function LessonSession({ id }: { id: string }) {
   }, [id]);
   useEffect(() => { if (ready) heading.current?.focus(); }, [stage, ready]);
 
-  if (!lesson) return <div className="page"><h1>Lesson not found</h1><Link to="/help">Back to the Academy</Link></div>;
+  if (!lesson) return <div className="page"><h1>Lesson not found</h1><Link className="button quiet back-link" to="/help">Back to the Academy</Link></div>;
   if (!ready) return <div className="page academy-lesson"><h1>{lesson.title}</h1><p role="status">Loading lesson…</p></div>;
   const saveCompletion = () => {
     if (saving.current || completion === 'saved') return;

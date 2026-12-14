@@ -35,8 +35,8 @@ export function PhoneImportPage() {
       <p className="muted">This adds a copy using your current Study Forge space. It doesn’t change or delete the original in Files.</p>
       {course ? (
         <p><Link to={`/courses/${encodeURIComponent(course.id)}`}>Open {course.name}</Link> · <Link to={`/planner?course=${encodeURIComponent(course.id)}&syllabus=1`}>Upload Syllabus</Link></p>
-      ) : <p><Link to="/library">Open Library</Link></p>}
-      <p><Link to="/settings/install">Install and sharing guide</Link></p>
+      ) : null}
+      <p className="session-actions">{!course && <Link className="button" to="/library">Open Library</Link>}<Link className="button" to="/settings/install">Install and sharing guide</Link></p>
     </div>
   );
 }

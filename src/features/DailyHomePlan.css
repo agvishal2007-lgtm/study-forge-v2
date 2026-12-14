@@ -1,20 +1,25 @@
 .daily-home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-block: 1.2rem; }
 @media (min-width: 1080px) {
   .daily-home { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
-  /* The schedule is usually short beside a long work list: rather than a tall empty box, it keeps
-     its own height and stays in view while the work list scrolls past. */
-  .daily-home > .daily-home-card:first-child { position: sticky; top: 1rem; }
+  /* The schedule is usually short beside a long work list, so the study cards fill the room under it. */
+  .daily-home { grid-template-rows: auto 1fr; }
+  .daily-home > .daily-home-card:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+  .daily-home > .daily-home-study { grid-column: 1; grid-row: 2; }
   /* Each card keeps its own buttons at its end. */
   .daily-home-card { display: flex; flex-direction: column; }
   .daily-home-card .daily-home-actions { margin-top: auto; }
 }
-.daily-home-card { min-width: 0; }
+.daily-home-card, .daily-home-study { min-width: 0; }
+.daily-home-study { display: grid; gap: 1rem; align-content: start; }
+@media (min-width: 700px) and (max-width: 1079px) { .daily-home-study { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .daily-home-card .section-head { flex-wrap: wrap; row-gap: .5rem; }
 .daily-home-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; padding-block: .65rem; border-bottom: 1px solid var(--line); min-width: 0; }
 .daily-home-title { display: block; font-weight: 650; overflow-wrap: anywhere; }
 .daily-home-controls { display: flex; flex-wrap: wrap; gap: .45rem; }
 .daily-home-controls select { max-width: 100%; min-height: 44px; }
-.daily-home-work-group + .daily-home-work-group { border-top: 1px solid var(--line); padding-top: .6rem; }
+.daily-home-work-group + .daily-home-work-group { padding-top: .6rem; }
+.daily-home-card .daily-home-row:last-child { border-bottom: 0; }
+.daily-home-work-group + .daily-home-work-group { border-top: 1px solid var(--line); }
 .daily-home-work-group h3 { margin-block: .35rem; }
 .daily-home-work-group summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 680; }
 .daily-home-next { color: var(--on-accent); background: var(--accent); padding: .2rem .45rem; border-radius: 6px; font-size: var(--fs-sm); }
@@ -26,7 +31,7 @@
 .daily-home-sources > .button { max-width: 100%; overflow-wrap: anywhere; }
 
 .daily-home-card .plain-list { max-inline-size: none; padding-inline: 0; }
-.daily-home-actions { display: flex; flex-wrap: wrap; justify-content: var(--sf-action-align); }
+.daily-home-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: var(--sf-action-align); }
 @media (max-width: 640px) {
   .daily-home-card .section-head { display: grid; grid-template-columns: minmax(0, 1fr); }
   .daily-home-card .section-head h2 { text-align: var(--sf-heading-align); }

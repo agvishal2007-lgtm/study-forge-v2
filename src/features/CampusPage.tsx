@@ -29,7 +29,7 @@ export function CampusPage() {
   const ready = campus.on && Boolean(campus.school.trim());
   return (
     <div className="page campus-page">
-      <Link to="/calendar">Back to Calendar</Link>
+      <Link className="button quiet back-link" to="/calendar">Back to Calendar</Link>
       <h1>New to campus?</h1>
       <p className="muted">Get walking directions to your class buildings. Turn this off once you know your way.</p>
       <section className="dash-card" aria-labelledby="campus-setup">

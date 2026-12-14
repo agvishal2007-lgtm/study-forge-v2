@@ -180,7 +180,7 @@ export function SearchPage() {
         <section className="search-state">
           <h2>What are you looking for?</h2>
           <p>Try a file name, a phrase from your notes, a course code, or words from an assignment. You can also search inside saved documents and readable scans.</p>
-          <p className="search-shortcuts"><Link to="/library">Browse Library</Link><Link to="/notes">Browse Notes</Link><Link to="/planner">Open Planner</Link></p>
+          <p className="search-shortcuts"><Link className="button" to="/library">Browse Library</Link><Link className="button" to="/notes">Browse Notes</Link><Link className="button" to="/planner">Open Planner</Link></p>
         </section>
       )}
       {!error && terms.length > 0 && !data && <p className="muted" role="status">Loading your search…</p>}

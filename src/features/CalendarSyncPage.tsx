@@ -30,7 +30,7 @@ export function CalendarSyncPage() {
   })), [ready, kinds]);
   return (
     <div className="page calendar-sync">
-      <Link to="/calendar">Back to Calendar</Link>
+      <Link className="button quiet back-link" to="/calendar">Back to Calendar</Link>
       <h1>Sync to another calendar</h1>
       <p className="muted">Send your Study Forge calendar to the one on your phone or computer. Nothing is sent until you confirm.</p>
       {error && <p className="error" role="alert">Your calendar couldn’t be loaded. {error.message}</p>}

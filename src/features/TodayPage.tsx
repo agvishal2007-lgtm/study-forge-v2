@@ -242,13 +242,8 @@ export function TodayPage() {
     firstDue: dueSoon[0]?.title,
     nextLesson: next?.checkpoint.title,
   });
-  // The summary and main action should not tell the student to start two different things.
-  const summaryMatchesAction = firstWork
-    ? choice.to === `/planner/${firstWork.id}` || choice.label === `Practice for ${firstWork.title}`
-    : dueCards.length > 0 ? choice.label.startsWith('Review ') : choice.label.startsWith('Study ');
-  const summaryText = summaryMatchesAction
-    ? summary
-    : summary.replace(/\. (?:Start with|You could study) [\s\S]*$/, '.');
+  // The button right above already names what to start, so the summary only counts.
+  const summaryText = summary.replace(/\. (?:Start with|You could study) [\s\S]*$/, '.');
   const look = lastWeek({
     today: now.date,
     studiedDays: studied,
@@ -320,8 +315,8 @@ export function TodayPage() {
           </p>
         )}
         <DailyGreeting />
-        <p className="dash-lead" data-testid="day-summary">{simple && !activeStep ? 'Pick up with one next step. Find your schedule and work below.' : summaryText}</p>
         <StartStudying choice={choice} />
+        <p className="dash-lead" data-testid="day-summary">{simple && !activeStep ? 'Pick up with one next step. Find your schedule and work below.' : summaryText}</p>
       </header>
 
       {showsExamTools(school.level) && <ExamSoon items={sorted} today={now.date} courses={courses} />}
@@ -333,21 +328,21 @@ export function TodayPage() {
         <div className="today-alerts" role="group" aria-label="Storage and recording reminders">
           {unfinished.length > 0 && (
             <p className="notice">
-              A recording was interrupted, and what was captured is safe. <Link to="/record">Save or discard it</Link>
+              <span>A recording was interrupted, and what was captured is safe.</span> <Link className="button" to="/record">Save or discard it</Link>
             </p>
           )}
           {backupDue && (
             <p className="notice" data-testid="backup-reminder">
               {signedIn
-                ? <>Your notes and courses are saved to your account, but your files are only on this device. <Link to="/settings/storage?go=backup">Turn on Google Drive sync or make a backup</Link></>
-                : <>{lastBackup === null ? "You haven't backed up yet." : "It's been a while since your last backup."} Without an account, your work is only on this device. <Link to="/settings/storage?go=backup">Create a backup</Link></>}
+                ? <><span>Your notes and courses are saved to your account, but your files are only on this device.</span> <Link className="button" to="/settings/storage?go=backup">Turn on Google Drive sync or make a backup</Link></>
+                : <><span>{lastBackup === null ? "You haven't backed up yet." : "It's been a while since your last backup."} Without an account, your work is only on this device.</span> <Link className="button" to="/settings/storage?go=backup">Create a backup</Link></>}
             </p>
           )}
           {materials.length > 0 && storage.persisted === false && (
             <p className="notice">
-              Your browser may clear saved files if this device runs low on space.{' '}
-              <button className="text-button inline-action" onClick={async () => { await requestKeepFiles(); setAskedToKeep(true); }}>Ask to keep them</button>
-              {askedToKeep && <span> The browser didn't agree yet. It may need you to use the site more or install it.</span>}
+              <span>Your browser may clear saved files if this device runs low on space.
+                {askedToKeep && " The browser didn't agree yet. It may need you to use the site more or install it."}</span>
+              <button className="button" type="button" onClick={async () => { await requestKeepFiles(); setAskedToKeep(true); }}>Ask to keep them</button>
             </p>
           )}
         </div>
@@ -355,6 +350,51 @@ export function TodayPage() {
 
       <DailyHomePlan now={now} events={calendarEvents} work={sorted} courses={courses} materials={materials} schoolIsClosed={schoolIsClosed} closures={noClasses.map((event) => event.title)}
         week={dueSoon}
+        study={<>
+          <section className="dash-card today-study-card" aria-labelledby="cards-heading" data-testid="today-cards">
+            <div className="section-head">
+              <h2 id="cards-heading">Flashcards</h2>
+            </div>
+            <p className="dash-note">Cards that are new or due today.</p>
+            {dueCards.length === 0 && <p className="muted">{cards.length > 0 ? 'Nothing due today.' : 'No cards yet.'}</p>}
+            <div className="session-actions today-study-card-actions">
+              {dueCards.length > 0 && <Link className="button primary" to="/cards/review">Review {dueCards.length} {dueCards.length === 1 ? 'flashcard' : 'flashcards'}</Link>}
+              <Link className="button" to="/cards">{decks.length ? 'Open flashcards' : 'Make your first deck'}</Link>
+            </div>
+            {dueCards.length > 0 && (
+                <ul className="dash-rows">
+                  {decksDue.slice(0, 5).map(({ deck, due }) => (
+                    <li key={deck.id} className="dash-simple-row">
+                      <Link className="dash-what" to={`/cards/${deck.id}`}>{deck.name}</Link>
+                      <span className="dash-next">{due} due</span>
+                    </li>
+                  ))}
+                </ul>
+            )}
+          </section>
+
+          <section className="dash-card today-study-card" aria-labelledby="practice-heading" data-testid="today-practice">
+            <div className="section-head">
+              <h2 id="practice-heading">Practice</h2>
+            </div>
+            <p className="dash-note">Your weakest topics, from your latest answers.</p>
+            {practiceMistakes.length === 0 && <p className="muted">{practiceQuestions.length > 0 ? 'No mistakes to review.' : 'No questions yet.'}</p>}
+            <div className="session-actions today-study-card-actions">
+              {practiceMistakes.length > 0 && <Link className="button primary" to="/practice/session?mode=mistakes">Review {practiceMistakes.length} {practiceMistakes.length === 1 ? 'mistake' : 'mistakes'}</Link>}
+              <Link className="button" to="/practice">{practiceSets.length ? 'Open practice' : 'Make your first set'}</Link>
+            </div>
+            {weak.length > 0 && (
+              <ul className="dash-rows">
+                {weak.slice(0, 4).map((topic) => (
+                  <li key={topic.label} className="dash-simple-row">
+                    <Link className="dash-what" to={`/practice/session?mode=topic&topic=${encodeURIComponent(topic.label)}`}>{topic.label}</Link>
+                    <span className="dash-next">{topic.percent}%</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>}
         orderNote={dueSoon.length > 1 && <p className="muted small" data-testid="today-order">In your order: {PRIORITY_MODE_LABEL[order]}. <Link to="/planner">Change it in the Planner</Link>.</p>}
         classes={todaySlots.length ? todaySlots.map((slot, index) => ({
           key: `slot-${index}-${slot.courseId}`, title: named(slot.courseId), courseId: slot.courseId,
@@ -416,18 +456,9 @@ export function TodayPage() {
         </section>
       )}
 
-      <section className="today-group" data-full-dashboard aria-label="Plan and deadlines">
-        <p className="today-kicker" aria-hidden="true">Plan and deadlines</p>
-        <div className="dash-grid">
-          {/* Work and deadlines are all in Work to do above, so nothing here lists them a second time. */}
-          <TimeBudgetPlan items={plannerItems} mode={order} weights={savedWeights()} pinned={savedPinned()} categories={gradeCategories} now={now} />
-          <WeekWorkload days={week} today={now.date} courses={courses} />
-          <MissedStudy blocks={missed} today={now.date} />
-        </div>
-      </section>
-
       <section className="today-group" data-full-dashboard aria-label="Study and review">
         <p className="today-kicker" aria-hidden="true">Study and review</p>
+        <div className="dash-grid">
         <StudySuggestions
           inputs={{
             today: now.date,
@@ -448,49 +479,6 @@ export function TodayPage() {
             }),
           }}
         />
-        <div className="dash-grid">
-          <section className="dash-card today-study-card" aria-labelledby="cards-heading" data-testid="today-cards">
-            <div className="section-head">
-              <h2 id="cards-heading">Flashcards</h2>
-            </div>
-            <p className="dash-note">Cards that are new or due today.</p>
-            {dueCards.length > 0 && (
-              <>
-                <ul className="dash-rows">
-                  {decksDue.slice(0, 5).map(({ deck, due }) => (
-                    <li key={deck.id} className="dash-simple-row">
-                      <Link className="dash-what" to={`/cards/${deck.id}`}>{deck.name}</Link>
-                      <span className="dash-next">{due} due</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="session-actions"><Link className="button primary" to="/cards/review">Review {dueCards.length} {dueCards.length === 1 ? 'flashcard' : 'flashcards'}</Link></p>
-              </>
-            )}
-            {dueCards.length === 0 && <p className="muted">{cards.length > 0 ? 'Nothing due today.' : 'No cards yet.'}</p>}
-            <div className="session-actions today-study-card-actions"><Link className="button" to="/cards">{decks.length ? 'Open flashcards' : 'Make your first deck'}</Link></div>
-          </section>
-
-          <section className="dash-card today-study-card" aria-labelledby="practice-heading" data-testid="today-practice">
-            <div className="section-head">
-              <h2 id="practice-heading">Practice</h2>
-            </div>
-            <p className="dash-note">Your weakest topics, from your latest answers.</p>
-            {weak.length > 0 && (
-              <ul className="dash-rows">
-                {weak.slice(0, 4).map((topic) => (
-                  <li key={topic.label} className="dash-simple-row">
-                    <Link className="dash-what" to={`/practice/session?mode=topic&topic=${encodeURIComponent(topic.label)}`}>{topic.label}</Link>
-                    <span className="dash-next">{topic.percent}%</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {practiceMistakes.length > 0 && <p className="session-actions"><Link className="button primary" to="/practice/session?mode=mistakes">Review {practiceMistakes.length} {practiceMistakes.length === 1 ? 'mistake' : 'mistakes'}</Link></p>}
-            {practiceMistakes.length === 0 && <p className="muted">{practiceQuestions.length > 0 ? 'No mistakes to review.' : 'No questions yet.'}</p>}
-            <div className="session-actions today-study-card-actions"><Link className="button" to="/practice">{practiceSets.length ? 'Open practice' : 'Make your first set'}</Link></div>
-          </section>
-
           <section className="dash-card next-up today-study-card" aria-labelledby="next-heading" data-testid="next-up">
             <div className="section-head">
               <h2 id="next-heading">Study next</h2>
@@ -510,6 +498,16 @@ export function TodayPage() {
               : <p className="muted">No lessons waiting.</p>}
             <div className="session-actions today-study-card-actions"><Link className="button" to="/study">{next ? 'Open lessons' : 'Open Study'}</Link></div>
           </section>
+        </div>
+      </section>
+
+      <section className="today-group" data-full-dashboard aria-label="Plan and deadlines">
+        <p className="today-kicker" aria-hidden="true">Plan and deadlines</p>
+        <div className="dash-grid">
+          {/* Work and deadlines are all in Work to do above, so nothing here lists them a second time. */}
+          <TimeBudgetPlan items={plannerItems} mode={order} weights={savedWeights()} pinned={savedPinned()} categories={gradeCategories} now={now} />
+          <WeekWorkload days={week} today={now.date} courses={courses} />
+          <MissedStudy blocks={missed} today={now.date} />
         </div>
       </section>
 

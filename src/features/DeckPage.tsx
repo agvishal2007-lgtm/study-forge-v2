@@ -89,7 +89,7 @@ export function DeckPage() {
   if (error) return <div className="page"><h1>Flashcards</h1><p className="error" role="alert">This deck couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
   const { deck, cards, progress, courses } = data;
-  if (!deck) return <div className="page"><h1>This deck doesn't exist</h1><Link to="/cards">Go to Flashcards</Link></div>;
+  if (!deck) return <div className="page"><h1>This deck doesn't exist</h1><Link className="button" to="/cards">Go to Flashcards</Link></div>;
   const source = studySource(deck.sourceUrl);
   const today = localNow().date;
   const due = cards.filter((card) => isDue(progress.get(card.id), today)).length;
@@ -127,7 +127,7 @@ export function DeckPage() {
 
   return (
     <div className="page">
-      <p><Link to="/cards">Back to Flashcards</Link></p>
+      <p><Link className="button quiet back-link" to="/cards">Back to Flashcards</Link></p>
       <header className="course-head">
         <h1>{deck.name}</h1>
         <div className="session-actions">
@@ -183,7 +183,7 @@ export function DeckPage() {
         onClose={() => setReviewNote(false)} />}
       <section aria-labelledby="add-card-heading">
         <h2 id="add-card-heading">Add a card</h2>
-        <p><Link to={`/cards/import?deck=${deck.id}`}>Make outline or fill-in-the-blank cards</Link></p>
+        <p><Link className="button" to={`/cards/import?deck=${deck.id}`}>Make outline or fill-in-the-blank cards</Link></p>
         <form className="card-form" onSubmit={(event) => void add(event)}>
           <label>Front<textarea aria-label="Front" ref={frontBox} value={front} onChange={(event) => { setFront(event.target.value); setFailure(''); }} placeholder="A question, term or idea" /></label>
           <label>Back<textarea aria-label="Back" value={back} onChange={(event) => { setBack(event.target.value); setFailure(''); }} placeholder="The answer you want to remember" /></label>

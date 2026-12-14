@@ -195,7 +195,7 @@ function MonthView({ month, items, today, selected, onSelect, onMonth, label, ad
       <div className="month-day" data-testid="selected-day">
         <div className="section-head">
           <h3>{words(selected, { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
-          <Link to={addTo(selected)}>Add here</Link>
+          <Link className="button" to={addTo(selected)}>Add here</Link>
         </div>
         {chosen.length > 0
           ? (

@@ -207,7 +207,7 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
   }, [problems]);
 
   if (!loaded) return <p className="page muted">Loading…</p>;
-  if (missing) return <div className="page"><h1>This item doesn't exist</h1><Link to="/planner">Go to Planner</Link></div>;
+  if (missing) return <div className="page"><h1>This item doesn't exist</h1><Link className="button" to="/planner">Go to Planner</Link></div>;
 
   const touch = <T,>(setter: (value: T) => void) => (value: T) => {
     dirty.current = true;
@@ -286,13 +286,13 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
             <button className="button primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save item'}</button>
             <Link className="button quiet" to={cancelTo} onClick={(event) => { if (saving) event.preventDefault(); else letGo(); }}>Cancel</Link>
           </div>
-          {isNew && type === 'Assignment' && <p className="muted small">After saving, you can attach instructions or a rubric and add steps.</p>}
+          {isNew && type === 'Assignment' && <p className="muted small page-lead">After saving, you can attach instructions or a rubric and add steps.</p>}
         </div>
   );
 
   return (
     <div className="page planner-form planner-editor">
-      {linkedCourse && <p className="planner-editor-back"><Link to={`/courses/${encodeURIComponent(linkedCourse.id)}`} onClick={protectDraft(`/courses/${encodeURIComponent(linkedCourse.id)}`)}>Back to {linkedCourse.name}</Link></p>}
+      {linkedCourse && <p className="planner-editor-back"><Link className="button quiet back-link" to={`/courses/${encodeURIComponent(linkedCourse.id)}`} onClick={protectDraft(`/courses/${encodeURIComponent(linkedCourse.id)}`)}>Back to {linkedCourse.name}</Link></p>}
       <header className="planner-editor-head">
         <h1 ref={importHeading} tabIndex={-1}>{importing ? (reviewing ? 'Review assignment' : 'Import assignment') : isNew ? (setupFromCourse ? 'Add assignment' : 'Add item') : 'Edit item'}</h1>
       </header>
@@ -352,7 +352,7 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
           {lectureMoment && <p><Link to={`/files/${encodeURIComponent(lectureMoment.materialId)}?atMs=${lectureMoment.atMs}`}>
             Open recording at {formatStamp(lectureMoment.atMs)}
           </Link>{isNew && ' · Save this follow-up only when it is ready.'}</p>}
-          {source && <p><a href={source} target="_blank" rel="noopener noreferrer">Open assignment source</a></p>}
+          {source && <p><a className="button" href={source} target="_blank" rel="noopener noreferrer">Open assignment source</a></p>}
         </section>
         <section className="planner-editor-card" aria-labelledby="planner-editor-optional">
           <h2 id="planner-editor-optional">Tracking and grades</h2>
@@ -416,7 +416,7 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
         <LinkedFiles itemId={id} />
       </section>}
       {!isNew && <div className="planner-editor-tools">
-        <Link to={`/calendar/event/new?plannerItem=${id}&title=${encodeURIComponent(title)}&course=${courseId}`}
+        <Link className="button" to={`/calendar/event/new?plannerItem=${id}&title=${encodeURIComponent(title)}&course=${courseId}`}
           onClick={protectDraft(`/calendar/event/new?plannerItem=${id}&title=${encodeURIComponent(title)}&course=${courseId}`)}>Schedule time for this</Link>
         <button type="button" className="text-button danger-text" onClick={() => setConfirmDelete(true)} disabled={saving}>Delete item</button>
       </div>}

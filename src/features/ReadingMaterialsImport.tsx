@@ -62,9 +62,9 @@ export function ReadingMaterialsImport({ initial, suggestedCourse, noteId, mater
     return { saved };
   }, [noteId, notePath, filePath, useTranscript, sectionId, initial]);
   if (!noteId && !materialId) return <ImportDraft initial={initial} suggestedCourse={suggestedCourse} />;
-  if (error) return <div className="page"><h1>This source couldn’t be read</h1><p className="error" role="alert">{error.message}</p><Link to={sourcePath || (noteId ? '/notes' : '/library')}>Back to source</Link></div>;
+  if (error) return <div className="page"><h1>This source couldn’t be read</h1><p className="error" role="alert">{error.message}</p><Link className="button quiet back-link" to={sourcePath || (noteId ? '/notes' : '/library')}>Back to source</Link></div>;
   if (!result) return <p className="page muted" role="status">Reading the saved source…</p>;
-  if (!result.saved) return <div className="page"><h1>This source couldn’t be opened</h1><Link to={noteId ? '/notes' : '/library'}>Go back</Link></div>;
+  if (!result.saved) return <div className="page"><h1>This source couldn’t be opened</h1><Link className="button quiet back-link" to={noteId ? '/notes' : '/library'}>Go back</Link></div>;
   const openedSource = result.saved.sourcePath ?? sourcePath;
   return <ImportDraft key={`${openedSource}:${result.saved.updatedAt}:${initial ?? ''}`} initial={initial} suggestedCourse={result.saved.courseId ?? ''} saved={result.saved} sourcePath={openedSource} />;
 }

@@ -39,7 +39,7 @@ function PlainStudyImportPage({ mode }: { mode: ImportMode }) {
   const heading = mode === 'cards' ? 'Make flashcards from notes' : mode === 'lesson' ? 'Import a lesson' : 'Import a mock exam';
   if (error) return <p className="page error" role="alert">{error.message}</p>;
   if (!data) return <p className="page muted">Loading…</p>;
-  if (noteId && (!noteSource || !data.note)) return <div className="page"><h1>This source note couldn’t be opened</h1><Link to="/notes">Go to Notes</Link></div>;
+  if (noteId && (!noteSource || !data.note)) return <div className="page"><h1>This source note couldn’t be opened</h1><Link className="button" to="/notes">Go to Notes</Link></div>;
   const chosenDeck = mode === 'cards' && !noteId ? data.decks.find((entry) => entry.id === deck) : undefined;
   const suggestedCourse = params.get('course') ?? data.note?.courseId ?? '';
   const courseId = data.courses.some((entry) => entry.id === (course ?? suggestedCourse)) ? course ?? suggestedCourse : '';
@@ -67,7 +67,7 @@ function PlainStudyImportPage({ mode }: { mode: ImportMode }) {
   );
   return (
     <div className="page">
-      <Link to={back}>{back.startsWith('/notes/') ? 'Back to your note' : back.startsWith('/cards/') ? 'Back to the deck' : back.startsWith('/cards') ? 'Back to Flashcards' : back.startsWith('/exams') ? 'Back to Exam Hall' : 'Back to Study'}</Link>
+      <Link className="button quiet back-link" to={back}>{back.startsWith('/notes/') ? 'Back to your note' : back.startsWith('/cards/') ? 'Back to the deck' : back.startsWith('/cards') ? 'Back to Flashcards' : back.startsWith('/exams') ? 'Back to Exam Hall' : 'Back to Study'}</Link>
       <h1>{heading}</h1>
       {data.note && <p>Source: <Link to={noteSource}>{data.note.title || 'Untitled note'}</Link></p>}
       {mode === 'cards' && <BulkPaste

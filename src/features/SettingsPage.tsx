@@ -112,7 +112,7 @@ export function SettingsPage() {
             ))}
           </ul>
         </nav>
-        <p className="settings-everything"><Link to="/settings/all">Show every setting on one page</Link></p>
+        <p className="settings-everything"><Link className="button" to="/settings/all">Show every setting on one page</Link></p>
       </>}
       {showing.map((item) => (
         <div key={item.slug} className="settings-category" data-category={item.slug}>

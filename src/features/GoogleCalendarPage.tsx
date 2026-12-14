@@ -192,14 +192,14 @@ export function GoogleCalendarPage() {
 
       {step === 'idle' && !connection && (
         <div data-testid="google-start">
-          <p>Bring your classes and appointments into Study Forge. This connection only reads Google Calendar. To send reviewed class meetings to Google, use Schedule and grant permission separately.</p>
+          <p className="page-lead">Bring your classes and appointments into Study Forge. This connection only reads Google Calendar. To send reviewed class meetings to Google, use Schedule and grant permission separately.</p>
           <div className="notice">
             <p><strong>To get your Canvas work too:</strong> first add Canvas to Google Calendar. In Canvas, open Calendar, then Calendar Feed, and copy the link. In Google Calendar on a computer, next to Other calendars, press +, then From URL, and paste it.</p>
             <p><strong>Google may warn you:</strong> Study Forge is waiting on Google's review, so you may see "Google hasn't verified this app." To continue, choose Advanced, then Go to Study Forge. Some school accounts block this, so a personal account may work better.</p>
           </div>
           <div className="session-actions">
             <button className="button primary" onClick={connect} disabled={busy || !googleReady}>Connect Google Calendar</button>
-            <Link to="/calendar">Back to Calendar</Link>
+            <Link className="button quiet back-link" to="/calendar">Back to Calendar</Link>
           </div>
         </div>
       )}
@@ -213,7 +213,7 @@ export function GoogleCalendarPage() {
             <button className="button primary" onClick={update} disabled={busy || !googleReady}>{busy ? 'Working…' : 'Refresh calendars'}</button>
             <button className="button" onClick={connect} disabled={busy || !googleReady}>Change calendars or choices</button>
             <button className="text-button danger-text" onClick={() => setConfirmDisconnect(true)}>Disconnect</button>
-            <Link to="/calendar">Back to Calendar</Link>
+            <Link className="button quiet back-link" to="/calendar">Back to Calendar</Link>
           </div>
         </div>
       )}

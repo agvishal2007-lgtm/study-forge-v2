@@ -128,7 +128,7 @@ export function CheckpointEditorPage() {
   }, []);
 
   if (!loaded) return <p className="page muted">Loading…</p>;
-  if (lesson === undefined && !existing) return <div className="page"><h1>This lesson doesn't exist</h1><Link to="/study">Go to Study</Link></div>;
+  if (lesson === undefined && !existing) return <div className="page"><h1>This lesson doesn't exist</h1><Link className="button" to="/study">Go to Study</Link></div>;
 
   const field = (key: keyof Form, label: string, hint?: string, placeholder?: string) => (
     <label>{label}{hint && <span className="hint">{hint}</span>}
@@ -282,7 +282,7 @@ export function CheckpointEditorPage() {
       )}
       <div className="editor-actions">
         <button className="button primary" disabled={saving} onClick={() => void save()}>Save checkpoint</button>
-        <Link to={`/study/lessons/${lessonId}`}>Cancel</Link>
+        <Link className="button" to={`/study/lessons/${lessonId}`}>Cancel</Link>
       </div>
     </div>
   );

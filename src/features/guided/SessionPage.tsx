@@ -256,7 +256,7 @@ export function SessionPage() {
 
   if (failure && !checkpoint) return <div className="page"><p className="error" role="alert">{failure}</p></div>;
   if (checkpoint === undefined || (checkpoint && !progress)) return <p className="page muted">Loading…</p>;
-  if (checkpoint === null || !progress) return <div className="page"><h1>This checkpoint doesn't exist</h1><Link to="/study">Go to Study</Link></div>;
+  if (checkpoint === null || !progress) return <div className="page"><h1>This checkpoint doesn't exist</h1><Link className="button" to="/study">Go to Study</Link></div>;
 
   const backLink = `/study/lessons/${checkpoint.lessonId}`;
   const missing = missingContent(checkpoint);
