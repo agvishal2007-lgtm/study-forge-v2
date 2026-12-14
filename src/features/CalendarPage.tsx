@@ -319,11 +319,6 @@ export function CalendarPage() {
         </div>
       </header>
       <CalendarViewLinks active={view} />
-      <nav className="workspace-tools" aria-label="Calendar tools">
-        {(connected || googleAllowed) && <Link className="button" to="/calendar/google">{connected ? 'Google Calendar' : 'Connect Google Calendar'}</Link>}
-        <Link className="button" to="/calendar/sync">Sync to another calendar</Link>
-        {level === 'college' && <Link className="button" to="/calendar/campus">New to campus?</Link>}
-      </nav>
       {updateNote && <p className="notice" role="status" data-testid="calendar-update-note">{updateNote}</p>}
       <div className="calendar-tools">
         <label className="calendar-filter">{words.Course}
@@ -336,6 +331,12 @@ export function CalendarPage() {
       {view === 'today' && <TodayView events={events} deadlines={planner} courses={courses} today={today} />}
       {view === 'plan' && <MonthView label="Plan Calendar" month={month} items={planItems} today={today} selected={selected} onSelect={date => change({ day: date, month })} onMonth={(next, date) => change({ month: next, day: date ?? '' })} addTo={(date) => scopedPath(`/calendar/event/new?date=${date}`, courseFilter)} />}
       {view === 'deadlines' && <MonthView label="Deadline Calendar" month={month} items={deadlineItems} today={today} selected={selected} onSelect={date => change({ day: date, month })} onMonth={(next, date) => change({ month: next, day: date ?? '' })} addTo={(date) => scopedPath(`/planner/new?date=${date}`, courseFilter)} />}
+      {/* Set-up choices are used now and then, so the calendar itself comes first. */}
+      <nav className="workspace-tools" aria-label="Calendar tools">
+        {(connected || googleAllowed) && <Link className="button" to="/calendar/google">{connected ? 'Google Calendar' : 'Connect Google Calendar'}</Link>}
+        <Link className="button" to="/calendar/sync">Sync to another calendar</Link>
+        {level === 'college' && <Link className="button" to="/calendar/campus">New to campus?</Link>}
+      </nav>
     </div>
   );
 }

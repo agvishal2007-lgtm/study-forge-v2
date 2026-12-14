@@ -1,6 +1,6 @@
 import './PlannerPage.css';
 import { useSchool, useSchoolWords } from '../data/schoolLevel';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { PlannerList } from '../components/PlannerList';
 import { listPlannerItems } from '../data/planner';
@@ -48,6 +48,7 @@ export function PlannerPage() {
     }, { replace: true });
   };
   const { completed, grouping } = useDisplayPrefs();
+  const toolsLow = useRef<boolean>(undefined);
   const [mode, setMode] = useState<PriorityMode>(savedMode);
   const [weights, setWeights] = useState(savedWeights);
   const [pinned, setPinned] = useState(savedPinned);
@@ -93,6 +94,20 @@ export function PlannerPage() {
   const groups = groupItems(shown, localNow());
   const sections = groupBySection(shown);
   const bySection = grouping === 'section';
+  // With work already saved, the list comes first and the ways to bring in more sit under it.
+  // Decided once, so saving from a syllabus does not move (and reset) the box being used.
+  toolsLow.current ??= data.items.length > 0 && params.get('syllabus') !== '1';
+  const importTools = (
+    <>
+        <nav className="workspace-tools planner-import-tools" aria-label="Planner tools">
+          <Link className="button planner-import-link" aria-describedby="planner-import-hint" to={scopedPath('/planner/new?import=1', courseId === 'none' ? '' : courseId)}>Import assignment</Link>
+          <Link className="button" to="/planner/rubric-review">Check my writing</Link>
+          <p id="planner-import-hint" className="muted small">Import: start with a link or paste the instructions.</p>
+        </nav>
+        {/* Syllabi come with high school and college classes, not elementary or middle school. */}
+        {(school.level === 'high' || school.level === 'college') && <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} initiallyOpen={params.get('syllabus') === '1'} />}
+    </>
+  );
   return (
     <div className="page planner-page">
       <header className="workspace-page-head">
@@ -105,13 +120,7 @@ export function PlannerPage() {
       {justSaved?.saved && <p className="notice planner-saved" role="status" data-testid="planner-saved">
         Saved “{justSaved.saved}”.{justSaved.courseId && data.courses.some(course => course.id === justSaved.courseId) && <> <Link to={`/courses/${encodeURIComponent(justSaved.courseId)}`}>Back to {data.courses.find(course => course.id === justSaved.courseId)!.name}</Link></>}
       </p>}
-      <nav className="workspace-tools planner-import-tools" aria-label="Planner tools">
-        <Link className="button planner-import-link" aria-describedby="planner-import-hint" to={scopedPath('/planner/new?import=1', courseId === 'none' ? '' : courseId)}>Import assignment</Link>
-        <Link className="button" to="/planner/rubric-review">Check my writing</Link>
-        <p id="planner-import-hint" className="muted small">Import: start with a link or paste the instructions.</p>
-      </nav>
-      {/* Syllabi come with high school and college classes, not elementary or middle school. */}
-      {(school.level === 'high' || school.level === 'college') && <SyllabusImport courses={data.courses} items={data.items} initialCourse={courseId} initiallyOpen={params.get('syllabus') === '1'} />}
+      {!toolsLow.current && importTools}
       {/* On a phone, five dropdowns filled the screen before any work showed, so they fold away
           until wanted. They stay open on wider screens, and whenever a filter is in use. */}
       {data.items.length > 0 && <div className="planner-filters">
@@ -233,6 +242,7 @@ export function PlannerPage() {
             onWeights={(next) => { setWeights(next); saveWeights(next); }}
           />
         )}
+      {toolsLow.current && importTools}
     </div>
   );
 }

@@ -282,3 +282,15 @@ html:root:not([data-link-look='underlined']) :is(a, .text-button):not(.struck, .
   #content .page.calendar-page nav.workspace-tools:has(> .button:nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #content .page.calendar-page nav.workspace-tools:has(> .button:nth-child(3)) > .button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* Course cards sit a little higher and no longer rest on a line. */
+#content .course-group .shelf { border-bottom: 0; padding-top: .25rem; padding-bottom: 0; min-height: 0; }
+#content .page.courses-page .workspace-page-head + .course-group { margin-top: 0; }
+/* Filter and sort gets the same breathing room above as below. */
+#content .planner-page .planner-filters { margin-top: .75rem; }
+#content .planner-page .planner-group ~ .planner-import-tools { margin-top: 2rem; }
+/* Single controls sit in the middle, under the centered headings. */
+#content .planner-page .planner-filters-toggle { display: flex; margin-inline: auto; }
+#content .calendar-page .calendar-tools { justify-content: center; }
+#content .library-views { justify-content: center; }
+#content .link-adder:not([open]) > summary { display: flex; width: fit-content; margin-inline: auto; }
