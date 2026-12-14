@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { DraftWritingHelper } from '../components/DraftWritingHelper';
 import { locateDraftText } from '../components/locateDraftText';
+import { getNote, noteLabel } from '../data/notes';
+import { plainNote } from '../data/noteFormat';
 import { listPlannerItems } from '../data/planner';
 import { listAllCourses } from '../data/store';
 import { cleanPlannerRubrics } from '../data/types';
@@ -30,6 +32,7 @@ export function RubricDraftReviewPage() {
   const editor = useRef<HTMLTextAreaElement>(null);
   const [draftRevision, setDraftRevision] = useState(0);
   const [outcome, setOutcome] = useState<{ key: string; rows: RubricReviewRow[] } | null>(null);
+  const [checked, setChecked] = useState(false);
   const [problem, setProblem] = useState('');
   const [reviewed, setReviewed] = useState<Set<number>>(() => new Set());
   const [values, setValues] = useState<Record<number, string>>({});
@@ -39,32 +42,44 @@ export function RubricDraftReviewPage() {
   const hasPoints = !!rows?.length && rows.every(row => row.points !== null);
   const excess = draft.length > MAX_RUBRIC_DRAFT;
 
-  const invalidate = () => { setOutcome(null); setReviewed(new Set()); setValues({}); setActivePage(0); setProblem(''); };
+  const invalidate = () => { setOutcome(null); setReviewed(new Set()); setValues({}); setActivePage(0); setProblem(''); setChecked(false); };
+  // Opened from a note: its text is already here. The note itself is never changed.
+  const noteId = params.get('note') ?? '';
+  const { data: note } = useLive(() => (noteId ? getNote(noteId) : Promise.resolve(undefined)), [noteId]);
+  const filled = useRef('');
+  useEffect(() => {
+    if (!note || filled.current === note.id) return;
+    filled.current = note.id;
+    setDraft(plainNote(note.body));
+  }, [note]);
   const changeDraft = (value: string) => { setDraft(value); setDraftRevision(before => before + 1); invalidate(); };
   const choose = (assignmentId: string, rubricId?: string) => {
     invalidate();
-    setParams(new URLSearchParams({ ...(assignmentId ? { assignment: assignmentId } : {}), ...(rubricId ? { rubric: rubricId } : {}) }), { replace: true });
+    setParams(new URLSearchParams({ ...(noteId ? { note: noteId } : {}), ...(assignmentId ? { assignment: assignmentId } : {}), ...(rubricId ? { rubric: rubricId } : {}) }), { replace: true });
   };
 
   return <div className="page rubric-draft-page">
-    <Link to={picked ? `/planner/${encodeURIComponent(picked.item.id)}` : '/planner'}>{picked ? 'Back to assignment' : 'Back to Planner'}</Link>
-    <h1>Review a draft</h1>
-    <p>Get writing suggestions, or check it against a saved rubric. Paste a draft from Docs, Slides, Word, or another editor. This temporary review stays in this tab and never edits the original, uploads your draft, or saves a grade.</p>
+    <Link to={note ? `/notes/${encodeURIComponent(note.id)}` : picked ? `/planner/${encodeURIComponent(picked.item.id)}` : '/planner'}>{note ? 'Back to note' : picked ? 'Back to assignment' : 'Back to Planner'}</Link>
+    <h1>Check my writing</h1>
+    <p>Get suggestions on grammar, flow and evidence. Pick a saved rubric too if you have one. This stays in this tab and never edits the original, uploads your draft, or saves a grade.</p>
+    {note && <p className="muted">Checking “{noteLabel(note)}”. <Link to={`/notes/${encodeURIComponent(note.id)}/writing-tools`}>Track its claims, sources and revisions</Link></p>}
     {error && <p className="error" role="alert">Couldn’t load saved assignments. Reopen this page to try again.</p>}
     {!data && !error && <p role="status">Loading saved rubrics…</p>}
-    {data && data.options.length === 0 && <p className="notice">To check a rubric, save it with an assignment in <Link to="/planner">Planner</Link> first. The Writing Helper below works without a rubric.</p>}
+    {data && data.options.length === 0 && <p className="notice">To check a rubric, save it with an assignment in <Link to="/planner">Planner</Link> first. Writing suggestions work without one.</p>}
     {(data || error) && <>
       {!!data?.options.length && params.has('assignment') && !picked && <p className="notice">That assignment or its saved rubric is unavailable. Choose another assignment.</p>}
       {picked && params.has('rubric') && !rubric && <p className="notice">That rubric is no longer saved. Choose another rubric.</p>}
       <form className="card-form rubric-draft-form" onSubmit={event => {
         event.preventDefault();
-        if (!rubric) return;
+        if (!draft.trim() || excess) return;
         invalidate();
+        setChecked(true);
+        if (!rubric) return;
         try { setOutcome({ key, rows: checkRubricDraft(rubric.text, draft) }); }
         catch (error) { setProblem((error as Error).message); }
       }}>
         {!!data?.options.length && <>
-        <label>Assignment
+        <label>Assignment (optional)
           <select aria-label="Assignment" value={picked?.item.id ?? ''} onChange={event => choose(event.target.value)}>
             <option value="">Choose an assignment with a rubric</option>
             {data.options.map(({ item }) => <option key={item.id} value={item.id}>{item.title}{item.courseId && data.names.has(item.courseId) ? ` · ${data.names.get(item.courseId)}` : ''}{item.dueDate ? ` · ${item.dueDate}` : ''}</option>)}
@@ -85,16 +100,16 @@ export function RubricDraftReviewPage() {
         {excess && <p role="alert">This draft is over 100,000 characters. Review it in sections; no text was cut.</p>}
         {problem && <p className="error" role="alert">{problem}</p>}
         <div className="session-actions">
-          <button className="button primary" type="submit" disabled={!rubric || !draft.trim() || excess}>Check draft</button>
+          <button className="button primary" type="submit" disabled={!draft.trim() || excess}>Check my writing</button>
           {draft && <button className="button" type="button" onClick={() => changeDraft('')}>Clear draft</button>}
         </div>
       </form>
-      <DraftWritingHelper key={draftRevision} draft={draft} onLocate={(start, end) => {
+      {checked && <DraftWritingHelper key={draftRevision} draft={draft} onLocate={(start, end) => {
         if (editor.current) locateDraftText(editor.current, start, end);
-      }} />
+      }} />}
     </>}
     {rows && <section aria-labelledby="rubric-review-heading" className="rubric-review-results">
-      <h2 id="rubric-review-heading">What to review</h2>
+      <h2 id="rubric-review-heading">Against your rubric</h2>
       <p role="status">{rows.length} rubric {rows.length === 1 ? 'line' : 'lines'} reviewed. {rows.filter(row => row.state === 'found').length} text checks matched; {rows.filter(row => row.state === 'revise').length} to recheck; {rows.filter(row => row.state === 'manual').length} need your judgment. You reviewed {rows.filter(row => reviewed.has(row.line)).length} of {rows.length}.</p>
       <p className="muted small">Every nonblank rubric line is shown as written. Headers and scoring descriptions may appear alongside requirements. A match does not mean a criterion is satisfied.</p>
       {hasPoints && <p className="notice" role="status">{range?.scored

@@ -12,6 +12,7 @@ import { SaveLinkForm } from '../components/SaveLinkForm';
 import { NewNoteButton, NoteList } from '../components/NoteList';
 import { listPlannerItems } from '../data/planner';
 import { isDone } from '../data/plannerRules';
+import { listGradeCategories } from '../data/grades';
 import { listNotes } from '../data/notes';
 import { isBuiltTopicNote } from '../data/topicNotes';
 import { useStillHere } from '../components/useStillHere';
@@ -24,6 +25,9 @@ import { useDisplayPrefs } from '../data/displayPrefs';
 import { dayLabel, meetsOnDay, tidyMeetsOn, useSchool, useSchoolWords, suggestTermName } from '../data/schoolLevel';
 import { daysForCourse, getTimetable, timetableUsed } from '../data/timetable';
 
+/** Set once a student asks to see every section, so their next course opens that way too. */
+const FULL_KEY = 'study-forge-full-course';
+
 export function CourseDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -35,7 +39,9 @@ export function CourseDetailPage() {
   const simple = useDisplayPrefs().workspaceView === 'simple';
   const [topicName, setTopicName] = useState('');
   const [topicAdded, setTopicAdded] = useState('');
-  const justCreated = Boolean((useLocation().state as { justCreated?: boolean } | null)?.justCreated);
+  const arrived = useLocation().state as { justCreated?: boolean; savedWork?: { id: string; title: string } } | null;
+  const justCreated = Boolean(arrived?.justCreated);
+  const [everything, setEverything] = useState(() => { try { return localStorage.getItem(FULL_KEY) === 'yes'; } catch { return false; } });
   const [topicHeading, setTopicHeading] = useState('');
   const [editingCourse, setEditingCourse] = useState(false);
   const [failure, setFailure] = useState('');
@@ -43,7 +49,9 @@ export function CourseDetailPage() {
     const [course, topics, archivedTopics, materials, links, notes, timetable] = await Promise.all([
       getCourse(id), listTopics(id), listTopics(id, 'archived'), materialsForCourse(id), listAllResourceLinks(), listNotes(), getTimetable(),
     ]);
+    const categories = await listGradeCategories(id);
     return {
+      categories,
       timetable,
       course,
       topics,
@@ -82,6 +90,9 @@ export function CourseDetailPage() {
   const groups = groupTopics(topics);
 
   const ready = course.status === 'active';
+  // A new course shows three ways to start. Everything else appears once something is in it, or on request.
+  const starting = ready && !everything && !editingCourse && planner !== undefined && materials.length + links.filter((link) => link.courseId === course.id).length + notes.length + topics.length
+    + archivedTopics.length + data.categories.length + (course.contacts?.length ?? 0) === 0 && !planner.some((item) => item.courseId === course.id);
   const courseTopicNotes = notes.filter(isBuiltTopicNote);
   const classNotes = notes.filter(note => !note.topicId && !isBuiltTopicNote(note));
   const courseQuery = new URLSearchParams({ course: course.id }).toString();
@@ -123,15 +134,27 @@ export function CourseDetailPage() {
           <button className="button" onClick={() => setEditingCourse(!editingCourse)}>{editingCourse ? 'Close' : `Edit ${words.course}`}</button>
         </div>
       </header>
+      {arrived?.savedWork && <p className="notice" role="status" data-testid="work-saved">Saved “{arrived.savedWork.title}”. <Link to={`/planner/${encodeURIComponent(arrived.savedWork.id)}`}>Add instructions, a rubric or steps</Link></p>}
       {justCreated && <p className="notice" role="status" data-testid="course-created">
-        {words.Course} created. Next, add a topic, an assignment, or your first files below.
+        {words.Course} created. {starting ? 'Start with any of these.' : 'Next, add a topic, an assignment, or your first files below.'}
       </p>}
-      <nav className="course-shortcuts" aria-label={`In this ${words.course}`}>
+      {starting && <section className="course-start" aria-labelledby="course-start" data-testid="course-start">
+        <h2 id="course-start">Three ways to start</h2>
+        <ol className="course-start-steps">
+          <li className="dash-card"><h3>Add your files</h3><p className="muted">Slides, readings, handouts or a syllabus.</p><AddFiles courseId={course.id} /></li>
+          <li className="dash-card"><h3>Add what’s due</h3><p className="muted">An assignment needs only a name and a date.</p><Link className="button primary" to={`/planner/new?course=${encodeURIComponent(course.id)}&setup=1`}>Add assignment</Link></li>
+          <li className="dash-card"><h3>{school.level === 'elementary' ? 'Write a note' : 'Record or take notes'}</h3><p className="muted">{school.level === 'elementary' ? 'Keep what you learned in class.' : 'Capture class while it happens.'}</p>
+            <div className="session-actions">{school.level !== 'elementary' && <Link className="button primary" to={`/record?${courseQuery}`}>Record a lecture</Link>}<NewNoteButton courseId={course.id} /></div></li>
+        </ol>
+        <p className="course-start-all"><button className="button" type="button" onClick={() => { setEverything(true); try { localStorage.setItem(FULL_KEY, 'yes'); } catch { /* Shown for now. */ } }}>Show every section</button></p>
+        <p className="muted small course-start-all">Grades, topics, contacts and more. They also appear by themselves as you add things.</p>
+      </section>}
+      {!starting && <nav className="course-shortcuts" aria-label={`In this ${words.course}`}>
         {destinations.map(item => <button type="button" key={item.id} onClick={() => jump(item.id)}>
           <strong>{item.title}</strong><span aria-hidden="true">{item.detail}</span>
         </button>)}
-      </nav>
-      {course.status === 'active' && <div className="session-actions">
+      </nav>}
+      {!starting && course.status === 'active' && <div className="session-actions">
         <Link className="button" to={`/record?${courseQuery}`}>Record a lecture</Link>
         <Link className="button" to={`/study/create?course=${encodeURIComponent(course.id)}`}>Create from study materials</Link>
       </div>}
@@ -214,6 +237,7 @@ export function CourseDetailPage() {
       )}
       {editingCourse && <CourseTemplateTools courseId={course.id} courseName={course.name} />}
 
+      {!starting && <>
       <section aria-labelledby="course-assignments">
         <h2 id="course-assignments">Assignments</h2>
         {course.status === 'active' && <p><Link className="button" to={`/planner/new?course=${encodeURIComponent(course.id)}&setup=1`}>Add assignment</Link></p>}
@@ -326,6 +350,8 @@ export function CourseDetailPage() {
           </ul>
         </section>
       )}
+
+      </>}
 
       {/* Archive and Move to Trash sit at the end, not first thing on a brand-new course. */}
       <section className="course-lifecycle" aria-label={`${words.Course} options`}>

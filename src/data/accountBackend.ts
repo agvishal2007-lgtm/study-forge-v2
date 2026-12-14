@@ -59,6 +59,8 @@ export interface AccountBackend {
   sendEmailConfirmation(): Promise<void>;
   /** The ways the signed-in student can get into this same account. */
   signInWays(): Promise<SignInWay[]>;
+  /** The way used for the sign-in that's open on this device now, if it can be known. */
+  signedInWith(): Promise<SignInWay | null>;
   /** Connects another sign-in button to this account, so either way opens the same work. */
   addSignInWay(provider: LoginProvider): Promise<SignInWay[]>;
   /** Adds an email and password as a backup way in. The password is Study Forge's own. */

@@ -1,3 +1,5 @@
+import { LiveNoteLayer } from '../components/LiveNoteLayer';
+import { courseMeetingNow } from '../data/classNow';
 import { schoolWords } from '../data/schoolLevel';
 import { savedStudySource, savedStudySourceLabel, safeReadingSource } from '../data/readingCards';
 import { ReadAloud } from '../components/ReadAloud';
@@ -168,12 +170,13 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
           }
         } catch { /* Missing context does not stop the student from writing a note. */ }
       }
-      // A student with exactly one course almost always means that one, so a new note starts there.
+      // In class right now? The note starts in that course. Otherwise, a student with exactly one
+      // course almost always means that one.
       let onlyCourse: string | null = null;
       if (!note && !start.courseId && !start.materialId) {
         try {
           const inUse = (await listCourses()).filter((course) => course.status === 'active');
-          if (inUse.length === 1) onlyCourse = inUse[0].id;
+          onlyCourse = await courseMeetingNow().catch(() => null) ?? (inUse.length === 1 ? inUse[0].id : null);
         } catch { /* leave it unfiled */ }
       }
       if (!active) return;
@@ -364,7 +367,7 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
       </div>
       {previewing && <NoteView body={draft.body} />}
       <label className="note-body-label" hidden={previewing}>Your note
-        <textarea ref={bodyBox} aria-describedby={`${id}-list-help`} onKeyDown={(event) => {
+        <span className="note-write">{!previewing && <LiveNoteLayer text={draft.body} box={bodyBox} />}<textarea ref={bodyBox} aria-describedby={`${id}-list-help`} onKeyDown={(event) => {
           // Escape lets the next Tab leave the box, so a keyboard is never stuck in a list.
           if (event.key === 'Escape') { leaveBox.current = true; return; }
           if (event.key === 'Tab' && !event.metaKey && !event.ctrlKey && !event.altKey && !leaveBox.current) {
@@ -392,14 +395,14 @@ export function NoteEditor({ id, start, panel = false, onDeleted, onClose, citat
             event.preventDefault();
             applyFormat(event.currentTarget, kind, (body) => change({ body }));
           }
-        }} autoFocus={!hasRecord} className="note-body" value={draft.body} onChange={(event) => change({ body: event.target.value })} />
+        }} autoFocus={!hasRecord} className="note-body" value={draft.body} onChange={(event) => change({ body: event.target.value })} /></span>
       </label>
       {!previewing && <p className="muted small note-list-help" id={`${id}-list-help`}>In a list, Tab moves a line in and Shift+Tab moves it back. Press Escape first to leave the box with Tab.</p>}
 
       {hasRecord && !panel && <section className="note-study-tools" aria-labelledby="note-study-tools-heading" data-testid="note-study-tools">
         <h2 id="note-study-tools-heading">Study this note</h2>
         <div className="session-actions">
-          <Link to={`/notes/${id}/writing-tools`} onClick={openTool}>Writing tools</Link>
+          <Link to={`/planner/rubric-review?note=${encodeURIComponent(id)}`} onClick={openTool}>Check my writing</Link>
           <Link className="button primary" to={`/study/create?note=${encodeURIComponent(id)}`} onClick={openTool}>Make study materials</Link>
           <Link className="button" to={`/study/create?output=learn&note=${encodeURIComponent(id)}`} onClick={openTool}>Learn this note</Link>
           <Link className="button" to={studySourceQuery} onClick={openTool}>Use note outline</Link>

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { MAX_RUBRIC_DRAFT } from '../data/rubricDraftReview';
 import { reviewDraftWriting, type DraftTipKind, type DraftWritingReport } from '../data/draftWritingHelper';
 
 const kinds: Record<DraftTipKind, string> = {
@@ -7,18 +6,13 @@ const kinds: Record<DraftTipKind, string> = {
   clarity: 'Clarity', support: 'Evidence and citations', structure: 'Structure',
 };
 
+/** Suggestions for the draft as it was when the student asked. The page makes a new one for each check. */
 export function DraftWritingHelper({ draft, onLocate }: { draft: string; onLocate: (start: number, end: number) => void }) {
-  const [report, setReport] = useState<DraftWritingReport | null>(null);
+  const [report] = useState<DraftWritingReport>(() => reviewDraftWriting(draft));
   const [filter, setFilter] = useState<DraftTipKind | 'all'>('all');
   return <section aria-labelledby="writing-helper-heading" className="rubric-review-results writing-helper">
-    <h2 id="writing-helper-heading">Writing Helper</h2>
-    <p>Get prompts about punctuation, grammar, sentence flow, repetition, clarity, evidence, and structure. No rubric needed. The helper reads only the text you pasted in this tab, and it never rewrites, uploads, or grades it.</p>
-    <div className="row-actions">
-      <button className="button" type="button" disabled={!draft.trim() || draft.length > MAX_RUBRIC_DRAFT}
-        onClick={() => { setReport(reviewDraftWriting(draft)); setFilter('all'); }}>Get writing suggestions</button>
-      {report && <button className="text-button" type="button" onClick={() => setReport(null)}>Clear suggestions</button>}
-    </div>
-    {report && <div data-testid="writing-helper-results">
+    <h2 id="writing-helper-heading">Writing suggestions</h2>
+    <div data-testid="writing-helper-results">
       <p role="status">{report.tips.length ? `${report.tips.length} ${report.tips.length === 1 ? 'place' : 'places'} to review.` :
         'No suggestions from these checks. That does not mean the draft is ready to submit.'} {report.words.toLocaleString()} words in {report.paragraphs} {report.paragraphs === 1 ? 'paragraph' : 'paragraphs'}.</p>
       {report.tips.length > 0 && <>
@@ -51,6 +45,6 @@ export function DraftWritingHelper({ draft, onLocate }: { draft: string; onLocat
         </ul>
         {filter !== 'all' && !report.tips.some(tip => tip.kind === filter) && <p>No suggestions in this category.</p>}
       </>}
-    </div>}
+    </div>
   </section>;
 }

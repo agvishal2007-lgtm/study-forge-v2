@@ -45,3 +45,4 @@
   .daily-home-work-item .daily-home-controls select { flex: 1 1 7rem; inline-size: auto; min-inline-size: 0; }
 }
 
+@media (max-width: 640px) { .daily-home-actions { flex-direction: column; align-items: var(--sf-action-align); gap: .5rem; } }

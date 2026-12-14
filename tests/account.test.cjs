@@ -660,6 +660,12 @@ test('one account can have backup ways in: add a password and Yahoo, remove Goog
   await ways.getByText('Email and password', { exact: true }).waitFor();
   await ways.getByRole('button', { name: 'Add Yahoo' }).click();
   await ways.getByRole('status').getByText('Yahoo is connected').waitFor();
+  // The owner liked these rows as they were: no bullets, and Remove at the far end, never against the name.
+  const rows = await ways.locator('.sign-in-way').evaluateAll((items) => items.map((item) => {
+    const name = item.querySelector('strong').getBoundingClientRect(), button = item.querySelector('button').getBoundingClientRect();
+    return { style: getComputedStyle(item).display, gap: button.left - name.right, sameLine: button.top < name.bottom && button.bottom > name.top };
+  }));
+  assert.ok(rows.length === 3 && rows.every((row) => row.style === 'flex' && row.gap > 40 && row.sameLine), JSON.stringify(rows));
   // Taking Google away leaves the other two, and the work isn't touched.
   await ways.getByRole('button', { name: 'Remove Google sign-in' }).click();
   await ways.getByRole('status').getByText('Your work wasn’t changed').waitFor();
@@ -791,7 +797,7 @@ test('the sync indicator shows the real state, and tapping it only shows details
   const details = laptop.getByTestId('sync-popover');
   await details.waitFor();
   assert.equal(laptop.url(), before, 'it never opens Settings');
-  assert.match(await details.innerText(), /Last synced/);
+  assert.match(await details.innerText(), /Synced just now/);
   assert.match(await details.innerText(), /No changes are waiting/);
   assert.equal(await details.getByRole('button').count(), 0, 'nothing to press when all is well');
   await laptop.keyboard.press('Escape');

@@ -3,8 +3,7 @@ import type { LoginProvider, SignInWay } from '../data/accountBackend';
 import { getActiveAccount, updateAccountDetails } from '../data/account';
 import { describeAuthFailure, MIN_PASSWORD } from '../data/authMessages';
 import { loadBackend } from '../data/sync';
-
-const LABEL: Record<SignInWay, string> = { password: 'Email and password', google: 'Google', microsoft: 'Microsoft', yahoo: 'Yahoo' };
+import { rememberWays, SIGN_IN_LABEL as LABEL } from '../data/signInNotice';
 
 /**
  * One account, several ways in. If Google sign-in ever stops working, a backup way (a password,
@@ -12,6 +11,7 @@ const LABEL: Record<SignInWay, string> = { password: 'Email and password', googl
  */
 export function SignInWays({ email }: { email: string }) {
   const [ways, setWays] = useState<SignInWay[] | null>(null);
+  const [used, setUsed] = useState<SignInWay | null>(null);
   const [offered, setOffered] = useState<LoginProvider[]>([]);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
@@ -25,6 +25,8 @@ export function SignInWays({ email }: { email: string }) {
     void loadBackend().then(async (backend) => {
       const found = await backend.signInWays();
       if (active) { setWays(found); setOffered(backend.providers); }
+      const now = await backend.signedInWith().catch(() => null);
+      if (active) setUsed(now);
     }).catch(() => { if (active) setWays([]); });
     return () => { active = false; };
   }, []);
@@ -38,6 +40,7 @@ export function SignInWays({ email }: { email: string }) {
       const next = await action();
       setWays(next);
       setDone(success);
+      rememberWays(next);
       // Google-only tools (Drive, Calendar, Classroom) follow whether Google is connected.
       const account = getActiveAccount();
       if (account) updateAccountDetails({ ...account, usesGoogle: next.includes('google') });
@@ -71,6 +74,7 @@ export function SignInWays({ email }: { email: string }) {
             onClick={() => void change(async () => (await loadBackend()).removeSignInWay(way), `${LABEL[way]} sign-in was removed. Your work wasn’t changed.`)}>Remove</button>}
         </li>)}
       </ul>}
+      {used && ways.length > 1 && <p className="muted small">You’re signed in with {used === 'password' ? 'your email and password' : LABEL[used]} right now.</p>}
       {ways.length === 1 && <p className="muted small">You have one way in right now. It can’t be removed until you add another.</p>}
       {(missing.length > 0 || !ways.includes('password')) && <div className="session-actions sign-in-way-add">
         {missing.map((provider) => <button key={provider} className="button" type="button" disabled={busy}

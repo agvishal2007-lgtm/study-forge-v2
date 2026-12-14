@@ -70,6 +70,14 @@ export function courseGrade(categories: GradeCategory[], items: PlannerItem[]): 
   };
 }
 
+/** Every mark received, counted by its points. For a course with no categories set up yet. */
+export function simpleGrade(items: PlannerItem[]): { percent: number; count: number } | null {
+  const graded = items.filter(isGraded);
+  const possible = graded.reduce((sum, item) => sum + (item.points ?? 0), 0);
+  if (possible <= 0) return null;
+  return { percent: round1((graded.reduce((sum, item) => sum + (item.earnedPoints ?? 0), 0) / possible) * 100), count: graded.length };
+}
+
 /**
  * What a single piece of work is worth towards the final grade, as a percentage of it.
  * This is the honest meaning of grade impact: a 200-point final in a category worth 40% of the

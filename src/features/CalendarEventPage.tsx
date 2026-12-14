@@ -1,3 +1,4 @@
+import { DirectionsLink } from '../components/DirectionsLink';
 import { useSchoolWords } from '../data/schoolLevel';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -158,7 +159,7 @@ export function CalendarEventPage() {
       {fromGoogle && <h2 className="event-edit-heading">Your own settings for it</h2>}
       {fromGoogle && <p className="notice">This comes from Google Calendar, so its name, date, time, place and links change there. The type, course, what to do and priority are yours to set here.</p>}
       <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
-        <label>Name<input value={title} disabled={fromGoogle} onChange={(event) => setTitle(event.target.value)} placeholder="ECO 231 class" /></label>
+        <label>Name<input value={title} disabled={fromGoogle} onChange={(event) => setTitle(event.target.value)} placeholder="What is it?" /></label>
         <div className="form-row">
           <label>Type
             <select value={kind} onChange={(event) => setKind(event.target.value as CalendarKind)}>
@@ -178,7 +179,8 @@ export function CalendarEventPage() {
           {kind !== 'No classes' && !allDay && <label>Ends<input type="time" disabled={fromGoogle} value={endTime} onChange={(event) => setEndTime(event.target.value)} /></label>}
         </div>
         {kind !== 'No classes' && <label className="check-row"><input type="checkbox" disabled={fromGoogle} checked={allDay} onChange={(event) => setAllDay(event.target.checked)} /> All day</label>}
-        <label>Place (optional)<input value={location} disabled={fromGoogle} onChange={(event) => setLocation(event.target.value)} placeholder="Bliss Hall 123" /></label>
+        <label>Place (optional)<input value={location} disabled={fromGoogle} onChange={(event) => setLocation(event.target.value)} placeholder="Building and room" /></label>
+        <DirectionsLink place={location} title={title || 'this'} />
         <label>What to do (optional)<textarea value={whatToDo} onChange={(event) => setWhatToDo(event.target.value)} /></label>
         <label>Priority
           <select value={priority} onChange={(event) => setPriority(event.target.value as PlanPriority)}>

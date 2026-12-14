@@ -47,17 +47,10 @@ test('course assignment keeps a working Doc link, instructions screenshot, and o
     await page.getByLabel('Google work link (optional)').fill(url);
     assert.equal(await title.inputValue(), 'Research summary');
     await page.getByRole('button',{name:'Save item',exact:true}).click();
-    // Wait for the saved assignment route, then for its attachment area to mount.
-    // CI can have several browser processes still using the runner at this point.
-    try {
-      await page.waitForURL(url => /#\/planner\/(?!new(?:[?]|$))[^?]+$/.test(url.hash), { timeout: 10_000 });
-    } catch (error) {
-      const screen = await page.locator('h1, [role="alert"]').allTextContents();
-      throw new Error(`Assignment didn't open after save: ${page.url()}; ${screen.join('; ')}; page errors: ${errors.join('; ')}`, {cause: error});
-    }
-    await page.getByRole('heading', { name: 'Assignment saved', exact:true }).waitFor({ timeout: 20_000 });
-
-    await page.getByRole('status').filter({ hasText: 'Assignment saved.' }).waitFor();
+    // Saving goes back to the course, where the rest can be added.
+    await page.getByTestId('work-saved').getByText('Saved “Research summary”.').waitFor({ timeout: 20_000 });
+    await page.getByRole('link', { name: 'Add instructions, a rubric or steps' }).click();
+    await page.getByRole('heading', { name: 'Edit item', exact:true }).waitFor({ timeout: 20_000 });
 
     const directions = page.getByTestId('assignment-directions-files');
     await directions.waitFor({ timeout: 20_000 });

@@ -114,8 +114,8 @@ test('a glossary list keeps definitions that do not start with an article', asyn
     {front:'Retrieval', back:'getting stored information back out of memory.'},
     {front:'Working memory', back:'Holding a few items in mind for a short time.'},
   ]);
-  // A lone "Term: lowercase sentence" outside a list stays a fill-in-the-blank card.
+  // A lone "Term: meaning" line is a card too; a plain sentence becomes a fill-in-the-blank card.
   assert.equal(draft.rows.length, 5);
-  assert.match(draft.rows[3].item.front, /_____/);
+  assert.deepEqual(draft.rows[3].item, {front:'Chunking', back:'grouping items together helps people remember longer lists.'});
   assert.match(draft.rows[4].item.front, /_____/);
 });

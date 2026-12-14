@@ -66,7 +66,7 @@ export function GoogleScheduleExport({ classes }: { classes: NewClass[] }) {
         <button type="button" className="button primary" disabled={busy || !included.length || !validScheduleZone(zone)} onClick={() => void send()}>Confirm and add to Google Calendar</button>
         <button type="button" className="button" disabled={busy} onClick={() => setGrant(undefined)}>Cancel</button>
       </div>
-    </> : <button type="button" className="button" onClick={connect} disabled={!ready || busy || !included.length}>Choose Google account</button>}
+    </> : <div className="session-actions"><button type="button" className="button" onClick={connect} disabled={!ready || busy || !included.length}>Choose Google account</button></div>}
     {status && <p role="status">{status}</p>}
   </div>;
 }

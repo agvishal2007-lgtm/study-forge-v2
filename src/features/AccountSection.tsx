@@ -6,7 +6,7 @@ import { LEVEL_LABEL, isDeviceOnly, useSchool } from '../data/schoolLevel';
 import { getActiveAccount, switchAccount } from '../data/account';
 import { getGuestSummary, openGuestAsBackup, removeAccountFromDevice, removeGuestData, type GuestSummary } from '../data/accountData';
 import { restoreBackup, type RestoreReport } from '../data/backup';
-import { formatDate } from '../data/format';
+import { listOf as joinWords, syncedWhen } from '../data/format';
 import { describeAuthFailure, looksLikeEmail } from '../data/authMessages';
 import { DriveBackup } from '../components/DriveBackup';
 import { SignInWays } from '../components/SignInWays';
@@ -14,11 +14,7 @@ import { deleteOnlineCopy, deleteWholeAccount, getSyncState, loadBackend, signOu
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 /** "1 course and 1 note": only what there is, so a list never reads "0 files, 0 lessons". */
-const listOf = (counts: [number, string][]) => {
-  const parts = counts.filter(([count]) => count > 0).map(([count, word]) => plural(count, word));
-  if (parts.length === 0) return 'nothing yet';
-  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
-};
+const listOf = (counts: [number, string][]) => joinWords(counts.map(([count, word]) => count > 0 && plural(count, word)));
 
 const PHASE_TEXT: Record<SyncPhase, string> = {
   off: 'Connecting…',
@@ -101,7 +97,7 @@ export function AccountSection() {
       <section aria-labelledby="account-sync" className="dash-card">
       <h3 id="account-sync">Syncing</h3>
       <p className={trouble ? 'notice' : 'muted'} role="status" data-testid="sync-status" data-phase={sync.phase}>
-        {PHASE_TEXT[sync.phase]}{sync.phase === 'synced' && sync.lastSyncedAt ? ` on ${formatDate(sync.lastSyncedAt)}.` : ''}
+        {sync.phase === 'synced' ? `${syncedWhen(sync.lastSyncedAt)}.` : PHASE_TEXT[sync.phase]}
       </p>
       {needsConfirmation && (
         <p className="notice" data-testid="confirm-email">
@@ -203,6 +199,7 @@ export function AccountSection() {
           }}
         >
           <p>This permanently deletes your courses, notes, lessons, and progress from online storage, then signs you out. Other devices won't get them anymore. What's on this device stays. It can't be undone.</p>
+          <p><Link to="/settings/storage?go=backup" onClick={() => setConfirm('')}>Make a backup first</Link>, so you keep a copy of everything.</p>
         </ConfirmDialog>
       )}
       {confirm === 'delete-account' && (
@@ -229,6 +226,7 @@ export function AccountSection() {
           }}
         >
           <p>This permanently deletes your Study Forge account: every way you sign in to it, and your courses, notes, lessons, and progress stored online. Then it signs you out. What's on this device stays as an offline copy. It can't be undone.</p>
+          <p><Link to="/settings/storage?go=backup" onClick={() => setConfirm('')}>Make a backup first</Link>, so you keep a copy of everything.</p>
           <p className="muted small">You may be asked to sign in once more, to make sure it's you.</p>
         </ConfirmDialog>
       )}

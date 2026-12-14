@@ -2,7 +2,7 @@ import { logStudy } from './studyLog';
 import { clearStudyState, readStudyState, writeStudyState } from './studyState';
 import type { PastedCard } from './pasteRules';
 import { getDb, notifyChanged } from './db';
-import { nextProgress } from './flashcardRules';
+import { examsAhead, nextProgress } from './flashcardRules';
 import { localNow } from './plannerRules';
 import type { CardProgress, CardRating, Deck, Flashcard } from './types';
 import { studySource } from './readingCards';
@@ -70,10 +70,14 @@ export async function deleteCard(id: string): Promise<void> {
 
 /** Saves one answer. The reading and writing happen together, so nothing is lost or counted twice. */
 export async function rateCard(cardId: string, rating: CardRating): Promise<void> {
-  const tx = (await getDb()).transaction(['cards', 'cardProgress'], 'readwrite');
-  if (!(await tx.objectStore('cards').getKey(cardId))) throw new Error('This card no longer exists.');
+  const tx = (await getDb()).transaction(['cards', 'cardProgress', 'decks', 'plannerItems'], 'readwrite');
+  const card = await tx.objectStore('cards').get(cardId);
+  if (!card) throw new Error('This card no longer exists.');
+  const today = localNow().date;
+  const courseId = (await tx.objectStore('decks').get(card.deckId))?.courseId;
+  const examIn = courseId ? examsAhead(await tx.objectStore('plannerItems').getAll(), today).get(courseId) : null;
   const current = await tx.objectStore('cardProgress').get(cardId);
-  await tx.objectStore('cardProgress').put(nextProgress(cardId, current, rating, localNow().date, Date.now()));
+  await tx.objectStore('cardProgress').put(nextProgress(cardId, current, rating, today, Date.now(), examIn));
   await tx.done;
   await logStudy('cards');
   notifyChanged();

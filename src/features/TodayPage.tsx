@@ -36,7 +36,9 @@ import { formatDuration, listStudyTime, secondsByDate } from '../data/studyTime'
 import { listExamResults } from '../data/exams';
 import { listPlannerItems, markPlannerDone } from '../data/planner';
 import { comparePlanner, describeDue, groupOf, isDone, localNow } from '../data/plannerRules';
-import { SCHOOL_WEEK, classesOnDay, dayLabel, rotationDayOn, useSchool, useSchoolWords } from '../data/schoolLevel';
+import { SignInWayNotice } from '../components/SignInWayNotice';
+import { ExamSoon, WeeklyCheckIn, WhileAway } from '../components/TodayMoments';
+import { showsExamTools, SCHOOL_WEEK, classesOnDay, dayLabel, rotationDayOn, useSchool, useSchoolWords } from '../data/schoolLevel';
 import { classSlots, getTimetable, timetableUsed } from '../data/timetable';
 import { withinScheduleBounds } from '../data/scheduleBounds';
 import { datesThatDontMoveTheCycle, describeSpecial, listSpecialDays, slotsAfterSpecial, specialOn } from '../data/specialDays';
@@ -58,7 +60,6 @@ import { NAV_ICONS } from '../components/NavIcons';
 const isZero = (value: string | number) => value === 0 || value === '—' || value === '0m';
 
 const BACKUP_REMINDER_MS = 14 * 24 * 60 * 60 * 1000;
-const SHOWN_ROWS = 8;
 
 const shortWhen = (text: string) => {
   const words = text.replace(/^Due /, '');
@@ -166,7 +167,7 @@ export function TodayPage() {
           <p className="muted small">You don’t need a {words.course} to get started.</p>
           <div className="row-actions">
             <NewNoteButton label="Write a note first" />
-            <button className="button quiet" onClick={start}>New here? Take the walkthrough</button>
+            <button className="button quiet" onClick={start}>New here? Take the short tour</button>
           </div>
         </div>
         {/* The clock and greeting come after setup, so the first form isn't pushed off a phone screen. */}
@@ -323,6 +324,11 @@ export function TodayPage() {
         <StartStudying choice={choice} />
       </header>
 
+      {showsExamTools(school.level) && <ExamSoon items={sorted} today={now.date} courses={courses} />}
+      <WhileAway today={now.date} items={plannerItems} cardsDue={dueCards.length} missed={missed.length} />
+      {signedIn && <SignInWayNotice />}
+      {!simple && weekdayOf(now.date) === 0 && <WeeklyCheckIn today={now.date} look={look} days={week} />}
+
       {(unfinished.length > 0 || backupDue || (materials.length > 0 && storage.persisted === false)) && (
         <div className="today-alerts" role="group" aria-label="Storage and recording reminders">
           {unfinished.length > 0 && (
@@ -348,7 +354,8 @@ export function TodayPage() {
       )}
 
       <DailyHomePlan now={now} events={calendarEvents} work={sorted} courses={courses} materials={materials} schoolIsClosed={schoolIsClosed} closures={noClasses.map((event) => event.title)}
-        startingId={firstWork && choice.to === `/planner/${firstWork.id}` ? firstWork.id : undefined}
+        week={dueSoon}
+        orderNote={dueSoon.length > 1 && <p className="muted small" data-testid="today-order">In your order: {PRIORITY_MODE_LABEL[order]}. <Link to="/planner">Change it in the Planner</Link>.</p>}
         classes={todaySlots.length ? todaySlots.map((slot, index) => ({
           key: `slot-${index}-${slot.courseId}`, title: named(slot.courseId), courseId: slot.courseId,
           startTime: slot.time?.start ?? '', endTime: slot.time?.end ?? '',
@@ -412,25 +419,7 @@ export function TodayPage() {
       <section className="today-group" data-full-dashboard aria-label="Plan and deadlines">
         <p className="today-kicker" aria-hidden="true">Plan and deadlines</p>
         <div className="dash-grid">
-          {/* Today's classes and events are in Today's schedule above, so they aren't listed twice. */}
-          <section className="dash-card" aria-labelledby="due-heading" data-testid="due-soon">
-            <div className="section-head">
-              <h2 id="due-heading">Upcoming deadlines</h2>
-              <Link className="button" to="/planner">Open Planner</Link>
-            </div>
-            <p className="dash-note">Everything due in the next 7 days{order === 'due' ? ', soonest first.' : ', in your Planner order.'}</p>
-            {dueSoon.length > 0
-              ? <DeadlineRows items={dueSoon.slice(0, SHOWN_ROWS)} courses={courses} />
-              : <p className="muted">Nothing due in the next 7 days.</p>}
-            {dueSoon.length > SHOWN_ROWS && <p className="muted">And {dueSoon.length - SHOWN_ROWS} more in your Planner.</p>}
-            {dueSoon.length > 1 && (
-              <p className="muted small" data-testid="today-order">
-                In your order: {PRIORITY_MODE_LABEL[order]}. <Link to="/planner">Change it in the Planner</Link>.
-              </p>
-            )}
-          </section>
-
-          {/* Overdue work is at the top, under Work to do, so it isn't listed again here. */}
+          {/* Work and deadlines are all in Work to do above, so nothing here lists them a second time. */}
           <TimeBudgetPlan items={plannerItems} mode={order} weights={savedWeights()} pinned={savedPinned()} categories={gradeCategories} now={now} />
           <WeekWorkload days={week} today={now.date} courses={courses} />
           <MissedStudy blocks={missed} today={now.date} />

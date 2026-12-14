@@ -8,6 +8,8 @@ import { useLive } from '../data/useLive';
 import { listCardProgress, listCards } from '../data/flashcards';
 import { isDue } from '../data/flashcardRules';
 import { localNow } from '../data/plannerRules';
+import { streaksFrom, totalsByDay } from '../data/progressRules';
+import { listStudyDays } from '../data/studyLog';
 import './WorkspaceHomePage.css';
 
 type Workspace = 'learn' | 'review';
@@ -38,7 +40,8 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
     // The same count Today shows, so Review never says "1 saved deck" while cards are waiting.
     const today = localNow().date;
     const due = cards.filter((card) => isDue(progress.get(card.id), today)).length;
-    return { decks, sets, due, notes };
+    const reviewDays = new Set([...totalsByDay(await listStudyDays())].filter(([, totals]) => totals.cards > 0).map(([date]) => date));
+    return { decks, sets, due, notes, streak: streaksFrom(reviewDays, today).current, reviewedToday: reviewDays.has(today) };
   }, [workspace]);
   const shortcuts: Shortcut[] = workspace === 'learn' ? [
     { title: 'Take class notes', description: 'Start a note, pick a template, or reopen notes you’ve saved.',
@@ -58,7 +61,7 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
       action: 'Open Flashcards', to: '/cards', detail: data?.decks === undefined ? undefined : data.decks ? plural(data.decks, 'saved deck') + ' · nothing due today' : 'No saved decks yet' },
     // With no decks yet, the first step is making one, and Matching has nothing to match.
     ...(data?.decks === 0 && data.notes > 0 ? [{ title: 'Make flashcards from your notes', description: 'Pick notes you’ve written and turn them into a deck to review.',
-      action: 'Make flashcards', to: '/study/create' }] : []),
+      action: 'Make flashcards', to: '/study/create?output=cards' }] : []),
     // Shown only once a deck is confirmed, so the card never appears and then vanishes while loading.
     ...(!data?.decks ? [] : [{ title: 'Play a matching game', description: 'Choose a flashcard deck and pair its prompts with answers.',
       action: 'Open Matching', to: '/review/matching' }]),
@@ -74,7 +77,7 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
 
   const essentials = workspace === 'learn' ? ['/notes', '/record', '/study/create']
     // In order of preference: with no decks yet, Matching drops out and making cards or another game fills its place.
-    : ['/cards', '/cards/review', '/practice', '/review/matching', '/study/create', '/review/games'];
+    : ['/cards', '/cards/review', '/practice', '/review/matching', '/study/create?output=cards', '/review/games'];
   // The bar above already opens these. Once there's saved work, what was open last is more use than the same links again.
   const inBar = new Set([...(data?.noteCount ? ['/notes'] : []), ...(data?.recordings ? ['/record'] : []), ...(data?.lessons ? ['/study'] : [])]);
   const recent = workspace === 'learn' ? data?.recent ?? [] : [];
@@ -96,6 +99,7 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
           <span className="workspace-eyebrow">Workspace home</span>
           <h1>{title[workspace]}</h1>
           <p className="muted">{intro[workspace]}</p>
+          {(data?.streak ?? 0) > 1 && <p className="review-streak" data-testid="review-streak">You’ve reviewed cards {data?.streak} days in a row.{!data?.reviewedToday && Boolean(data?.due) && ' Review one today to keep it going.'}</p>}
         </div>
       </header>
       {recent.length > 0 && <section aria-labelledby="workspace-recent" data-testid="workspace-recent" className="workspace-recent">

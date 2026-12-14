@@ -85,9 +85,9 @@ const everyday = new Set(`across actually almost already always anyone anything 
   stronger thing things though thought together toward towards trying turning turns typically under understand unless until
   usually various weaker whether within would yourself`.split(/\s+/));
 
-/** "Term: definition" (or a spaced dash) with a term of one to four words. */
+/** "Term: definition" (or a spaced dash or equals sign) with a term of one to four words. */
 function glossaryEntry(line: string): [string, string, string] | null {
-  const match = /^(?:(?:[-*•]|\d+[.)])\s+)?(\p{L}[\p{L}\p{M}’'-]*(?:[ \t]+\p{L}[\p{L}\p{M}’'-]*){0,3})(?::|[ \t]+[-–—])[ \t]+(.{2,396})$/u.exec(line.replace(/\*\*/g, ''));
+  const match = /^(?:(?:[-*•]|\d+[.)])\s+)?(\p{L}[\p{L}\p{M}’'-]*(?:[ \t]+\p{L}[\p{L}\p{M}’'-]*){0,3})(?::|[ \t]+[-–—=])[ \t]+(.{2,396})$/u.exec(line.replace(/\*\*/g, ''));
   return match && /\p{L}{2}/u.test(match[2]) ? [match[0], match[1], match[2]] : null;
 }
 
@@ -111,7 +111,11 @@ export function parseReadingCards(raw: string): PasteResult<PastedCard> {
     // an incidental word in the definition. Keep the original answer verbatim.
     const entry = shaped[index];
     const inGlossary = !!entry && (!!shaped[index - 1] || !!shaped[index + 1]);
-    const definition = entry && (inGlossary || /^(?:a|an|the)\s/iu.test(entry[2])) ? entry : null;
+    // "Term = meaning" is always meant as a pair. So is one "Term: meaning" line with a few words
+    // after a short term, as long as the rest isn't a full sentence of its own.
+    const isPair = !!entry && (/^\S+(?:[ \t]+\S+){0,3}[ \t]+=[ \t]/u.test(line.replace(/^(?:[-*•]|\d+[.)])\s+/, ''))
+      || (entry[2].split(/\s+/).length >= 3 && entry[1].split(/\s+/).length <= 3 && !/[.!?]\s+\S/u.test(entry[2]) && /^[^:]+:\s/u.test(line)));
+    const definition = entry && (inGlossary || isPair || /^(?:a|an|the)\s/iu.test(entry[2])) ? entry : null;
     if (definition) {
       const [, term, answer] = definition;
       if (/^(?:note|tip|summary|example|warning|assignment|agenda|reminder|room|place|time|date|due|meeting|class|lecture|exam|quiz|homework|week|page|pages|chapter|professor|teacher|email|office hours|(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/iu.test(term)) { skipped.push(line); continue; }

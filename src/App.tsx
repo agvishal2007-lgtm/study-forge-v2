@@ -3,6 +3,7 @@ import { dateFormatVersion, subscribeDateFormat } from './data/dateFormat';
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AccountMenu } from './components/AccountMenu';
 import { PrimaryWorkspaceNavigation, SecondaryWorkspaceNavigation } from './components/WorkspaceNavigation';
+import { PageTip } from './components/PageTip';
 import { WalkthroughProvider } from './features/walkthrough/Walkthrough';
 import { CalculatorProvider } from './components/calculator/CalculatorWindow';
 import { TermsPage } from './features/TermsPage';
@@ -73,7 +74,8 @@ const MultiStudyPage = lazy(() => import('./features/MultiStudyPage').then(modul
 const StudyImportPage = lazy(() => import('./features/StudyImportPage').then((module) => ({ default: module.StudyImportPage })));
 const FocusTimerPage = lazy(() => import('./features/FocusTimerPage').then((module) => ({ default: module.FocusTimerPage })));
 const StudyReferencePage = lazy(() => import('./features/StudyReferencePage').then((module) => ({ default: module.StudyReferencePage })));
-const PrintStudyPlanPage = lazy(() => import('./features/PrintStudyPlanPage').then((module) => ({ default: module.PrintStudyPlanPage })));
+const CalendarSyncPage = lazy(() => import('./features/CalendarSyncPage').then((module) => ({ default: module.CalendarSyncPage })));
+const StudyPlanPage = lazy(() => import('./features/StudyPlanPage').then((module) => ({ default: module.StudyPlanPage })));
 const GpaCalculatorPage = lazy(() => import('./features/GpaCalculatorPage').then((module) => ({ default: module.GpaCalculatorPage })));
 
 // Less frequent tools load on their own route. The built service worker still caches the chunks offline.
@@ -209,6 +211,7 @@ export function App() {
           {updateBlocked && <p className="notice" role="alert">Study Forge was updated. Close its other tabs, then reload this one. Your files are safe.</p>}
           <RecordingBar />
           <SecondaryWorkspaceNavigation />
+          <PageTip />
           {/* Each screen fails alone. key resets the boundary after moving to another screen. */}
           <ErrorBoundary key={pathname}>
             <Suspense fallback={<p className="page muted">Loading…</p>}>
@@ -231,7 +234,9 @@ export function App() {
                 <Route path="/import-from-files" element={<PhoneImportPage />} />
                 <Route path="/files/:id" element={<ViewerPage />} />
                 <Route path="/calendar" element={<CalendarPage />} />
-                <Route path="/calendar/print-study-plan" element={<PrintStudyPlanPage />} />
+                <Route path="/calendar/sync" element={<CalendarSyncPage />} />
+                <Route path="/calendar/study-plan" element={<StudyPlanPage />} />
+                <Route path="/calendar/print-study-plan" element={<Navigate to="/calendar/study-plan" replace />} />
                 <Route path="/calendar/schedule" element={<Navigate to="/schedule/add" replace />} />
                 <Route path="/schedule" element={<Navigate to="/calendar/my-schedule" replace />} />
                 <Route path="/schedule/add" element={<SchedulePage />} />

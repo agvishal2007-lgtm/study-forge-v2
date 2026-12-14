@@ -1,3 +1,4 @@
+import { courseMeetingNow } from '../data/classNow';
 import { schoolWords } from '../data/schoolLevel';
 import { MomentNoteCard, TranscriptView } from '../components/MomentNotes';
 import { byMoment, formatStamp, isMomentNote, LECTURE_MARKS } from '../data/momentRules';
@@ -233,6 +234,43 @@ function LectureWorkspace({ lectureNote }: { lectureNote: { id: string; courseId
   );
 }
 
+/** Start first, sort it out after: the name and course can be changed while the lecture records. */
+function FileWhileRecording() {
+  const { name, lectureNote, refile } = useRecorder();
+  const { data: courses } = useLive(listCourses);
+  const courseId = lectureNote?.courseId ?? '';
+  const { data: topics } = useLive(() => (courseId ? listTopics(courseId) : Promise.resolve([])), [courseId]);
+  const [typed, setTyped] = useState<string | null>(null);
+  const [status, setStatus] = useState('');
+  const save = async (next: { name?: string; courseId?: string; topicId?: string }) => {
+    try {
+      await refile({
+        name: (next.name ?? name).trim() || name,
+        courseId: (next.courseId ?? courseId) || null,
+        topicId: next.courseId !== undefined ? null : (next.topicId ?? lectureNote?.topicId) || null,
+      });
+      setStatus('Saved.');
+    } catch { setStatus('That wasn’t saved. The recording is still going.'); }
+  };
+  return <section className="studio record-filing" aria-labelledby="record-filing">
+    <h2 id="record-filing">Name and file it</h2>
+    <p className="muted small">Do this whenever you like. The recording keeps going.</p>
+    <div className="inline-form">
+      <label>Recording name<input value={typed ?? name} maxLength={200} onChange={(event) => setTyped(event.target.value)}
+        onBlur={() => { if (typed !== null && typed.trim() !== name) void save({ name: typed }); setTyped(null); }} /></label>
+      <label>{schoolWords().Course}<select value={courseId} onChange={(event) => void save({ courseId: event.target.value })}>
+        <option value="">No {schoolWords().course}</option>
+        {courses?.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+      </select></label>
+      {courseId && Boolean(topics?.length) && <label>Topic<select value={lectureNote?.topicId ?? ''} onChange={(event) => void save({ topicId: event.target.value })}>
+        <option value="">No topic</option>
+        {topics?.map((topic) => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
+      </select></label>}
+    </div>
+    <p className="muted small" role="status">{status}</p>
+  </section>;
+}
+
 export function RecordPage() {
   const [params] = useSearchParams();
   const course = params.get('course') ?? '';
@@ -249,7 +287,10 @@ function RecordSetup({ initialCourse, initialTopic }: { initialCourse: string; i
     // A finished recording starts a fresh draft; keep edits if recording was cancelled or failed.
     if (savedId) setCustomTitle(null);
   }, [savedId]);
-  const [courseId, setCourseId] = useState(initialCourse);
+  const [pickedCourse, setCourseId] = useState<string | null>(initialCourse || null);
+  // In class right now? Then this is almost surely that class. The student can still change it.
+  const { data: classNow } = useLive(() => courseMeetingNow().catch(() => null));
+  const courseId = pickedCourse ?? classNow ?? '';
   // Smart Add can arrive here already knowing where the recording belongs.
   const [topicId, setTopicId] = useState(initialTopic);
   const [source, setSource] = useState<RecordingSource>('microphone');
@@ -291,6 +332,7 @@ function RecordSetup({ initialCourse, initialTopic }: { initialCourse: string; i
       {running ? (
         <div className="recording-workspace">
           <Recording />
+          <FileWhileRecording />
           {lectureNote && <LectureWorkspace lectureNote={lectureNote} />}
         </div>
       ) : (
@@ -335,7 +377,8 @@ function RecordSetup({ initialCourse, initialTopic }: { initialCourse: string; i
             {source === 'microphone' && ' On a phone, keep this page open and the screen unlocked, because locking it can stop the microphone.'}
           </p>
           <h2 className="record-details-heading">Name and file it</h2>
-          <p className="muted small">Optional. It already has a name, and you can move it later.</p>
+          <p className="muted small">Optional. It already has a name, and you can change this while it records.</p>
+          {pickedCourse === null && selectedCourse && <p className="muted small" role="status" data-testid="course-guess">{selectedCourse.name} is meeting now, so this is filed there.</p>}
           <div className="inline-form">
             <label>Recording name<input value={title} placeholder={loadingTitle ? 'Finding the next lecture…' : suggestedTitle} onChange={(event) => setCustomTitle(event.target.value)} /></label>
             <label><span id="record-course-label">{schoolWords().Course}</span>

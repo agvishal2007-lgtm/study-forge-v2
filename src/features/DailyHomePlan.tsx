@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { assignmentGoogleFile } from '../data/assignmentGoogleFile';
-import { nextStep } from '../data/dashboard';
 import { cleanSteps } from '../data/stepRules';
-import { addDays, describeTime } from '../data/calendarRules';
+import { addDays, clashesInDay, describeTime } from '../data/calendarRules';
 import { formatDay } from '../data/dateFormat';
 import { markPlannerDone } from '../data/planner';
 import { describeDue, groupOf, isDone } from '../data/plannerRules';
@@ -22,16 +21,21 @@ function readPlan(): Record<string, string> {
   } catch { return {}; }
 }
 
-export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [], startingId }: {
+const WEEK_ROWS = 8;
+
+export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [], week = [], orderNote }: {
   now: Day; classes: HomeClass[]; events: CalendarEvent[]; work: PlannerItem[]; courses: Course[]; materials: Material[]; schoolIsClosed: boolean;
   /** Names of today's "No classes" calendar entries, so the notice says why. */
   closures?: string[];
-  /** The item the big Start button already opens, so it isn't suggested a second time right below. */
-  startingId?: string;
+  /** Work due in the next 7 days, in the student's own Planner order. */
+  week?: PlannerItem[];
+  /** How that order was chosen, when there's more than one thing in it. */
+  orderNote?: ReactNode;
 }) {
   const [planned, setPlanned] = useState(readPlan);
   const [error, setError] = useState('');
   const tomorrow = addDays(now.date, 1);
+  const stepNow = (item: PlannerItem) => cleanSteps(item.steps).find(step => !step.done && (!step.targetDate || step.targetDate <= now.date));
   const courseNames = new Map(courses.map(course => [course.id, course.name]));
   const upcoming = events.filter(event => !event.hidden && !event.completed && event.date === now.date && event.kind !== 'No classes'
     && !(schoolIsClosed && event.kind === 'Class'));
@@ -52,14 +56,14 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
   const chosen = other.filter(item => planned[item.id] === now.date);
   const carry = other.filter(item => planned[item.id] && planned[item.id] < now.date);
   const later = other.filter(item => planned[item.id] > now.date);
-  const candidates = other.filter(item => !planned[item.id]);
-  const lookAhead = open.filter(item => item.dueDate > now.date).slice(0, 3);
+  const unplanned = other.filter(item => !planned[item.id]);
+  // Each piece of work is listed once on Today: here if it's due this week, or further down if not.
+  const soon = week.filter(item => unplanned.includes(item));
+  const candidates = unplanned.filter(item => !soon.includes(item));
   const sourceById = new Map(materials.map(file => [file.id, file]));
-  const suggestion = pastDue[0] ?? due[0] ?? chosen[0] ?? lookAhead[0] ?? candidates[0];
-  const suggestedStep = suggestion && cleanSteps(suggestion.steps).find(step => !step.done && (!step.targetDate || step.targetDate <= now.date));
-  const suggestionWhy = suggestion && (pastDue.includes(suggestion) ? 'This deadline has already passed.'
-    : due.includes(suggestion) ? 'This is due today.' : chosen.includes(suggestion) ? 'You planned to work on this today.'
-    : suggestion.dueDate ? describeDue(suggestion, now) + '.' : 'This is open and has no deadline.');
+  // Only a step the student wrote is worth its own box. The work itself is already in the list.
+  const suggestion = [...pastDue, ...due, ...chosen, ...soon].find(item => stepNow(item));
+  const suggestedStep = suggestion && stepNow(suggestion);
   function resumeLinks(item: PlannerItem) {
     const draft = assignmentGoogleFile(item.googleWorkUrl);
     const sources = (item.materialIds ?? []).flatMap(id => sourceById.get(id) ?? []).slice(0, 2);
@@ -84,7 +88,7 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
     return <li key={item.id} className="daily-home-row daily-home-work-item">
       <div>
         <Link className="daily-home-title" to={'/planner/' + encodeURIComponent(item.id)}>{item.title}</Link>
-        <small className="muted">{[item.courseId && courseNames.get(item.courseId), item.type, item.dueDate ? describeDue(item, now) : 'No deadline'].filter(Boolean).join(' · ')}</small>
+        <small className="muted">{[item.courseId && courseNames.get(item.courseId), item.type, item.priority === 'High' ? 'High priority' : '', item.dueDate ? describeDue(item, now) : 'No deadline'].filter(Boolean).join(' · ')}</small>
         {/* Saved Google work and attached files open right from the row. */}
         {resumeLinks(item)}
       </div>
@@ -109,6 +113,7 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
       {items.length ? <ul className="plain-list">{items.map(item => task(item))}</ul> : <p className="muted small">{empty}</p>}
     </div>;
   }
+  const clashes = clashesInDay(agenda);
   return <section className="daily-home" aria-label="Daily homepage" data-testid="daily-home" data-full-dashboard>
     <section className="dash-card daily-home-card" aria-labelledby="daily-home-schedule">
       <div className="section-head"><h2 id="daily-home-schedule">Today’s schedule</h2><Link className="button" to="/calendar">See full calendar</Link></div>
@@ -116,30 +121,32 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
       {agenda.length ? <ul className="plain-list daily-home-list">{agenda.map(item => <li key={item.key} className="daily-home-row">
         <div><small className="muted">{item.startTime ? describeTime(item) : item.kind === 'Class' ? 'No time entered' : 'All day'}</small>
           <Link className="daily-home-title" to={item.to}>{item.title}</Link>
-          <small className="muted">{[item.kind, item.place].filter(Boolean).join(' · ')}</small></div>
+          <small className="muted">{[item.kind, item.place].filter(Boolean).join(' · ')}</small>
+          {clashes.has(item.key) && <small className="plan-flag" data-testid="today-clash">Same time as {clashes.get(item.key)}</small>}</div>
         {item.key === next?.key && <span className="daily-home-next">Up next</span>}
       </li>)}</ul> : <p className="muted">No {schoolIsClosed ? 'other ' : ''}plans on the calendar today.</p>}
-      <p className="daily-home-actions"><Link className="button" to="/calendar/my-schedule">My Schedule</Link></p>
-      {/* What's coming up is in Upcoming deadlines below, so it isn't listed here too. */}
+      <p className="daily-home-actions"><Link className="button" to="/calendar/study-plan">View study plan</Link><Link className="button" to="/calendar/my-schedule">My Schedule</Link></p>
     </section>
     <section className="dash-card daily-home-card" aria-labelledby="daily-home-work">
       <div className="section-head"><h2 id="daily-home-work">Work to do</h2><Link className="button" to="/planner/new">Add work</Link></div>
       <p className="muted small">Pick a day to work on each task. Your due dates don’t change.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      {suggestion && (suggestion.id !== startingId || suggestedStep) && <div className="daily-home-suggestion" aria-label="Suggested work">
+      {suggestion && suggestedStep && <div className="daily-home-suggestion" aria-label="Suggested work">
         <h3>Suggested next step</h3>
-        <p><strong>{suggestedStep?.title || nextStep(suggestion)}</strong> · <Link to={'/planner/' + encodeURIComponent(suggestion.id)}>{suggestion.title}</Link></p>
-        <p className="muted small">{suggestionWhy}</p>
-        {resumeLinks(suggestion)}
+        <p><strong>{suggestedStep.title}</strong> · <Link to={'/planner/' + encodeURIComponent(suggestion.id)}>{suggestion.title}</Link></p>
       </div>}
       {pastDue.length > 0 && workGroup('Overdue', pastDue, '', 'overdue')}
-      {workGroup('Due today', due, 'No work due today.')}
-      {workGroup('Work on today', chosen, 'Choose a task below to work on today.')}
+      <div className="daily-home-week" data-testid="due-soon">
+        {workGroup('Due today', due, 'No work due today.')}
+        {(chosen.length > 0 || soon.length + candidates.length > 0) && workGroup('Work on today', chosen, 'Pick “Work today” on any task below.')}
+        {workGroup('Due in the next 7 days', soon.slice(0, WEEK_ROWS), due.length > 0 || chosen.length > 0 ? 'Nothing else is due this week.' : 'Nothing due in the next 7 days.')}
+        {soon.length > WEEK_ROWS && <p className="muted small">And {soon.length - WEEK_ROWS} more in your Planner.</p>}
+        {orderNote}
+      </div>
       {carry.length > 0 && workGroup('Planned earlier', carry, '')}
       {later.length > 0 && workGroup('Planned for later', later, '')}
-      {/* Open while nothing is picked for today, since the line above points here. */}
-      {candidates.length > 0 && <details className="daily-home-work-group" open={chosen.length === 0}>
-        <summary>Choose work to plan</summary>
+      {candidates.length > 0 && <details className="daily-home-work-group">
+        <summary>Later, or no date ({candidates.length})</summary>
         <ul className="plain-list">{candidates.slice(0, 12).map(item => task(item, 'choose'))}</ul>
         {candidates.length > 12 && <p className="muted small">Showing 12 items. See the Planner for the full list.</p>}
       </details>}

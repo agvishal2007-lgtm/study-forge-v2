@@ -53,7 +53,7 @@ test('Matching opens just the deck picker and plays existing cards without copyi
   const picker = page.getByRole('combobox',{name:'Flashcard deck'});
   const start = page.getByRole('button',{name:'Start matching',exact:true});
   assert.equal(await start.isDisabled(),true);
-  assert.equal(await page.getByRole('combobox',{name:'What do you want to make?'}).count(),0);
+  assert.equal(await page.getByRole('radiogroup',{name:'What do you want to make?'}).count(),0);
   await picker.selectOption({label:'One pair only'});
   await page.getByText(/needs at least 2 different prompts/).waitFor();
   assert.equal(await start.isDisabled(),true);

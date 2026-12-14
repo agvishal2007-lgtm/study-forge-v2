@@ -79,6 +79,17 @@ export function classOverlaps(events: CalendarEvent[]): Map<string, string> {
   return found;
 }
 
+/** For one day's list, in time order: the title of the plan still going when each one starts. */
+export function clashesInDay(items: { key: string; title: string; startTime: string; endTime: string }[]): Map<string, string> {
+  const found = new Map<string, string>();
+  items.forEach((item, index) => {
+    if (!item.startTime) return;
+    const before = items.slice(0, index).find((one) => one.startTime && one.endTime && one.endTime > item.startTime);
+    if (before) found.set(item.key, before.title);
+  });
+  return found;
+}
+
 export const visibleEvents = (events: CalendarEvent[]) => events.filter((event) => !event.hidden);
 
 /** Today's unfinished items in order. An item that has ended stays until the student marks it, since it may not have happened. */

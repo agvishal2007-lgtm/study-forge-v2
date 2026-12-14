@@ -48,7 +48,7 @@ async function open(profile, { auto = true, viewport = { width: 1280, height: 80
  */
 async function startTour() {
   await page.getByRole('button', { name: 'Help', exact: true }).click();
-  await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
 }
 const card = () => page.getByTestId('tour-card');
 const closeTour = () => page.getByRole('button', { name: 'Close walkthrough' }).click();
@@ -115,8 +115,8 @@ test('it never opens by itself, and a new student can find it', async () => {
   await page.getByRole('heading', { name: 'Start with one course' }).waitFor();
   await page.waitForTimeout(400);
   assert.equal(await card().count(), 0, 'nor on coming back');
-  await page.getByRole('button', { name: 'New here? Take the walkthrough' }).click();
-  await atStep(1);
+  await page.getByRole('button', { name: 'New here? Take the short tour' }).click();
+  await page.locator('[data-testid=tour-count]', { hasText: 'Step 1 of 5' }).waitFor();
   // It's beside Log In, to its left.
   await closeTour();
   const help = await page.getByRole('button', { name: 'Help', exact: true }).boundingBox();
@@ -249,7 +249,7 @@ test('a reload closes it, and the button picks up at the same step, on the right
   await page.getByRole('heading', { name: 'Trash', level: 1 }).waitFor();
   await page.waitForTimeout(300);
   assert.equal(await card().count(), 0);
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await atStep(numberOf(BEFORE_SEARCH));
   await page.getByTestId('tour-box').waitFor();
   assert.ok(page.url().endsWith('#/trash'));
@@ -269,11 +269,11 @@ test('the X cleans up completely, and it does not come back by itself', async ()
 });
 
 test('Escape also leaves, and the question mark resumes at the same step', async () => {
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await atStep(numberOf(BEFORE_SEARCH));
   await page.keyboard.press('Escape');
   await card().waitFor({ state: 'detached' });
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await atStep(numberOf(BEFORE_SEARCH));
 });
 
@@ -282,7 +282,7 @@ test('tapping the button the moment the page opens still resumes at the saved st
   await card().waitFor({ state: 'detached' });
   await page.waitForTimeout(200);
   await page.reload();
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await atStep(numberOf(BEFORE_SEARCH));
 });
 
@@ -308,13 +308,13 @@ test('finishing reaches the last step, cleans up, and does not repeat', async ()
   await page.getByRole('heading', { name: 'Courses', exact: true }).waitFor();
   await page.waitForTimeout(300);
   assert.equal(await card().count(), 0);
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await atStep(1);
   await closeTour();
 });
 
 test('a section that is missing never crashes it', async () => {
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await atStep(1);
   await page.addStyleTag({ content: '[data-tour="add-files"] { display: none !important; }' });
   for (let i = 1; i < numberOf('library'); i++) await next();
@@ -329,7 +329,7 @@ test('a section that is missing never crashes it', async () => {
 test('a hands-on step whose part is missing never traps anyone', async () => {
   await open('trapped', { auto: false });
   await page.addStyleTag({ content: '[data-tour="add-course"] { display: none !important; }' });
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await atStep(1);
   await page.addStyleTag({ content: '[data-tour="add-course"] { display: none !important; }' });
   for (let i = 1; i < numberOf('courses') - 1; i++) await next();
@@ -348,7 +348,7 @@ test('a student with real content gets accurate boxes too, and their work is unt
   await page.getByRole('heading', { name: /Lesson 1/ }).waitFor();
   await openTool(page, 'Today');
   await page.getByRole('link', { name: /Sample: Accounting Basics/ }).waitFor();
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await atStep(1);
   for (let i = 1; i < TOTAL; i++) {
     await next();
@@ -363,11 +363,11 @@ test('starting from an unsaved lesson editor asks first', async () => {
   await page.getByRole('link', { name: /Lesson 1/ }).click();
   await page.getByRole('button', { name: 'Add checkpoint' }).click();
   await page.getByLabel('Checkpoint title').fill('Half written');
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
   assert.equal(await page.getByLabel('Checkpoint title').inputValue(), 'Half written');
   assert.equal(await card().count(), 0);
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Leave and start walkthrough' }).click();
   await atStep(1);
   await closeTour();
@@ -471,7 +471,7 @@ test('during a hands-on step, only the highlighted part works', async () => {
   assert.equal(await card().getByRole('button', { name: 'Next', exact: true }).isDisabled(), true);
   // Pausing and returning keeps the same step, still locked.
   await page.reload();
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await atStep(numberOf('courses'));
   await page.getByTestId('tour-try').waitFor();
   await page.getByLabel('Course name').fill('Biology');
@@ -494,7 +494,7 @@ test('work already done is not asked for again', async () => {
   await page.getByLabel('Course name').fill('Existing');
   await page.getByRole('button', { name: 'Create course' }).click();
   await page.getByRole('heading', { name: 'Existing' }).waitFor();
-  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click(); await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await atStep(1);
   for (let i = 1; i < numberOf('courses'); i++) await next();
   assert.equal(await card().getAttribute('data-step'), 'courses');
@@ -632,7 +632,7 @@ test('Study Forge Academy teaches every major feature with hands-on lessons, and
     assert.ok(lesson.intro.split(/\s+/).length <= 40, `${lesson.id}: a short introduction`);
     if (lesson.tip) assert.ok(lesson.tip.split(/\s+/).length <= 40, `${lesson.id}: a short tip`);
   }
-  await page.getByRole('button', { name: 'Take the short walkthrough' }).click();
+  await page.getByRole('button', { name: 'Take the short tour' }).click();
   await card().waitFor();
   await closeTour();
 });
@@ -643,16 +643,16 @@ test('the ? button offers both kinds of help: the quick walkthrough or the Acade
   const help = page.getByRole('button', { name: 'Help', exact: true });
   await help.click();
   const menu = page.getByRole('menu', { name: 'Help' });
-  assert.deepEqual((await menu.getByRole('menuitem').allInnerTexts()).map((t) => t.split('\n')[0]), ['Take the walkthrough', 'Study Forge Academy', 'Check for updates']);
+  assert.deepEqual((await menu.getByRole('menuitem').allInnerTexts()).map((t) => t.split('\n')[0]), ['Show me how this page works', 'Take the short tour', 'Take the full walkthrough', 'Study Forge Academy', 'Check for updates']);
   assert.equal(await help.getAttribute('aria-expanded'), 'true');
   await page.keyboard.press('Escape');
   assert.equal(await menu.count(), 0, 'Escape closes it');
   await help.click();
-  await page.keyboard.press('ArrowDown');
+  for (let down = 0; down < 3; down++) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await page.getByRole('heading', { name: 'Study Forge Academy', level: 1 }).waitFor();
   await help.click();
-  await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await card().waitFor();
   await closeTour();
   /*
@@ -673,7 +673,7 @@ test('the ? button offers both kinds of help: the quick walkthrough or the Acade
     assert.ok(box.x >= 0 && box.x + box.width <= width, `the help menu is off a ${width}px screen`);
     // Which one is quick and which is thorough is said, not left to be guessed.
     const said = await menu.innerText();
-    assert.match(said, /2 minutes/);
+    assert.match(said, /about a minute/);
     assert.match(said, /thorough/i);
     await page.keyboard.press('Escape');
   }
@@ -721,7 +721,7 @@ test('the walkthrough keeps its saved step order and introduces the new workspac
   };
   assert.ok(block('account').includes('Log In / Sign Up'));
   assert.match(block('library'), /Save to Files[\s\S]*Study Reader/);
-  assert.match(block('planner'), /Import assignment.*Upload Syllabus.*Review a draft.*Writing Helper/s);
+  assert.match(block('planner'), /Import assignment.*Upload Syllabus.*Check my writing/s);
   assert.match(block('study'), /Create from study materials.*up to ten/);
   assert.match(block('finish'), /align headings and buttons separately/);
 });

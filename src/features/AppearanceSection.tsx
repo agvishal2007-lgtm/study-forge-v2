@@ -1,4 +1,5 @@
 import { setThemeChoice, setThemePlace, useTheme, type ThemeChoice } from '../data/theme';
+import { GreetingNameSetting } from './DailyGreeting';
 import { PLACES } from '../data/sunRules';
 import { formatWhen, getClockStyle, getDateOrder, sampleDate, sampleTime, setDateFormat, subscribeDateFormat, dateFormatVersion, type ClockStyle, type DateOrder } from '../data/dateFormat';
 import { useSyncExternalStore, type CSSProperties } from 'react';
@@ -225,6 +226,7 @@ export function AppearanceSection() {
         options={[{ value: 'modern', label: 'Study Forge font' }, { value: 'serif', label: 'Book serif' }, { value: 'system', label: 'Device font' }]}
         hint="Changes text in saved notes and readable extracts. It does not change original files or code previews." />
       <h3 className="appearance-group-title">Your workspace</h3>
+      <GreetingNameSetting />
       <Choices name="startPage" label="Start page"
         options={[{ value: 'today', label: 'Today' }, { value: 'planner', label: 'Planner' }, { value: 'study', label: 'Study' },
           { value: 'library', label: 'Library' }, { value: 'courses', label: 'Your classes' }]}

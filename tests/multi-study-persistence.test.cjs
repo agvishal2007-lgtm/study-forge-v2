@@ -52,7 +52,7 @@ test('combined outputs save separate origins and never assign a link to unlinked
     await page.getByRole('checkbox', { name: 'Field notes.txt', exact: true }).check();
     await page.getByText('Add pasted text or a web excerpt', { exact: true }).click();
     await page.getByLabel('Text to study').fill(pasted);
-    await page.getByLabel('What do you want to make?').selectOption(output);
+    await page.locator(`[name="make-output"][value="${output}"]`).check();
     await page.getByLabel('Title (optional)').fill(title);
     await page.getByRole('button', { name: 'Preview from selected sources' }).click();
     await page.getByRole('heading', { name: / preview$/, level: 2 }).waitFor();

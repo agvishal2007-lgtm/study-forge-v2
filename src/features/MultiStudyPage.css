@@ -1,9 +1,9 @@
-.multi-study { max-width: 63rem; }
+.multi-study { max-width: 62rem; }
 .multi-study-card { min-width: 0; margin-block: 1rem; padding: clamp(.75rem, 3vw, 1.15rem); border: 1px solid var(--line-strong); border-radius: 14px; background: var(--raised); overflow-wrap: anywhere; }
 .multi-study-card legend { font-weight: 700; padding-inline: .25rem; }
 .multi-study-tools { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem),1fr)); gap: .75rem; margin-block: .75rem; }
 .multi-study-tools label,.multi-study-paste label { min-width: 0; display: grid; gap: .35rem; align-content: start; }
-.multi-study-card :is(input:not([type='checkbox']),select,textarea) { min-width: 0; width: 100%; box-sizing: border-box; font-size: max(16px,1em); }
+.multi-study-card :is(input:not([type='checkbox'],[type='radio']),select,textarea) { min-width: 0; width: 100%; box-sizing: border-box; font-size: max(16px,1em); }
 .multi-study-source-list { max-block-size: 24rem; overflow: auto; padding: 0 .35rem 0 0; list-style: none; }
 .multi-study-source-list label { display:flex; align-items:center; min-height:44px; gap:.65rem; padding:.3rem; }
 .multi-study-source-list li + li { border-block-start: 1px solid var(--line); }
@@ -35,3 +35,24 @@
 .multi-study-card > .button, .multi-study-card > a.button { display: flex; width: fit-content; margin-inline: auto; margin-top: .75rem; }
 :root[data-button-alignment='left'] .multi-study-card > :is(.button, a.button) { margin-inline: 0 auto; }
 :root[data-button-alignment='right'] .multi-study-card > :is(.button, a.button) { margin-inline: auto 0; }
+
+/* What to make, as pictures to tap. The real radio covers its tile, so a tap anywhere picks it. */
+.make-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin-block: .6rem .9rem; }
+.make-tile { position: relative; display: grid; gap: .15rem; justify-items: center; align-content: center; min-height: 6rem; padding: .7rem .5rem; border: 1px solid var(--line-strong); border-radius: 12px; text-align: center; cursor: pointer; }
+.make-tile input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.make-tile svg { width: 26px; height: 26px; color: var(--accent); }
+.make-tile span { font-weight: 680; }
+.make-tile:hover { background: var(--raised-hover); }
+.make-tile:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.make-tile:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) { .make-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Choosing and fixing results before they're saved. */
+.multi-study-keep { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block: .5rem; font-weight: 650; }
+.multi-study-row { display: flex; align-items: flex-start; gap: .65rem; min-height: 44px; padding-block: .4rem; cursor: pointer; overflow-wrap: anywhere; }
+.multi-study-row input { flex: none; margin-block-start: .2rem; }
+.multi-study-row span { min-width: 0; }
+.multi-study-result-list li[data-left] .multi-study-row span { color: var(--muted); text-decoration: line-through; }
+.multi-study-from { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .9rem; }
+.multi-study-fix { display: grid; gap: .6rem; padding-block: .4rem; }
+.multi-study-fix label { display: grid; gap: .3rem; }

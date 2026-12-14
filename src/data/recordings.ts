@@ -24,6 +24,14 @@ export async function appendPiece(id: string, sequence: number, piece: Blob, ela
   return bytes;
 }
 
+/** Renames or files a recording that's still running. Its saved pieces are left alone. */
+export async function refileSession(id: string, where: Pick<RecordingSession, 'name' | 'courseId' | 'topicId'>): Promise<void> {
+  const tx = (await getDb()).transaction('recordings', 'readwrite');
+  const session = await tx.store.get(id);
+  if (session) await tx.store.put({ ...session, name: where.name, courseId: where.courseId, topicId: where.topicId });
+  await tx.done;
+}
+
 const lockName = (id: string) => `study-forge-recording-${id}`;
 
 /** Holds a lock while recording, so other tabs don't mistake this recording for an abandoned one. */

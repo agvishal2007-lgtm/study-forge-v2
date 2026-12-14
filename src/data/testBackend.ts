@@ -82,6 +82,7 @@ export const backend: AccountBackend = {
     localStorage.removeItem(STORED);
   },
   async signInWays() { return waysNow(); },
+  async signedInWith() { const user = storedUser(); return user ? (user.password ? 'password' : 'google') : null; },
   async addSignInWay(provider) {
     if (testWindow.__testLink) throw Object.assign(new Error('refused'), { code: testWindow.__testLink });
     return saveWays([...new Set([...waysNow(), provider])]);

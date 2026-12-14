@@ -72,7 +72,10 @@ test('planner editor has a visible save and keeps the assignment draft at 320–
       }), true, `No horizontal overflow at ${width}px`);
     }
 
+    // Saving goes back to the course it was started from; opening it there shows the rest.
     await save.click();
+    await page.getByRole('heading', { name: 'Environmental lab', exact: true }).waitFor();
+    await page.getByRole('link', { name: 'Field results' }).first().click();
     const attachments = page.getByRole('region', { name: 'Assignment files and steps' });
     await attachments.getByTestId('assignment-directions-files').waitFor();
     await attachments.getByTestId('assignment-rubrics').waitFor();

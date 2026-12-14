@@ -61,12 +61,13 @@ export const settleNote = (id: string): Promise<void> => openEditors.get(id)?.()
  * Attaches a lecture's general note to its recording, changing nothing else about it.
  * False when there is no note, or it was left empty.
  */
-export async function attachLectureNote(id: string, materialId: string): Promise<boolean> {
+export async function attachLectureNote(id: string, materialId: string, where?: { courseId: string | null; topicId: string | null }): Promise<boolean> {
   await settleNote(id);
   const tx = (await getDb()).transaction('notes', 'readwrite');
   const note = await tx.store.get(id);
   const written = Boolean(note && (note.body.trim() || note.title.trim()));
-  if (note && written) await tx.store.put({ ...note, materialId, updatedAt: Math.max(Date.now(), note.updatedAt + 1) });
+  // Filed during the lecture, after the note began? It follows the recording, unless it was filed by hand.
+  if (note && written) await tx.store.put({ ...note, ...(where?.courseId && !note.courseId ? where : {}), materialId, updatedAt: Math.max(Date.now(), note.updatedAt + 1) });
   await tx.done;
   if (written) notifyChanged();
   return written;
@@ -132,13 +133,13 @@ export async function setLectureNoteReviewed(id: string, reviewed: boolean): Pro
 }
 
 /** When a recording is saved, its moment notes move over to it, keeping their times. */
-export async function attachMomentNotes(recordingId: string, materialId: string): Promise<number> {
+export async function attachMomentNotes(recordingId: string, materialId: string, where?: { courseId: string | null; topicId: string | null }): Promise<number> {
   const db = await getDb();
   const tx = db.transaction('notes', 'readwrite');
   let moved = 0;
   for (const note of await tx.store.getAll()) {
     if (note.recordingId !== recordingId) continue;
-    await tx.store.put({ ...note, materialId, recordingId: null, updatedAt: Math.max(Date.now(), note.updatedAt + 1) });
+    await tx.store.put({ ...note, ...(where ?? {}), materialId, recordingId: null, updatedAt: Math.max(Date.now(), note.updatedAt + 1) });
     moved += 1;
   }
   await tx.done;

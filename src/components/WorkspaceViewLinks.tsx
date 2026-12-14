@@ -42,7 +42,7 @@ export const CALENDAR_VIEWS = [
 
 type CalendarView = typeof CALENDAR_VIEWS[number]['key'];
 
-export function CalendarViewLinks({ active }: { active: CalendarView | 'schedule' }) {
+export function CalendarViewLinks({ active }: { active: CalendarView | 'schedule' | 'study-plan' }) {
   const [params] = useSearchParams();
   const locationFor = (key: CalendarView | 'schedule') => {
     const query = new URLSearchParams();
@@ -58,6 +58,7 @@ export function CalendarViewLinks({ active }: { active: CalendarView | 'schedule
   return <WorkspaceViewLinks label="Calendar views" active={active} links={[
     ...CALENDAR_VIEWS.map(({ key, label }) => ({ key, label, to: locationFor(key) })),
     { key: 'schedule', label: 'My Schedule', to: locationFor('schedule'), testId: 'calendar-my-schedule' },
+    { key: 'study-plan', label: 'Study plan', to: '/calendar/study-plan', testId: 'calendar-study-plan' },
   ]} />;
 }
 

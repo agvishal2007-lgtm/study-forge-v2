@@ -133,12 +133,12 @@ test('one draft checker quotes the student’s text and clears it when leaving',
   await page.goto(url + '#/notes/draft-review');
   await page.waitForURL(/planner\/rubric-review/);
   await page.getByLabel('Paste your draft').fill('Studies show that the campus library is busier on Fridays. Reading plays an important role for students.');
-  await page.getByRole('button', { name: 'Get writing suggestions' }).click();
+  await page.getByRole('button', { name: 'Check my writing' }).click();
   await page.locator('q').filter({ hasText: 'Studies show that the campus library is busier on Fridays.' }).waitFor();
   await page.getByText('Check the source for this claim', { exact: true }).waitFor();
   await page.getByText('Make this claim specific', { exact: true }).waitFor();
   await page.getByRole('link', { name: 'Back to Planner' }).click();
-  await page.getByRole('link', { name: 'Review a draft' }).click();
+  await page.getByRole('link', { name: 'Check my writing' }).click();
   assert.equal(await page.getByLabel('Paste your draft').inputValue(), '');
 });
 

@@ -6,7 +6,7 @@ import type { TranscriptSegment } from '../data/types';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { formatBytes, formatDuration } from '../data/format';
-import { appendPiece, createSession, finishSession, holdRecordingLock } from '../data/recordings';
+import { appendPiece, createSession, finishSession, holdRecordingLock, refileSession } from '../data/recordings';
 import { getStorageStatus, requestKeepFiles } from '../data/store';
 import type { Material } from '../data/types';
 import { readAccess } from '../data/permissions';
@@ -72,6 +72,8 @@ interface Recorder {
   resume: () => void;
   stop: () => void;
   clearResult: () => void;
+  /** Names or files the recording while it runs, so starting never has to wait for a form. */
+  refile: (where: { name: string; courseId: string | null; topicId: string | null }) => Promise<void>;
 }
 
 const RecorderContext = createContext<Recorder | null>(null);
@@ -345,7 +347,7 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
           material = await finishSession(id);
           if (material) {
             // Notes pinned to moments while recording now belong to the saved recording.
-            await attachMomentNotes(id, material.id);
+            await attachMomentNotes(id, material.id, { courseId: material.courseId, topicId: material.topicId });
             // The live transcript becomes the recording's transcript, timed passages and all. Its last
             // stretch is read in the background, so saving the recording never waits for it.
             if (live) {
@@ -360,7 +362,7 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
           // Notes written during the lecture belong with it. An empty one is simply never kept.
           const noteId = lectureNoteRef.current?.id;
           // Words typed just before Stop may still be on their way to storage, so this waits for them.
-          if (material && noteId && await attachLectureNote(noteId, material.id)) setSavedNoteId(noteId);
+          if (material && noteId && await attachLectureNote(noteId, material.id, { courseId: material.courseId, topicId: material.topicId })) setSavedNoteId(noteId);
           if (!material) setNotice('Nothing was captured, so no file was saved.');
           else if (stopReason) setNotice(`${stopReason} Everything captured up to that point was saved.`);
           void requestKeepFiles();
@@ -425,6 +427,12 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
       transcriber.current?.resume();
       clock.current = { banked: clock.current.banked, since: Date.now() };
       setPhase('recording');
+    },
+    async refile(where) {
+      if (!recordingId || !recorderRef.current) return;
+      await refileSession(recordingId, where);
+      setName(where.name);
+      setLectureNote((current) => current && { ...current, courseId: where.courseId, topicId: where.topicId });
     },
     stop() {
       const recorder = recorderRef.current;

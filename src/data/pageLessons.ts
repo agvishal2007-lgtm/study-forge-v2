@@ -1,0 +1,31 @@
+/** Which Academy lesson teaches each page, most exact address first. */
+const LESSONS: [RegExp, string][] = [
+  [/^\/$/, 'today'],
+  [/^\/calendar\/study-plan/, 'study-plan'],
+  [/^\/calendar\/my-schedule/, 'open-and-print-my-schedule'],
+  [/^\/calendar/, 'calendar'],
+  [/^\/courses\/new-semester/, 'new-semester'],
+  [/^\/courses\/[^/]+/, 'add-topic'],
+  [/^\/courses/, 'create-course'],
+  [/^\/planner\/rubric-review/, 'writing-helper'],
+  [/^\/planner\/new/, 'import-assignment-syllabus'],
+  [/^\/planner\/[^/]+/, 'assignment-steps'],
+  [/^\/planner/, 'tick-tasks'],
+  [/^\/library/, 'add-files'],
+  [/^\/files\//, 'reader-passages'],
+  [/^\/study\/create/, 'make-study-materials'],
+  [/^\/study/, 'guided-lessons'],
+  [/^\/notes\/combine/, 'combine-study-materials'],
+  [/^\/notes/, 'notes-lists'],
+  [/^\/record/, 'record-lecture'],
+  [/^\/(cards|review)/, 'flashcards'],
+  [/^\/practice/, 'practice-answer'],
+  [/^\/exams/, 'exam-hall'],
+  [/^\/settings\/storage/, 'backups'],
+  [/^\/settings\/account/, 'accounts'],
+  [/^\/settings\/appearance/, 'appearance'],
+  [/^\/trash/, 'trash'],
+  [/^\/search/, 'search'],
+];
+export const lessonForPage = (pathname: string): string | null => LESSONS.find(([page]) => page.test(pathname))?.[1] ?? null;
+export const PAGE_LESSON_IDS = [...new Set(LESSONS.map(([, id]) => id))];

@@ -20,7 +20,7 @@ export interface SettingsCategory {
 
 export const SETTINGS_CATEGORIES: SettingsCategory[] = [
   { slug: 'school', title: 'School', blurb: 'Your school, and how your year is split into terms.' },
-  { slug: 'appearance', title: 'Appearance', blurb: 'Light or dark, text size, spacing, and how dates and times read.' },
+  { slug: 'appearance', title: 'Appearance', blurb: 'Light or dark, text size, spacing, your greeting name, and how dates and times read.' },
   { slug: 'tasks', title: 'Tasks and checklists', blurb: 'What a ticked-off task looks like, and how your list is grouped.' },
   { slug: 'sounds', title: 'Focus sounds', blurb: 'Steady background sound to study to, made by your browser and free of words.' },
   { slug: 'tools', title: 'Study tools', blurb: 'How flashcards, practice, notes and recordings behave.', grouped: true },

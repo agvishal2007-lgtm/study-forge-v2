@@ -9,7 +9,7 @@ import { academyModulesFor } from './levelLessons';
 
 /** Study Forge Academy: short hands-on lessons, grouped into modules, with progress. */
 export function AcademyHome() {
-  const { start } = useWalkthrough();
+  const { start, startFull } = useWalkthrough();
   const { data: progress } = useLive(getAcademyProgress);
   const modules = academyModulesFor(useSchool().level);
   const [query, setQuery] = useState('');
@@ -75,9 +75,10 @@ export function AcademyHome() {
       </div>}
       <section className="academy-more" aria-labelledby="academy-more">
         <h2 id="academy-more">Want the quick tour instead?</h2>
-        <p className="muted">The walkthrough points out where everything is in about two minutes.</p>
+        <p className="muted">The short tour takes about a minute. The full walkthrough points out every part.</p>
         <div className="session-actions">
-          <button type="button" className="button" onClick={start}>Take the short walkthrough</button>
+          <button type="button" className="button" onClick={start}>Take the short tour</button>
+          <button type="button" className="button" onClick={startFull}>Take the full walkthrough</button>
         </div>
       </section>
     </div>

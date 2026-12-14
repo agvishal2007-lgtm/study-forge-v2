@@ -197,7 +197,7 @@ test('phone navigation and schedule use the wording selected in School settings'
     const tools = page.getByRole('navigation', { name: 'Calendar tools' });
     assert.equal(await tools.evaluate(el => getComputedStyle(el).justifyContent), 'center');
     const views = page.getByRole('navigation', { name: 'Calendar views' });
-    assert.equal(await views.getByRole('link').count(), 4);
+    assert.equal(await views.getByRole('link').count(), 5, 'Study plan is the fifth');
     assert.equal(await scheduleAction.getAttribute('href'), '#/calendar/my-schedule');
     await scheduleAction.click();
     await page.getByRole('heading', { name: 'My Schedule' }).waitFor();

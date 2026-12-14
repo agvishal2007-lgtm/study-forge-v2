@@ -53,7 +53,6 @@ test('home shows class times and rooms alongside deadlines and separately planne
   await work.getByText('Finish the last three problems',{exact:true}).waitFor();
   const savedDraft = dashboard.getByRole('link',{name:'Open saved work for History paper (new tab)',exact:true}).first();
   assert.match(await savedDraft.getAttribute('href'), /^https:\/\/docs\.google\.com\/document\/d\/example-test-doc\//);
-  // The list opens on its own while nothing is planned for today.
   await work.getByLabel('Work day for History paper').selectOption('2026-12-08');
   await work.getByRole('button',{name:'Mark History paper done'}).waitFor();
   await work.getByLabel('Work day for History paper').selectOption('2026-12-09');
@@ -73,15 +72,31 @@ test('phone homepage stacks without overflow, and an optional greeting name is o
   assert.ok(b.y>a.y+a.height && Math.abs(a.x-b.x)<2);
   const greeting = page.locator('.daily-greeting');
   await greeting.getByRole('heading',{name:'Good morning.'}).waitFor();
-  await greeting.getByRole('button',{name:'Add a greeting name'}).click();
-  await greeting.getByLabel('Name for your greeting (optional)').fill('Jordan');
-  await greeting.getByRole('button',{name:'Save greeting name'}).click();
+  await greeting.getByRole('button',{name:'Add your name'}).click();
+  await greeting.getByLabel('What should Study Forge call you?').fill('Jordan');
+  await greeting.getByRole('button',{name:'Save name'}).click();
   await greeting.getByRole('heading',{name:'Good morning, Jordan.'}).waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem('study-forge-today-greeting-name')),'Jordan');
   assert.equal(await page.evaluate(()=>document.querySelector('main').scrollWidth <= innerWidth+1),true);
-  await greeting.getByRole('button',{name:'Edit greeting name'}).click();
-  await greeting.getByRole('button',{name:'Clear name'}).click();
+  // The owner: once there's a name, Today never shows a button about it. Settings → Appearance changes it.
+  assert.equal(await greeting.getByRole('button').count(),0);
+  await page.reload();
+  await greeting.getByRole('heading',{name:'Good morning, Jordan.'}).waitFor();
+  assert.equal(await greeting.getByRole('button').count(),0);
+  await page.goto(root+'#/settings/appearance');
+  await page.getByLabel('Greeting name').fill('Sam');
+  await page.getByRole('button',{name:'Save name'}).click();
+  await page.getByText('Greeting name saved.').waitFor();
+  await page.goto(root+'#/');
+  await greeting.getByRole('heading',{name:'Good morning, Sam.'}).waitFor();
+  await page.goto(root+'#/settings/appearance');
+  await page.getByRole('button',{name:'Clear name'}).click();
+  await page.goto(root+'#/');
   await greeting.getByRole('heading',{name:'Good morning.'}).waitFor();
+  await greeting.getByRole('button',{name:'Not now, don’t ask for my name'}).click();
+  await page.reload();
+  await greeting.getByRole('heading',{name:'Good morning.'}).waitFor();
+  assert.equal(await greeting.getByRole('button').count(),0);
   assert.equal(await page.evaluate(()=>localStorage.getItem('study-forge-today-greeting-name')),null);
 });
 
@@ -93,11 +108,12 @@ test('mobile Today leaves breathing room before the greeting, not above its cloc
   const [headline, panel, time] = await Promise.all([title.boundingBox(), greeting.boundingBox(), clock.boundingBox()]);
   assert.ok(panel.y - headline.y - headline.height >= 12, 'date and greeting card have visible separation');
   assert.ok(time.y - panel.y < 19, 'clock sits closer to the top of its card');
-  const button = greeting.getByRole('button', {name:'Add a greeting name'});
-  const box = await button.boundingBox();
+  const add = greeting.getByRole('button', {name:'Add your name'});
+  const [one, two] = await Promise.all([add.boundingBox(), greeting.getByRole('button', {name:/^Not now/}).boundingBox()]);
+  const box = { x: one.x, width: two.x + two.width - one.x };
   assert.ok(Math.abs(box.x + box.width / 2 - (panel.x + panel.width / 2)) < 2, 'greeting action follows centered default');
   await page.evaluate(() => { document.documentElement.dataset.buttonAlignment = 'left'; });
-  const left = await button.boundingBox();
+  const left = await add.boundingBox();
   assert.ok(left.x < box.x - 5, 'greeting action follows the left setting');
   for (const route of ['/learn', '/review']) {
     await page.goto(root + '#' + route);
@@ -191,6 +207,7 @@ test('Today’s weekly workload fits a 320px phone at Larger text size', async t
   await page.getByRole('radiogroup', { name: 'Text size', exact: true }).locator('label.segment').filter({ hasText: /^Larger$/ }).click();
   await page.goto(root + '#/');
   const week = page.getByTestId('week-workload');
+  await week.getByText('Next 7 days, day by day').click();
   await week.waitFor();
   await page.waitForFunction(() => document.documentElement.dataset.text === 'larger');
   const layout = await week.evaluate(section => {
@@ -199,7 +216,7 @@ test('Today’s weekly workload fits a 320px phone at Larger text size', async t
     const content = document.querySelector('main');
     return {
       count: cards.length,
-      cardsFit: cards.every(card => card.left >= grid.left - 1 && card.right <= grid.right + 1),
+      cardsFit: cards.filter(card => card.width > 0).every(card => card.left >= grid.left - 1 && card.right <= grid.right + 1),
       overflow: Math.max(document.documentElement.scrollWidth - innerWidth, content.scrollWidth - content.clientWidth),
     };
   });

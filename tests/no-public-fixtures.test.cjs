@@ -35,7 +35,7 @@ test('standard build ships no demo payload or creation paths, even with old fixt
     ['study?examples=1', 'Study'],
     ['help', /Academy/],
     ['help/lessons/guided-lessons', 'Guided lessons in Study'],
-    ['notes/draft-review', 'Review a draft'],
+    ['notes/draft-review', 'Check my writing'],
     ['study?examples=1', 'Study'],
   ]) {
     await page.goto(origin + '#/' + route);

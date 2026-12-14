@@ -3,11 +3,12 @@ import { studySource, savedStudySource, savedStudySourceLabel } from '../data/re
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { clearReviewSession, listCardProgress, listCards, listDecks, loadReviewSession, rateCard, REVIEW_RESUME_MS, saveReviewSession } from '../data/flashcards';
-import { describeInterval, dueQueue, isWeak, outcome } from '../data/flashcardRules';
+import { daysBeforeExam, describeInterval, dueQueue, examsAhead, isWeak, outcome } from '../data/flashcardRules';
 import { getDisplayPrefs, useDisplayPrefs } from '../data/displayPrefs';
 import { inChosenOrder, sidesFor } from '../data/studyToolRules';
 import { localNow } from '../data/plannerRules';
 import { matchesCourseScope, scopedPath } from '../data/courseScope';
+import { listPlannerItems } from '../data/planner';
 import { useStudyClock } from '../data/studyClock';
 import { CARD_RATINGS, type CardProgress, type CardRating, type Flashcard } from '../data/types';
 
@@ -17,8 +18,11 @@ type Mode = 'due' | 'practice' | 'weak';
  * The days until a card comes back. On a new card Hard and Good both say 1 day, which looked like
  * no difference; the real difference is the step after, so that's shown when the days match.
  */
-function ratingHint(current: Parameters<typeof outcome>[0], rating: CardRating): string {
+function ratingHint(current: Parameters<typeof outcome>[0], rating: CardRating, examIn?: number): string {
   const now = outcome(current, rating);
+  // Before an exam the wait is cut short, so what the button says is what really happens.
+  const capped = daysBeforeExam(now.days, examIn);
+  if (capped !== now.days) return describeInterval(capped);
   const other = rating === 'Hard' ? outcome(current, 'Good') : rating === 'Good' ? outcome(current, 'Hard') : null;
   if (!other || other.days !== now.days) return describeInterval(now.days);
   const after = outcome({ stage: now.stage }, 'Good').days;
@@ -43,6 +47,8 @@ function ReviewSession() {
   const [queue, setQueue] = useState<Flashcard[] | null>(null);
   const [progress, setProgress] = useState<Map<string, CardProgress>>(new Map());
   const [deckNames, setDeckNames] = useState<Map<string, string>>(new Map());
+  /** Each deck's days until its course's next exam, for the decks that have one. */
+  const [examIn, setExamIn] = useState<Map<string, number>>(new Map());
   const [loadFailure, setLoadFailure] = useState('');
   const [revealed, setRevealed] = useState(false);
   const [failure, setFailure] = useState('');
@@ -56,12 +62,15 @@ function ReviewSession() {
   tallyNow.current = tally;
   const reveal = useRef<HTMLButtonElement>(null);
   const ratings = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
 
   // The list is set once at the start, so a card can't jump away mid-session.
   useEffect(() => {
     let active = true;
-    Promise.all([listCards(), listCardProgress(), listDecks(), loadReviewSession()]).then(([cards, saved, decks, resumed]) => {
+    Promise.all([listCards(), listCardProgress(), listDecks(), loadReviewSession(), listPlannerItems()]).then(([cards, saved, decks, resumed, planner]) => {
       if (!active) return;
+      const ahead = examsAhead(planner, localNow().date);
+      setExamIn(new Map(decks.flatMap(deck => deck.courseId && ahead.has(deck.courseId) ? [[deck.id, ahead.get(deck.courseId)!] as const] : [])));
       const courseDecks = courseId ? new Set(decks.filter(deck => matchesCourseScope(deck.courseId, courseId)).map(deck => deck.id)) : null;
       const inDeck = cards.filter(card => (!deckId || card.deckId === deckId) && (!courseDecks || courseDecks.has(card.deckId)));
       // The same review left part-way picks up where it stopped. A card deleted since is skipped, and said so.
@@ -136,8 +145,14 @@ function ReviewSession() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!revealed || event.ctrlKey || event.metaKey || event.altKey) return;
-      const rating = CARD_RATINGS[Number(event.key) - 1];
+      if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+      if (event.target instanceof Element && event.target.closest('input, select, textarea')) return;
+      const sideways = event.key === 'ArrowRight' ? 'Good' : event.key === 'ArrowLeft' ? 'Again' : null;
+      if (!revealed) {
+        if (sideways && !event.repeat) { event.preventDefault(); setRevealed(true); }
+        return;
+      }
+      const rating = sideways && !event.repeat ? sideways : CARD_RATINGS[Number(event.key) - 1];
       if (rating) {
         event.preventDefault();
         void rate(rating);
@@ -187,6 +202,7 @@ function ReviewSession() {
         </div>
         <Link to={back}>Stop for now</Link>
       </header>
+      {saves && examIn.has(card.deckId) && <p className="muted small" data-testid="review-exam">There’s an exam {examIn.get(card.deckId) === 1 ? 'tomorrow' : `in ${examIn.get(card.deckId)} days`}, so these cards come back before it.</p>}
       {removed > 0 && <p className="notice">Picked up where you left off. {removed} {removed === 1 ? 'card was' : 'cards were'} deleted since, so {removed === 1 ? 'it is' : 'they are'} skipped.</p>}
       {/*
         * Which side comes first is the student's choice. The test ids stay with the side of the
@@ -195,7 +211,19 @@ function ReviewSession() {
         */}
       {/* Clicking the card turns it over too. The button does the same, for a keyboard or a screen reader. */}
       <article className="flashcard" data-testid="flashcard" aria-live="polite" data-turns={revealed ? undefined : 'true'}
-        onClick={() => { if (!revealed && !window.getSelection()?.toString()) setRevealed(true); }}>
+        onClick={() => { if (!revealed && !window.getSelection()?.toString()) setRevealed(true); }}
+        onPointerDown={(event) => { swipe.current = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY }; }}
+        onPointerCancel={() => { swipe.current = null; }}
+        onPointerUp={(event) => {
+          const from = swipe.current;
+          swipe.current = null;
+          if (!from) return;
+          const across = event.clientX - from.x;
+          // Only a clear sideways swipe counts, never a scroll or a tap.
+          if (Math.abs(across) < 70 || Math.abs(across) < Math.abs(event.clientY - from.y) * 2) return;
+          if (!revealed) setRevealed(true);
+          else void rate(across > 0 ? 'Good' : 'Again');
+        }}>
         <p className="flashcard-label">{sides.flipped ? 'Back' : 'Front'}</p>
         <p className="card-text flashcard-text" data-testid={sides.flipped ? 'card-back' : 'card-front'}>{sides.shown}</p>
         {revealed && (
@@ -215,11 +243,12 @@ ${sides.hidden}` : sides.shown} /></div>
         : (
           <>
             <p className="muted">How well did you remember it?</p>
+            <p className="muted small review-moves">Arrow keys or a swipe work too: right for Good, left for Again.</p>
             <div ref={ratings} className="rating-row" role="group" aria-label="How well did you remember it?">
               {CARD_RATINGS.map((rating, index) => (
                 <button key={rating} className={rating === 'Good' ? 'button primary' : 'button'} onClick={() => void rate(rating)}>
                   <span>{rating}</span>
-                  {saves && <small>{ratingHint(progress.get(card.id), rating)}</small>}
+                  {saves && <small>{ratingHint(progress.get(card.id), rating, examIn.get(card.deckId))}</small>}
                   <span className="sr-only"> (press {index + 1})</span>
                 </button>
               ))}

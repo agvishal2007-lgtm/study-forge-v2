@@ -186,7 +186,7 @@ test('the walkthrough can still highlight its Full view targets while Simple Mod
   const { page } = await student(t);
   await setSimple(page, true);
   await page.getByRole('button', { name: 'Help', exact: true }).click();
-  await page.getByRole('menuitem', { name: /Take the walkthrough/ }).click();
+  await page.getByRole('menuitem', { name: /Take the full walkthrough/ }).click();
   await page.locator('body.tour-active').waitFor();
   await mainTab(page, 'Learn & Capture').waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Close walkthrough' }).click();

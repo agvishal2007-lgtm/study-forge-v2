@@ -320,7 +320,7 @@ export function CalendarPage() {
       <CalendarViewLinks active={view} />
       <nav className="workspace-tools" aria-label="Calendar tools">
         {(connected || googleAllowed) && <Link className="button" to="/calendar/google">{connected ? 'Google Calendar' : 'Connect Google Calendar'}</Link>}
-        <Link className="button" to={`/calendar/print-study-plan?date=${selected}`}>Print a study plan</Link>
+        <Link className="button" to="/calendar/sync">Sync to another calendar</Link>
       </nav>
       {updateNote && <p className="notice" role="status" data-testid="calendar-update-note">{updateNote}</p>}
       <div className="calendar-tools">

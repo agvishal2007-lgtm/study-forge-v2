@@ -1,4 +1,4 @@
-import type { CardProgress, CardRating, Flashcard } from './types';
+import type { CardProgress, CardRating, Flashcard, PlannerItem } from './types';
 import { formatDay } from './dateFormat.ts';
 
 /**
@@ -29,8 +29,25 @@ export function outcome(progress: Pick<CardProgress, 'stage'> | null | undefined
   }
 }
 
-export function nextProgress(cardId: string, progress: CardProgress | null | undefined, rating: CardRating, today: string, now: number): CardProgress {
-  const { stage, days } = outcome(progress, rating);
+/** With an exam coming up, a card never waits past the day before it. Null means no exam ahead. */
+export const daysBeforeExam = (days: number, examIn: number | null | undefined): number =>
+  examIn == null || examIn < 1 || days < examIn ? days : Math.max(1, examIn - 1);
+
+/** For each course, how many days until its next exam that isn't done. */
+export function examsAhead(items: Pick<PlannerItem, 'type' | 'courseId' | 'dueDate' | 'status'>[], today: string): Map<string, number> {
+  const ahead = new Map<string, number>();
+  const at = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000;
+  for (const item of items) {
+    if (item.type !== 'Exam' || !item.courseId || !item.dueDate || item.dueDate <= today || item.status === 'Completed' || item.status === 'Submitted') continue;
+    const days = at(item.dueDate) - at(today);
+    if (days < (ahead.get(item.courseId) ?? Infinity)) ahead.set(item.courseId, days);
+  }
+  return ahead;
+}
+
+export function nextProgress(cardId: string, progress: CardProgress | null | undefined, rating: CardRating, today: string, now: number, examIn: number | null = null): CardProgress {
+  const { stage, days: usual } = outcome(progress, rating);
+  const days = daysBeforeExam(usual, examIn);
   return {
     cardId,
     stage,

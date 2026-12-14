@@ -12,6 +12,7 @@ import { useStudyClock } from '../data/studyClock';
 import { CONFIDENCE_LEVELS, DIFFICULTY_LEVELS, PRACTICE_KIND_LABEL, type Confidence, type PracticeAttempt, type PracticeKind, type PracticeQuestion, type PracticeResult } from '../data/types';
 import { matchesCourseScope, scopedPath } from '../data/courseScope';
 import { topicLabeler } from './PracticePage';
+import { WhyWrong } from '../components/WhyWrong';
 import { CalculatorButton } from '../components/calculator/CalculatorWindow';
 import { PracticeReviewNote } from '../components/PracticeReviewNote';
 import { listAllCourses } from '../data/store';
@@ -427,7 +428,8 @@ export function PracticeSessionPage() {
           {question.explanation && explainNow(prefs.explanations) && (
             <><p className="flashcard-label">Why</p><p className="card-text">{question.explanation}</p></>
           )}
-          {question.source && <p className="muted file-meta">Source: {savedStudySource(question.source)
+          {attempt.result !== 'correct' && <WhyWrong source={question.source} topic={question.topic} answer={correctText} />}
+          {question.source && (attempt.result === 'correct' || !(savedStudySource(question.source) || safeReadingSource(question.source))) && <p className="muted file-meta">Source: {savedStudySource(question.source)
             ? <Link to={savedStudySource(question.source)}>{savedStudySourceLabel(question.source)}</Link>
             : safeReadingSource(question.source)
               ? <a href={safeReadingSource(question.source)} target="_blank" rel="noreferrer">Open original reading</a>

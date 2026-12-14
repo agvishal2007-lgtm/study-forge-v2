@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { PodcastQuestionPanel, type PodcastSource } from '../components/PodcastQuestionPanel';
 import { RecapAudioExport } from '../components/RecapAudioExport';
@@ -9,7 +9,8 @@ import { getUnifiedMaterialSource } from '../data/materialStudySource';
 import { findStudyQuote, type QuoteHit } from '../data/multiQuoteLookup';
 import { citationSourceUrl } from '../data/sourcePassage';
 import { buildMixedStudyPodcast, buildStudyQuestionSources, MAX_MIXED_SOURCES } from '../data/mixedStudyPodcast';
-import { buildMultiStudyDraft, saveMultiStudyDraft } from '../data/multiStudyOutputs';
+import { NAV_ICONS } from '../components/NavIcons';
+import { buildMultiStudyDraft, saveMultiStudyDraft, type MultiStudyDraft, type MultiStudyRow } from '../data/multiStudyOutputs';
 import { plainNote } from '../data/noteFormat';
 import { getNote, listNotes } from '../data/notes';
 import { podcastTimestampResolver } from '../data/podcastTimestamps';
@@ -22,6 +23,10 @@ import './MultiStudyPage.css';
 
 const OPTIONS = { notes:'Study notes', summary:'Summary', cards:'Flashcards', learn:'Guided Learn', recall:'Typed recall', quiz:'Practice quiz', exam:'Timed practice test', podcast:'Podcast' } as const;
 type Output = keyof typeof OPTIONS;
+const MAKE_HINT: Record<Output, string> = { notes:'Key points in order', summary:'The short version', cards:'Cards to review', learn:'Read, then recall',
+  recall:'Type the answer', quiz:'Questions with answers', exam:'Against the clock', podcast:'Listen to it' };
+const MAKE_ICONS: Record<Output, ReactElement> = { notes:NAV_ICONS['/notes'], summary:NAV_ICONS['/library'], cards:NAV_ICONS['/cards'], learn:NAV_ICONS['/study'],
+  recall:NAV_ICONS['/planner'], quiz:NAV_ICONS['/practice'], exam:NAV_ICONS['/exams'], podcast:NAV_ICONS['/record'] };
 const EXTRA_OUTPUTS = ['notes', 'summary', 'cards', 'quiz'] as const;
 type ExtraOutput = (typeof EXTRA_OUTPUTS)[number];
 const isExtraOutput = (output: Output): output is ExtraOutput => EXTRA_OUTPUTS.some(kind => kind === output);
@@ -87,6 +92,15 @@ function MultiStudyPageBody() {
     return { entries, courses };
   });
   const base = appBase();
+  /* What the student unticked, and cards they fixed, before anything is saved. Kept by kind and row. */
+  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+  const [fixes, setFixes] = useState<Record<string, { front: string; back: string }>>({});
+  const keptRows = (kind: Output, made: MultiStudyDraft): MultiStudyDraft => ({ ...made, rows: made.rows.flatMap((row, index) => {
+    const key = `${kind}:${index}`;
+    if (left.has(key)) return [];
+    const fix = fixes[key];
+    return [row.output === 'cards' && fix ? { ...row, item: { ...row.item, ...fix }, label: `${fix.front} → ${fix.back}` } : row];
+  }) });
   const draft = useMemo(() => {
     if (!snapshot || output === 'podcast') return null;
     return buildMultiStudyDraft(snapshot, output === 'learn' || output === 'recall' ? 'cards' : output);
@@ -101,6 +115,8 @@ function MultiStudyPageBody() {
     setFailedSources([]);
     setSnapshot(null);
     setSavedOutputs({});
+    setLeft(new Set());
+    setFixes({});
   }
 
   const hasPaste = !!pasted.trim();
@@ -194,7 +210,8 @@ function MultiStudyPageBody() {
   }
 
   async function save(kind: Output = output) {
-    const selectedDraft = kind === output ? draft : additional.find(extra => extra.kind === kind)?.draft;
+    const made = kind === output ? draft : additional.find(extra => extra.kind === kind)?.draft;
+    const selectedDraft = made && keptRows(kind, made);
     const multiple = additional.length > 0;
     if (busy || !selectedDraft?.rows.length || !snapshot || (isExtraOutput(kind) && savedOutputs[kind])) return;
     const token = ++active.current;
@@ -273,10 +290,13 @@ function MultiStudyPageBody() {
     </fieldset>
     <fieldset className="multi-study-card" disabled={busy}>
       <legend>2. Choose what to make</legend>
+      <div className="make-tiles" role="radiogroup" aria-label="What do you want to make?">
+        {(Object.entries(OPTIONS) as [Output, string][]).filter(([id]) => id !== 'exam' || examAvailable).map(([id, label]) => <label key={id} className="make-tile">
+          <input type="radio" name="make-output" value={id} checked={output === id} onChange={event => { if (publicLink.trim() && (output === 'learn' || event.target.value === 'learn')) reset(); else { setProblems([]); setFailedSources([]); } setOutput(event.target.value as Output); }} />
+          {MAKE_ICONS[id]}<span>{label}</span><small className="muted">{MAKE_HINT[id]}</small>
+        </label>)}
+      </div>
       <div className="multi-study-tools">
-        <label>What do you want to make?<select aria-label="What do you want to make?" value={output} onChange={event => { if (publicLink.trim() && (output === 'learn' || event.target.value === 'learn')) reset(); else { setProblems([]); setFailedSources([]); } setOutput(event.target.value as Output); }}>
-          {Object.entries(OPTIONS).filter(([id]) => id !== 'exam' || examAvailable).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select></label>
         <label>Title (optional)<input value={title} maxLength={180} onChange={event => setTitle(event.target.value)} /></label>
         {output !== 'podcast' && output !== 'learn' && <label>Save under<select aria-label="Save under" value={course} onChange={event => setCourse(event.target.value)}>
           <option value="">No {schoolWords().course}</option>
@@ -327,21 +347,17 @@ function MultiStudyPageBody() {
       {snapshot.some(item => item.notice) && <ul>{snapshot.filter(item => item.notice).map(item => <li key={item.id}>{item.title}: {item.notice}</li>)}</ul>}
       {draft && <>
         {draft.missing.length > 0 && <ul className="notice">{draft.missing.map((message, index) => <li key={index}>{message}</li>)}</ul>}
-        {draft.rows.length ? <><ol className="multi-study-result-list">{draft.rows.map((row, index) => <li key={index}>
-          <strong>{row.source.title}</strong><p>{row.label}</p>
-          {row.source.sourcePath.startsWith('/') ? <Link to={row.source.sourcePath}>Open original</Link>
-            : safeReadingSource(row.source.sourcePath) && <a href={safeReadingSource(row.source.sourcePath)} target="_blank" rel="noopener noreferrer">Open original web page</a>}
-        </li>)}</ol>{isExtraOutput(output) && savedOutputs[output] ? <Link className="button" to={savedOutputs[output]!}>Open saved {OPTIONS[output].toLowerCase()}</Link>
-          : <button className="button primary" type="button" onClick={() => void save()} disabled={busy}>
+        {draft.rows.length ? <><PreviewRows kind={output} rows={draft.rows} left={left} setLeft={setLeft} fixes={fixes} setFixes={setFixes} links />{isExtraOutput(output) && savedOutputs[output] ? <Link className="button" to={savedOutputs[output]!}>Open saved {OPTIONS[output].toLowerCase()}</Link>
+          : <button className="button primary" type="button" onClick={() => void save()} disabled={busy || keptRows(output, draft).rows.length === 0}>
           {busy ? 'Working…' : output === 'learn' ? 'Start Guided Learn' : output === 'exam' ? 'Save and start test' : output === 'recall' ? 'Save and start typed recall' : `Save ${OPTIONS[output].toLowerCase()}`}
         </button>}</> : <p>No usable excerpts matched this output. Try study notes or remove sources with no readable text.</p>}
       </>}
       {additional.map(({ kind, draft: extra }) => <details className="multi-study-picker" key={kind}>
         <summary>{OPTIONS[kind]} preview · {extra.rows.length} {extra.rows.length === 1 ? 'result' : 'results'}</summary>
         {extra.missing.length > 0 && <ul className="notice">{extra.missing.map((message, i) => <li key={i}>{message}</li>)}</ul>}
-        {extra.rows.length > 0 && <ol className="multi-study-result-list">{extra.rows.map((row, i) => <li key={i}><strong>{row.source.title}</strong><p>{row.label}</p></li>)}</ol>}
+        {extra.rows.length > 0 && <PreviewRows kind={kind} rows={extra.rows} left={left} setLeft={setLeft} fixes={fixes} setFixes={setFixes} />}
         {savedOutputs[kind] ? <Link className="button" to={savedOutputs[kind]!}>Open saved {OPTIONS[kind].toLowerCase()}</Link>
-          : extra.rows.length > 0 && <button type="button" className="button" disabled={busy} onClick={() => void save(kind)}>Save {OPTIONS[kind].toLowerCase()}</button>}
+          : extra.rows.length > 0 && <button type="button" className="button" disabled={busy || keptRows(kind, extra).rows.length === 0} onClick={() => void save(kind)}>Save {OPTIONS[kind].toLowerCase()}</button>}
       </details>)}
       {podcast && <>
         <p className="muted small">One short episode with one excerpt per usable source. This is not a full read-through.</p>
@@ -361,6 +377,56 @@ function MultiStudyPageBody() {
   </div>;
 }
 
+
+/** Every result starts ticked. Untick what isn't wanted, and fix a card right here before saving. */
+function PreviewRows({ kind, rows, left, setLeft, fixes, setFixes, links = false }: {
+  kind: Output; rows: MultiStudyRow[]; links?: boolean;
+  left: ReadonlySet<string>; setLeft: (next: ReadonlySet<string>) => void;
+  fixes: Record<string, { front: string; back: string }>; setFixes: (next: Record<string, { front: string; back: string }>) => void;
+}) {
+  const [editing, setEditing] = useState<{ key: string; front: string; back: string } | null>(null);
+  const keys = rows.map((_, index) => `${kind}:${index}`);
+  const kept = keys.filter(key => !left.has(key)).length;
+  const setAll = (keep: boolean) => setLeft(new Set([...[...left].filter(key => !keys.includes(key)), ...(keep ? [] : keys)]));
+  return <>
+    <div className="multi-study-keep">
+      <span role="status">{kept === rows.length ? `Saving all ${rows.length}` : `Saving ${kept} of ${rows.length}`}</span>
+      <button className="text-button" type="button" onClick={() => setAll(kept < rows.length)}>{kept < rows.length ? 'Keep all' : 'Clear all'}</button>
+    </div>
+    <ol className="multi-study-result-list">{rows.map((row, index) => {
+      const key = keys[index];
+      const fix = fixes[key];
+      const label = fix ? `${fix.front} → ${fix.back}` : row.label;
+      const open = editing?.key === key;
+      return <li key={key} data-left={left.has(key) ? '' : undefined}>
+        {open ? <form className="multi-study-fix" onSubmit={event => {
+          event.preventDefault();
+          const front = editing.front.trim(); const back = editing.back.trim();
+          if (!front || !back) return;
+          setFixes({ ...fixes, [key]: { front, back } });
+          setEditing(null);
+        }}>
+          <label>Front<textarea autoFocus rows={2} maxLength={2000} value={editing.front} onChange={event => setEditing({ ...editing, front: event.target.value })} /></label>
+          <label>Back<textarea rows={2} maxLength={2000} value={editing.back} onChange={event => setEditing({ ...editing, back: event.target.value })} /></label>
+          <div className="row-actions"><button className="button primary" disabled={!editing.front.trim() || !editing.back.trim()}>Keep changes</button>
+            <button className="button" type="button" onClick={() => setEditing(null)}>Cancel</button></div>
+        </form> : <label className="multi-study-row">
+          <input type="checkbox" checked={!left.has(key)} onChange={event => {
+            const next = new Set(left);
+            if (event.target.checked) next.delete(key); else next.add(key);
+            setLeft(next);
+          }} /><span>{label}</span>
+        </label>}
+        {!open && <p className="multi-study-from muted small"><span>{row.source.title}</span>
+          {links && (row.source.sourcePath.startsWith('/') ? <Link to={row.source.sourcePath}>Open original</Link>
+            : safeReadingSource(row.source.sourcePath) && <a href={safeReadingSource(row.source.sourcePath)} target="_blank" rel="noopener noreferrer">Open original web page</a>)}
+          {row.output === 'cards' && <button className="text-button" type="button" aria-label={`Edit the card ${label}`}
+            onClick={() => setEditing({ key, front: fix?.front ?? row.item.front, back: fix?.back ?? row.item.back })}>Edit</button>}
+        </p>}
+      </li>;
+    })}</ol>
+  </>;
+}
 
 function StudyQuoteCheck({ sources }: { sources: Source[] }) {
   const [query, setQuery] = useState('');

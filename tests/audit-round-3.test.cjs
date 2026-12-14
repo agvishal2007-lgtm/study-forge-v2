@@ -139,6 +139,7 @@ for (const width of [390, 820, 1000, 1280]) {
 test('Next 7 days says which day has no classes', async (t) => {
   const page = await student(t, { width: 1280, height: 800 });
   await page.goto(base + '#/');
+  await page.getByText('Next 7 days, day by day').click();
   const off = page.getByTestId('week-day').filter({ hasText: 'Reading day' });
   await off.waitFor();
   assert.match(await off.innerText(), /No classes: Reading day/);
@@ -219,9 +220,11 @@ test('saving an assignment says it is saved and offers a way on', async (t) => {
   await page.goto(base + '#/planner/new?course=bio&setup=1');
   await page.getByLabel('Name', { exact: true }).fill('Lab report');
   await page.getByRole('button', { name: /^Save/ }).first().click();
-  await page.getByRole('heading', { name: 'Assignment saved', level: 1 }).waitFor();
-  await page.getByRole('link', { name: 'Done', exact: true }).click();
+  // Back on the course it was started from, with a way to add more.
   await page.getByRole('heading', { name: 'Biology 101', level: 1 }).waitFor();
+  await page.getByTestId('work-saved').getByText('Saved “Lab report”.').waitFor();
+  await page.getByRole('link', { name: 'Add instructions, a rubric or steps' }).click();
+  await page.getByRole('heading', { name: 'Edit item', level: 1 }).waitFor();
 });
 
 test('Settings opens on a short list, and Search is ready to type in', async (t) => {

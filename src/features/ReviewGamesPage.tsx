@@ -164,7 +164,7 @@ function SortGame() {
         setError(''); setItems(parsed.items);
       }}>
         <label>Categories and items<textarea maxLength={15000} rows={7} value={text} onChange={event => { setText(event.target.value); setError(''); }}
-          aria-describedby="category-format" placeholder={'Asset | Cash\nLiability | Loan payable\nAsset | Inventory'} /></label>
+          aria-describedby="category-format" placeholder={'Planet | Mars\nStar | The Sun\nPlanet | Venus'} /></label>
         <p id="category-format">Enter one <code>Category | Item</code> pair per line. This round isn’t saved to your library.</p>
         {error && <p role="alert">{error}</p>}
         <button className="button primary" type="submit">Start category sort</button>

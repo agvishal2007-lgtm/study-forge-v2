@@ -69,7 +69,10 @@ test('writing tools stay with their note, and read aloud uses the note text', as
   await page.getByTestId('save-status').getByText('Saved', { exact: true }).waitFor();
   assert.match(await read(), /Demand can shift/);
 
-  await page.getByRole('link', { name: 'Writing tools', exact: true }).click();
+  await page.getByRole('link', { name: 'Check my writing', exact: true }).click();
+  // The note's words are already in the box, without its marks.
+  await page.waitForFunction(() => /Demand can shift/.test(document.querySelector('.rubric-draft-form textarea')?.value ?? ''));
+  await page.getByRole('link', { name: 'Track its claims, sources and revisions' }).click();
   await openSummary('Rubric checklist');
   await page.getByLabel('Requirement', { exact: true }).fill('Explain the demand shift');
   await page.getByLabel('Where your draft meets it').fill('Connect the leftward shift to a drop in income.');
@@ -213,21 +216,21 @@ test('GPA is weighted by credits and the formula sheets can be searched', async 
   assert.equal(await page.getByText('Rectangle area', { exact: true }).count(), 0);
 });
 
-test('the printable week includes temporary blocks and hides controls when printed', async () => {
+test('the study plan keeps the student’s own blocks, and prints without its controls', async () => {
+  // The old address still works, now that printing is one button on the study plan.
   await page.goto(url + '#/calendar/print-study-plan?date=2026-11-04');
-  await page.getByRole('heading', { name: 'Printable study schedule' }).waitFor();
-  await openSummary('Add a block for this printout');
-  await page.getByLabel('Block name').fill('Review practice questions');
-  assert.equal(await page.getByLabel('Block date').inputValue(), '2026-11-04');
-  await page.getByLabel('Start time').fill('14:00');
-  await page.getByLabel('End time').fill('14:30');
-  await page.getByRole('button', { name: 'Add study block' }).click();
-  const preview = page.getByRole('region', { name: 'Weekly schedule preview' });
-  await preview.getByText('Review practice questions', { exact: true }).waitFor();
-  assert.equal(await preview.getByRole('heading', { level: 3 }).count(), 7);
+  await page.getByRole('heading', { name: 'Study plan', exact: true }).waitFor();
+  await openSummary('Add my own study time');
+  await page.getByLabel('What to study').fill('Review practice questions');
+  await page.getByLabel('Starts').fill('14:00');
+  await page.getByLabel('Ends').fill('14:30');
+  await page.getByRole('button', { name: 'Add study time' }).click();
+  const sheet = page.getByRole('region', { name: 'Your study plan, day by day' });
+  await sheet.getByRole('link', { name: 'Review practice questions', exact: true }).waitFor();
+  assert.equal(await sheet.getByRole('heading', { level: 3 }).count(), 7);
   await page.emulateMedia({ media: 'print' });
-  assert.equal(await page.getByRole('button', { name: 'Print or save as PDF' }).isVisible(), false);
-  assert.equal(await preview.getByText('Review practice questions', { exact: true }).isVisible(), true);
+  assert.equal(await page.getByRole('button', { name: 'Print', exact: true }).isVisible(), false);
+  assert.equal(await sheet.getByText('Review practice questions', { exact: true }).isVisible(), true);
   const pdf = await page.pdf();
   assert.equal(pdf.subarray(0, 4).toString(), '%PDF');
   await page.emulateMedia({ media: 'screen' });
@@ -355,9 +358,9 @@ test('a saved class note makes source-linked cards, a quiz, study guide and time
   await make.click();
   await page.getByRole('heading', { name: 'Create from study materials', exact: true }).waitFor();
   assert.equal(await page.getByTestId('study-source-selection').innerText(), '1 source selected');
-  const outputs = page.getByRole('combobox', { name: 'What do you want to make?', exact: true });
+  const outputs = page.getByRole('radiogroup', { name: 'What do you want to make?', exact: true });
   for (const value of ['notes', 'cards', 'quiz', 'podcast']) {
-    assert.equal(await outputs.locator(`option[value="${value}"]`).count(), 1);
+    assert.equal(await outputs.locator(`input[value="${value}"]`).count(), 1);
   }
   await page.goBack();
   const href = await page.getByRole('link', { name: 'Use note outline', exact: true }).getAttribute('href');

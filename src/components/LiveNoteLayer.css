@@ -1,0 +1,16 @@
+.note-write { position: relative; display: block; isolation: isolate; }
+.live-note-layer { position: absolute; z-index: 0; box-sizing: border-box; overflow: hidden; margin: 0; white-space: pre-wrap; overflow-wrap: break-word; color: var(--paper); pointer-events: none; }
+.shell .page .note-write textarea.note-body, .note-write textarea.note-body { position: relative; z-index: 1; background: transparent; color: transparent; caret-color: var(--paper); overflow-wrap: break-word; }
+.note-write { background: var(--field); border-radius: 10px; }
+.note-write textarea.note-body::selection { color: transparent; background: color-mix(in srgb, var(--accent) 35%, transparent); }
+/* Thickened, slanted or tinted, but never wider, so the cursor stays on its letter. */
+.ln-bold, .ln-heading { -webkit-text-stroke: .035em currentColor; }
+.ln-heading { color: var(--accent-text); }
+.ln-italic { display: inline; font-style: oblique 12deg; font-synthesis: style; }
+.ln-math, .ln-list { color: var(--accent-text); }
+.ln-mark { color: var(--muted); opacity: .75; }
+.ln-done { color: var(--muted); text-decoration: line-through; }
+@media (forced-colors: active) {
+  .live-note-layer { display: none; }
+  .shell .page .note-write textarea.note-body, .note-write textarea.note-body { color: FieldText; }
+}

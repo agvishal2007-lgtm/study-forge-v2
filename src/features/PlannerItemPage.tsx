@@ -1,5 +1,5 @@
 import { useSchoolWords } from '../data/schoolLevel';
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { dropPlannerDraft, keepPlannerDraft, otherNewDraft, readPlannerDraft, type PlannerDraft } from '../data/plannerDraft';
 import './PlannerItemPage.css';
 import { LinkedFiles } from '../components/RelatedWork';
@@ -43,8 +43,6 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
   const [reviewing, setReviewing] = useState(false);
   const [importDateNote, setImportDateNote] = useState('');
   const navigate = useNavigate();
-  const { state: navigationState } = useLocation();
-  const justCreatedAssignment = !isNew && navigationState?.createdAssignmentId === id;
   const stillHere = useStillHere();
   const newId = useRef(crypto.randomUUID());
   const dirty = useRef(false);
@@ -270,7 +268,8 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
       });
       letGo();
       if (stillHere.current) {
-        if (setupFromCourse && type === 'Assignment') { setSaving(false); navigate('/planner/' + newId.current, { replace: true, state: { createdAssignmentId: newId.current } }); }
+        // Back where it was started, with a way to add more to it.
+        if (setupFromCourse && courseId) navigate('/courses/' + encodeURIComponent(courseId), { replace: true, state: { savedWork: { id: newId.current, title: title.trim() } } });
         // Say it was saved, with the way back to its course, instead of landing silently on the Planner.
         else navigate('/planner', { replace: true, state: { saved: title.trim(), courseId: courseId || null } });
       }
@@ -295,12 +294,8 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
     <div className="page planner-form planner-editor">
       {linkedCourse && <p className="planner-editor-back"><Link to={`/courses/${encodeURIComponent(linkedCourse.id)}`} onClick={protectDraft(`/courses/${encodeURIComponent(linkedCourse.id)}`)}>Back to {linkedCourse.name}</Link></p>}
       <header className="planner-editor-head">
-        <h1 ref={importHeading} tabIndex={-1}>{importing ? (reviewing ? 'Review assignment' : 'Import assignment') : isNew ? (setupFromCourse ? 'Add assignment' : 'Add item') : justCreatedAssignment && !hasDraft ? 'Assignment saved' : 'Edit item'}</h1>
+        <h1 ref={importHeading} tabIndex={-1}>{importing ? (reviewing ? 'Review assignment' : 'Import assignment') : isNew ? (setupFromCourse ? 'Add assignment' : 'Add item') : 'Edit item'}</h1>
       </header>
-      {justCreatedAssignment && !hasDraft && <div className="notice planner-saved" role="status">
-        <p>Assignment saved. You’re done, or you can attach instructions or a rubric and add steps below.</p>
-        <Link className="button primary" to={linkedCourse ? `/courses/${encodeURIComponent(linkedCourse.id)}` : '/planner'}>Done</Link>
-      </div>}
       {restored && hasDraft && <div className="notice planner-draft-back" role="status" data-testid="draft-back">
         <p>You left before saving, so what you typed is still here.</p>
         <button type="button" className="text-button" onClick={() => { letGo(); onStartOver(); }}>{isNew ? 'Start over' : 'Go back to the saved version'}</button>
@@ -342,6 +337,7 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
             <label>Due time (optional)<input type="time" value={dueTime} onChange={(event) => touch(setDueTime)(event.target.value)} /></label>
           </div>
         </section>
+        <MoreDetails folds={isNew && !importing} open={Boolean(restored || lectureMoment || problems.length)}>
         <section className="planner-editor-card" aria-labelledby="planner-editor-instructions">
           <h2 id="planner-editor-instructions">{type === 'Assignment' ? 'Instructions and links' : 'Notes and links'}</h2>
           <label>Details (optional)<textarea value={details} onChange={(event) => touch(setDetails)(event.target.value)} placeholder="Pages 40 to 52, odd problems only" /></label>
@@ -402,6 +398,7 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
             </div>
           </fieldset>
         </section>
+        </MoreDetails>
         {!isNew && type === 'Assignment' && <AssignmentSourceReview key={'source-review-' + id} source={source} details={details} dueDate={dueDate} onUseDate={touch(setDueDate)} />}
         {problems.length > 0 && (
           <div className="error-box" role="alert" tabIndex={-1} ref={problemsRef} data-testid="planner-problems">
@@ -455,4 +452,18 @@ function PlannerItemForm({ form, onStartOver }: { form: string; onStartOver: () 
       )}
     </div>
   );
+}
+
+const MORE_KEY = 'study-forge-more-details';
+/** A new item asks for a name, course and date. The rest waits here, and stays open for a student who uses it. */
+function MoreDetails({ folds, open, children }: { folds: boolean; open: boolean; children: ReactNode }) {
+  const [wanted] = useState(() => { try { return localStorage.getItem(MORE_KEY) === 'open'; } catch { return false; } });
+  if (!folds) return <>{children}</>;
+  return <details className="planner-more" open={open || wanted} onToggle={(event) => {
+    try { localStorage.setItem(MORE_KEY, event.currentTarget.open ? 'open' : 'closed'); } catch { /* It opens folded next time. */ }
+  }}>
+    <summary>More details</summary>
+    <p className="muted small">Instructions, time estimate, points, priority and goals. All optional.</p>
+    {children}
+  </details>;
 }

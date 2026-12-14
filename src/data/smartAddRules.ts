@@ -27,7 +27,7 @@ export const ADD_CHOICES: AddChoice[] = [
   { kind: 'recording', label: 'Recording', hint: 'Record a lecture or a thought.', needsCourse: false },
   { kind: 'todo', label: 'To-do', hint: 'Write down a quick task, with a date if you want.', needsCourse: false },
   { kind: 'assignment', label: 'Assignment', hint: 'Keep instructions, deadlines, and work together.', needsCourse: false },
-  { kind: 'event', label: 'Calendar event', hint: 'Add a class, meeting, or study block.', needsCourse: false },
+  { kind: 'event', label: 'Calendar event', hint: 'Add an event, class, appointment, or study block.', needsCourse: false },
   { kind: 'deck', label: 'Flashcards', hint: 'Start a deck.', needsCourse: false },
   { kind: 'questions', label: 'Question set', hint: 'Start a set to practice with.', needsCourse: false },
   { kind: 'topic', label: 'Topic', hint: 'Add a chapter, week, or unit.', needsCourse: true },

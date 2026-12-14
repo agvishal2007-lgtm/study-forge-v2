@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { dueNow, getQuietHours, listReminders, markShown, type Reminder } from '../data/reminders';
 import { useLive } from '../data/useLive';
+import { LeaveReminder } from './LeaveReminder';
 
 /**
  * Reminders that have come due, shown where they can't be missed while Study Forge is open —
@@ -18,12 +19,13 @@ export function DueReminders() {
   }, []);
 
   const { data } = useLive(async () => ({ reminders: await listReminders(), quiet: await getQuietHours() }), [tick]);
-  if (!data) return null;
+  if (!data) return <LeaveReminder />;
   const now = new Date();
   const due = dueNow(data.reminders, data.quiet, now);
-  if (due.length === 0) return null;
+  if (due.length === 0) return <LeaveReminder />;
 
-  return (
+  return (<>
+    <LeaveReminder />
     <div className="site-notice reminder-due" role="status" data-testid="due-reminders">
       <ul className="plain-list">
         {due.map((reminder: Reminder) => (
@@ -40,5 +42,5 @@ export function DueReminders() {
         ))}
       </ul>
     </div>
-  );
+  </>);
 }

@@ -15,6 +15,9 @@ module.exports = async function returningStudent(context) {
   await context.addInitScript((version) => {
     try {
       localStorage.setItem('study-forge-seen-welcome', 'yes');
+      // Someone who has used it before: every course section, and the full assignment form.
+      if (!localStorage.getItem('study-forge-full-course')) localStorage.setItem('study-forge-full-course', 'yes');
+      if (!localStorage.getItem('study-forge-more-details')) localStorage.setItem('study-forge-more-details', 'open');
       localStorage.setItem('study-forge-agreed', JSON.stringify({ version, at: '2026-11-12T00:00:00.000Z' }));
     } catch { /* private window */ }
   }, AGREEMENT_VERSION);

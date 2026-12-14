@@ -1,4 +1,5 @@
 import { getDb } from './db';
+import { turnOnPageTips } from './pageTips';
 
 /**
  * Whether this is a genuinely new visitor, which is the only time the welcome page takes the place
@@ -14,6 +15,7 @@ const WORK = ['courses', 'materials', 'notes', 'plannerItems', 'decks', 'practic
 export const WELCOME_SEEN_EVENT = 'study-forge-welcome-seen';
 
 export function markWelcomeSeen() {
+  turnOnPageTips();
   try {
     localStorage.setItem(SEEN, 'yes');
   } catch {

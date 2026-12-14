@@ -104,8 +104,9 @@ export function WritingToolsPage() {
   return (
     <div className="page">
       <Link to={`/notes/${id}`}>Back to draft</Link>
-      <h1>Writing tools</h1>
+      <h1>Claims, sources and revisions</h1>
       <p className="muted">{noteLabel(data.note)}</p>
+      <p><Link className="button" to={`/planner/rubric-review?note=${encodeURIComponent(id)}`}>Check my writing</Link></p>
       {(Object.keys(tools) as WritingKind[]).map((kind) => <EntryList key={`${id}:${kind}`} kind={kind} noteId={id} sources={data.sources} entries={data.entries.filter((entry) => entry.kind === kind)} />)}
       <details className="bulk-paste">
         <summary>Word-choice checker</summary>

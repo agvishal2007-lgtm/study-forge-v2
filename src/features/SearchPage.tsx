@@ -10,7 +10,7 @@ import { plainNote } from '../data/noteFormat';
 import { listCalendarEvents } from '../data/calendar';
 import { listPlannerItems } from '../data/planner';
 import { listPracticeQuestions, listPracticeSets } from '../data/practice';
-import { highlight, matches, runSearch, SEARCH_GROUPS, searchTerms, suggestSearches, type Searchable, type SearchGroup, type SearchHit } from '../data/searchRules';
+import { didYouMean, highlight, matches, runSearch, SEARCH_GROUPS, searchTerms, suggestSearches, type Searchable, type SearchGroup, type SearchHit } from '../data/searchRules';
 import { listAllCourses, listMaterials } from '../data/store';
 import { formatDay } from '../data/dateFormat';
 import { KIND_LABEL, kindOf } from '../data/format';
@@ -149,6 +149,8 @@ export function SearchPage() {
   const terms = searchTerms(deferredQuery);
   const total = shownGroups.reduce((sum, group) => sum + group.hits.length, 0);
   const allTotal = groups.reduce((sum, group) => sum + group.hits.length, 0);
+  // Only worked out when nothing matched, since it reads every saved word.
+  const meant = useMemo(() => total === 0 && data ? didYouMean(data.items, deferredQuery) : null, [total, data, deferredQuery]);
   const indexing = progress && progress.done < progress.total;
   const clearSearch = () => {
     updateSearch('');
@@ -186,6 +188,7 @@ export function SearchPage() {
         <section className="search-state" data-testid="search-empty">
           <h2>{indexing ? 'No matches yet' : 'No matches found'}</h2>
           <p>Nothing found for “{deferredQuery.trim()}”{scope !== 'All' ? ` in ${scope}` : ''}. {indexing ? 'More results may appear as your files are read.' : 'Try a shorter phrase or different words.'}</p>
+          {meant && <p className="search-meant">Did you mean <button className="text-button inline-action" type="button" onClick={() => { updateSearch(meant, 'All'); input.current?.focus(); }}>{meant}</button>?</p>}
           <div className="row-actions">
             {scope !== 'All' && <button className="button" type="button" onClick={() => updateSearch(query, 'All')}>Search all categories{allTotal > 0 ? ` (${allTotal})` : ''}</button>}
             <button className="button" type="button" onClick={clearSearch}>Clear search</button>

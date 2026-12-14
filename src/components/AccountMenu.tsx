@@ -1,3 +1,4 @@
+import { syncedWhen } from '../data/format';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { SmartAdd } from './SmartAdd';
@@ -377,7 +378,7 @@ function SignedIn({ more }: { more: ReactNode }) {
   };
 
   if (!account) return null;
-  const syncLine = sync.phase === 'synced' ? 'Synced across devices' : sync.phase === 'syncing' ? 'Syncing…' : sync.phase === 'off' ? ''
+  const syncLine = sync.phase === 'synced' ? syncedWhen(sync.lastSyncedAt) : sync.phase === 'syncing' ? 'Syncing…' : sync.phase === 'off' ? ''
     : sync.phase === 'offline' ? 'Offline, waiting to sync' : sync.phase === 'error' ? 'Sync failed, retrying' : 'Not syncing right now';
   return (
     <div className="account-menu" ref={menu} data-tour="account">
@@ -408,6 +409,8 @@ function SignedIn({ more }: { more: ReactNode }) {
 
 // A shortcut to the existing Search screen, not a second search index or dialog.
 const SEARCH_SHORTCUT_PAGES = new Set(['/', '/courses', '/library', '/planner', '/calendar', '/study', '/notes', '/cards', '/practice', '/exams', '/progress', '/trash', '/search']);
+/** Pages where a stray key could pull a student out of something timed or half finished. */
+const SLASH_STAYS = /^\/(?:exams\/run|practice\/session|cards\/review|record|study\/checkpoints|study\/lessons\/[^/]+\/checkpoints|study\/learn|cards\/[^/]+\/match|review\/games)/;
 function WorkspaceSearchLink() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -415,10 +418,13 @@ function WorkspaceSearchLink() {
   useEffect(() => {
     const focusSearch = () => document.getElementById('study-forge-search-input')?.focus();
     const handler = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.isComposing || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey
-        || event.key.toLowerCase() !== 'k' || !SEARCH_SHORTCUT_PAGES.has(location.pathname)) return;
+      if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey) return;
+      const command = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'k' && SEARCH_SHORTCUT_PAGES.has(location.pathname);
+      // The / key on its own does the same from nearly anywhere, the way many sites do it.
+      const slash = event.key === '/' && !event.ctrlKey && !event.metaKey && !SLASH_STAYS.test(location.pathname);
+      if (!command && !slash) return;
       const target = event.target;
-      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable], [role="textbox"]')) return;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable], [role="textbox"], .calc-panel')) return;
       if (document.querySelector('dialog[open], [data-testid="tour-card"]')) return;
       event.preventDefault();
       if (location.pathname === '/search') focusSearch();
@@ -433,7 +439,7 @@ function WorkspaceSearchLink() {
     return () => cancelAnimationFrame(frame);
   }, [location.pathname, location.key, location.state]);
 
-  return <Link className="icon-button topbar-search" to="/search" aria-label="Search" title={`Search (${hotkey})`} aria-keyshortcuts="Control+K Meta+K">
+  return <Link className="icon-button topbar-search" to="/search" aria-label="Search" title={`Search (/ or ${hotkey})`} aria-keyshortcuts="/ Control+K Meta+K">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
     <span aria-hidden="true">Search</span><kbd aria-hidden="true">{hotkey}</kbd>
   </Link>;

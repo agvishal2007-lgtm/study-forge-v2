@@ -2,7 +2,7 @@ import { GradeCalculator } from './GradeCalculator';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addGradeCategory, deleteGradeCategory, listGradeCategories, updateGradeCategory } from '../data/grades';
-import { courseGrade, projectGrade, round1 } from '../data/gradeRules';
+import { courseGrade, projectGrade, round1, simpleGrade } from '../data/gradeRules';
 import { listPlannerItems } from '../data/planner';
 import { useLive } from '../data/useLive';
 import { LEVEL_GRADE_HELP, gradeWords, showsGpa, useSchool, useSchoolWords } from '../data/schoolLevel';
@@ -27,6 +27,9 @@ export function GradesSection({ courseId, canUploadSyllabus }: { courseId: strin
   if (error) return <p className="error" role="alert">Grades couldn't be loaded. {error.message}</p>;
   if (!data) return null;
   const grade = courseGrade(data.categories, data.items);
+  // Before any weights are set up, the marks alone still say something.
+  const simple = grade.weightTotal === 0 ? simpleGrade(data.items) : null;
+  const inWords = (percent: number) => showsGpa(school.level) || school.level === 'elementary' ? gradeWords(school.level, percent) : `${percent}%`;
   const guess = Number(assumed);
   const projected = Number.isFinite(guess) && guess >= 0 && guess <= 100
     ? projectGrade(data.categories, data.items, guess)
@@ -49,12 +52,17 @@ export function GradesSection({ courseId, canUploadSyllabus }: { courseId: strin
         : LEVEL_GRADE_HELP[school.level]}</p>
       {failure && <p className="error" role="alert">{failure}</p>}
 
+      {simple && (
+        <p className="grade-now" data-testid="grade-simple">
+          So far: <b>{inWords(simple.percent)}</b> <span className="muted">from {simple.count} graded {simple.count === 1 ? 'item' : 'items'}, counted by points. Add your categories and weights below for the real grade.</span>
+        </p>
+      )}
       {data.categories.length > 0 && (
           <>
             <p className="grade-now" data-testid="grade-now">
               {grade.percent === null
                 ? 'Nothing is graded yet, so there is no grade to show.'
-                : <>So far: <b>{showsGpa(school.level) || school.level === 'elementary' ? gradeWords(school.level, grade.percent) : `${grade.percent}%`}</b> <span className="muted">based on the {grade.weightCounted}% of the {words.course} that has been graded</span></>}
+                : <>So far: <b>{inWords(grade.percent)}</b> <span className="muted">based on the {grade.weightCounted}% of the {words.course} that has been graded</span></>}
             </p>
             {grade.weightTotal === 0 && (
               <p className="muted small" data-testid="weights-missing">

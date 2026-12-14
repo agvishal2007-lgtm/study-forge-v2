@@ -1,4 +1,4 @@
-import { formatWhen } from '../data/dateFormat';
+import { syncedWhen } from '../data/format';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { getSyncState, subscribeSync, syncNow, type SyncState } from '../data/sync';
 import { getDriveState, subscribeDrive, type DriveState } from '../data/driveFiles';
@@ -49,7 +49,7 @@ export function SyncBadge() {
   const badge = badgeFor(sync, drive);
   if (!badge) return null;
   const filesWaiting = drive.phase !== 'off' ? Math.max(0, drive.total - drive.inDrive) : 0;
-  const last = sync.lastSyncedAt ? formatWhen(sync.lastSyncedAt, { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' }) : null;
+  const last = sync.lastSyncedAt ? syncedWhen(sync.lastSyncedAt) : null;
   return (
     <div className="sync-badge-wrap" ref={box}>
       <button type="button" className="sync-badge" data-testid="sync-badge" data-tone={badge.tone} aria-expanded={open} aria-label={`Sync status: ${badge.label}. Show details`} onClick={() => setOpen(!open)}>
@@ -60,7 +60,7 @@ export function SyncBadge() {
         <div className="sync-popover" role="status" data-testid="sync-popover">
           <p><b>{badge.label}</b></p>
           <p>{badge.why}</p>
-          <p className="muted small">{last ? `Last synced ${last}.` : 'Not synced yet on this device.'}</p>
+          <p className="muted small">{last ? `${last}.` : 'Not synced yet on this device.'}</p>
           <p className="muted small" data-testid="sync-pending">
             {sync.pending || sync.phase === 'offline' || badge.tone === 'failed' ? 'Some changes are waiting to sync. ' : 'No changes are waiting. '}
             {drive.phase === 'off' ? '' : filesWaiting > 0 ? `${filesWaiting} ${filesWaiting === 1 ? 'file or recording is' : 'files or recordings are'} waiting to upload.` : 'No file or recording uploads are waiting.'}

@@ -196,7 +196,7 @@ export function CheckpointEditorPage() {
     <div className="page editor">
       <h1>{existing ? 'Edit checkpoint' : 'New checkpoint'}</h1>
       <p className="muted">One small idea. You can save it unfinished, but it needs teaching, a question, and key points before you can study it.</p>
-      <label className="note-title-label">Checkpoint title<input value={form.title} onChange={(event) => { dirty.current = true; setForm({ ...form, title: event.target.value }); }} placeholder="Assets and liabilities" /></label>
+      <label className="note-title-label">Checkpoint title<input value={form.title} onChange={(event) => { dirty.current = true; setForm({ ...form, title: event.target.value }); }} placeholder="The main idea" /></label>
 
       <fieldset>
         <legend>Teach it</legend>

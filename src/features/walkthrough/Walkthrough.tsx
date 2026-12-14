@@ -3,6 +3,7 @@ import {
   createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { lessonForPage } from '../../data/pageLessons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { allowsAccounts, getSchool, useSchool } from '../../data/schoolLevel';
@@ -32,6 +33,8 @@ const CARD_MIN_SIDE_WIDTH = 240;
 interface SavedTour {
   status: 'active' | 'paused' | 'finished';
   step: number;
+  /** True for the full walkthrough. Places saved before there was a short tour belong to the full one. */
+  full?: boolean;
 }
 
 async function loadTour(): Promise<SavedTour | null> {
@@ -42,7 +45,7 @@ async function loadTour(): Promise<SavedTour | null> {
 // Forgetting a place is harmless, so a failed save never interrupts the walkthrough.
 const saveTour = (tour: SavedTour) => getDb().then((db) => db.put('meta', tour, STATE_KEY)).catch(() => undefined);
 
-const WalkthroughContext = createContext<{ start: () => void; activeStep: string | null } | null>(null);
+const WalkthroughContext = createContext<{ start: () => void; startFull: () => void; activeStep: string | null } | null>(null);
 
 export function useWalkthrough() {
   const value = useContext(WalkthroughContext);
@@ -250,7 +253,9 @@ function placeCard(box: Box | null, heightAt: (width: number) => number, keepOve
   return { top, left: clampLeft(box.left + (box.width - full) / 2, full), width: full };
 }
 
-function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
+function Overlay({ step, full, onStep, onPause, onFinish, onRestart, onFull }: {
+  full: boolean;
+  onFull: () => void;
   step: number;
   onStep: (next: number) => void;
   onPause: () => void;
@@ -259,7 +264,7 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
 }) {
   const phone = useSyncExternalStore(watchNarrow, isNarrow, onDesktop);
   const schoolLevel = useSchool().level;
-  const steps = tourStepsFor(schoolLevel);
+  const steps = tourStepsFor(schoolLevel, full);
   const rawDefinition = stepFor(steps[step] ?? steps[steps.length - 1], phone);
   const definition = rawDefinition.id === 'account' && !allowsAccounts(schoolLevel)
     ? { ...rawDefinition, title: 'Your work stays on this device',
@@ -577,7 +582,7 @@ function Overlay({ step, onStep, onPause, onFinish, onRestart }: {
         </div>
         <div className="tour-actions">
           {isLast
-            ? <button ref={primary} className="button primary" onClick={onFinish}>Finish</button>
+            ? <><button ref={primary} className="button primary" onClick={onFinish}>Finish</button>{!full && <button className="button" onClick={onFull}>See every part</button>}</>
             : <button ref={primary} className="button primary" disabled={waiting || nextLocked} onClick={() => onStep(step + 1)}>{isFirst ? 'Start' : 'Next'}</button>}
           {!isFirst && <button className="button" onClick={() => onStep(step - 1)}>Back</button>}
           {!isFirst && !isLast && <button className="text-button" onClick={onRestart}>Start over</button>}
@@ -598,10 +603,14 @@ export function WalkthroughProvider({ children }: { children: ReactNode }) {
   const savedRef = useRef<SavedTour | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
 
-  const open = useCallback((at: number) => {
-    const clamped = Math.min(Math.max(0, at), tourStepsFor(getSchool().level).length - 1);
+  const [full, setFull] = useState(false);
+  const fullRef = useRef(full);
+  fullRef.current = full;
+  const open = useCallback((at: number, whole: boolean) => {
+    const clamped = Math.min(Math.max(0, at), tourStepsFor(getSchool().level, whole).length - 1);
+    setFull(whole);
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    savedRef.current = { status: 'active', step: clamped };
+    savedRef.current = { status: 'active', step: clamped, full: whole };
     void saveTour(savedRef.current);
     setStep(clamped);
   }, []);
@@ -612,43 +621,51 @@ export function WalkthroughProvider({ children }: { children: ReactNode }) {
     placeLoaded.current = loadTour().then((saved) => { savedRef.current = saved; }).catch(() => undefined);
   }, []);
 
+  const wanted = useRef(false);
   const begin = useCallback(() => {
     // A tap right after the page opens waits for the saved place, so it can't be overwritten with step 1.
     void (placeLoaded.current ?? Promise.resolve()).then(() => {
       const saved = savedRef.current;
-      open(saved && saved.status !== 'finished' ? saved.step : 0);
+      const whole = wanted.current;
+      open(saved && saved.status !== 'finished' && (saved.full ?? true) === whole ? saved.step : 0, whole);
     });
   }, [open]);
 
-  const start = useCallback(() => {
+  const launch = useCallback((whole: boolean) => {
+    wanted.current = whole;
     // Moving between screens would lose unsaved work in the lesson editor, so ask first.
     if (pathRef.current.endsWith('/edit')) setConfirmLeave(true);
     else begin();
   }, [begin]);
+  const start = useCallback(() => launch(false), [launch]);
+  const startFull = useCallback(() => launch(true), [launch]);
 
   const close = useCallback((status: SavedTour['status'], at: number) => {
-    savedRef.current = { status, step: at };
+    savedRef.current = { status, step: at, full: fullRef.current };
     void saveTour(savedRef.current);
     setStep(null);
     returnFocus.current?.focus?.({ preventScroll: true });
   }, []);
 
-  const value = useMemo(() => ({ start, activeStep: step === null ? null : tourStepsFor(level)[step]?.id ?? null }), [start, step, level]);
+  const value = useMemo(() => ({ start, startFull, activeStep: step === null ? null : tourStepsFor(level, full)[step]?.id ?? null }), [start, startFull, step, level, full]);
   return (
     <WalkthroughContext.Provider value={value}>
       {children}
       {step !== null && (
         <Overlay
+          key={full ? 'full' : 'short'}
           step={step}
+          full={full}
+          onFull={() => open(1, true)}
           onStep={(next) => {
-            savedRef.current = { status: 'active', step: next };
+            savedRef.current = { status: 'active', step: next, full };
             void saveTour(savedRef.current);
             setStep(next);
           }}
           onPause={() => close('paused', step)}
           onFinish={() => close('finished', 0)}
           onRestart={() => {
-            savedRef.current = { status: 'active', step: 0 };
+            savedRef.current = { status: 'active', step: 0, full };
             void saveTour(savedRef.current);
             setStep(0);
           }}
@@ -676,8 +693,9 @@ export function WalkthroughProvider({ children }: { children: ReactNode }) {
  * is the in-depth guide to every feature.
  */
 export function WalkthroughButton() {
-  const { start } = useWalkthrough();
+  const { start, startFull } = useWalkthrough();
   const navigate = useNavigate();
+  const lesson = lessonForPage(useLocation().pathname);
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -709,9 +727,17 @@ export function WalkthroughButton() {
       </button>
       {open && (
         <div className="help-menu" role="menu" aria-label="Help" data-testid="help-menu">
+          {lesson && <button type="button" role="menuitem" onClick={() => choose(() => navigate(`/help/lessons/${lesson}`))}>
+            <b>Show me how this page works</b>
+            <span className="muted small">One short lesson, just for the page you’re on</span>
+          </button>}
           <button type="button" role="menuitem" onClick={() => choose(start)}>
-            <b>Take the walkthrough</b>
-            <span className="muted small">The quick one: a guided tour of the app, about 2 minutes</span>
+            <b>Take the short tour</b>
+            <span className="muted small">The quick one: five steps, about a minute</span>
+          </button>
+          <button type="button" role="menuitem" onClick={() => choose(startFull)}>
+            <b>Take the full walkthrough</b>
+            <span className="muted small">Every part of the app, about 5 minutes</span>
           </button>
           <button type="button" role="menuitem" onClick={() => choose(() => navigate('/help'))}>
             <b>Study Forge Academy</b>

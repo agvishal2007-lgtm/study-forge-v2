@@ -55,7 +55,7 @@ async function student(t, viewport, mobile = false) {
 test('a deadline title gets the room it needs in a half-width card on a computer', async (t) => {
   const page = await student(t, { width: 1280, height: 800 });
   await page.goto(base + '#/');
-  const title = page.getByTestId('dash-row').getByRole('link', { name: 'Compare two tidal habitats', exact: true }).first();
+  const title = page.getByTestId('daily-home').getByRole('link', { name: 'Compare two tidal habitats', exact: true }).first();
   await title.waitFor();
   const box = await title.boundingBox();
   assert.ok(box.width >= 150, `the title is ${Math.round(box.width)}px wide, not squeezed into a sliver`);

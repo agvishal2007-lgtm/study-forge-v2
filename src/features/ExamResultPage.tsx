@@ -1,6 +1,7 @@
 import { savedStudySource, savedStudySourceLabel } from '../data/readingCards';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { WhyWrong } from '../components/WhyWrong';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useStillHere } from '../components/useStillHere';
 import { examScore, pendingChecks } from '../data/examRules';
@@ -35,8 +36,10 @@ export function ExamResultPage() {
     setFailure('');
     checkExamAnswer(result.id, questionId, verdict).catch((error: Error) => setFailure(`That wasn't saved. ${error.message}`));
   };
-  // Written answers come first, because they're what's left to do.
-  const ordered = [...result.items].sort((a, b) => Number(a.result !== null) - Number(b.result !== null));
+  // Written answers come first, because they're what's left to do, then what was missed.
+  const place = (item: (typeof result.items)[number]) => item.result === null ? 0 : item.result === 'wrong' ? 1 : item.result === 'partial' ? 2 : 3;
+  const ordered = [...result.items].sort((a, b) => place(a) - place(b));
+  const toPractice = [...new Set(result.items.filter((item) => item.result === 'wrong' || item.result === 'partial').map((item) => item.topic.trim()).filter(Boolean))];
 
   return (
     <div className="page review-page">
@@ -48,22 +51,27 @@ export function ExamResultPage() {
         </div>
       </header>
       {failure && <p className="error" role="alert">{failure}</p>}
+      <section className="exam-moment" aria-label="Your result">
       {score !== null
         ? <p className="exam-score exam-result-score" data-testid="exam-score">{score}%</p>
         : <p className="notice" data-testid="exam-pending">Check {pending} written {pending === 1 ? 'answer' : 'answers'} below to see your score.</p>}
       <p className="muted exam-result-score" data-testid="exam-tally">{count('correct')} correct, {count('partial')} partly right, {count('wrong')} wrong out of {result.items.length}. A partly right answer counts as half.</p>
-      {missedIds.length > 0 && <p><Link className="button primary" to={`/practice/session?mode=exam-retry&exam=${encodeURIComponent(result.id)}`}>Practice your mistakes</Link></p>}
+      {toPractice.length > 0 && <p className="exam-result-score" data-testid="exam-practice-next">Practice next: <strong>{toPractice.slice(0, 4).join(', ')}</strong>{toPractice.length > 4 ? `, and ${toPractice.length - 4} more` : ''}</p>}
+      {missedIds.length > 0 && <p className="session-actions"><Link className="button primary" to={`/practice/session?mode=exam-retry&exam=${encodeURIComponent(result.id)}`}>Practice your mistakes</Link></p>}
+      </section>
       <PracticeRetrySchedule key={result.id} questionIds={missedIds} courseId={result.courseId ?? ''} />
+      <h2>Your answers</h2>
       <ol className="exam-review">
         {ordered.map((item) => (
           <li key={item.questionId} className="session-card" data-testid="exam-item" data-result={item.result ?? 'pending'}>
-            <h2 className="question-prompt card-text">{item.prompt}</h2>
+            <h3 className="question-prompt card-text">{item.prompt}</h3>
             <p className="flashcard-label">Your answer</p>
             <p className="card-text">{item.answer || 'No answer'}</p>
             <p className="flashcard-label">{item.kind === 'multiple' ? 'Correct answer' : 'Model answer'}</p>
             <p className="card-text">{item.correctText}</p>
             {item.explanation && <><p className="flashcard-label">Why</p><p className="card-text">{item.explanation}</p></>}
-            {item.source && <p className="muted file-meta">Source: {savedStudySource(item.source)
+            {item.result !== null && item.result !== 'correct' && <WhyWrong source={item.source} topic={item.topic} answer={item.correctText} />}
+            {item.source && (item.result === 'correct' || item.result === null || !savedStudySource(item.source)) && <p className="muted file-meta">Source: {savedStudySource(item.source)
               ? <Link to={savedStudySource(item.source)}>{savedStudySourceLabel(item.source)}</Link>
               : item.source}</p>}
             {item.result === null

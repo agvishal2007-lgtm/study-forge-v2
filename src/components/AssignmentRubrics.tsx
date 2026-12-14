@@ -173,7 +173,7 @@ export function AssignmentRubrics({ itemId }: { itemId: string }) {
             <summary style={{ overflowWrap: 'anywhere' }}>{rubric.title}</summary>
             {rubric.sourceMaterialId && <RubricOriginal materialId={rubric.sourceMaterialId} />}
             <p style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{rubric.text}</p>
-            <Link className="button" to={'/planner/rubric-review?' + new URLSearchParams({ assignment: itemId, rubric: rubric.id })}>Check a draft</Link>
+            <Link className="button" to={'/planner/rubric-review?' + new URLSearchParams({ assignment: itemId, rubric: rubric.id })}>Check my writing</Link>
           </details>
           <button type="button" className="text-button" disabled={busy || editing !== null || !!fileDraft || !!sourcePdf || !!draft.title || !!draft.text}
             onClick={() => { setEditing(rubric); setSourcePdf(null); change(rubric); }}>

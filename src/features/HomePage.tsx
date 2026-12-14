@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { markWelcomeSeen } from '../data/firstVisit';
-import { isDeviceOnly } from '../data/schoolLevel';
+import { allowsAccounts, LEVEL_GRADES, schoolLevelLabel, SCHOOL_LEVELS, setSchool, useSchool } from '../data/schoolLevel';
 
 const PATHS = [
   { title: 'Plan your week', body: 'Keep classes, assignments, and deadlines together.' },
@@ -10,7 +10,8 @@ const PATHS = [
 
 export function HomePage() {
   const navigate = useNavigate();
-  const deviceOnly = isDeviceOnly();
+  const school = useSchool();
+  const deviceOnly = !allowsAccounts(school.level);
   const enter = () => {
     markWelcomeSeen();
     navigate('/');
@@ -31,6 +32,14 @@ export function HomePage() {
           <span className="workspace-eyebrow">Your study workspace</span>
           <h1>One place to plan, learn, and review.</h1>
           <p className="home-lead">Make a plan for the week, take notes in class, and turn that material into something you can practice.</p>
+          <fieldset className="home-school">
+            <legend>Where are you in school?</legend>
+            <div className="home-school-choices">{[...SCHOOL_LEVELS].reverse().map((level) => <label key={level} className="home-school-choice">
+              <input type="radio" name="home-school" checked={school.level === level} onChange={() => setSchool({ level })} />
+              <span><strong>{schoolLevelLabel(level, school.collegeLabel)}</strong>{level !== 'college' && <small>{LEVEL_GRADES[level]}</small>}</span>
+            </label>)}</div>
+            <p className="muted small">This sets the words and tools you see. Change it anytime in Settings.</p>
+          </fieldset>
           <p className="home-actions"><button className="button primary" onClick={enter}>Start using it</button></p>
           <p className="muted home-note">Free. No account needed.</p>
         </section>

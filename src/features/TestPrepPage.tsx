@@ -147,7 +147,7 @@ export function TestPrepPage() {
               ? <>Nothing tried in <b>{focus.label}</b> yet — that's the most useful place to start.</>
               : <>Weakest so far: <b>{focus.label}</b>, {focus.accuracy}% right.</>}
             {' '}
-            <button className="button" type="button" data-testid="prep-start-focus" onClick={() => setRunning({ section: 'both', domain: focus.domain })}>
+            <button className="button prep-start-focus" type="button" data-testid="prep-start-focus" onClick={() => setRunning({ section: 'both', domain: focus.domain })}>
               Practice {focus.label}
             </button>
           </p>

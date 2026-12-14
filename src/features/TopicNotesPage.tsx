@@ -81,7 +81,7 @@ function TopicNotes({ courseId }: { courseId: string }) {
           </select>
         </label>}
         {!selectedTopic && <label>Topic or focus
-          <input type="text" value={focus} maxLength={120} disabled={saving} placeholder="For example, cash flows"
+          <input type="text" value={focus} maxLength={120} disabled={saving} placeholder="For example, a chapter or a week"
             onChange={(event) => { setFocus(event.target.value); resetPreview(); }} />
         </label>}
         {candidates.length > 0 ? <fieldset disabled={saving}>

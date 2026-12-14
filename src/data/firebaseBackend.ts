@@ -135,6 +135,10 @@ export function createFirebaseBackend(app: FirebaseApp, auth: Auth, db: Firestor
       await reload(user).catch(() => undefined);
       return waysOf(user);
     },
+    async signedInWith() {
+      const used = (await auth.currentUser?.getIdTokenResult().catch(() => null))?.signInProvider;
+      return (Object.keys(PROVIDER_ID) as SignInWay[]).find((way) => PROVIDER_ID[way] === used) ?? null;
+    },
     async addSignInWay(provider) {
       const { user } = await linkWithPopup(current(), providerFor(provider));
       return waysOf(user);

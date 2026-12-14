@@ -1,6 +1,6 @@
 .shelf-card { position: relative; flex: 0 0 auto; }
 /* The handle sits at the bottom, so a title gets the card's whole width and long words stay in one piece. */
-.shelf-card .book-reorderable .book-count { padding-inline-end: 2.6rem; min-height: 2.2rem; display: flex; align-items: flex-end; }
+.shelf-card .book-reorderable .book-count { padding-inline-end: 2.6rem; min-height: 2.6rem; display: flex; align-items: flex-end; }
 .shelf-card[data-dragging] { opacity: .55; }
 .shelf-card[data-drop-target] > .book { outline: 3px solid var(--accent); outline-offset: -4px; }
 .shelf-handle {

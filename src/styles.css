@@ -2521,18 +2521,18 @@ input[type='checkbox'] {
 .study-plan-blank { color: var(--muted); }
 
 @media print {
-  html:has(.print-study-plan), body:has(.print-study-plan) { height: auto; overflow: visible; color: #111; background: #fff; }
-  body:has(.print-study-plan) .shell,
-  body:has(.print-study-plan) .workspace,
-  body:has(.print-study-plan) main { display: block; height: auto; overflow: visible; }
-  body:has(.print-study-plan) .shell > :not(.workspace),
-  body:has(.print-study-plan) .workspace > :not(main),
-  body:has(.print-study-plan) main > :not(.print-study-plan),
-  .print-study-plan .study-plan-controls { display: none; }
-  .print-study-plan.page { width: auto; margin: 0; padding: 0; }
-  .print-study-plan .study-plan-sheet { margin: 0; color: #111; }
-  .print-study-plan .study-plan-sheet * { color: inherit; }
-  .print-study-plan .study-plan-day { break-inside: avoid; border-color: #bbb; }
+  html:has(.study-plan), body:has(.study-plan) { height: auto; overflow: visible; color: #111; background: #fff; }
+  body:has(.study-plan) .shell,
+  body:has(.study-plan) .workspace,
+  body:has(.study-plan) main { display: block; height: auto; overflow: visible; }
+  body:has(.study-plan) .shell > :not(.workspace),
+  body:has(.study-plan) .workspace > :not(main),
+  body:has(.study-plan) main > :not(.study-plan),
+  .study-plan .study-plan-controls { display: none; }
+  .study-plan.page { width: auto; margin: 0; padding: 0; }
+  .study-plan .study-plan-sheet { margin: 0; color: #111; }
+  .study-plan .study-plan-sheet * { color: inherit; }
+  .study-plan .study-plan-day { break-inside: avoid; border-color: #bbb; }
 }
 
 /* A short, untimed drill from the student's own flashcards. */

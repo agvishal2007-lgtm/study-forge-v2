@@ -77,3 +77,21 @@ export function formatDuration(ms: number): string {
 
 export const formatDate = (time: number) =>
   formatWhen(time, { month: 'short', day: 'numeric', year: 'numeric' });
+
+/** "Synced just now", "Synced 5 minutes ago", then the day once it's been longer. */
+export function syncedWhen(at: number | null | undefined, now = Date.now()): string {
+  if (!at) return 'Synced across devices';
+  const minutes = Math.floor((now - at) / 60_000);
+  if (minutes < 1) return 'Synced just now';
+  if (minutes < 60) return `Synced ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Synced ${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+  return `Synced on ${formatDate(at)}`;
+}
+
+/** "1 course and 2 notes": only what there is, so a list never reads "0 files, 0 lessons". */
+export function listOf(parts: (string | false | null | undefined)[]): string {
+  const shown = parts.filter((part): part is string => Boolean(part));
+  if (shown.length === 0) return 'nothing yet';
+  return shown.length === 1 ? shown[0] : `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
+}

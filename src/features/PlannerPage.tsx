@@ -107,7 +107,7 @@ export function PlannerPage() {
       </p>}
       <nav className="workspace-tools planner-import-tools" aria-label="Planner tools">
         <Link className="button planner-import-link" aria-describedby="planner-import-hint" to={scopedPath('/planner/new?import=1', courseId === 'none' ? '' : courseId)}>Import assignment</Link>
-        <Link className="button" to="/planner/rubric-review">Review a draft</Link>
+        <Link className="button" to="/planner/rubric-review">Check my writing</Link>
         <p id="planner-import-hint" className="muted small">Import: start with a link or paste the instructions.</p>
       </nav>
       {/* Syllabi come with high school and college classes, not elementary or middle school. */}

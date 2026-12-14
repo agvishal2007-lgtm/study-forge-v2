@@ -3,6 +3,9 @@ import {
   REPEATS, REPEAT_LABEL, createReminder, deleteReminder, describeNext, getQuietHours,
   listReminders, saveQuietHours, saveReminder, stamp, type Reminder, type Repeat,
 } from '../data/reminders';
+import { getLeaveChoice, saveLeaveChoice } from '../data/leaveReminder';
+import { PACK_CHOICES } from '../data/leaveRules';
+import { useSchool } from '../data/schoolLevel';
 import { useLive } from '../data/useLive';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -21,6 +24,9 @@ export function RemindersSection() {
   const [fromTime, setFromTime] = useState('09:00');
   const [toTime, setToTime] = useState('17:00');
   const [problem, setProblem] = useState('');
+  const [leave, setLeave] = useState(getLeaveChoice);
+  const college = useSchool().level === 'college';
+  const changeLeave = (next: typeof leave) => { setLeave(next); saveLeaveChoice(next); };
   const { data, error } = useLive(async () => ({ reminders: await listReminders(), quiet: await getQuietHours() }));
 
   if (error) return <section><h2>Reminders</h2><p className="error" role="alert">These couldn't be loaded. {error.message}</p></section>;
@@ -97,6 +103,20 @@ export function RemindersSection() {
             ))}
           </ul>
         )}
+
+      <div className="pref-row">
+        <h3>Time to leave</h3>
+        <label className="check-line">
+          <input type="checkbox" checked={leave.on} data-testid="leave-on" onChange={(event) => changeLeave({ ...leave, on: event.target.checked })} />
+          <span>{college ? 'Tell me when to leave for class and other places' : 'Tell me when to leave for things on my calendar'}</span>
+        </label>
+        {leave.on && <label>Extra time to pack up
+          <select value={leave.pack} onChange={(event) => changeLeave({ ...leave, pack: Number(event.target.value) })}>
+            {PACK_CHOICES.map((value) => <option key={value} value={value}>{value ? `${value} minutes` : 'None'}</option>)}
+          </select>
+        </label>}
+        <p className="muted small">While Study Forge is open, it says when {college ? 'class' : 'something'} starts, about how long it takes to get there, and when to head out.</p>
+      </div>
 
       <div className="pref-row">
         <h3 id="quiet-heading">Quiet hours</h3>

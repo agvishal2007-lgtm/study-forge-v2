@@ -126,8 +126,9 @@ test('the tiles and lists match what was saved', async () => {
   assert.equal(await tile('cards'), '3');
   assert.equal(await tile('weak'), '0');
   const due = await page.getByTestId('due-soon').innerText();
-  assert.match(due, /Tomorrow[\s\S]*Midterm[\s\S]*Start studying[\s\S]*High/);
-  assert.match(due, /Project draft[\s\S]*Get started/);
+  assert.match(due, /Midterm[\s\S]*Exam · High priority · Tomorrow/);
+  assert.match(due, /Project draft[\s\S]*Project · Due/);
+  assert.equal(await page.getByRole('button', { name: 'Mark Midterm done' }).count(), 1, 'each thing is listed once');
   assert.doesNotMatch(due, /Final paper|Late essay/);
   assert.match(await page.getByTestId('overdue').innerText(), /Late essay[\s\S]*3 days overdue/);
   assert.match(await page.getByTestId('today-cards').innerText(), /Terms[\s\S]*3 due/);
@@ -169,6 +170,8 @@ test('the next 7 days list each deadline once, on its day, with a status in word
   await nav('Today');
   const week = page.getByTestId('week-workload');
   await week.waitFor();
+  // Work to do lists the deadlines, so this view opens when it's wanted and then stays open.
+  await week.getByText('Next 7 days, day by day').click();
   const days = week.getByTestId('week-day');
   assert.equal(await days.count(), 7);
   assert.equal(await days.first().getAttribute('data-date'), '2026-11-04');

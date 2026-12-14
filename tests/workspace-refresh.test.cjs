@@ -325,7 +325,7 @@ test('site-wide audit: the main non-editor tools fit phone and desktop views in 
   const views = [
     '/courses', '/calendar/my-schedule', '/schedule', '/schedule/add', '/courses/gpa', '/library', '/import-from-files',
     '/planner', '/calendar', '/calendar?view=plan', '/calendar?view=deadlines',
-    '/calendar/print-study-plan', '/search', '/notes', '/notes/citations',
+    '/calendar/study-plan', '/search', '/notes', '/notes/citations',
     '/record', '/study', '/study/reference', '/study/focus', '/cards', '/practice', '/exams',
     '/progress', '/trash', '/settings', '/settings/school', '/settings/appearance', '/help',
   ];

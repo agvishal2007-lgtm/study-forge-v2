@@ -97,3 +97,58 @@ export function suggestSearches(items: Searchable[], query: string): string[] {
     .slice(0, 5)
     .map(({ title }) => title);
 }
+
+/** How many letters apart two words are, up to a limit. Two swapped letters count as one slip. */
+export function lettersApart(a: string, b: string, limit: number): number {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1;
+  let two: number[] = [];
+  let one = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const same = a[i - 1] === b[j - 1] ? 0 : 1;
+      row[j] = Math.min(one[j] + 1, row[j - 1] + 1, one[j - 1] + same);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], two[j - 2] + 1);
+    }
+    if (Math.min(...row) > limit) return limit + 1;
+    two = one;
+    one = row;
+  }
+  return one[b.length];
+}
+
+/**
+ * The search a student probably meant, using only words that are really in their saved work, so the
+ * suggestion always finds something. Null when nothing saved is close. Short words need to be
+ * spelled right: one letter off "cat" is too many other words.
+ */
+export function didYouMean(items: Pick<Searchable, 'title' | 'body'>[], query: string): string | null {
+  const terms = searchTerms(query);
+  if (terms.length === 0 || terms.length > 8) return null;
+  const seen = new Map<string, number>();
+  for (const { title, body } of items) {
+    for (const [text, worth] of [[title, 5], [body, 1]] as const) {
+      for (const word of normalize(text).match(/[\p{L}\p{N}]+/gu) ?? []) {
+        if (word.length >= 3) seen.set(word, (seen.get(word) ?? 0) + worth);
+      }
+    }
+  }
+  let changed = false;
+  const fixed = terms.map((term) => {
+    if (term.length < 4 || items.some((item) => normalize(`${item.title} ${item.body}`).includes(term))) return term;
+    const limit = term.length >= 7 ? 2 : 1;
+    let best: { word: string; apart: number; count: number } | null = null;
+    for (const [word, count] of seen) {
+      if (word.length < 4) continue;
+      const apart = lettersApart(term, word, limit);
+      if (apart > limit) continue;
+      if (!best || apart < best.apart || (apart === best.apart && count > best.count)) best = { word, apart, count };
+    }
+    if (!best) return term;
+    changed = true;
+    return best.word;
+  });
+  if (!changed) return null;
+  const answer = fixed.join(' ');
+  return items.some((item) => matches(`${item.title} ${item.body}`, fixed)) ? answer : null;
+}
