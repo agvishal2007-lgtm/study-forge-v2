@@ -338,8 +338,8 @@ test('deleting a course keeps its files in the Library', async () => {
   await page.goto(`${URL_BASE}#/trash`);
   await page.getByTestId('trash-list').waitFor();
   await page.getByRole('button', { name: /^Permanently delete Financial Accounting$/ }).click();
-  await page.getByRole('dialog').getByText('Its files stay in your Library').waitFor();
-  await page.getByRole('dialog').getByRole('button', { name: 'Permanently delete' }).click();
+  await page.getByRole('dialog').getByText('notes and other work stay').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete course, keep the work' }).click();
   await page.getByTestId('trash-message').filter({ hasText: 'Permanently deleted “Financial Accounting”.' }).waitFor();
   await openTool(page, 'Library');
   await page.getByRole('link', { name: 'accounting-notes.pdf' }).waitFor();
