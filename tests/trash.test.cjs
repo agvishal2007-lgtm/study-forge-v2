@@ -173,8 +173,8 @@ test('restoring something whose course was permanently deleted brings it back wi
   await openTrash();
   await row('Chemistry').getByText('Course · from Courses').waitFor();
   await page.getByRole('button', { name: 'Permanently delete Chemistry' }).click();
-  await page.getByRole('dialog').getByText('any flashcards stay').waitFor();
-  await page.getByRole('dialog').getByRole('button', { name: 'Permanently delete' }).click();
+  await page.getByRole('dialog').getByText('notes and other work stay').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete course, keep the work' }).click();
   await page.getByRole('button', { name: 'Restore Moles and molarity' }).click();
   await page.getByTestId('trash-message').filter({ hasText: 'came back without a course' }).waitFor();
   await page.goto(`${URL_BASE}#/notes`);

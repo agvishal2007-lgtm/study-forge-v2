@@ -98,3 +98,24 @@ export async function updateGoogleScheduleLinks(grant: GoogleScheduleGrant, meet
   }
   return result;
 }
+
+/** Removes only the copies StudyForge sent: they are found by the id it gave them, so nothing else can match. */
+export async function removeGoogleSchedule(grant: GoogleScheduleGrant, meetings: CalendarEvent[], signal: AbortSignal) {
+  if (isDeviceOnly()) throw new Error('Google Calendar is unavailable in device-only mode.');
+  const ids = new Set<string>();
+  for (const row of meetings) ids.add(await googleScheduleEventId({ date: row.date, title: row.title, start: row.startTime }));
+  const result = { removed: 0, notFound: 0, unconfirmed: ids.size };
+  for (const id of ids) {
+    if (signal.aborted) break;
+    try {
+      const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${id}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${grant.token}` }, signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+      });
+      if (response.ok) result.removed++;
+      else if (response.status === 404 || response.status === 410) result.notFound++;
+      else break;
+      result.unconfirmed--;
+    } catch { break; }
+  }
+  return result;
+}

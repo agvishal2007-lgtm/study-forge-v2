@@ -449,8 +449,8 @@ test('deleting a lesson asks first, and deleting a course keeps its lessons', as
   await page.goto(`${URL_BASE}#/trash`);
   await page.getByTestId('trash-list').waitFor();
   await page.getByRole('button', { name: /^Permanently delete / }).first().click();
-  await page.getByRole('dialog').getByText('any lessons stay in Study').waitFor();
-  await page.getByRole('dialog').getByRole('button', { name: 'Permanently delete' }).click();
+  await page.getByRole('dialog').getByText('notes and other work stay').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete course, keep the work' }).click();
   await page.getByTestId('trash-message').filter({ hasText: 'Permanently deleted' }).waitFor();
   await nav('Study');
   await page.getByRole('heading', { name: 'No course' }).waitFor();

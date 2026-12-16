@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { TRASH_KIND_LABEL, trashRows, type Kind, type Row } from '../data/trashRows';
 import { useRetention } from '../data/trashPolicy';
+import { prepareGoogle } from '../data/googleCalendar';
+import { askToAddSchedule, removeGoogleSchedule } from '../data/googleScheduleWrite';
+import { isDeviceOnly } from '../data/schoolLevel';
+import type { CalendarEvent } from '../data/types';
 import { retentionWords, timeLeftWords } from '../data/trashRules';
 
 const when = (time: number) => (time > 0 ? new Date(time).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '');
@@ -15,6 +19,11 @@ export function TrashPage() {
   const [query, setQuery] = useState('');
   const [doomed, setDoomed] = useState<Row | 'all' | null>(null);
   const [message, setMessage] = useState('');
+  // What's inside the course being deleted. Null until it has been counted.
+  const [inside, setInside] = useState<string[] | null>(null);
+  // The doomed course's class meetings, and whether to remove their Google Calendar copies too.
+  const [classTimes, setClassTimes] = useState<CalendarEvent[]>([]);
+  const [fromGoogle, setFromGoogle] = useState(true);
   const policy = useRetention();
 
   const kinds = useMemo(() => [...new Set((rows ?? []).map((row) => row.kind))], [rows]);
@@ -23,6 +32,39 @@ export function TrashPage() {
     if (rows && kind !== visibleKind) setKind(visibleKind);
   }, [rows, kind, visibleKind]);
   const shown = useMemo(() => (rows ?? []).filter((row) => (visibleKind === 'all' || row.kind === visibleKind) && (!query.trim() || `${row.name} ${row.from}`.toLowerCase().includes(query.trim().toLowerCase()))), [rows, visibleKind, query]);
+
+  const ask = async (row: Row) => {
+    setMessage('');
+    try {
+      setInside(row.everything ? await row.everything.contents() : []);
+      const times = row.classTimes && !isDeviceOnly() ? await row.classTimes() : [];
+      // Loaded now, because Google's window is blocked if it opens late. A failure shows when it's asked for.
+      if (times.length) void prepareGoogle().catch(() => undefined);
+      setClassTimes(times);
+      setFromGoogle(true);
+      setDoomed(row);
+    } catch (problem) {
+      setMessage(`That didn’t work. ${(problem as Error).message}`);
+    }
+  };
+  const holds = doomed && doomed !== 'all' && inside?.length ? doomed.everything : undefined;
+
+  /** Google goes first: once the course is deleted there's nothing left to say which copies were its. */
+  const remove = async (work: () => Promise<void>): Promise<string | void> => {
+    if (!classTimes.length || !fromGoogle) return work();
+    let grant;
+    try {
+      grant = await askToAddSchedule();
+    } catch {
+      throw new Error('Google Calendar wasn’t opened, so nothing was deleted. Try again, or untick the Google Calendar box.');
+    }
+    const found = await removeGoogleSchedule(grant, classTimes, new AbortController().signal);
+    if (found.unconfirmed) throw new Error(`Google Calendar couldn’t be reached for ${found.unconfirmed} class ${found.unconfirmed === 1 ? 'time' : 'times'}, so the course was kept. Try again.`);
+    await work();
+    return found.removed
+      ? `Removed ${found.removed} class ${found.removed === 1 ? 'time' : 'times'} from Google Calendar (${grant.email}).`
+      : `No copies of its class times were found in Google Calendar (${grant.email}).`;
+  };
 
   const attempt = async (work: () => Promise<string | void>, done: string) => {
     setMessage('');
@@ -69,7 +111,7 @@ export function TrashPage() {
                   </span>
                   <span className="row-actions">
                     <button className="button" onClick={() => void attempt(row.restore, `Restored “${row.name}”.`)} aria-label={`Restore ${row.name}`}>Restore</button>
-                    <button className="text-button danger-text" onClick={() => setDoomed(row)} aria-label={`Permanently delete ${row.name}`}>Permanently delete</button>
+                    <button className="text-button danger-text" onClick={() => void ask(row)} aria-label={`Permanently delete ${row.name}`}>Permanently delete</button>
                   </span>
                 </li>
               ))}
@@ -82,21 +124,37 @@ export function TrashPage() {
       {doomed && (
         <ConfirmDialog
           title={doomed === 'all' ? `Permanently delete all ${rows.length} ${rows.length === 1 ? 'item' : 'items'} in Trash?` : `Permanently delete “${doomed.name}”?`}
-          confirmLabel={doomed === 'all' ? 'Empty Trash' : 'Permanently delete'}
+          confirmLabel={doomed === 'all' ? 'Empty Trash' : holds ? 'Delete everything' : 'Permanently delete'}
+          other={holds && doomed !== 'all' ? { label: 'Delete course, keep the work', onClick: () => { setDoomed(null); void attempt(() => remove(doomed.remove), `Permanently deleted “${doomed.name}”. Its work was kept.`); } } : undefined}
           onCancel={() => setDoomed(null)}
           onConfirm={() => {
             const target = doomed;
             setDoomed(null);
             if (target === 'all') {
               void attempt(async () => { for (const row of rows) await row.remove(); }, 'Trash is empty.');
+            } else if (holds) {
+              void attempt(() => remove(holds.remove), `Permanently deleted “${target.name}” and everything in it.`);
             } else {
-              void attempt(target.remove, `Permanently deleted “${target.name}”.`);
+              void attempt(() => remove(target.remove), `Permanently deleted “${target.name}”.`);
             }
           }}
         >
           {doomed === 'all'
-            ? <p>This can’t be undone. Files are deleted from this device for good. Courses and topics you delete this way don’t take their notes, files or other work with them; those stay where they are.</p>
-            : <p>{doomed.warning}</p>}
+            ? <p>This can’t be undone. Files are deleted from this device for good. Courses and topics you delete this way don’t take their notes, files or other work with them; those stay where they are. Nothing is removed from Google Calendar.</p>
+            : holds ? (
+              <>
+                <p>This course holds {inside!.join(', ')}.</p>
+                <p><b>Delete everything</b> removes the course and all of that. A file you also added to another course stays, and so do events copied from Google Calendar.</p>
+                <p><b>Delete course, keep the work</b> removes the course and its class times. Your files, notes and other work stay.</p>
+                <p>Neither can be undone.</p>
+              </>
+            ) : <p>{doomed.warning}</p>}
+          {doomed !== 'all' && classTimes.length > 0 && (
+            <>
+              <label className="check-line"><input type="checkbox" checked={fromGoogle} onChange={(event) => setFromGoogle(event.target.checked)} />Also remove its class times from Google Calendar</label>
+              <p className="muted small">Only copies Study Forge sent there are removed. Google will ask you to choose the account. A downloaded calendar file can’t be taken back: remove those classes in that calendar yourself.</p>
+            </>
+          )}
         </ConfirmDialog>
       )}
     </div>

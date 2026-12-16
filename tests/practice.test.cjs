@@ -366,7 +366,7 @@ test('deleting a course keeps its sets, and deleting a set removes its questions
   await page.goto(`${URL_BASE}#/trash`);
   await page.getByTestId('trash-list').waitFor();
   await page.getByRole('button', { name: /^Permanently delete / }).first().click();
-  await page.getByRole('dialog').getByText('any practice sets stay').waitFor();
+  await page.getByRole('dialog').getByText('1 practice set').waitFor();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
   // Changed our mind: put the course back in use.
   await page.getByRole('button', { name: /^Restore / }).first().click();

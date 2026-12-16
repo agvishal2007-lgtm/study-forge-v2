@@ -1,7 +1,9 @@
+import { courseClassTimes, courseContents, deleteCourseAndContents } from './courseErase';
 import { deleteCourse, deleteMaterial, deleteTopic, listAllCourses, listTrash, setCourseStatus, setMaterialStatus, setTopicStatus } from './store';
 import { deleteTrashEntry, listTrashEntries, restoreFromTrash, type TrashKind } from './trash';
 import { getRetention } from './trashPolicy';
 import { dueAtOnce } from './trashRules';
+import type { CalendarEvent } from './types';
 
 /*
  * One list of everything in Trash, wherever it came from, and one way to restore or delete each
@@ -26,6 +28,9 @@ export interface Row {
   remove: () => Promise<void>;
   /** What permanently deleting it means, in plain words. */
   warning: string;
+  /** For a course with work in it: what's inside, and the choice to delete that too. Never used by the automatic cleanup. */
+  classTimes?: () => Promise<CalendarEvent[]>;
+  everything?: { contents: () => Promise<string[]>; remove: () => Promise<void> };
 }
 
 export async function trashRows(): Promise<Row[]> {
@@ -35,6 +40,8 @@ export async function trashRows(): Promise<Row[]> {
     ...courses.map((course): Row => ({
       key: `course-${course.id}`, kind: 'course', name: course.name, from: 'Courses', deletedAt: course.statusAt,
       restore: () => setCourseStatus(course.id, 'active'), remove: () => deleteCourse(course.id),
+      classTimes: () => courseClassTimes(course.id),
+      everything: { contents: () => courseContents(course.id), remove: () => deleteCourseAndContents(course.id) },
       warning: 'This can’t be undone, but nothing you made is lost. Its files stay in your Library, its notes stay in Notes, any lessons stay in Study, any assignments stay in Planner, any flashcards stay in Flashcards, any practice sets stay in Practice, and exam scores stay in Exam Hall.',
     })),
     ...topics.map((topic): Row => ({

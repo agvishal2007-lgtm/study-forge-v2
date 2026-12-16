@@ -111,6 +111,80 @@ test('a course in the bin is restorable, and only "remove for good" ends it', as
   assert.equal(await page.getByRole('link', { name: /Biology/ }).count(), 0, 'the course is gone for good');
 });
 
+test('deleting a course for good can take everything in it, or keep the work', async () => {
+  const make = async (name, note) => {
+    await page.goto(`${URL_BASE}#/courses`);
+    await revealCourseForm(page);
+    await page.getByLabel('Course name').fill(name);
+    await page.getByRole('button', { name: 'Create course' }).click();
+    await page.getByRole('heading', { name, level: 1 }).waitFor();
+    const courseId = page.url().split('/courses/')[1].split(/[?/]/)[0];
+    await page.evaluate(({ courseId, note }) => new Promise((resolve, reject) => {
+      const open = indexedDB.open('study-forge');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const tx = open.result.transaction('notes', 'readwrite');
+        tx.objectStore('notes').put({ id: `note-${note}`, title: note, body: 'x', courseId, topicId: null, materialId: null, createdAt: 1, updatedAt: 1 });
+        tx.oncomplete = () => { open.result.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+    }), { courseId, note });
+    await page.getByRole('button', { name: 'Move to Trash' }).click();
+    await page.getByRole('heading', { name: 'Courses', level: 1 }).waitFor();
+    await page.goto(`${URL_BASE}#/trash`);
+    await page.getByRole('button', { name: `Permanently delete ${name}` }).click();
+    await page.getByRole('dialog').getByText('This course holds 1 note.').waitFor();
+  };
+  const noteIds = () => page.evaluate(() => new Promise((resolve) => {
+    const open = indexedDB.open('study-forge');
+    open.onsuccess = () => {
+      const request = open.result.transaction('notes').objectStore('notes').getAllKeys();
+      request.onsuccess = () => { open.result.close(); resolve(request.result); };
+    };
+  }));
+
+  await make('Chemistry', 'kept');
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete course, keep the work' }).click();
+  await page.getByTestId('trash-message').filter({ hasText: 'Its work was kept' }).waitFor();
+  await make('Physics', 'gone');
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click();
+  await page.getByTestId('trash-message').filter({ hasText: 'everything in it' }).waitFor();
+  const ids = await noteIds();
+  assert.ok(ids.includes('note-kept'), 'keeping the work keeps the note');
+  assert.ok(!ids.includes('note-gone'), 'delete everything takes the note');
+});
+
+test('deleting a course can take its class times out of Google Calendar', async () => {
+  const deleted = [];
+  await context.route('https://accounts.google.com/gsi/client', (route) => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.google = { accounts: { oauth2: { hasGrantedAllScopes: () => true, initTokenClient(config) { return { requestAccessToken: () => config.callback({ access_token: 'fake' }) }; } } } };`,
+  }));
+  await context.route('https://www.googleapis.com/**', (route) => {
+    if (route.request().method() !== 'DELETE') return route.fulfill({ json: { email: 'fake@example.com', verified_email: true } });
+    deleted.push(route.request().url().split('/').pop());
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto(`${URL_BASE}#/trash`);
+  await page.evaluate(() => new Promise((resolve) => {
+    const open = indexedDB.open('study-forge');
+    open.onsuccess = () => {
+      const tx = open.result.transaction(['courses', 'calendarEvents'], 'readwrite');
+      tx.objectStore('courses').put({ id: 'art', name: 'Art', code: '', color: '#468', term: '', position: 9, status: 'trashed', statusAt: Date.now(), createdAt: 1, updatedAt: 1 });
+      for (const date of ['2027-02-01', '2027-02-08']) tx.objectStore('calendarEvents').put({ id: `art-${date}`, title: 'Art', courseId: 'art', kind: 'Class', date, startTime: '09:00', endTime: '10:00', location: '', source: 'schedule', hidden: false });
+      tx.oncomplete = () => { open.result.close(); resolve(); };
+    };
+  }));
+  await page.reload();
+  await page.getByRole('button', { name: 'Permanently delete Art' }).click();
+  await page.waitForFunction(() => !!window.google);
+  await page.getByRole('dialog').getByLabel('Also remove its class times from Google Calendar').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click();
+  await page.getByTestId('trash-message').filter({ hasText: 'Removed 2 class times from Google Calendar' }).waitFor();
+  assert.equal(new Set(deleted).size, 2);
+  assert.ok(deleted.every((id) => /^[0-9a-f]{64}$/.test(id)), 'only Study Forge’s own copies are asked for');
+});
+
 test('no uncaught errors happened during the whole run', () => {
   assert.deepEqual(pageErrors, []);
 });
