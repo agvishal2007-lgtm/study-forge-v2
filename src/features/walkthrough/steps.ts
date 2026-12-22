@@ -160,7 +160,7 @@ const TOUR_STEPS: TourStep[] = [
     route: '/practice',
     target: ['[data-tour="new-practice"]'],
     title: 'Practice',
-    body: 'Write your own questions, answer them without your notes, and check your work. Study Forge shows what you missed, and Why was I wrong? opens where the answer came from. Combine practice sets copies their saved questions into one new set. The calculator is here when a question needs working out.',
+    body: 'Write your own questions, answer them without your notes, and check your work. Study Forge shows what you missed, and Why was I wrong? opens where the answer came from. When you finish, missed questions can become flashcards. Combine practice sets copies their saved questions into one new set. The calculator is here when a question needs working out.',
   },
   {
     id: 'games',

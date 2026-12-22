@@ -271,6 +271,17 @@ test('completed practice previews selected mistakes and saves a class-linked rev
   } finally { await editor.close(); }
 });
 
+test('missed questions become flashcards once, ready to review', async () => {
+  const offer = page.getByTestId('missed-cards');
+  await offer.getByRole('button', { name: /from what you missed$/ }).click();
+  await offer.getByRole('link', { name: 'Review them' }).waitFor();
+  assert.equal(await offer.getByRole('button').count(), 0, 'no second deck is offered');
+  await page.setViewportSize({ width: 375, height: 800 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await offer.screenshot({ path: path.join(shots, 'missed-cards.png') });
+  await page.setViewportSize({ width: 1280, height: 800 });
+});
+
 test('review note rules omit later answer keys and include marked weak answers without changing their result', async () => {
   const { reviewEntries, reviewBody } = await import('../src/data/practiceReviewNote.ts');
   const choices = ['Your choice', 'Answer key'];

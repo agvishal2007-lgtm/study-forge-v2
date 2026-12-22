@@ -20,6 +20,8 @@ import type { Course, PracticeSet } from '../data/types';
 import { getExamResult } from '../data/exams';
 import { listPracticeRetries } from '../data/practiceRetries';
 import { retryMisses } from '../data/practiceRetryRules';
+import { MissedToCards } from '../components/MissedToCards';
+import { formatDate } from '../data/format';
 import { PracticeRetrySchedule } from '../components/PracticeRetrySchedule';
 import { savedStudySource, savedStudySourceLabel, safeReadingSource } from '../data/readingCards';
 
@@ -282,6 +284,13 @@ export function PracticeSessionPage() {
           </section>
         )}
         <PracticeReviewNote key={session.id} attempts={results} questions={questions} sets={practiceSets} courses={practiceCourses} />
+        <MissedToCards key={'cards' + session.id} name={'practice ' + formatDate(Date.now())} courseId={courseId || null}
+          missed={missedIds.flatMap((id) => {
+            const missed = questions.get(id);
+            if (!missed) return [];
+            const answer = missed.options.length > 0 ? missed.options[missed.correctOption ?? -1] ?? '' : missed.modelAnswer || missed.accepted[0] || '';
+            return [{ prompt: missed.prompt, answer, explanation: missed.explanation }];
+          })} />
         <PracticeRetrySchedule key={session.id} questionIds={missedIds} courseId={courseId} />
         <p className="muted">This counts answers, not mastery. Getting a question right once doesn't mean it's learned.</p>
         <div className="session-actions">

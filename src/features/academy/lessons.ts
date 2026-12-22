@@ -163,7 +163,7 @@ export const MODULES: Module[] = [
             { text: 'Water', correct: false, why: 'A plant takes in water; it doesn’t make it. Pale leaves mean less chlorophyll.' },
           ],
         },
-        feedback: 'That’s how Practice works: choose, press Submit, then read why. Your latest answer to each question is what counts.',
+        feedback: 'That’s how Practice works: choose, press Submit, then read why. Your latest answer to each question is what counts. At the end, you can make flashcards from what you missed.',
         tip: 'After practice or a checked exam, retry what you missed now or schedule it for later. If a question has a saved source, open it to see the original material.',
       },
       {

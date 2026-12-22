@@ -8,6 +8,7 @@ import { examScore, pendingChecks } from '../data/examRules';
 import { checkExamAnswer, deleteExamResult, getExamResult } from '../data/exams';
 import { formatDate } from '../data/format';
 import { useLive } from '../data/useLive';
+import { MissedToCards } from '../components/MissedToCards';
 import type { PracticeResult } from '../data/types';
 import { listPracticeQuestions } from '../data/practice';
 import { retryMisses } from '../data/practiceRetryRules';
@@ -59,6 +60,8 @@ export function ExamResultPage() {
       {toPractice.length > 0 && <p className="exam-result-score" data-testid="exam-practice-next">Practice next: <strong>{toPractice.slice(0, 4).join(', ')}</strong>{toPractice.length > 4 ? `, and ${toPractice.length - 4} more` : ''}</p>}
       {missedIds.length > 0 && <p className="session-actions"><Link className="button primary" to={`/practice/session?mode=exam-retry&exam=${encodeURIComponent(result.id)}`}>Practice your mistakes</Link></p>}
       </section>
+      <MissedToCards key={'cards' + result.id} name={result.name} courseId={result.courseId || null}
+        missed={result.items.filter((item) => item.result === 'wrong' || item.result === 'partial').map((item) => ({ prompt: item.prompt, answer: item.correctText, explanation: item.explanation }))} />
       <PracticeRetrySchedule key={result.id} questionIds={missedIds} courseId={result.courseId ?? ''} />
       <h2>Your answers</h2>
       <ol className="exam-review">
