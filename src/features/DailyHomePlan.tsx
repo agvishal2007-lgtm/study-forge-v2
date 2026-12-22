@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { assignmentGoogleFile } from '../data/assignmentGoogleFile';
 import { cleanSteps } from '../data/stepRules';
@@ -6,10 +6,11 @@ import { addDays, clashesInDay, describeTime } from '../data/calendarRules';
 import { formatDay } from '../data/dateFormat';
 import { markPlannerDone } from '../data/planner';
 import { describeDue, groupOf, isDone } from '../data/plannerRules';
+import { PLANS_CHANGED, WORK_DAYS_KEY as KEY, plansChanged } from '../data/plans';
+import type { PlanSession } from '../data/studyPlanRules';
 import type { CalendarEvent, Course, Material, PlannerItem } from '../data/types';
 import './DailyHomePlan.css';
 
-const KEY = 'study-forge-work-days-v1';
 type Day = { date: string; time: string };
 export type HomeClass = { key: string; title: string; courseId: string; startTime: string; endTime: string };
 type AgendaItem = { key: string; title: string; courseId: string | null; startTime: string; endTime: string; place: string; kind: string; to: string };
@@ -23,7 +24,7 @@ function readPlan(): Record<string, string> {
 
 const WEEK_ROWS = 8;
 
-export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [], week = [], orderNote, suggested = [] }: {
+export function DailyHomePlan({ now, classes, events, work, courses, materials, schoolIsClosed, closures = [], week = [], orderNote, suggested = [], sessions = [] }: {
   now: Day; classes: HomeClass[]; events: CalendarEvent[]; work: PlannerItem[]; courses: Course[]; materials: Material[]; schoolIsClosed: boolean;
   /** Names of today's "No classes" calendar entries, so the notice says why. */
   closures?: string[];
@@ -33,9 +34,23 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
   orderNote?: ReactNode;
   /** Today's study plan times still ahead. Suggestions only: nothing is on the calendar. */
   suggested?: { key: string; title: string; startTime: string; endTime: string }[];
+  /** Every upcoming study plan time, so a piece of work shows when to do it beside when it's due. */
+  sessions?: PlanSession[];
 }) {
   const [planned, setPlanned] = useState(readPlan);
   const [error, setError] = useState('');
+  // Another device's plan arriving through sync shows up without a reload.
+  useEffect(() => {
+    const reread = () => setPlanned(readPlan());
+    window.addEventListener(PLANS_CHANGED, reread);
+    return () => window.removeEventListener(PLANS_CHANGED, reread);
+  }, []);
+  const studyTime = (id: string) => {
+    const session = sessions.find(entry => entry.itemId === id);
+    if (!session) return '';
+    const day = session.date === now.date ? 'today' : formatDay(session.date, { weekday: 'long' });
+    return 'Suggested study time: ' + day + ', ' + describeTime(session);
+  };
   const tomorrow = addDays(now.date, 1);
   const stepNow = (item: PlannerItem) => cleanSteps(item.steps).find(step => !step.done && (!step.targetDate || step.targetDate <= now.date));
   const courseNames = new Map(courses.map(course => [course.id, course.name]));
@@ -84,6 +99,7 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
     setPlanned(value);
     try {
       localStorage.setItem(KEY, JSON.stringify(value));
+      plansChanged();
       setError('');
     } catch { setError('This plan will last until you close this tab. This browser did not let Study Forge save it.'); }
   };
@@ -93,6 +109,7 @@ export function DailyHomePlan({ now, classes, events, work, courses, materials, 
       <div>
         <Link className="daily-home-title" to={'/planner/' + encodeURIComponent(item.id)}>{item.title}</Link>
         <small className="muted">{[item.courseId && courseNames.get(item.courseId), item.type, item.priority === 'High' ? 'High priority' : '', item.dueDate ? describeDue(item, now) : 'No deadline'].filter(Boolean).join(' · ')}</small>
+        {studyTime(item.id) && <small className="muted daily-home-study-time">{studyTime(item.id)}</small>}
         {/* Saved Google work and attached files open right from the row. */}
         {resumeLinks(item)}
       </div>

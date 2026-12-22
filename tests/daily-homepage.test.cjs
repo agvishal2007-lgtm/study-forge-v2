@@ -289,3 +289,38 @@ test('a course and calendar alone create no sample or practice, and Today sugges
   await page.getByText('This lesson was not generated from your class materials.',{exact:true}).waitFor();
   assert.deepEqual(await records('count'), [1,2,2,2]);
 });
+test('work shows its suggested study time, and planned days are kept with the synced settings', async t => {
+  const page = await home(t,1280);
+  const work = page.getByTestId('daily-home').getByRole('region',{name:'Work to do'});
+  await work.getByRole('listitem').filter({hasText:'History paper'}).getByText(/^Suggested study time: /).waitFor();
+  await work.getByLabel('Work day for History paper').selectOption('2026-12-09');
+  await page.waitForFunction(() => new Promise(resolve => { const request=indexedDB.open('study-forge');request.onsuccess=()=>{const db=request.result;const read=db.transaction('settings').objectStore('settings').get('plans');read.onsuccess=()=>{db.close();resolve(read.result?.value.workDays.paper==='2026-12-09');};};}));
+});
+test('the first screen says what each school level changes, and the tour ends at the Academy', async t => {
+  const context = await browser.newContext({viewport:{width:375,height:800},serviceWorkers:'block'});
+  t.after(() => context.close());
+  const page = await context.newPage();
+  await page.goto(root + '#/');
+  await page.getByRole('radio',{name:/Elementary/}).check();
+  const changes = page.getByTestId('level-changes');
+  await changes.getByText('Your work stays on this device, with no account').waitFor();
+  await page.getByRole('radio',{name:/College/}).check();
+  await changes.getByText('Timed practice exams in Exam Hall').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+  await page.screenshot({path:'../welcome-phone.png'});
+  const returning = await browser.newContext({viewport:{width:375,height:800},serviceWorkers:'block'});
+  t.after(() => returning.close());
+  await returningStudent(returning);
+  const tour = await returning.newPage();
+  await tour.goto(root + '#/');
+  await tour.getByRole('button',{name:'New here? Take the short tour'}).click();
+  const card = tour.getByTestId('tour-card');
+  await card.waitFor();
+  // The courses step waits for a real course; one saved here stands in for typing it.
+  await tour.evaluate(() => new Promise((resolve,reject) => { const request=indexedDB.open('study-forge');request.onerror=()=>reject(request.error);request.onsuccess=()=>{const db=request.result;const tx=db.transaction('courses','readwrite');tx.objectStore('courses').put({id:'c1',name:'Biology',createdAt:1,updatedAt:1});tx.oncomplete=()=>{db.close();resolve();};};}));
+  const finish = card.getByRole('button',{name:'Learn more in the Academy'});
+  for (let i=0;i<12 && !(await finish.count());i++) await card.getByRole('button',{name:/^(Start|Next)$/}).click();
+  await finish.click();
+  await tour.waitForURL('**/#/help');
+  await card.waitFor({state:'detached'});
+});

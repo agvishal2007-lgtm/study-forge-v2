@@ -295,9 +295,10 @@ export function TodayPage() {
   const todaySlots = !schoolIsClosed && timetableIsInDate && useDailySchedule && timetable
     ? slotsAfterSpecial(classSlots(timetable, scheduleDay, courses.map((course) => course.id)), special)
     : [];
-  const suggested = planFor({ events: calendarEvents, items: plannerItems, courses, timetable, specialDays, school,
+  const sessions = planFor({ events: calendarEvents, items: plannerItems, courses, timetable, specialDays, school,
     times: savedStudyTimes(school.level), now, skipped: savedSkipped(now.date) })
-    .plan.sessions.filter((session) => session.date === now.date && session.endTime > now.time);
+    .plan.sessions.filter((session) => session.date > now.date || (session.date === now.date && session.endTime > now.time));
+  const suggested = sessions.filter((session) => session.date === now.date);
   const simpleWork = [...overdue, ...dueSoon].slice(0, 3);
   const weekHours = week.reduce((value, day) => value + day.estimatedHours, 0);
   const weekUnestimated = week.reduce((value, day) => value + day.unestimated, 0);
@@ -363,6 +364,7 @@ export function TodayPage() {
       <DailyHomePlan now={now} events={calendarEvents} work={sorted} courses={courses} materials={materials} schoolIsClosed={schoolIsClosed} closures={noClasses.map((event) => event.title)}
         week={dueSoon}
         suggested={suggested}
+        sessions={sessions}
         orderNote={dueSoon.length > 1 && <p className="muted small" data-testid="today-order">In your order: {PRIORITY_MODE_LABEL[order]}. <Link to="/planner">Change it in the Planner</Link>.</p>}
         classes={todaySlots.length ? todaySlots.map((slot, index) => ({
           key: `slot-${index}-${slot.courseId}`, title: named(slot.courseId), courseId: slot.courseId,

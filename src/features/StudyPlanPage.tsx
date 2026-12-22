@@ -15,6 +15,7 @@ import { planFor, savedSkipped, savedStudyTimes, skippedKey, timesKey } from '..
 import { formatDuration } from '../data/studyTimeRules';
 import { getTimetable } from '../data/timetable';
 import { useLive } from '../data/useLive';
+import { plansChanged } from '../data/plans';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const keep = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* It lasts until the page closes. */ } };
@@ -57,6 +58,7 @@ export function StudyPlanPage() {
     if (value.from >= value.to || (value.schoolFrom && value.schoolFrom >= value.schoolTo)) return;
     setChosen({ level, times: value });
     keep(timesKey(level), value);
+    plansChanged();
   };
   const skip = (session: PlanSession) => {
     const next = [...skipped, `${session.itemId}|${session.date}`];

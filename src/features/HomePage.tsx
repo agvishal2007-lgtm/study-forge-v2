@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { markWelcomeSeen } from '../data/firstVisit';
-import { allowsAccounts, LEVEL_GRADES, schoolLevelLabel, SCHOOL_LEVELS, setSchool, useSchool } from '../data/schoolLevel';
+import { allowsAccounts, LEVEL_GRADES, schoolLevelLabel, SCHOOL_LEVELS, setSchool, useSchool, levelChanges } from '../data/schoolLevel';
 
 const PATHS = [
   { title: 'Plan your week', body: 'Keep classes, assignments, and deadlines together.' },
@@ -38,6 +38,7 @@ export function HomePage() {
               <input type="radio" name="home-school" checked={school.level === level} onChange={() => setSchool({ level })} />
               <span><strong>{schoolLevelLabel(level, school.collegeLabel)}</strong>{level !== 'college' && <small>{LEVEL_GRADES[level]}</small>}</span>
             </label>)}</div>
+            <ul className="muted small" data-testid="level-changes" aria-label="What this choice changes">{levelChanges(school.level).map(change => <li key={change}>{change}</li>)}</ul>
             <p className="muted small">This sets the words and tools you see. Change it anytime in Settings.</p>
           </fieldset>
           <p className="home-actions"><button className="button primary" onClick={enter}>Start using it</button></p>

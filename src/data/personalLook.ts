@@ -19,7 +19,7 @@ const GUEST = 'guest';
 const EXACT = new Set([
   'study-forge-theme', 'study-forge-theme-override', 'study-forge-theme-place', 'study-forge-theme-sun',
   'study-forge-date-order', 'study-forge-clock',
-  'study-forge-today-greeting-name', 'study-forge-focus-mix',
+  'study-forge-today-greeting-name', 'study-forge-focus-mix', 'study-forge-work-days-v1',
   'study-forge-today-shortcuts', 'study-forge-start-page', 'study-forge-reading-font', 'study-forge-interface-contrast',
   'study-forge-canvas-tone', 'study-forge-accent', 'study-forge-workspace-view', 'study-forge-heading-alignment',
   'study-forge-button-alignment', 'study-forge-reading-spacing', 'study-forge-reading-width', 'study-forge-text',
@@ -88,7 +88,7 @@ export function forgetLook(uid: string): void {
 }
 
 // Who they are and what they listen to isn't the look, so these don't count as having chosen one.
-const NOT_LOOK = new Set(['study-forge-today-greeting-name', 'study-forge-focus-mix']);
+const NOT_LOOK = new Set(['study-forge-today-greeting-name', 'study-forge-focus-mix', 'study-forge-work-days-v1']);
 
 /** Whether any look has been chosen in this browser for whoever is using it now. */
 export function hasLookHere(): boolean {

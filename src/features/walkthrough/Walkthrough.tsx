@@ -582,7 +582,7 @@ function Overlay({ step, full, onStep, onPause, onFinish, onRestart, onFull }: {
         </div>
         <div className="tour-actions">
           {isLast
-            ? <><button ref={primary} className="button primary" onClick={onFinish}>Finish</button>{!full && <button className="button" onClick={onFull}>See every part</button>}</>
+            ? <><button ref={primary} className="button primary" onClick={onFinish}>Finish</button>{!full && <button className="button" onClick={onFull}>See every part</button>}<button className="button" onClick={() => { onFinish(); navigate('/help'); }}>Learn more in the Academy</button></>
             : <button ref={primary} className="button primary" disabled={waiting || nextLocked} onClick={() => onStep(step + 1)}>{isFirst ? 'Start' : 'Next'}</button>}
           {!isFirst && <button className="button" onClick={() => onStep(step - 1)}>Back</button>}
           {!isFirst && !isLast && <button className="text-button" onClick={onRestart}>Start over</button>}

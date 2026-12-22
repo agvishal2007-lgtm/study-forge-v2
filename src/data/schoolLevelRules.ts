@@ -156,3 +156,12 @@ export function estimateGpa(percents: (number | null)[]): number | null {
   if (!graded.length) return null;
   return Math.round((graded.reduce((sum, value) => sum + letterFor(value).points, 0) / graded.length) * 100) / 100;
 }
+
+/** What choosing a school level actually changes, in a few words each, for the first screen. */
+export const levelChanges = (level: SchoolLevel): string[] => [
+  showsExamTools(level) ? 'Timed practice exams in Exam Hall' : 'No timed exams or live transcripts',
+  ...(showsAdmissionsPrep(level) ? ['Admissions test practice'] : []),
+  ...(showsGpa(level) ? ['Letter grades and a GPA estimate'] : []),
+  ...(level === 'elementary' || level === 'middle' ? ['Questions are read aloud more slowly'] : []),
+  allowsAccounts(level) ? 'You can sign in to sync devices' : 'Your work stays on this device, with no account',
+];

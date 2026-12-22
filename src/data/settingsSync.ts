@@ -4,6 +4,8 @@ import { getThemeChoice, getThemeOverride, getThemePlace, restoreTheme, type Loo
 import { getDisplayPrefs, setDisplayPref, type DisplayPrefs } from './displayPrefs';
 import { saveMode, savePinned, saveWeights, savedMode, savedPinned, savedWeights } from './priorityChoice';
 import { SCHOOL_LEVELS, TERM_KINDS, allowsAccounts, getSchool, isCollegeLabel, isCourseLabel, setSchool, type SchoolChoice } from './schoolLevel';
+import { PLANS_CHANGED, WORK_DAYS_KEY } from './plans';
+import { timesKey } from './studyPlanFor';
 import { FOCUS_CHANGED, restoreSavedLayers, savedMix, type SavedMix } from './focusSounds';
 import { getRetention, retentionChosen, setRetention } from './trashPolicy';
 import { isRetention, type Retention } from './trashRules';
@@ -31,6 +33,10 @@ interface Sounds { layers: SavedMix['layers'] }
 interface Trash { retention: Retention }
 /** The name Today greets the student by. It belongs to the student, so it follows them. */
 interface Greeting { name: string }
+/** Work days picked on Today, and study hours for each school level that has any. */
+interface Plans { workDays: unknown; times: Record<string, unknown> }
+const stored = (key: string): unknown => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
+const plansNow = (): Plans => ({ workDays: stored(WORK_DAYS_KEY), times: Object.fromEntries(SCHOOL_LEVELS.filter(allowsAccounts).flatMap((level) => { const value = stored(timesKey(level)); return value ? [[level, value]] : []; })) });
 export const GREETING_KEY = 'study-forge-today-greeting-name';
 export const GREETING_CHANGED = 'study-forge-greeting-changed';
 const greetingNow = (): Greeting => { try { return { name: localStorage.getItem(GREETING_KEY) ?? '' }; } catch { return { name: '' }; } };
@@ -48,7 +54,7 @@ const schoolNow = (): School => {
 };
 
 /** Saves a setting only when it really changed, so two devices never bounce the same value back and forth. */
-async function record(id: 'appearance' | 'priorities' | 'school' | 'sounds' | 'trash' | 'greeting', value: unknown) {
+async function record(id: 'appearance' | 'priorities' | 'school' | 'sounds' | 'trash' | 'greeting' | 'plans', value: unknown) {
   const db = await getDb();
   const before = await db.get('settings', id);
   if (before && JSON.stringify(before.value) === JSON.stringify(value)) return;
@@ -65,6 +71,7 @@ export function watchSettings(): () => void {
     if (which === 'priorities') void record('priorities', prioritiesNow()).catch(() => undefined);
     else if (which === 'trash') void record('trash', trashNow()).catch(() => undefined);
     else if (which === 'school') void record('school', schoolNow()).catch(() => undefined);
+    else if (which === 'plans') void record('plans', plansNow()).catch(() => undefined);
     else if (which === 'greeting') void record('greeting', greetingNow()).catch(() => undefined);
     else void record('appearance', appearanceNow()).catch(() => undefined);
   };
@@ -97,14 +104,26 @@ export async function recordCurrentSettings(): Promise<void> {
   if (!(await db.get('settings', 'sounds')) && soundsNow().layers.length > 0) await record('sounds', soundsNow());
   if (!(await db.get('settings', 'trash')) && retentionChosen()) await record('trash', trashNow());
   if (!(await db.get('settings', 'greeting')) && greetingNow().name) await record('greeting', greetingNow());
+  if (!(await db.get('settings', 'plans')) && (plansNow().workDays || Object.keys(plansNow().times).length)) await record('plans', plansNow());
 }
 
 /** Puts back settings that arrived from another device. */
 export async function applySyncedSettings(): Promise<void> {
   const db = await getDb();
   const [appearance, priorities, school, sounds, trash, greeting] = await Promise.all([db.get('settings', 'appearance'), db.get('settings', 'priorities'), db.get('settings', 'school'), db.get('settings', 'sounds'), db.get('settings', 'trash'), db.get('settings', 'greeting')]);
+  const plans = await db.get('settings', 'plans');
   applying = true;
   try {
+    if (plans) {
+      const value = plans.value as Partial<Plans>;
+      const before = JSON.stringify(plansNow());
+      try {
+        // Readers check the shape of what they read, so a bad record only means no plan shown.
+        if (value.workDays && typeof value.workDays === 'object') localStorage.setItem(WORK_DAYS_KEY, JSON.stringify(value.workDays));
+        for (const level of SCHOOL_LEVELS.filter(allowsAccounts)) if (value.times?.[level]) localStorage.setItem(timesKey(level), JSON.stringify(value.times[level]));
+        if (JSON.stringify(plansNow()) !== before) window.dispatchEvent(new Event(PLANS_CHANGED));
+      } catch { /* storage unavailable */ }
+    }
     if (appearance) {
       const value = appearance.value as Partial<Appearance>;
       const before = appearanceNow();
