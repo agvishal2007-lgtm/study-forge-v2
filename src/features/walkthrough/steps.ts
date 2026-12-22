@@ -181,7 +181,7 @@ const TOUR_STEPS: TourStep[] = [
     route: '/progress',
     target: ['[data-tour="progress-streak"]'],
     title: 'Progress',
-    body: 'See your study streak, what you reviewed this week, and which topics need another look. It counts your saved work only and never predicts a grade.',
+    body: 'See your study streak, what you reviewed this week, and which topics need another look. Work on next takes you straight to them. It counts your saved work only and never predicts a grade.',
   },
   {
     id: 'calendar',

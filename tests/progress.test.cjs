@@ -126,6 +126,16 @@ test('Today shows the streak tile', async () => {
   await page.getByTestId('tile-streak').waitFor();
 });
 
+test('what to work on is listed, and each line goes straight there', async () => {
+  await page.clock.setFixedTime(new Date('2026-12-07T14:30:00-05:00'));
+  await page.goto(`${URL_BASE}#/progress`);
+  await page.reload();
+  const next = page.getByTestId('work-on-next');
+  await next.getByText('1 card due').waitFor();
+  await next.getByRole('link', { name: 'Review due cards' }).click();
+  await page.getByRole('button', { name: 'Reveal answer' }).waitFor();
+});
+
 test('it fits a phone', async () => {
   await page.setViewportSize({ width: 360, height: 700 });
   await page.goto(`${URL_BASE}#/progress`);

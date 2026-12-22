@@ -8,8 +8,9 @@ import { isDue, isWeak } from '../data/flashcardRules';
 import { listCheckpoints, listLessons, listProgress } from '../data/guided';
 import { listPlannerItems } from '../data/planner';
 import { isDone, localNow } from '../data/plannerRules';
-import { listPracticeAttempts, listPracticeQuestions, listPracticeSets } from '../data/practice';
-import { accuracyOf, latestAnswers } from '../data/practiceRules';
+import { listAllTopics, listPracticeAttempts, listPracticeQuestions, listPracticeSets } from '../data/practice';
+import { accuracyOf, latestAnswers, mistakesIn, weakTopics } from '../data/practiceRules';
+import { topicLabeler } from './PracticePage';
 import { activityWeeks, dayOf, lastDays, streaksFrom, totalsByDay } from '../data/progressRules';
 import { listAllCourses } from '../data/store';
 import { listStudyDays } from '../data/studyLog';
@@ -23,11 +24,11 @@ export function ProgressPage() {
   const { data, error } = useLive(async () => {
     const [courses, studyDays, attempts, questions, sets, exams] = await Promise.all([listAllCourses(), listStudyDays(), listPracticeAttempts(), listPracticeQuestions(), listPracticeSets(), listExamResults()]);
     const [cards, decks, cardProgress, lessons, checkpoints, progress, planner, studyTime] = await Promise.all([listCards(), listDecks(), listCardProgress(), listLessons(), listCheckpoints(), listProgress(), listPlannerItems(), listStudyTime()]);
-    return { focusSessions: await listFocusSessions(), courses, studyDays, attempts, questions, sets, exams, cards, decks, cardProgress, lessons, checkpoints, progress, planner, studyTime };
+    return { topics: await listAllTopics(), focusSessions: await listFocusSessions(), courses, studyDays, attempts, questions, sets, exams, cards, decks, cardProgress, lessons, checkpoints, progress, planner, studyTime };
   }, []);
   if (error) return <div className="page"><h1>Progress</h1><p className="error" role="alert">Your progress couldn't be loaded. {error.message}</p></div>;
   if (!data) return <p className="page muted">Loading…</p>;
-  const { focusSessions, courses, studyDays, attempts, questions, sets, exams, cards, decks, cardProgress, lessons, checkpoints, progress, planner, studyTime } = data;
+  const { topics, focusSessions, courses, studyDays, attempts, questions, sets, exams, cards, decks, cardProgress, lessons, checkpoints, progress, planner, studyTime } = data;
 
   const today = localNow().date;
   const logged = totalsByDay(studyDays);
@@ -87,6 +88,20 @@ export function ProgressPage() {
     { id: 'done', label: 'Planner items done', value: planner.filter(isDone).length },
   ];
 
+  // What the numbers below suggest doing, each one a tap away. Nothing here is a prediction.
+  const dueCount = cards.filter((card) => isDue(cardProgress.get(card.id), today)).length;
+  const weakCount = cards.filter((card) => isWeak(cardProgress.get(card.id))).length;
+  const mistakeCount = mistakesIn(questions, attempts).length;
+  const nextUp = [
+    ...(dueCount ? [{ to: '/cards/review', label: 'Review due cards', why: plural(dueCount, 'card') + ' due' }] : []),
+    ...(weakCount ? [{ to: '/cards/review?mode=weak', label: 'Practice weak cards', why: plural(weakCount, 'card') + ' you keep missing' }] : []),
+    ...(mistakeCount ? [{ to: '/practice/session?mode=mistakes', label: 'Fix practice mistakes', why: plural(mistakeCount, 'question') + ' to fix' }] : []),
+    ...weakTopics(questions, attempts, topicLabeler(sets, topics)).slice(0, 3).map((topic) => ({
+      to: '/practice/session?mode=topic&topic=' + encodeURIComponent(topic.label), label: 'Practice ' + topic.label, why: topic.percent + '% so far' })),
+    ...lessons.filter((lesson) => checkpoints.some((checkpoint) => checkpoint.lessonId === lesson.id && progress.get(checkpoint.id)?.status === 'needs-review'))
+      .slice(0, 3).map((lesson) => ({ to: '/study/lessons/' + encodeURIComponent(lesson.id), label: 'Go back to ' + lesson.title, why: 'A checkpoint needs review' })),
+  ];
+
   return (
     <div className="page dashboard">
       <header className="workspace-page-head">
@@ -109,6 +124,15 @@ export function ProgressPage() {
         ))}
       </div>
       <div className="dash-grid">
+        {nextUp.length > 0 && <section className="dash-card dash-wide" aria-labelledby="next-heading" data-testid="work-on-next">
+          <h2 id="next-heading">Work on next</h2>
+          <ul className="dash-rows">
+            {nextUp.map((entry) => <li key={entry.to + entry.label} className="dash-simple-row">
+              <Link className="dash-what" to={entry.to}>{entry.label}</Link>
+              <span className="dash-next">{entry.why}</span>
+            </li>)}
+          </ul>
+        </section>}
         <section className="dash-card dash-wide" aria-labelledby="activity-heading">
           <h2 id="activity-heading">The last 12 weeks</h2>
           <p className="dash-note">A filled square is a day you studied.</p>
