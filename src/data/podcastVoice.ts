@@ -1,3 +1,5 @@
+import { getLevel } from './schoolLevel';
+
 /** The browser's own speech in and out. Nothing here is stored or sent by Study Forge itself. */
 type Recognition = {
   lang: string; interimResults: boolean; maxAlternatives: number;
@@ -35,6 +37,9 @@ export function say(text: string, done?: () => void) {
   if (!speech || typeof SpeechSynthesisUtterance === 'undefined') { finish(); return; }
   const words = new SpeechSynthesisUtterance(text.replace(/_{3,}/gu, 'blank'));
   words.lang = 'en-US';
+  // Younger students get a slower voice.
+  const level = getLevel();
+  words.rate = level === 'elementary' ? 0.8 : level === 'middle' ? 0.9 : 1;
   words.onend = finish;
   words.onerror = finish;
   speech.speak(words);

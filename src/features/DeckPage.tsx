@@ -16,6 +16,7 @@ import { localNow } from '../data/plannerRules';
 import { listAllCourses, listTopics } from '../data/store';
 import type { Flashcard } from '../data/types';
 import { useLive } from '../data/useLive';
+import { courseExample } from '../data/courseExamples';
 import { useSchoolWords } from '../data/schoolLevel';
 
 function problemWith(front: string, back: string): string {
@@ -185,8 +186,8 @@ export function DeckPage() {
         <h2 id="add-card-heading">Add a card</h2>
         <p><Link className="button" to={`/cards/import?deck=${deck.id}`}>Make outline or fill-in-the-blank cards</Link></p>
         <form className="card-form" onSubmit={(event) => void add(event)}>
-          <label>Front<textarea aria-label="Front" ref={frontBox} value={front} onChange={(event) => { setFront(event.target.value); setFailure(''); }} placeholder="A question, term or idea" /></label>
-          <label>Back<textarea aria-label="Back" value={back} onChange={(event) => { setBack(event.target.value); setFailure(''); }} placeholder="The answer you want to remember" /></label>
+          <label>Front<textarea aria-label="Front" ref={frontBox} value={front} onChange={(event) => { setFront(event.target.value); setFailure(''); }} placeholder={courseExample(course?.name).front} /></label>
+          <label>Back<textarea aria-label="Back" value={back} onChange={(event) => { setBack(event.target.value); setFailure(''); }} placeholder={courseExample(course?.name).back} /></label>
           {failure && <p className="error" role="alert">{failure}</p>}
           <div className="session-actions"><button className="button primary" type="submit">Add card</button></div>
         </form>

@@ -5,11 +5,12 @@ import { listLessons } from '../data/guided';
 import { listNotes } from '../data/notes';
 import { showsExamTools, useSchool } from '../data/schoolLevel';
 import { useLive } from '../data/useLive';
-import { listCardProgress, listCards } from '../data/flashcards';
-import { isDue } from '../data/flashcardRules';
+import { listCardProgress, listCards, listDecks } from '../data/flashcards';
+import { isDue, isWeak } from '../data/flashcardRules';
 import { localNow } from '../data/plannerRules';
-import { streaksFrom, totalsByDay } from '../data/progressRules';
+import { lastDays, streaksFrom, totalsByDay } from '../data/progressRules';
 import { listStudyDays } from '../data/studyLog';
+import { formatDay } from '../data/dateFormat';
 import './WorkspaceHomePage.css';
 
 type Workspace = 'learn' | 'review';
@@ -22,6 +23,8 @@ const intro = {
   review: 'Pick a deck or practice set you’ve already saved, or try a study game.',
 };
 const plural = (amount: number, single: string, multiple = single + 's') => amount + ' ' + (amount === 1 ? single : multiple);
+
+const weekdayLetter = (date: string) => formatDay(date, { weekday: 'narrow' });
 
 export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
   const { level } = useSchool();
@@ -36,12 +39,21 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
       ].sort((a, b) => b.at - a.at).slice(0, 4);
       return { lessons: lessons.length, noteCount: notes.length, recordings: recordings.length, recent };
     }
-    const [decks, sets, cards, progress, notes] = await Promise.all([db.count('decks'), db.count('practiceSets'), listCards(), listCardProgress(), db.count('notes')]);
+    const [deckList, sets, cards, progress, noteList] = await Promise.all([listDecks(), db.count('practiceSets'), listCards(), listCardProgress(), listNotes()]);
+    const decks = deckList.length;
+    const notes = noteList.length;
     // The same count Today shows, so Review never says "1 saved deck" while cards are waiting.
     const today = localNow().date;
-    const due = cards.filter((card) => isDue(progress.get(card.id), today)).length;
+    const waiting = cards.filter((card) => isDue(progress.get(card.id), today));
+    const due = waiting.length;
+    // Where the waiting cards are, so one deck can be done on its own.
+    const dueDecks = deckList.map((deck) => ({ id: deck.id, name: deck.name, count: waiting.filter((card) => card.deckId === deck.id).length }))
+      .filter((deck) => deck.count > 0).sort((a, b) => b.count - a.count).slice(0, 4);
+    const weak = cards.filter((card) => isWeak(progress.get(card.id))).length;
+    const newestNotes = [...noteList].sort((a, b) => b.updatedAt - a.updatedAt).filter((note) => note.body.trim()).slice(0, 3);
     const reviewDays = new Set([...totalsByDay(await listStudyDays())].filter(([, totals]) => totals.cards > 0).map(([date]) => date));
-    return { decks, sets, due, notes, streak: streaksFrom(reviewDays, today).current, reviewedToday: reviewDays.has(today) };
+    return { decks, sets, due, notes, streak: streaksFrom(reviewDays, today).current, best: streaksFrom(reviewDays, today).longest, reviewedToday: reviewDays.has(today),
+      dueDecks, weak, newestNotes, week: lastDays(today, 7).reverse().map((date) => ({ date, done: reviewDays.has(date) })) };
   }, [workspace]);
   const shortcuts: Shortcut[] = workspace === 'learn' ? [
     { title: 'Take class notes', description: 'Start a note, pick a template, or reopen notes you’ve saved.',
@@ -99,9 +111,27 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
           <span className="workspace-eyebrow">Workspace home</span>
           <h1>{title[workspace]}</h1>
           <p className="muted">{intro[workspace]}</p>
-          {(data?.streak ?? 0) > 1 && <p className="review-streak" data-testid="review-streak">You’ve reviewed cards {data?.streak} days in a row.{!data?.reviewedToday && Boolean(data?.due) && ' Review one today to keep it going.'}</p>}
+          {(data?.streak ?? 0) > 1 && <p className="review-streak" data-testid="review-streak">You’ve reviewed cards {data?.streak} days in a row.{!data?.reviewedToday && Boolean(data?.due) && ' Review one today to keep it going.'}{(data?.best ?? 0) > (data?.streak ?? 0) && ` Your best is ${data?.best} days.`}</p>}
         </div>
       </header>
+      {workspace === 'review' && Boolean(data?.decks) && (Boolean(data?.due) || Boolean(data?.weak) || data?.week?.some((day) => day.done)) && <section aria-labelledby="review-now" data-testid="review-now" className="workspace-recent">
+        <h2 id="review-now">Right now</h2>
+        {data?.week?.some((day) => day.done) && <ol className="review-week" aria-label="Card reviews in the last seven days">
+          {data.week.map((day) => <li key={day.date} data-done={day.done || undefined}>
+            <span aria-hidden="true">{weekdayLetter(day.date)}</span>
+            <span className="sr-only">{formatDay(day.date, { weekday: 'long' })}: {day.done ? 'reviewed' : 'no review'}</span>
+          </li>)}
+        </ol>}
+        {Boolean(data?.due) && <p className="muted">About {Math.max(1, Math.round((data?.due ?? 0) / 4))} min to clear {plural(data?.due ?? 0, 'card')}.</p>}
+        <ul role="list">
+          {(data?.dueDecks?.length ?? 0) > 1 && data?.dueDecks?.map((deck) => <li key={deck.id}><Link to={`/cards/review?deck=${encodeURIComponent(deck.id)}`}>{deck.name}</Link><span className="muted small">{deck.count} due</span></li>)}
+          {Boolean(data?.weak) && <li><Link to="/cards/review?mode=weak">Practice your weak cards</Link><span className="muted small">{plural(data?.weak ?? 0, 'card')} you keep missing</span></li>}
+        </ul>
+      </section>}
+      {workspace === 'review' && Boolean(data?.decks) && Boolean(data?.newestNotes?.length) && <section aria-labelledby="notes-to-cards" data-testid="notes-to-cards" className="workspace-recent">
+        <h2 id="notes-to-cards">Turn a recent note into cards</h2>
+        <ul role="list">{data?.newestNotes?.map((note) => <li key={note.id}><Link to={`/cards/import?reading=1&note=${encodeURIComponent(note.id)}`}>{note.title || 'Untitled note'}</Link><span className="muted small">Make cards from it</span></li>)}</ul>
+      </section>}
       {recent.length > 0 && <section aria-labelledby="workspace-recent" data-testid="workspace-recent" className="workspace-recent">
         <h2 id="workspace-recent">Pick up where you left off</h2>
         <ul role="list">{recent.map((item) => <li key={item.id}><Link to={item.to}>{item.title}</Link><span className="muted small">{item.kind}</span></li>)}</ul>

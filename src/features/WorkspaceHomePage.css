@@ -27,3 +27,7 @@
 .workspace-recent ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .workspace-recent li { flex: 1 1 max(13rem, 23%); align-content: start; display: grid; gap: .1rem; margin: 0; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }
 .workspace-recent a { overflow-wrap: anywhere; }
+
+.review-week { display: flex; gap: .35rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.workspace-recent .review-week li { flex: 0 0 2rem; align-content: center; padding: 0; gap: 0; display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; margin: 0; border: 1px solid var(--line); border-radius: 50%; font-size: var(--fs-sm); }
+.workspace-recent .review-week li[data-done] { border-color: var(--accent-text); background: var(--accent-text); color: var(--raised); font-weight: 700; }

@@ -477,3 +477,43 @@ test('a deck makes a separate review note only from selected cards', async () =>
   await unchanged.nth(1).waitFor();
   assert.equal(await unchanged.count(), 2);
 });
+
+test('cards can be talked through: hear it, answer out loud, then say how it went', async () => {
+  await open('talk', { width: 390, height: 844 });
+  await context.addInitScript(() => {
+    window.said = [];
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => [], cancel() {},
+      speak: (words) => { window.said.push(words.text); setTimeout(() => words.onend?.()); },
+    } });
+    window.SpeechRecognition = class { start() { window.mic = this; } abort() {} };
+  });
+  await page.reload();
+  await nav('Flashcards');
+  await page.getByLabel('New deck').fill('Spoken');
+  await page.getByRole('button', { name: 'Create deck' }).click();
+  await page.getByRole('heading', { name: 'Spoken' }).waitFor();
+  await addCard('What organelle makes ATP?', 'The mitochondria');
+  await addCard('What is the powerhouse gas?', 'Oxygen');
+  await page.goto(URL_BASE + '#/cards/review');
+  const hear = async (text) => {
+    // The mic opens only after the voice finishes, so wait for a new one.
+    await page.waitForFunction(() => window.mic && window.mic !== window.used);
+    await page.evaluate((said) => { window.used = window.mic; window.used.onresult({ results: [[{ transcript: said }]] }); }, text);
+  };
+  const waitSaid = (start) => page.waitForFunction((wanted) => window.said.at(-1)?.startsWith(wanted), start);
+  await page.getByRole('button', { name: 'Talk through my cards' }).click();
+  await waitSaid('What organelle');
+  await hear('the mitochondria');
+  await waitSaid('You got the key words.');
+  await hear('good');
+  await waitSaid('What is the powerhouse');
+  await hear('skip');
+  await waitSaid('The answer is: Oxygen');
+  await hear('again');
+  // The missed card comes straight back and is asked again.
+  await page.waitForFunction(() => window.said.filter((line) => line.startsWith('What is the powerhouse')).length === 2);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.screenshot({ path: path.join(shots, 'review-talk.png') });
+  await page.getByRole('button', { name: 'Stop talking' }).click();
+});

@@ -1,4 +1,6 @@
 import { ReadAloud } from '../components/ReadAloud';
+import { gradeQuizAnswer, quizCommand } from '../data/podcastQuiz';
+import { canListen, hush, listen, micNotice, say } from '../data/podcastVoice';
 import { studySource, savedStudySource, savedStudySourceLabel } from '../data/readingCards';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -63,6 +65,9 @@ function ReviewSession() {
   const reveal = useRef<HTMLButtonElement>(null);
   const ratings = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  const [talking, setTalking] = useState(false);
+  const [heard, setHeard] = useState('');
+  const [micProblem, setMicProblem] = useState('');
 
   // The list is set once at the start, so a card can't jump away mid-session.
   useEffect(() => {
@@ -162,6 +167,42 @@ function ReviewSession() {
     return () => window.removeEventListener('keydown', onKey);
   }, [revealed, rate]);
 
+  // The same back-and-forth as the podcast quiz: hear the card, answer, hear it back, rate it.
+  useEffect(() => {
+    setHeard('');
+    if (!talking || !card) return;
+    let stop = () => {};
+    const hear = (then: (said: string) => void) => {
+      stop = listen(then, message => { setTalking(false); setMicProblem(message); });
+    };
+    const question = { id: card.id, prompt: sides.shown, answer: sides.hidden, passage: '', blank: false };
+    const takeRating = () => hear(said => {
+      const word = said.trim().toLowerCase().replace(/[.!]$/, '');
+      const rating = CARD_RATINGS.find(one => one.toLowerCase() === word);
+      if (rating) void rate(rating);
+      else if (word === 'repeat') say(`The answer is: ${sides.hidden}`, takeRating);
+      else if (word === 'stop') setTalking(false);
+      else takeRating();
+    });
+    const takeAnswer = () => hear(said => {
+      const command = quizCommand(said);
+      if (command === 'stop') { setTalking(false); return; }
+      if (command === 'repeat') { say(sides.shown, takeAnswer); return; }
+      let verdict = '';
+      if (command !== 'skip') {
+        setHeard(said);
+        const { result } = gradeQuizAnswer(question, said);
+        verdict = result === 'got' ? 'You got the key words. ' : result === 'partly' ? 'Partly there. ' : 'Not yet. ';
+      }
+      setRevealed(true);
+      say(`${verdict}The answer is: ${sides.hidden}. Say again, hard, good, or easy.`, takeRating);
+    });
+    say(sides.shown, takeAnswer);
+    return () => { stop(); hush(); };
+    // A new queue means a new card, even when the same one comes straight back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queue, talking]);
+
   if (loadFailure) return <div className="page"><h1>Flashcards</h1><p className="error" role="alert">Your cards couldn't be loaded. {loadFailure}</p></div>;
   if (!queue) return <p className="page muted">Loading…</p>;
   const reviewed = CARD_RATINGS.reduce((sum, rating) => sum + tally[rating], 0);
@@ -182,6 +223,7 @@ function ReviewSession() {
         {/* A next step, not only the way back: home to Today, or a game with the same cards. */}
         <p className="session-actions">
           <Link className="button primary" to={back}>{deckId ? 'Back to deck' : 'Back to Flashcards'}</Link>
+          {saves && tally.Again + tally.Hard > 0 && <Link className="button" to={deckId ? `/cards/review?mode=weak&deck=${encodeURIComponent(deckId)}` : scopedPath('/cards/review?mode=weak', courseId)}>Practice the hard ones</Link>}
           <Link className="button" to="/">Back to Today</Link>
           {deckId && reviewed > 0 && <Link className="button" to="/review/matching">Play Matching</Link>}
         </p>
@@ -237,6 +279,14 @@ function ReviewSession() {
       {revealed && original && <p>{savedStudySource(original) ? <Link to={original} target="_blank" rel="noopener noreferrer">{savedStudySourceLabel(original)}</Link> : <a href={original} target="_blank" rel="noopener noreferrer">Open reading source</a>}</p>}
       <div className="session-actions"><ReadAloud text={revealed ? `${sides.shown}
 ${sides.hidden}` : sides.shown} /></div>
+      {canListen() && <>
+        <div className="session-actions">
+          <button className="button" type="button" onClick={() => { setMicProblem(''); setRevealed(false); setTalking(!talking); }}>{talking ? 'Stop talking' : 'Talk through my cards'}</button>
+        </div>
+        <p className="muted small" role="status">{!talking ? micNotice : revealed ? 'Say “again”, “hard”, “good”, or “easy”.' : 'Say your answer, or “skip” or “repeat”.'}</p>
+      </>}
+      {talking && heard && <p data-testid="review-heard"><strong>You said:</strong> {heard}</p>}
+      {micProblem && <p className="error" role="alert">{micProblem}</p>}
       {failure && <p className="error" role="alert">{failure}</p>}
       {!revealed
         ? <div className="session-actions"><button ref={reveal} className="button primary" onClick={() => setRevealed(true)}>Reveal answer</button></div>

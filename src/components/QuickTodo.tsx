@@ -94,7 +94,7 @@ export function QuickTodo({ courseId, onAdded }: { courseId: string | null; onAd
         </label>
       </div>
       {problem && <p className="error" role="alert">{problem}</p>}
-      {saved && <p className="muted small" role="status" data-testid="quick-todo-saved">{saved}</p>}
+      {saved && <p className="muted small" role="status" data-testid="quick-todo-saved">{saved} <Link to="/planner">See it in Planner</Link></p>}
       <div className="row-actions">
         <button className="button primary" type="submit">Add it</button>
         <Link className="text-button" to={chosen && belongsTo(chosen).courseId ? `/planner/new?course=${encodeURIComponent(belongsTo(chosen).courseId!)}` : "/planner/new"}>Need priority, points or steps? Use the full form</Link>

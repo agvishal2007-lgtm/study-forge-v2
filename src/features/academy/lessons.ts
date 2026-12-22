@@ -120,7 +120,7 @@ export const MODULES: Module[] = [
       {
         id: 'flashcards',
         title: 'Make and review a flashcard',
-        intro: 'A flashcard has a front and a back. After you answer, you say how it went, and Study Forge schedules the next review.',
+        intro: 'A flashcard has a front and a back. After you answer, you say how it went, and Study Forge schedules the next review. Talk through my cards lets you answer out loud. Review also lists due decks and weak cards.',
         activity: { type: 'flashcard' },
         feedback: 'Good moves a card one step along its schedule (1, 5, 10, then 15 days). Again brings it back today, Hard tomorrow, and Easy skips a step. With an exam coming up in the course, cards come back before it.',
         tip: 'Tap a card to flip it. Swipe right for Good or left for Again, or use the arrow keys. In Review, choose Open Matching. Choose a flashcard deck and go straight to the game. Retry missed pairs without changing your flashcard schedule. More study games includes Typed Recall and Category Sort.',

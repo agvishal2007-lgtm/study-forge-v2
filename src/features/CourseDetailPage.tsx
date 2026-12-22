@@ -1,3 +1,4 @@
+import { courseExample } from '../data/courseExamples';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AddFiles } from '../components/AddFiles';
@@ -306,8 +307,8 @@ export function CourseDetailPage() {
             });
           }}
         >
-          <label>New topic<input value={topicName} onChange={(event) => setTopicName(event.target.value)} placeholder="Week 1 basics" /></label>
-          <label>Under heading<input value={topicHeading} onChange={(event) => setTopicHeading(event.target.value)} placeholder="Chapter 1" list="course-headings" /></label>
+          <label>New topic<input value={topicName} onChange={(event) => setTopicName(event.target.value)} placeholder={courseExample(course.name).topic} /></label>
+          <label>Under heading<input value={topicHeading} onChange={(event) => setTopicHeading(event.target.value)} placeholder={courseExample(course.name).unit} list="course-headings" /></label>
           <button className="button" type="submit">Add topic</button>
         </form>
         {topicAdded && <p className="muted small" role="status" data-testid="topic-added">Added “{topicAdded}” below. Add files or a note to it there.</p>}

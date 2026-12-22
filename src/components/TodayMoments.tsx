@@ -75,10 +75,13 @@ export function WeeklyCheckIn({ today, look, days }: { today: string; look: Week
         <div>
           <h2>Your week</h2>
           <p className="muted">Last week you studied on {plural(look.daysStudied, 'day')}{look.dueTotal > 0 ? ` and finished ${look.dueDone} of ${plural(look.dueTotal, 'deadline')}` : ''}.{' '}
+            {look.cardsReviewed > 0 ? `You reviewed cards ${look.cardsReviewed === 1 ? 'once' : `${look.cardsReviewed} times`}. ` : ''}
+            {look.practiceAnswers > 0 ? `You got ${look.practiceCorrect} of ${plural(look.practiceAnswers, 'practice answer')} right. ` : ''}
             {first ? <>This week has {plural(deadlines.length, 'deadline')}. First is {first.item.title}, {first.date === today ? 'today' : formatDay(first.date, { weekday: 'long' })}.</> : 'Nothing is due this week yet.'}</p>
         </div>
         <div className="row-actions">
           <Link className="button primary" to="/calendar/study-plan">See my study plan</Link>
+          {look.practiceAnswers > look.practiceCorrect && <Link className="button" to="/practice">Go back over misses</Link>}
           <button className="button" type="button" aria-label="Put away the weekly check-in" onClick={() => { try { localStorage.setItem(CHECKED_IN, today); } catch { /* Only this visit. */ } setDone(true); }}>Not now</button>
         </div>
       </div>
