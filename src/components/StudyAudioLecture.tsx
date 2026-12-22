@@ -3,6 +3,8 @@ import { buildStudyLecture, studyPodcastTurns, type StudyPodcastTurn } from '../
 import type { PodcastTimestampResolver } from '../data/podcastTimestamps';
 import { RecapAudioExport } from './RecapAudioExport';
 import { PodcastQuestionPanel, type PodcastSource } from './PodcastQuestionPanel';
+import { QuizDisclosure } from './PodcastQuiz';
+import { quizQuestions } from './StudyPodcastPlayer';
 
 type LectureProps = {
   title: string;
@@ -221,6 +223,8 @@ export function StudyAudioLecture({ title, text, readSource, sourcePath, resolve
           <RecapAudioExport key={podcast ? 'podcast' : 'lesson'} script={chapter.script} source={sourceUrl.href}
             lessonChapter={chapterNumber} podcastTurns={turns ?? undefined}
             podcastSource={podcastSource} />
+          {podcastSource && <QuizDisclosure key={chapter.id} label="Quiz me on this chapter (no audio needed)"
+            questions={quizQuestions(podcastSource)} />}
           {podcastSource && <PreviewPodcastQuestions podcast={podcastSource} source={sourceUrl.href} />}
         </article>
         <div className="session-actions">

@@ -8,16 +8,16 @@ export type PodcastExcerpt = {
   sourceEnd: number;
 };
 
-const questionWords = new Set(
+export const questionWords = new Set(
   'a an about according am are as at be been being by can could did do does for from had has have how i in is it me my of on or should so tell than that the their them there these they this those to was were what when where which who why will with would you your explain please mean means happen happens'
     .split(' '),
 );
 
-function terms(text: string) {
+export function terms(text: string) {
   return text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
-function basicInflection(word: string) {
+export function basicInflection(word: string) {
   // Match simple English plural/third-person forms without a general stemmer or synonyms.
   if (/^[a-z]{2,}[^aeiou]ies$/u.test(word)) return word.slice(0, -3) + 'y';
   if (/^[a-z]{2,}(?:ss|sh|ch|x|zz)es$/u.test(word)) return word.slice(0, -2);

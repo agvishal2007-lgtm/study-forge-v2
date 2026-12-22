@@ -335,3 +335,49 @@ test('a reading citation verifies and highlights its exact quote and opens the m
   assert.equal(await source.locator('mark').count(), 0);
   await source.close();
 });
+
+test('the host quizzes out loud, hears a spoken answer and brings a missed question back', async () => {
+  // Stand-ins for the browser's voice and mic: speech ends at once and the test supplies what was heard.
+  await page.addInitScript(() => {
+    window.said = [];
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => [], cancel() {},
+      speak: words => { window.said.push(words.text); setTimeout(() => words.onend?.()); },
+    } });
+    window.SpeechRecognition = class { start() { window.mic = this; } abort() {} };
+  });
+  await page.goto(url + '#/library');
+  await page.reload();
+  await page.getByTestId('file-input').setInputFiles({ name:'quiz.txt', mimeType:'text/plain',
+    buffer:Buffer.from('## Water\nCondensation is the change of water vapor into liquid water.') });
+  await page.getByRole('link', { name:'quiz.txt', exact:true }).click();
+  const lesson = page.getByTestId('study-audio-lecture');
+  await lesson.getByRole('button', { name:'Preview audio lesson' }).click();
+  await lesson.getByLabel('Listening format').selectOption('podcast');
+  await lesson.getByText('Quiz me on this chapter (no audio needed)', { exact:true }).click();
+  const quiz = lesson.getByTestId('podcast-quiz');
+  const hear = text => page.evaluate(said => window.mic.onresult({ results:[[{ transcript:said }]] }), text);
+  await quiz.getByRole('button', { name:'Talk with the host' }).click();
+  await quiz.getByText(/Listening… answer/).waitFor();
+  await hear('I am not sure');
+  await quiz.getByText('Not yet.').waitFor();
+  await quiz.getByText(/Listening… say/).waitFor();
+  await hear('next');
+  await quiz.getByText(/one you missed earlier/).waitFor();
+  await quiz.getByText(/Listening… answer/).waitFor();
+  await hear('water vapor changing into liquid');
+  await quiz.getByText('You got the key words.').waitFor();
+  assert.equal(await page.evaluate(() => window.said[0]), 'What is Condensation?');
+  await quiz.getByRole('button', { name:'See how I did' }).click();
+  await quiz.getByText('You had 0 of 1 on the first try.').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+
+  await lesson.getByText('Make two-voice podcast audio for offline listening', { exact:true }).click();
+  await lesson.getByRole('button', { name:'Make podcast audio file' }).click();
+  const player = lesson.getByLabel('Generated study audio');
+  await player.waitFor();
+  await player.evaluate(audio => audio.play());
+  // The end of the audio opens the quiz by itself.
+  await lesson.getByRole('button', { name:'Close quiz' }).click();
+  await lesson.getByRole('button', { name:'Pause and quiz me' }).waitFor();
+});

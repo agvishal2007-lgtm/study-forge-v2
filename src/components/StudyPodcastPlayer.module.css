@@ -48,3 +48,15 @@
   cursor: pointer;
   font-weight: 650;
 }
+
+.question {
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.passage {
+  margin: .3rem 0 .6rem;
+  padding-inline-start: .8rem;
+  border-inline-start: 3px solid var(--line);
+  white-space: pre-wrap;
+}

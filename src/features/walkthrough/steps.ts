@@ -145,7 +145,7 @@ const TOUR_STEPS: TourStep[] = [
     target: ['[data-tour="study-intro"]'],
     title: 'Study',
     body: 'Turn your own notes or cards into a guided lesson: read each idea, check it, then recall it. It uses only what you choose, not the web.',
-    details: { label: 'More about Study', sections: ['In Study, choose Create lesson from my materials. For anything else, choose Create from study materials in Review, search in Choose sources, and select up to ten sources to make notes, flashcards, practice questions, or a short podcast. Pick what to make with the picture buttons, then keep only the cards you want. In the podcast player, ask about the sources or download the audio.'] },
+    details: { label: 'More about Study', sections: ['In Study, choose Create lesson from my materials. For anything else, choose Create from study materials in Review, search in Choose sources, and select up to ten sources to make notes, flashcards, practice questions, or a short podcast. Pick what to make with the picture buttons, then keep only the cards you want. A podcast also quizzes you: answer by typing, or use Talk with the host where your browser supports it. In the player, ask about the sources or download the audio.'] },
   },
   {
     id: 'flashcards',

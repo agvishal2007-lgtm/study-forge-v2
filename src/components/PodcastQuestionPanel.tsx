@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { answerPodcastQuestion, type LocalPodcastAnswer } from '../data/podcastAnswers';
+import { canListen, hush, listen, micNotice, say } from '../data/podcastVoice';
 import { findPodcastExcerpts, type PodcastExcerpt } from '../data/podcastQuestions';
 import { citationSourceUrl } from '../data/sourcePassage';
 import { podcastGoogleSearchUrl } from '../data/podcastWebSearch';
@@ -28,22 +29,40 @@ export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
   const [query, setQuery] = useState('');
   const google = podcastGoogleSearchUrl(query);
   const sourceRequest = useRef<AbortController | undefined>(undefined);
-  useEffect(() => () => { sourceRequest.current?.abort(); }, []);
+  const [hearing, setHearing] = useState(false);
+  const [micProblem, setMicProblem] = useState('');
+  const stopListening = useRef<() => void>(() => {});
+  useEffect(() => () => { sourceRequest.current?.abort(); stopListening.current(); hush(); }, []);
 
-  async function ask(allowDownload = false) {
-    if (!question.trim()) return;
+  function askByVoice() {
+    hush();
+    stopListening.current();
+    setHearing(true);
+    setMicProblem('');
+    stopListening.current = listen(text => {
+      setHearing(false);
+      setQuestion(text.slice(0, 250));
+      void ask(false, text.slice(0, 250), true);
+    }, message => { setHearing(false); setMicProblem(message); });
+  }
+
+  async function ask(allowDownload = false, asked = question, aloud = false) {
+    if (!asked.trim()) return;
     sourceRequest.current?.abort();
     const request = new AbortController();
     sourceRequest.current = request;
-    const exact = findPodcastExcerpts(podcast.chapters, question, podcast.active);
-    const candidates = findPodcastExcerpts(podcast.chapters, question, podcast.active, true);
+    const exact = findPodcastExcerpts(podcast.chapters, asked, podcast.active);
+    const candidates = findPodcastExcerpts(podcast.chapters, asked, podcast.active, true);
     setResult({ exact, candidates });
     setBusy(true);
-    const answer = await answerPodcastQuestion(question, candidates.map(item => item.text),
+    const answer = await answerPodcastQuestion(asked, candidates.map(item => item.text),
       AbortSignal.any([request.signal, AbortSignal.timeout(allowDownload ? 180_000 : 35_000)]), allowDownload);
     if (request.signal.aborted) return;
     setResult({ exact, candidates, model: answer });
     setBusy(false);
+    // A spoken question gets a spoken reply.
+    if (aloud) say(answer.status === 'answer' ? answer.lines.map(line => line.answer).join(' ')
+      : exact.length ? `Your source says: ${exact[0].text}` : 'I couldn’t find that in this lesson. Try a word used in the material.');
   }
 
   function citationLink(excerpt: PodcastExcerpt, quote = excerpt.text) {
@@ -70,6 +89,13 @@ export function PodcastQuestionPanel({ podcast, source, paused, actions }: {
         placeholder="What causes condensation?" />
       <button className="button" type="submit" disabled={!question.trim() || busy}>Ask Study Forge</button>
     </form>
+    {canListen() && <>
+      <div className={styles.actions}>
+        <button className="button" type="button" disabled={hearing} onClick={askByVoice}>{hearing ? 'Listening…' : 'Ask by talking'}</button>
+      </div>
+      <p className="muted small">{micNotice}</p>
+    </>}
+    {micProblem && <p className="error" role="alert">{micProblem}</p>}
     <div aria-live="polite" aria-busy={busy}>
       {busy && <p>Checking the study source…</p>}
       {result?.model?.status === 'answer' && <>

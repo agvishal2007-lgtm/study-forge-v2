@@ -798,13 +798,13 @@ const RELEASE_GUIDES: Record<'files' | 'recording' | 'planning' | 'account', Les
     {
       id: 'podcast-source-questions',
       title: 'Ask a question while listening to a study podcast',
-      intro: 'Create a study podcast from saved material and make its audio. In the interactive player, pause to ask about a source, check its cited excerpt, and resume. Download the audio as a separate WAV if you want a copy.',
+      intro: 'Make podcast audio from saved material. Pause to ask about a source by typing or talking. The host quizzes you when audio ends; answer aloud or typed. Quiz me works without audio.',
       activity: ask('You want to check a claim that is not answered by your lecture or reading. What can you do?',
         ['Open Google from the search box using your own search terms', 'Only the query you type is sent to Google; your saved files and notes are not sent.'],
         ['Assume the podcast checked the whole web for you', 'The player answers from its saved sources and does not summarize Google results.'],
         ['Open the downloaded WAV and use its question button', 'The WAV is audio only. The interactive controls live in Study Forge.']),
       feedback: 'Right. Study Forge links back to supporting passages where available. Google can help you check outside sources in a separate tab.',
-      tip: 'Mixed-source podcasts are short: they use one excerpt per usable source, not an entire reading or lecture.',
+      tip: 'Missed questions return once. Voice needs a supporting browser, which may send your voice to its maker. Mixed-source podcasts use one excerpt per source.',
     },
   ],
   recording: [
