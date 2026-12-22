@@ -536,7 +536,7 @@ const MORE: Record<string, Lesson[]> = {
     {
       id: 'guided-lessons',
       title: 'Guided lessons in Study',
-      intro: 'Study teaches one idea at a time: an explanation, an example, then one question.',
+      intro: 'Study teaches one idea at a time: an explanation, an example, then one question. A lesson can turn questions you missed into flashcards.',
       activity: ask('When does a checkpoint count as mastered?',
         ['After you answer, apply it and explain it in your own words', 'Mastery needs evidence. Opening or clicking through never counts.'],
         ['As soon as you read it', 'Reading isn’t evidence. You have to answer, apply and explain.'],

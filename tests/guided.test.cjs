@@ -592,3 +592,29 @@ test('a half-typed answer survives the app being put in the background', async (
   await question().waitFor();
   assert.equal(await question().getByRole('textbox').inputValue(), typed, 'what was typed is still there');
 });
+
+test('questions missed in a lesson can become flashcards', async () => {
+  await open('missed-cards');
+  await page.getByRole('heading').first().waitFor();
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('study-forge');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(['lessons', 'checkpoints', 'checkpointProgress'], 'readwrite');
+      tx.objectStore('lessons').put({ id: 'l1', title: 'Cells', courseId: null, createdAt: 1, updatedAt: 1 });
+      const question = (id, prompt) => ({ id, kind: 'short', prompt, options: [], correctOption: null, accepted: [], modelAnswer: 'Mitochondria', explanation: 'It releases energy.', idea: '' });
+      tx.objectStore('checkpoints').put({ id: 'c1', lessonId: 'l1', title: 'Organelles', order: 0, teaching: { intro: 'Cells have parts.', meaning: '', why: '', parts: [], example: '', walkthrough: [], keyIdea: '' }, questions: [question('q1', 'What makes energy?'), question('q2', 'Never missed?')], explainPrompt: '', keyPoints: [], reteach: [], sourceNote: '', materialId: null, createdAt: 1 });
+      tx.objectStore('checkpointProgress').put({ checkpointId: 'c1', status: 'needs-review', teachingFinished: true, teachingSkipped: false, stage: 'practice', answers: [{ attemptId: 'a', questionId: 'q1', answer: 'nucleus', correct: false, at: 2 }], misses: {}, reteachCount: 0, explanations: [], draft: '', lastStudiedAt: 2, masteredAt: null });
+      tx.oncomplete = () => { db.close(); resolve(); };
+    };
+  }));
+  await page.goto(URL_BASE + '#/study/lessons/l1');
+  await page.reload();
+  const offer = page.getByTestId('missed-cards');
+  await offer.getByRole('button', { name: 'Make a flashcard from what you missed' }).click();
+  await offer.getByRole('link', { name: 'Review them' }).waitFor();
+  await page.setViewportSize({ width: 375, height: 800 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.screenshot({ path: path.join(shots, 'lesson-missed.png'), fullPage: true });
+});

@@ -1,6 +1,7 @@
 import { schoolWords } from '../../data/schoolLevel';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { MissedToCards } from '../../components/MissedToCards';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useStillHere } from '../../components/useStillHere';
 import { deleteCheckpoint, deleteLesson, getLesson, listCheckpoints, listLessons, listProgress, restartCheckpoint, saveLesson } from '../../data/guided';
@@ -128,6 +129,11 @@ export function LessonPage() {
             );
           })}
         </ul>
+        {/* Every question ever answered wrong here, so it can be practiced again on later days. */}
+        <MissedToCards name={lesson.title} courseId={lesson.courseId || null} missed={checkpoints.flatMap((checkpoint) => checkpoint.questions
+          .filter((question) => progress.get(checkpoint.id)?.answers.some((answer) => answer.questionId === question.id && !answer.correct))
+          .map((question) => ({ prompt: question.prompt, explanation: question.explanation,
+            answer: question.options.length > 0 ? question.options[question.correctOption ?? -1] ?? '' : question.modelAnswer || question.accepted[0] || '' })))} />
         <div className="session-actions">
           <button className="button primary" onClick={() => navigate(`/study/lessons/${lesson.id}/checkpoints/${crypto.randomUUID()}/edit`)}>Add checkpoint</button>
           <Link className="button quiet back-link" to="/study">Back to Study</Link>
