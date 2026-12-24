@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { PodcastQuestionPanel, type PodcastSource } from '../components/PodcastQuestionPanel';
 import { QuizDisclosure } from '../components/PodcastQuiz';
-import { quizQuestions } from '../components/StudyPodcastPlayer';
+import { buildQuizQuestions } from '../data/podcastQuiz';
 import { RecapAudioExport } from '../components/RecapAudioExport';
 import { getDeck, listDeckCards, listDecks } from '../data/flashcards';
 import { getPracticeSet, listPracticeQuestions, listPracticeSets } from '../data/practice';
@@ -368,8 +368,8 @@ function MultiStudyPageBody() {
           <details><summary>Read the episode script</summary>
             {podcast.turns.map((turn, index) => <p key={index}><strong>{turn.speaker === 'host' ? 'Host' : 'Reader'}: </strong>{turn.text}</p>)}
           </details>
-          <QuizDisclosure key={podcast.turns.map(turn => turn.text).join('|')} label="Quiz me on this episode (no audio needed)"
-            questions={quizQuestions({ ...podcast, active:-1 })} />
+          <QuizDisclosure key={podcast.turns.map(turn => turn.text).join('|')} label="Quiz me on this material (no audio needed)"
+            questions={buildQuizQuestions(studyAnswers?.chapters ?? [], 10)} />
           <details><summary>Ask a question before making audio</summary>
             <PodcastQuestionPanel podcast={{ ...podcast, active:-1 }} source={base} />
           </details>

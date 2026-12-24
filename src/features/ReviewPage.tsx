@@ -31,6 +31,13 @@ function ratingHint(current: Parameters<typeof outcome>[0], rating: CardRating, 
   return `${describeInterval(now.days)}, then ${describeInterval(after)}`;
 }
 
+/** Where a dragged card would land: left, right, or pulled down to the middle. Anything short stays put. */
+function dropTarget(x: number, y: number): CardRating | null {
+  if (Math.abs(x) >= 70 && Math.abs(x) > Math.abs(y)) return x > 0 ? 'Good' : 'Again';
+  return y >= 70 && y >= Math.abs(x) ? 'Hard' : null;
+}
+const DROPS = [['Again', '← Again'], ['Hard', '↓ Unsure'], ['Good', 'Good →']] as const;
+
 export function ReviewPage() {
   const { search } = useLocation();
   return <ReviewSession key={search} />;
@@ -65,6 +72,8 @@ function ReviewSession() {
   const reveal = useRef<HTMLButtonElement>(null);
   const ratings = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const [flying, setFlying] = useState(false);
   const [talking, setTalking] = useState(false);
   const [heard, setHeard] = useState('');
   const [micProblem, setMicProblem] = useState('');
@@ -141,6 +150,14 @@ function ReviewSession() {
       busy.current = false;
     }
   }, [card, saves, url]);
+
+  // A dropped card slides off its side before the next one shows.
+  const fling = (rating: CardRating) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setDrag(null); void rate(rating); return; }
+    setFlying(true);
+    setDrag(rating === 'Hard' ? { x: 0, y: window.innerHeight } : { x: (rating === 'Good' ? 1 : -1) * window.innerWidth, y: 0 });
+    setTimeout(() => { void rate(rating).finally(() => { setDrag(null); setFlying(false); }); }, 220);
+  };
 
   useEffect(() => {
     if (!revealed) reveal.current?.focus({ preventScroll: true });
@@ -252,20 +269,33 @@ function ReviewSession() {
         * shown changes, and nothing about the card itself does.
         */}
       {/* Clicking the card turns it over too. The button does the same, for a keyboard or a screen reader. */}
-      <article className="flashcard" data-testid="flashcard" aria-live="polite" data-turns={revealed ? undefined : 'true'}
+      <article key={`${card.id}:${reviewed}`} className="flashcard" data-testid="flashcard" aria-live="polite" data-turns={revealed ? undefined : 'true'}
         onClick={() => { if (!revealed && !window.getSelection()?.toString()) setRevealed(true); }}
-        onPointerDown={(event) => { swipe.current = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY }; }}
-        onPointerCancel={() => { swipe.current = null; }}
+        data-drags={revealed ? 'true' : undefined}
+        data-held={drag && !flying ? 'true' : undefined}
+        style={drag ? { transform: `translate(${drag.x}px, ${drag.y}px) rotate(${drag.x / 30}deg)` } : undefined}
+        onPointerDown={(event) => {
+          if (flying || event.button !== 0 || (!revealed && event.pointerType === 'mouse')) return;
+          swipe.current = { x: event.clientX, y: event.clientY };
+          // Keeps following the card even when the pointer leaves it.
+          if (revealed) event.currentTarget.setPointerCapture?.(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const from = swipe.current;
+          if (from && revealed) setDrag({ x: event.clientX - from.x, y: event.clientY - from.y });
+        }}
+        onPointerCancel={() => { swipe.current = null; setDrag(null); }}
         onPointerUp={(event) => {
           const from = swipe.current;
           swipe.current = null;
-          if (!from) return;
-          const across = event.clientX - from.x;
-          // Only a clear sideways swipe counts, never a scroll or a tap.
-          if (Math.abs(across) < 70 || Math.abs(across) < Math.abs(event.clientY - from.y) * 2) return;
-          if (!revealed) setRevealed(true);
-          else void rate(across > 0 ? 'Good' : 'Again');
+          if (!from) { if (!flying) setDrag(null); return; }
+          const target = dropTarget(event.clientX - from.x, event.clientY - from.y);
+          // Before the answer shows, a sideways swipe only turns the card over.
+          if (revealed && target) { fling(target); return; }
+          setDrag(null);
+          if (!revealed && target && target !== 'Hard') setRevealed(true);
         }}>
+        {drag && dropTarget(drag.x, drag.y) && <span className="drop-stamp" aria-hidden="true">{DROPS.find(([rating]) => rating === dropTarget(drag.x, drag.y))?.[1]}</span>}
         <p className="flashcard-label">{sides.flipped ? 'Back' : 'Front'}</p>
         <p className="card-text flashcard-text" data-testid={sides.flipped ? 'card-back' : 'card-front'}>{sides.shown}</p>
         {revealed && (
@@ -276,9 +306,17 @@ function ReviewSession() {
           </>
         )}
       </article>
+      {revealed && (
+        <div className="drop-row" aria-hidden="true">
+          {DROPS.map(([rating, label]) => <span key={rating} data-on={drag && dropTarget(drag.x, drag.y) === rating ? 'true' : undefined}>{label}</span>)}
+        </div>
+      )}
       {revealed && original && <p>{savedStudySource(original) ? <Link to={original} target="_blank" rel="noopener noreferrer">{savedStudySourceLabel(original)}</Link> : <a href={original} target="_blank" rel="noopener noreferrer">Open reading source</a>}</p>}
-      <div className="session-actions"><ReadAloud text={revealed ? `${sides.shown}
-${sides.hidden}` : sides.shown} /></div>
+      {/* The answer is only read when asked for, and reading it turns the card over. */}
+      <div className="session-actions">
+        <ReadAloud text={sides.shown} />
+        <ReadAloud text={sides.hidden} startLabel="Read the back" onStart={() => setRevealed(true)} />
+      </div>
       {canListen() && <>
         <div className="session-actions">
           <button className="button" type="button" onClick={() => { setMicProblem(''); setRevealed(false); setTalking(!talking); }}>{talking ? 'Stop talking' : 'Talk through my cards'}</button>
@@ -293,7 +331,7 @@ ${sides.hidden}` : sides.shown} /></div>
         : (
           <>
             <p className="muted">How well did you remember it?</p>
-            <p className="muted small review-moves">Arrow keys or a swipe work too: right for Good, left for Again.</p>
+            <p className="muted small review-moves">Or drag the card: left for Again, down to the middle for Unsure (saved as Hard), right for Good. Arrow keys do Again and Good.</p>
             <div ref={ratings} className="rating-row" role="group" aria-label="How well did you remember it?">
               {CARD_RATINGS.map((rating, index) => (
                 <button key={rating} className={rating === 'Good' ? 'button primary' : 'button'} onClick={() => void rate(rating)}>

@@ -6,6 +6,12 @@ const mod = import(pathToFileURL(resolve(__dirname, '../src/data/podcastQuiz.ts'
 
 const water = { id: 'a', source: '## Water\nCondensation is the change of water vapor into liquid water. A water drop beads on a waxy leaf.' };
 
+test('asks every question and answer pair in a passage', async () => {
+  const { buildQuizQuestions } = await mod;
+  const made = buildQuizQuestions([{ id: 'd', source: 'Q: One?\nA: First\n\nQ: Two?\nA: Second' }], 10);
+  assert.deepEqual(made.map(item => item.answer), ['First', 'Second']);
+});
+
 test('asks questions built from the material, definitions first', async () => {
   const { buildQuizQuestions } = await mod;
   const [definition, blank] = buildQuizQuestions([water]);

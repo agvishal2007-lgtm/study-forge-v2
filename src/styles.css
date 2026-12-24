@@ -497,6 +497,15 @@ input[type='radio']:checked { border-color: var(--accent); background: radial-gr
 /* Only a card still waiting to be turned over looks clickable. */
 .flashcard[data-turns] { cursor: pointer; }
 .flashcard[data-turns]:hover { box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-sm); }
+/* An answered card can be picked up and dropped on a rating. */
+.flashcard[data-drags] { cursor: grab; touch-action: none; user-select: none; position: relative; z-index: 1; }
+.flashcard[data-drags]:active { cursor: grabbing; }
+.flashcard[data-drags] { transition: transform .22s ease; }
+.flashcard[data-held] { transition: none; }
+.drop-stamp { position: absolute; top: .75rem; right: .75rem; padding: .35rem .9rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.drop-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
+.drop-row span { padding: .6rem .25rem; border: 1px dashed var(--line); border-radius: 12px; }
+.drop-row span[data-on] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .flashcard-label { margin: 0 0 .25rem; font-size: var(--fs-sm); color: var(--muted); }
 .flashcard-text { margin: 0; font-size: var(--fs-xl); line-height: 1.45; }
 .flashcard hr { border: 0; border-top: 1px solid var(--line); margin: 1.1rem 0; }

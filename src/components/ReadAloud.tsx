@@ -11,8 +11,8 @@ function speechChunks(text: string): string[] {
   return chunks;
 }
 
-export function ReadAloud({ text, startLabel = 'Read aloud', stopLabel = 'Stop reading', showUnavailable = false }: {
-  text: string; startLabel?: string; stopLabel?: string; showUnavailable?: boolean;
+export function ReadAloud({ text, startLabel = 'Read aloud', stopLabel = 'Stop reading', showUnavailable = false, onStart }: {
+  text: string; startLabel?: string; stopLabel?: string; showUnavailable?: boolean; onStart?: () => void;
 }) {
   const speech = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
   const token = useRef(0);
@@ -40,6 +40,7 @@ export function ReadAloud({ text, startLabel = 'Read aloud', stopLabel = 'Stop r
       setError('Read aloud needs an installed browser voice.');
       return;
     }
+    onStart?.();
     const run = ++token.current;
     const chunks = speechChunks(text);
     speech.cancel();

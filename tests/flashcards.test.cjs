@@ -516,4 +516,21 @@ test('cards can be talked through: hear it, answer out loud, then say how it wen
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.screenshot({ path: path.join(shots, 'review-talk.png') });
   await page.getByRole('button', { name: 'Stop talking' }).click();
+
+  // An answered card drags to a rating: a short pull springs back, down to the middle is Unsure.
+  await page.goto(URL_BASE + '#/cards/review?mode=practice');
+  const left = () => page.getByTestId('review-left').innerText();
+  const before = await left();
+  await page.getByRole('button', { name: 'Reveal answer' }).click();
+  const pull = async (x, y) => {
+    const box = await page.getByTestId('flashcard').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + x, box.y + 30 + y, { steps: 5 });
+    await page.mouse.up();
+  };
+  await pull(20, 10);
+  assert.equal(await left(), before);
+  await pull(0, 160);
+  await page.waitForFunction(was => document.querySelector('[data-testid="review-left"]')?.textContent !== was, before);
 });

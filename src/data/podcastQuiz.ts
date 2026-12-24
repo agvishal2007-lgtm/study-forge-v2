@@ -44,8 +44,9 @@ function fromSentence(sentence: string): Omit<QuizQuestion, 'id' | 'passage'> | 
 
 export function buildQuizQuestions(chapters: readonly Pick<StudyLectureChapter, 'id' | 'source'>[], limit = 3): QuizQuestion[] {
   const each = chapters.map(chapter => {
-    const pair = /^Q: ([^\r\n]+)\r?\nA: ([^\r\n]+)/u.exec(chapter.source.trim());
-    if (pair) return [{ id: chapter.id + ':q', prompt: pair[1], answer: pair[2], passage: chapter.source.trim(), blank: false }];
+    // Flashcards and practice sets arrive as question and answer pairs; ask every one of them.
+    const pairs = [...chapter.source.trim().matchAll(/^Q: ([^\r\n]+)\r?\nA: ([^\r\n]+)/gmu)];
+    if (pairs.length) return pairs.map((pair, index) => ({ id: `${chapter.id}:q${index}`, prompt: pair[1], answer: pair[2], passage: pair[0], blank: false }));
     const made = sentences(chapter.source).flatMap((passage, index) => {
       const question = fromSentence(passage);
       return question ? [{ ...question, id: `${chapter.id}:${index}`, passage }] : [];

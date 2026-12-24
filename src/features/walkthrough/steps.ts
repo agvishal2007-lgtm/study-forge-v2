@@ -152,7 +152,7 @@ const TOUR_STEPS: TourStep[] = [
     route: '/cards',
     target: ['[data-tour="new-deck"]'],
     title: 'Flashcards',
-    body: 'Make a deck of cards and test yourself. Tap to flip, then swipe or use the arrow keys, or talk through your cards out loud. Each card comes back when it’s due, and before your exam. Review shows what’s due right now, and your last seven days. Review also has Practice and study games.',
+    body: 'Make a deck of cards and test yourself. Tap to flip, then drag the card or use the arrow keys, or talk through your cards out loud. Each card comes back when it’s due, and before your exam. Review shows what’s due right now, and your last seven days. Review also has Practice and study games.',
     details: { label: 'More about flashcards', sections: ['Use Create from study materials to start from notes, supported files, or saved lecture transcripts. Choose Open Matching and pick a deck for an untimed game; More study games includes Typed Recall and Category Sort. Combine flashcard decks copies saved decks into one without changing the originals. Exam Hall turns your practice questions into timed mock exams.', 'Write clear definitions such as “Estuary: A coastal area where fresh and salt water mix.” A list of “Term: definition” lines works too. Study Forge can put each term on the front and your definition on the back. Preview the cards before saving.'] },
   },
   {
